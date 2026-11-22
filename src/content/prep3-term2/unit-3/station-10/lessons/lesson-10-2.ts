@@ -298,7 +298,6 @@ export const LESSON_10_2: LessonPack = {
             question: 'ما فائدة تمرير قيمة ثانية لدالة `get()` مثل `user.get("city", "Cairo")`؟',
             multiple: false,
             scored: false,
-            sourceTag: 'كتاب الوزارة ص ١٠–١٤',
             options: [
               {
                 id: 'a',

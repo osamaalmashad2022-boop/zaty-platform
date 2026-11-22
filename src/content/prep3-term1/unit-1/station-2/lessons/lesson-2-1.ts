@@ -86,7 +86,9 @@ export const LESSON_2_1: LessonPack = {
               'لو الشرط تحقق بنطبع ناجح Pass ولو لم يتحقق بنطبع راسب Fail.\n' +
               'المسارين بيتقابلوا في النهاية داخل شكل بيضاوي End لإنهاء الخريطة.\n' +
               'قاعدة ذهبية: المستطيل مخصص للعمليات الحسابية والمعالجة فقط ولا يتحول لشرط أو إدخال.\n' +
-              'كل شكل قياسي له وظيفة واحدة ثابتة عشان أي مبرمج يفهم خريطة التدفق من أول نظرة.',
+              'كل شكل قياسي له وظيفة واحدة ثابتة عشان أي مبرمج يفهم خريطة التدفق من أول نظرة.\n' +
+              'ترتيب الأسهم من أعلى لأسفل بيحدد مسار تنفيذ البرنامج بدقة ووضوح.\n' +
+              'احرص دائمًا على اختيار الرمز الهندسي المناسب لكل خطوة من خطوات الخوارزمية.',
           },
         },
         {
@@ -341,7 +343,7 @@ export const LESSON_2_1: LessonPack = {
               'num = int(input("Enter a number: "))\n___ num > 0:\n    print("Positive")\nelse:\n    print("Not positive")',
             solutionCode:
               'num = int(input("Enter a number: "))\nif num > 0:\n    print("Positive")\nelse:\n    print("Not positive")',
-            quickChips: ['if', 'elif', 'else', 'while'],
+            quickChips: ['if', 'else', 'print'],
             checks: [
               { id: 'pos', label: 'الرقم 9 -> Positive', stdin: ['9'], expectedOutputRegex: 'Positive' },
               { id: 'neg', label: 'الرقم -3 -> Not positive', stdin: ['-3'], expectedOutputRegex: 'Not positive' },
@@ -381,7 +383,7 @@ export const LESSON_2_1: LessonPack = {
                 id: 'b',
                 text: 'خوارزمية تكرارية',
                 isCorrect: false,
-                feedback: 'التكرارية تعيد تنفيذ أمر عدة مرات بحلقة for أو while، وهنا القرار يتم لمرة واحدة عند الدفع.',
+                feedback: 'التكرارية تعيد تنفيذ أمر عدة مرات بحلقة تكرار (Loop)، وهنا القرار يتم لمرة واحدة عند الدفع.',
               },
               {
                 id: 'c',

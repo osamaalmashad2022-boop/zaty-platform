@@ -86,7 +86,7 @@ export const LESSON_13_2: LessonPack = {
           id: '13.2-stepper',
           type: 'processStepper',
           data: {
-            heading: 'رحلة النص من كلام خام إلى بيانات ذكية (ص ٥٥–٥٨)',
+            heading: 'رحلة النص من كلام خام إلى بيانات ذكية',
             steps: [
               {
                 id: 'p-clean',
@@ -107,7 +107,7 @@ export const LESSON_13_2: LessonPack = {
                 title: '٣. إزالة الكلمات الشائعة (Stop Words Removal)',
                 detail:
                   'تصفية القائمة بحذف الكلمات المتكررة بلا فائدة (مثل: في، من، إلى، the, is, at)، مما يوفر مساحة الذاكرة ويسرع التحليل.',
-                code: 'clean = [w for w in tokens if w not in stop_words]',
+                code: 'clean = []\nfor w in tokens:\n    if w not in stop_words:\n        clean.append(w)',
               },
             ],
           },
@@ -126,9 +126,11 @@ export const LESSON_13_2: LessonPack = {
           data: {
             mode: 'fillLine',
             title: 'معمل فلترة الكلمات الشائعة بـ not in',
-            prompt: 'أكمل مكان `___` بالمعامل الشرطي المناسب لاستبعاد الكلمات الموجودة في قائمة `stop_words`.',
-            starterCode: 'stop_words = ["in", "the", "and"]\nwords = ["ai", "is", "fun", "and", "smart"]\nclean_words = [w for w in words if w ___ stop_words]\nprint("Clean Words:", clean_words)',
-            solutionCode: 'stop_words = ["in", "the", "and"]\nwords = ["ai", "is", "fun", "and", "smart"]\nclean_words = [w for w in words if w not in stop_words]\nprint("Clean Words:", clean_words)',
+            prompt: 'أكمل مكان `___` بالمعامل الشرطي المناسب لاستبعاد الكلمات الموجودة في قائمة `stop_words` وإضافتها للقائمة النظيفة:',
+            starterCode:
+              'stop_words = ["in", "the", "and"]\nwords = ["ai", "is", "fun", "and", "smart"]\nclean_words = []\nfor w in words:\n    if w ___ stop_words:\n        clean_words.append(w)\nprint("Clean Words:", clean_words)',
+            solutionCode:
+              'stop_words = ["in", "the", "and"]\nwords = ["ai", "is", "fun", "and", "smart"]\nclean_words = []\nfor w in words:\n    if w not in stop_words:\n        clean_words.append(w)\nprint("Clean Words:", clean_words)',
             quickChips: ['not in', 'in', '!=', 'is not'],
             checks: [
               {
@@ -138,11 +140,11 @@ export const LESSON_13_2: LessonPack = {
                 expectedOutputRegex: "Clean Words: \\['ai', 'is', 'fun', 'smart'\\]",
               },
             ],
-            hint: 'للتحقق من أن العنصر غير موجود في القائمة، نستخدم معامل بايثون الشهير not in.',
+            hint: 'للتحقق من أن العنصر غير موجود في القائمة، نستخدم معامل بايثون الشهير not in داخل جملة if.',
             hints: [
-              'الهدف: الاحتفاظ بالكلمات التي ليست داخل stop_words.',
-              'استخدم المعامل not in.',
-              'استبدل ___ بـ not in.',
+              'الهدف: الاحتفاظ بالكلمات التي ليست داخل stop_words عبر إضافتها بـ append().',
+              'استخدم المعامل not in للتحقق من عدم الوجود.',
+              'استبدل ___ بـ not in ليصبح السطر: if w not in stop_words:.',
             ],
           },
         },
@@ -169,9 +171,9 @@ export const LESSON_13_2: LessonPack = {
     {
       id: 's132-tb',
       kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 55–59',
+      label: 'منهج إثرائي تطبيقي مبني على المعايير القومية',
+      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي ومعالجة اللغات الطبيعية',
+      pages: 'معايير البرمجة والذكاء الاصطناعي',
     },
   ],
   additionalSources: [

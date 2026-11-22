@@ -1,7 +1,33 @@
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-def render_pure_original_og_png():
+def draw_overlay(base: Image.Image, draw_fn) -> Image.Image:
+    overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    odraw = ImageDraw.Draw(overlay)
+    draw_fn(odraw)
+    return Image.alpha_composite(base, overlay)
+
+def load_font(size: int, font_path: str = None) -> ImageFont.FreeTypeFont:
+    candidate_paths = [
+        font_path,
+        os.environ.get("ARABIC_FONT_PATH"),
+        os.environ.get("ZATY_ARABIC_FONT"),
+        "C:/Windows/Fonts/tahoma.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+        "/System/Library/Fonts/GeezaPro.ttc",
+    ]
+    for p in candidate_paths:
+        if p and os.path.exists(p):
+            try:
+                return ImageFont.truetype(p, size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
+def render_pure_original_og_png(font_path: str = None):
     width, height = 1200, 630
     img = Image.new("RGBA", (width, height), (3, 38, 31, 255))
     draw = ImageDraw.Draw(img)
@@ -14,16 +40,20 @@ def render_pure_original_og_png():
         b = int(31 + (23 - 31) * ratio)
         draw.line([(0, y), (width, y)], fill=(r, g, b, 255))
 
-    # Ambient radial green glow in center
+    # Ambient radial green glow in center via alpha overlay
     cx, cy = 600, 315
-    for r in range(450, 0, -10):
-        alpha = int(30 * (1 - r / 450))
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(0, 210, 178, alpha))
+    def draw_glow(odraw):
+        for r in range(450, 0, -10):
+            alpha = int(30 * (1 - r / 450))
+            odraw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(0, 210, 178, alpha))
+    img = draw_overlay(img, draw_glow)
 
     # 2. Central Glassmorphism Card (Safe Zone for WhatsApp: 600x600 in center)
     card_x0, card_y0 = 250, 55
     card_x1, card_y1 = 950, 575
-    draw.rounded_rectangle([card_x0, card_y0, card_x1, card_y1], radius=28, fill=(6, 47, 39, 230), outline=(0, 229, 192, 100), width=2)
+    def draw_card(odraw):
+        odraw.rounded_rectangle([card_x0, card_y0, card_x1, card_y1], radius=28, fill=(6, 47, 39, 230), outline=(0, 229, 192, 100), width=2)
+    img = draw_overlay(img, draw_card)
 
     # 3. Draw Calligraphic 'ذ' Emblem in center
     # Scale from 200x200 viewBox to center around (600, 185)
@@ -31,10 +61,10 @@ def render_pure_original_og_png():
     scale = 1.1
 
     # Ambient halo
-    draw.ellipse([ecx - 85, ecy - 85, ecx + 85, ecy + 85], fill=(0, 210, 178, 25))
+    def draw_halo(odraw):
+        odraw.ellipse([ecx - 85, ecy - 85, ecx + 85, ecy + 85], fill=(0, 210, 178, 25))
+    img = draw_overlay(img, draw_halo)
 
-    # The calligraphic 'ذ' path mapped to absolute points
-    # ViewBox points: (112, 56) -> (131, 72) -> (148, 126) -> (136, 143) -> (58, 143) -> (46, 122) -> (62, 117) -> (122, 117) -> (106, 72) -> (112, 56)
     def to_pt(vx, vy):
         return (int(ecx + (vx - 100) * scale), int(ecy + (vy - 100) * scale))
 
@@ -60,17 +90,23 @@ def render_pure_original_og_png():
         to_pt(105, 60),
         to_pt(112, 56)
     ]
-    draw.polygon(pts, fill=(0, 180, 150, 255), outline=(0, 229, 192, 220))
-
-    # Outer highlight sheen along the curve
-    sheen_pts = [to_pt(112, 58), to_pt(128, 70), to_pt(140, 95), to_pt(148, 126)]
-    draw.line(sheen_pts, fill=(255, 255, 255, 200), width=3)
+    def draw_emblem_body(odraw):
+        odraw.polygon(pts, fill=(0, 180, 150, 255), outline=(0, 229, 192, 220))
+        # Outer highlight sheen along the curve
+        sheen_pts = [to_pt(112, 58), to_pt(128, 70), to_pt(140, 95), to_pt(148, 126)]
+        odraw.line(sheen_pts, fill=(255, 255, 255, 200), width=3)
+    img = draw_overlay(img, draw_emblem_body)
 
     # 4. Radiant AI Spark ✦ (The dot of 'ذ')
     sx, sy = to_pt(114, 32)
-    # Glow
-    draw.ellipse([sx - 28, sy - 28, sx + 28, sy + 28], fill=(255, 122, 89, 70))
-    # 4-point star
+    def draw_spark_glow(odraw):
+        odraw.ellipse([sx - 28, sy - 28, sx + 28, sy + 28], fill=(255, 122, 89, 70))
+        # Satellite spark
+        sat_x, sat_y = to_pt(156, 88)
+        odraw.ellipse([sat_x - 3, sat_y - 3, sat_x + 3, sat_y + 3], fill=(0, 229, 192, 220))
+    img = draw_overlay(img, draw_spark_glow)
+
+    draw = ImageDraw.Draw(img)
     star_r = int(22 * scale)
     star_inner = int(6 * scale)
     star_pts = [
@@ -86,15 +122,11 @@ def render_pure_original_og_png():
     draw.polygon(star_pts, fill=(255, 209, 59, 255))
     draw.ellipse([sx - 5, sy - 5, sx + 5, sy + 5], fill=(255, 255, 255, 255))
 
-    # Satellite spark
-    sat_x, sat_y = to_pt(156, 88)
-    draw.ellipse([sat_x - 3, sat_y - 3, sat_x + 3, sat_y + 3], fill=(0, 229, 192, 220))
-
     # 5. Typography: 'ذاتي · Zaty'
-    font_large = ImageFont.truetype("C:/Windows/Fonts/tahoma.ttf", 52)
-    font_mid = ImageFont.truetype("C:/Windows/Fonts/tahoma.ttf", 24)
-    font_small = ImageFont.truetype("C:/Windows/Fonts/tahoma.ttf", 17)
-    font_badge = ImageFont.truetype("C:/Windows/Fonts/tahoma.ttf", 15)
+    font_large = load_font(52, font_path)
+    font_mid = load_font(24, font_path)
+    font_small = load_font(17, font_path)
+    font_badge = load_font(15, font_path)
 
     title_text = "ذاتي · Zaty"
     bbox = draw.textbbox((0, 0), title_text, font=font_large)
@@ -119,10 +151,17 @@ def render_pure_original_og_png():
         ("تشغيل بايثون", 520),
         ("مجاني بالكامل", 710)
     ]
+    def draw_badges(odraw):
+        for btext, bx in badges:
+            bw, bh = 160, 42
+            by = 465
+            odraw.rounded_rectangle([bx, by, bx + bw, by + bh], radius=10, fill=(14, 66, 56, 255), outline=(0, 210, 178, 200), width=1)
+    img = draw_overlay(img, draw_badges)
+
+    draw = ImageDraw.Draw(img)
     for btext, bx in badges:
         bw, bh = 160, 42
         by = 465
-        draw.rounded_rectangle([bx, by, bx + bw, by + bh], radius=10, fill=(14, 66, 56, 255), outline=(0, 210, 178, 200), width=1)
         bbox = draw.textbbox((0, 0), btext, font=font_badge)
         btw = bbox[2] - bbox[0]
         draw.text((bx + (bw - btw) // 2, by + 10), btext, fill=(0, 229, 192, 255), font=font_badge)
@@ -133,8 +172,17 @@ def render_pure_original_og_png():
 
     # 6. Also update public/brand/zaty-icon-512.png
     icon_img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    idraw = ImageDraw.Draw(icon_img)
-    idraw.rounded_rectangle([0, 0, 512, 512], radius=116, fill=(0, 110, 90, 255), outline=(0, 229, 192, 180), width=4)
+
+    def draw_icon_bg(odraw):
+        odraw.rounded_rectangle([0, 0, 512, 512], radius=116, fill=(0, 110, 90, 255), outline=(0, 229, 192, 180), width=4)
+    icon_img = draw_overlay(icon_img, draw_icon_bg)
+
+    # Inner gradient feel (highlight loop)
+    def draw_icon_glow(odraw):
+        for ir in range(220, 0, -10):
+            ialpha = int(25 * (1 - ir / 220))
+            odraw.ellipse([256 - ir, 256 - ir, 256 + ir, 256 + ir], fill=(0, 229, 192, ialpha))
+    icon_img = draw_overlay(icon_img, draw_icon_glow)
 
     # Center calligraphic 'ذ' on 512
     icx, icy = 256, 280
@@ -164,11 +212,17 @@ def render_pure_original_og_png():
         ito_pt(105, 60),
         ito_pt(112, 56)
     ]
-    idraw.polygon(ipts, fill=(0, 210, 178, 255), outline=(255, 255, 255, 200))
-    idraw.line([ito_pt(112, 58), ito_pt(128, 70), ito_pt(140, 95), ito_pt(148, 126)], fill=(255, 255, 255, 220), width=5)
+    def draw_icon_emblem(odraw):
+        odraw.polygon(ipts, fill=(0, 210, 178, 255), outline=(255, 255, 255, 200))
+        odraw.line([ito_pt(112, 58), ito_pt(128, 70), ito_pt(140, 95), ito_pt(148, 126)], fill=(255, 255, 255, 220), width=5)
+    icon_img = draw_overlay(icon_img, draw_icon_emblem)
 
     isx, isy = ito_pt(114, 32)
-    idraw.ellipse([isx - 40, isy - 40, isx + 40, isy + 40], fill=(255, 122, 89, 90))
+    def draw_icon_spark_glow(odraw):
+        odraw.ellipse([isx - 40, isy - 40, isx + 40, isy + 40], fill=(255, 122, 89, 90))
+    icon_img = draw_overlay(icon_img, draw_icon_spark_glow)
+
+    idraw = ImageDraw.Draw(icon_img)
     istar_r = int(22 * iscale)
     istar_inner = int(6 * iscale)
     istar_pts = [

@@ -272,7 +272,7 @@ def build_dazzling_brand_assets():
     # No repetition, pure elegance, 100% compliant with user's demand.
     # =========================================================================
 
-    logo_horizontal_light = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130" width="520" height="130" fill="none">
+    logo_horizontal_light = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130" width="520" height="130" fill="none" direction="ltr">
   <defs>
     <!-- Gradients -->
     <linearGradient id="hl-primary" x1="145" y1="45" x2="45" y2="165" gradientUnits="userSpaceOnUse">
@@ -363,7 +363,7 @@ def build_dazzling_brand_assets():
     # 4. SIGNATURE INTEGRATED LOCKUP (DARK MODE) - NO DUPLICATE 'ذ'
     # =========================================================================
 
-    logo_horizontal_dark = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130" width="520" height="130" fill="none">
+    logo_horizontal_dark = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130" width="520" height="130" fill="none" direction="ltr">
   <defs>
     <linearGradient id="hd-primary" x1="145" y1="45" x2="45" y2="165" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#67FCE4" />
@@ -515,7 +515,7 @@ def build_dazzling_brand_assets():
   </g>
 
   <!-- Right Side: Hero Sculptural Emblem -->
-  <g transform="translate(860, 95) scale(2.05)" filter="url(#og2-hero-shadow)">
+  <g transform="translate(650, 80) scale(1.75)" filter="url(#og2-hero-shadow)">
     <!-- Ambient Behind Halo -->
     <circle cx="106" cy="110" r="85" fill="#00E5C0" fill-opacity="0.12" />
 
@@ -601,7 +601,7 @@ def build_dazzling_brand_assets():
             font-size="17" font-weight="700" text-anchor="end" fill="#FFFFFF">⚡ ذكاء اصطناعي عملي</text>
     </g>
 
-    <g transform="translate(-500, 0)">
+    <g transform="translate(-125, 62)">
       <rect x="-220" y="0" width="220" height="52" rx="14" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.15" />
       <text x="-30" y="33" 
             font-family="'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif" 
@@ -728,7 +728,7 @@ def build_dazzling_brand_assets():
     }}
     .grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
       gap: 1.8rem;
       margin-bottom: 2rem;
     }}

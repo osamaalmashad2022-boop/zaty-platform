@@ -13,7 +13,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'تذكر أن بايثون تجعل القراءة هي الخيار الافتراضي لحماية الملفات من التعديل غير المقصود.' },
     ],
     explanation: 'صواب؛ وضع القراءة "r" هو الوضع الافتراضي عند استدعاء open("file.txt") دون تحديد وسيط النمط.',
-    sourceTag: 'كتاب الوزارة ص ١٩',
   },
   {
     id: 'q-11-2',
@@ -26,7 +25,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: true, feedback: 'رائع! وضع القراءة لا ينشئ ملفات بل يطلق خطأ FileNotFoundError إذا كان الملف غير موجود.' },
     ],
     explanation: 'خطأ؛ وضع القراءة "r" يطلق خطأ FileNotFoundError إذا كان الملف مفقودًا، بينما وضعا "w" و "a" هما اللذان ينشئان الملف تلقائيًا.',
-    sourceTag: 'كتاب الوزارة ص ٢٠',
   },
   {
     id: 'q-11-3',
@@ -41,7 +39,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'scan()', isCorrect: false, feedback: 'دالة scan ليست من دوال قراءة الملفات في Python.' },
     ],
     explanation: 'تُستخدم دالة readline() لقراءة سطر واحد فقط من الملف في كل استدعاء، بينما read() تقرأ كامل المحتوى.',
-    sourceTag: 'كتاب الوزارة ص ٢١–٢٢',
   },
   {
     id: 'q-11-4',
@@ -56,7 +53,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'الرقم -1', isCorrect: false, feedback: 'الرقم -1 ليس من قيم الإرجاع في دوال قراءة بايثون النصية.' },
     ],
     explanation: 'عند الوصول لنهاية الملف النصي، ترجع دالة readline() نصًا فارغًا "" ليعرف المبرمج أن الملف انتهى.',
-    sourceTag: 'كتاب الوزارة ص ٢٢',
   },
 
   // --- أسئلة الدرس 11.2: كتابة البيانات وأنماط w و a ---
@@ -71,7 +67,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'تذكر أن وضع "w" مدمر للبيانات السابقة ويستبدلها تمامًا.' },
     ],
     explanation: 'صواب؛ وضع "w" يعيد ضبط الملف ويمسح أي نصوص سابقة لكتابة محتوى جديد كليًا.',
-    sourceTag: 'كتاب الوزارة ص ٢٤',
   },
   {
     id: 'q-11-6',
@@ -84,7 +79,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'وضع الإلحاق "a" هو بالفعل الوضع الآمن المخصص للحفاظ على البيانات القديمة.' },
     ],
     explanation: 'صواب؛ وضع الإلحاق "a" يكتب البيانات الجديدة في نهاية الملف دون حذف أي حرف من المحتوى السابق.',
-    sourceTag: 'كتاب الوزارة ص ٢٥',
   },
   {
     id: 'q-11-7',
@@ -99,7 +93,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'تطلب بايثون من المستخدم إدخال مسار جديد', isCorrect: false, feedback: 'بايثون تتكفل بإنشاء الملف في المسار المحدد تلقائيًا.' },
     ],
     explanation: 'كلا وضعي "w" و "a" يقومان بإنشاء الملف تلقائيًا لو لم يكن موجودًا مسبقًا على القرص.',
-    sourceTag: 'كتاب الوزارة ص ٢٥–٢٦',
   },
   {
     id: 'q-11-8',
@@ -114,7 +107,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: ';', isCorrect: false, feedback: 'الفاصلة المنقوطة لا تنشئ أسطرًا جديدة في الملفات.' },
     ],
     explanation: 'دالة write() لا تضيف سطرًا جديدًا تلقائيًا، لذلك يجب إضافة رمز السطر الجديد "\\n" يدويًا.',
-    sourceTag: 'كتاب الوزارة ص ٢٦',
   },
 
   // --- أسئلة الدرس 11.3: سياق with open وإدارة الموارد ---
@@ -129,7 +121,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: true, feedback: 'ممتاز! سياق with يتولى إغلاق الملف تلقائيًا بمجرد الخروج من كتلته.' },
     ],
     explanation: 'خطأ؛ من أهم مزايا سياق with open أنه يغلق الملف تلقائيًا حتى لو حدث استثناء أو خطأ أثناء التنفيذ.',
-    sourceTag: 'كتاب الوزارة ص ٢٨',
   },
   {
     id: 'q-11-10',
@@ -142,7 +133,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'الملفات المفتوحة تظل ممسوكة في الذاكرة وتسبب تسريبًا للموارد ما لم تُغلق.' },
     ],
     explanation: 'صواب؛ عدم إغلاق الملفات يستهلك واصفات الملفات في نظام التشغيل ويؤدي لتسريب موارد الذاكرة.',
-    sourceTag: 'كتاب الوزارة ص ٢٨–٢٩',
   },
   {
     id: 'q-11-11',
@@ -157,7 +147,6 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'using open("data.txt") as f:', isCorrect: false, feedback: 'كلمة using تستخدم في لغات أخرى مثل C#، أما في بايثون فالكلمة المحجوزة هي with.' },
     ],
     explanation: 'الصيغة القياسية في بايثون هي: with open(filename, mode) as f: حيث يضمن السياق الإغلاق التلقائي.',
-    sourceTag: 'كتاب الوزارة ص ٢٩',
   },
   {
     id: 'q-11-12',
@@ -172,6 +161,5 @@ export const STATION_11_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'الوضع "x" مع دالة close()', isCorrect: false, feedback: 'وضع "x" يفشل إذا كان الملف موجودًا بالفعل، ولا يناسب السجلات اليومية المتكررة.' },
     ],
     explanation: 'وضع الإلحاق "a" داخل سياق with open هو الخيار الأفضل لأنه يحافظ على السجلات المتراكمة ويضمن الإغلاق التلقائي.',
-    sourceTag: 'كتاب الوزارة ص ٣٠–٣٢',
   },
 ];

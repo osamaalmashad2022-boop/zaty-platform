@@ -141,8 +141,8 @@ export const LESSON_14_1: LessonPack = {
             mode: 'fillLine',
             title: 'معمل قراءة شدة إضاءة البكسلات',
             prompt: 'أكمل مكان `___` بالدالة المناسبة لاستخراج أعلى قيمة سطوع للبكسل (Max Brightness) داخل مصفوفة الصورة.',
-            starterCode: 'pixels = [\n    [0, 50, 100],\n    [150, 200, 255],\n    [40, 80, 120]\n]\n\nall_vals = [val for row in pixels for val in row]\nhighest = ___(all_vals)\nprint("Max Brightness:", highest)',
-            solutionCode: 'pixels = [\n    [0, 50, 100],\n    [150, 200, 255],\n    [40, 80, 120]\n]\n\nall_vals = [val for row in pixels for val in row]\nhighest = max(all_vals)\nprint("Max Brightness:", highest)',
+            starterCode: 'pixels = [\n    [0, 50, 100],\n    [150, 200, 255],\n    [40, 80, 120]\n]\n\nall_vals = []\nfor row in pixels:\n    for val in row:\n        all_vals.append(val)\nhighest = ___(all_vals)\nprint("Max Brightness:", highest)',
+            solutionCode: 'pixels = [\n    [0, 50, 100],\n    [150, 200, 255],\n    [40, 80, 120]\n]\n\nall_vals = []\nfor row in pixels:\n    for val in row:\n        all_vals.append(val)\nhighest = max(all_vals)\nprint("Max Brightness:", highest)',
             quickChips: ['max', 'min', 'sum', 'len'],
             checks: [
               {

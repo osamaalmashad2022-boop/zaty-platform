@@ -87,8 +87,8 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     microLessonId: '2.2',
     termAr: 'خوارزمية البحث',
     termEn: 'Search Algorithm',
-    definition: 'خطوات منظمة للعثور على عنصر مستهدف (Target) داخل قائمة بيانات والتأكد من وجوده.',
-    code: 'if target in numbers:\n    print("Found")',
+    definition: 'خطوات منظمة للتحقق من مطابقة عنصر لقيمة مستهدفة (Target) والتأكد من وجوده.',
+    code: 'if num == target:\n    print("Found")',
   },
   {
     id: 'fc-2-11',
@@ -96,16 +96,16 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     microLessonId: '2.2',
     termAr: 'خوارزمية الترتيب',
     termEn: 'Sorting Algorithm',
-    definition: 'إعادة تنظيم عناصر القائمة وفق تسلسل منطقي محدد، مثل الترتيب التصاعدي من الأصغر للأكبر.',
+    definition: 'إعادة تنظيم البيانات وفق تسلسل منطقي محدد، مثل الترتيب التصاعدي من الأصغر للأكبر.',
   },
   {
     id: 'fc-2-12',
     stationId: 'station-2',
     microLessonId: '2.2',
-    termAr: 'دالة sort() في Python',
-    termEn: 'sort() Method',
-    definition: 'دالة جاهزة في بايثون ترتب عناصر القائمة الأصلية تصاعديًا مباشرة وتغير أماكن العناصر.',
-    code: 'nums = [8, 3, 1]\nnums.sort()\n# الناتج: [1, 3, 8]',
+    termAr: 'خوارزمية الترتيب بالمقارنة',
+    termEn: 'Comparison Sorting',
+    definition: 'مقارنة قيمتين أو أكثر لإعادة تنظيمها لتحديد أيهما يسبق الآخر (كالمقارنة التصاعدية).',
+    code: 'if a > b:\n    print(b, a)\nelse:\n    print(a, b)',
   },
 
   // الدرس 2.3: التفرع والقرارات الشرطية if و ifelse

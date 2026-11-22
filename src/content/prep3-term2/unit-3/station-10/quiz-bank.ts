@@ -13,7 +13,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'تذكر أن [ ] للقوائم، و ( ) للصفوف، أما { } فهي المخصصة للقواميس.' },
     ],
     explanation: 'صواب؛ الأقواس المعقوفة { } هي الرمز الرسمي لتعريف القواميس في Python، بينما [ ] للقوائم و ( ) للصفوف.',
-    sourceTag: 'كتاب الوزارة ص ٥',
   },
   {
     id: 'q-10-2',
@@ -26,7 +25,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: true, feedback: 'رائع! مفاتيح القاموس فريدة وإذا كررت نفس المفتاح فالقيمة الجديدة تستبدل القديمة فورًا.' },
     ],
     explanation: 'خطأ؛ مفاتيح القاموس فريدة دائمًا، وتكرار كتابة نفس المفتاح يستبدل قيمته السابقة بالقيمة الحديثة.',
-    sourceTag: 'كتاب الوزارة ص ٦',
   },
   {
     id: 'q-10-3',
@@ -41,7 +39,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'السهم (->)', isCorrect: false, feedback: 'السهم ليس من قواعد بناء القواميس في لغة بايثون.' },
     ],
     explanation: 'تُفصل كل قيمة عن مفتاحها بنقطتين رأسيتين (:) مثل: "name": "Sara".',
-    sourceTag: 'كتاب الوزارة ص ٥–٧',
   },
   {
     id: 'q-10-4',
@@ -56,7 +53,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'student(15)', isCorrect: false, feedback: 'student(15) استدعاء خاطئ برمجياً، فالقاموس ليس دالة.' },
     ],
     explanation: 'الوصول في القاموس يتم بكتابة المفتاح داخل أقواس مربعة: student["age"].',
-    sourceTag: 'كتاب الوزارة ص ٧',
   },
   {
     id: 'q-10-5',
@@ -71,7 +67,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'TypeError', isCorrect: false, feedback: 'خطأ TypeError يظهر عند استخدام نوع بيانات غير متوافق مع العملية.' },
     ],
     explanation: 'خطأ KeyError يظهر عند طلب مفتاح غير مسجل داخل القاموس باستخدام الأقواس المربعة.',
-    sourceTag: 'كتاب الوزارة ص ٨',
   },
   {
     id: 'q-10-6',
@@ -86,7 +81,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'القاموس لا يمكن استخراج أي عنصر منه', isCorrect: false, feedback: 'يمكن استخراج العناصر من القاموس بكل سهولة عن طريق مفاتيحها.' },
     ],
     explanation: 'القائمة ترتب العناصر تسلسليًا بفهارس رقمية 0, 1, 2... بينما القاموس يربط كل بيان بمفتاح معنوي فريد.',
-    sourceTag: 'كتاب الوزارة ص ٩',
   },
   {
     id: 'q-10-7',
@@ -102,7 +96,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'KeyError', isCorrect: false, feedback: 'المفتاح "country" موجود بالفعل ولن يحدث أي خطأ.' },
     ],
     explanation: 'استدعاء info["country"] يرجع القيمة المقترنة بالمفتاح "country" وهي "Egypt".',
-    sourceTag: 'كتاب الوزارة ص ٨',
   },
   {
     id: 'q-10-8',
@@ -115,7 +108,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: true, feedback: 'إجابة دقيقة! القواميس كائنات مرنة (Mutable) يمكنك الإضافة والتعديل والحذف منها في أي وقت.' },
     ],
     explanation: 'خطأ؛ القاموس هيكل بيانات قابل للتعديل (Mutable) يمكن إضافة وتعديل وحذف مفاتيحه وقيمه بحرية.',
-    sourceTag: 'كتاب الوزارة ص ٦',
   },
 
   // --- أسئلة الدرس 10.2: القراءة الآمنة والتعديل والإضافة ---
@@ -130,7 +122,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'دالة get() صممت خصيصًا لحماية البرنامج من التوقف عند غياب المفتاح.' },
     ],
     explanation: 'صواب؛ هذه هي الميزة الجوهرية لدالة get() مقارنة بالأقواس المربعة التي تُطلق KeyError.',
-    sourceTag: 'كتاب الوزارة ص ١١',
   },
   {
     id: 'q-10-10',
@@ -145,7 +136,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'Ali', isCorrect: false, feedback: 'Ali هي قيمة المفتاح "name"، بينما نحن طلبنا "age".' },
     ],
     explanation: 'لأن المفتاح "age" غير موجود، تُرجع دالة get القيمة الافتراضية المحددة في المعامل الثاني وهي 18.',
-    sourceTag: 'كتاب الوزارة ص ١١–١٢',
   },
   {
     id: 'q-10-11',
@@ -160,7 +150,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'insert("grade", 95, student)', isCorrect: false, feedback: 'صيغة insert غير صالحة للقواميس.' },
     ],
     explanation: 'الإضافة في القاموس تتم ببساطة بكتابة: dict[new_key] = value.',
-    sourceTag: 'كتاب الوزارة ص ١٢',
   },
   {
     id: 'q-10-12',
@@ -176,7 +165,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'خطأ لتكرار المفتاح', isCorrect: false, feedback: 'إعادة إسناد المفتاح لا تسبب أي خطأ، بل تحدّث القيمة بسلاسة.' },
     ],
     explanation: 'السطر الثاني استبدل القيمة القديمة (10) بالقيمة الجديدة (15) بنجاح لأن القاموس Mutable.',
-    sourceTag: 'كتاب الوزارة ص ١٢',
   },
   {
     id: 'q-10-13',
@@ -191,7 +179,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'dict.clear_key(key)', isCorrect: false, feedback: 'لا توجد دالة باسم clear_key في بايثون.' },
     ],
     explanation: 'أمر del يُستخدم لحذف العنصر بمفتاحه من القاموس: del dict[key]. (كما يمكن استخدام dict.pop(key)).',
-    sourceTag: 'كتاب الوزارة ص ١٣',
   },
   {
     id: 'q-10-14',
@@ -206,7 +193,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'find', isCorrect: false, feedback: 'دالة find مخصصة للنصوص وليست لفحص مفاتيح القواميس.' },
     ],
     explanation: 'المعامل in يفحص وجود المفاتيح في القاموس مثل: if "score" in student:.',
-    sourceTag: 'كتاب الوزارة ص ١٤',
   },
   {
     id: 'q-10-15',
@@ -222,7 +208,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'فراغ أبيض', isCorrect: false, feedback: 'ستطبع الكلمة المحجوزة None بوضوح على الشاشة.' },
     ],
     explanation: 'عند عدم تمرير قيمة افتراضية ثانية لدالة get()، تُرجع القيمة الخاصة None عند غياب المفتاح.',
-    sourceTag: 'كتاب الوزارة ص ١١',
   },
   {
     id: 'q-10-16',
@@ -235,7 +220,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'تذكر دائمًا أن المعامل in على القاموس مباشرة يبحث في المفاتيح فقط وليس في القيم.' },
     ],
     explanation: 'صواب؛ العبارة "x" in dict تفحص ما إذا كانت "x" أحد مفاتيح القاموس، وللبحث في القيم نستخدم in dict.values().',
-    sourceTag: 'كتاب الوزارة ص ١٤',
   },
 
   // --- أسئلة الدرس 10.3: دوال keys() و values() و items() والتكرار ---
@@ -252,7 +236,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'dict.all()', isCorrect: false, feedback: 'لا توجد دالة باسم all() خاصة بالقواميس لاستخراج المفاتيح.' },
     ],
     explanation: 'الدالة dict.keys() تُرجع كائنًا يحتوي على كافة مفاتيح القاموس.',
-    sourceTag: 'كتاب الوزارة ص ١٥',
   },
   {
     id: 'q-10-18',
@@ -267,7 +250,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'sum(len(grades))', isCorrect: false, feedback: 'len تعطي عدد العناصر فقط وهو رقم مفرد.' },
     ],
     explanation: 'القيم الرقمية تُستخرج بدالة values() فيكون حساب المجموع: sum(grades.values()).',
-    sourceTag: 'كتاب الوزارة ص ١٦',
   },
   {
     id: 'q-10-19',
@@ -282,7 +264,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'عدد عناصر القاموس', isCorrect: false, feedback: 'عدد العناصر يُحسب بدالة len() وليس items().' },
     ],
     explanation: 'الدالة dict.items() تُرجع أزواجًا ثنائية تجمع المفتاح وقيمته معًا لتمكين فك الحزمة في حلقة for.',
-    sourceTag: 'كتاب الوزارة ص ١٦',
   },
   {
     id: 'q-10-20',
@@ -298,7 +279,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'خطأ في التكرار', isCorrect: false, feedback: 'التكرار صحيح تمامًا وخالٍ من الأخطاء في لغة بايثون.' },
     ],
     explanation: 'التكرار المباشر على القاموس بـ for k in dict يمر على المفاتيح فقط (Arabic ثم Math).',
-    sourceTag: 'كتاب الوزارة ص ١٥',
   },
   {
     id: 'q-10-21',
@@ -314,7 +294,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'for k, v in data:', isCorrect: false, feedback: 'التكرار على data مباشرة يرجع المفاتيح فقط كمتغير واحد.' },
     ],
     explanation: 'دالة items() وحدها هي التي توفر زوجين لكل عنصر مما يسمح بفك الحزمة إلى متغيرين k و v.',
-    sourceTag: 'كتاب الوزارة ص ١٧',
   },
   {
     id: 'q-10-22',
@@ -329,7 +308,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'خطأ لأن len للنصوص فقط', isCorrect: false, feedback: 'دالة len تعمل مع القواميس والقوائم والنصوص بدون أي مشكلة.' },
     ],
     explanation: 'دالة len(dict) تحسب عدد أزواج المفاتيح والقيم في القاموس، وهنا توجد 3 أزواج فتكون النتيجة 3.',
-    sourceTag: 'كتاب الوزارة ص ١٧',
   },
   {
     id: 'q-10-23',
@@ -342,7 +320,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'العبارة صحيحة تمامًا؛ sum(values) يعطي المجموع و len يعطي العدد والقسمة بينهما تعطي المتوسط.' },
     ],
     explanation: 'صواب؛ المجموع الإجمالي هو sum(values) وعدد المواد هو len(dict)، وقسمتهما تعطي المتوسط الحسابي بدقة.',
-    sourceTag: 'كتاب الوزارة ص ١٨',
   },
   {
     id: 'q-10-24',
@@ -358,7 +335,6 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'ولا مرة', isCorrect: false, feedback: 'الشرط تحقق بالفعل لمادتين وليس صفرًا.' },
     ],
     explanation: 'الشرط تحقق لمادتين فقط (Arabic=80 و Science=90) بينما فشل لمادة Math=45، فيطبع Pass مرتين.',
-    sourceTag: 'كتاب الوزارة ص ١٨',
   },
   {
     id: 'q-10-25',
@@ -373,6 +349,5 @@ export const STATION_10_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'حلقة تكرارية while', isCorrect: false, feedback: 'حلقة while أداة تكرار للأوامر وليست هيكل بيانات لتخزين المعلومات.' },
     ],
     explanation: 'القاموس هو الخيار المثالي للبيانات المركبة لأنه يسمح بتسمية كل حقل بمفتاح واضح والوصول إليه بسرعة.',
-    sourceTag: 'كتاب الوزارة ص ٥–١٨',
   },
 ];

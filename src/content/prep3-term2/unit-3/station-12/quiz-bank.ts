@@ -23,7 +23,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ الفئة (Class) تمثل القالب أو المخطط النظري (Blueprint)، بينما الكائن (Object) هو الحالة الفعلية التي تحجز مكانًا في الذاكرة.',
-    sourceTag: 'كتاب الوزارة ص ٣٣–٣٤',
   },
   {
     id: 'q-12-2',
@@ -46,7 +45,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ الفئة تُكتب مرة واحدة كمخطط عام، ويمكن توليد عدد غير محدود من الكائنات المستقلة منها.',
-    sourceTag: 'كتاب الوزارة ص ٣٤–٣٥',
   },
   {
     id: 'q-12-3',
@@ -61,7 +59,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'struct', isCorrect: false, feedback: 'struct مستخدمة في لغات أخرى كـ C++ وليست في بايثون.' },
     ],
     explanation: 'تُعرّف الفئة في بايثون باستخدام الكلمة المحجوزة class تليها التسمية ونقطتان رأسيتان مثل: class Robot:.',
-    sourceTag: 'كتاب الوزارة ص ٣٣',
   },
   {
     id: 'q-12-4',
@@ -76,7 +73,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'الأقواس المربعة robot["name"]', isCorrect: false, feedback: 'الأقواس المربعة خاصة بالقواميس والقوائم، أما الكائنات فنستخدم معها النقطة مباشرة.' },
     ],
     explanation: 'يُستخدم معامل النقطة (Dot Notation) مثل `r1.name` للوصول المباشر لخصائص ووظائف الكائن.',
-    sourceTag: 'كتاب الوزارة ص ٣٥',
   },
 
   // --- أسئلة الدرس 12.2: الدالة البنائية ومفهوم self ---
@@ -101,7 +97,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ دالة __init__ تُستدعى تلقائيًا بواسطة مفسر بايثون في لحظة إنشاء الكائن لتأسيس خصائصه الأولية.',
-    sourceTag: 'كتاب الوزارة ص ٣٧–٣٨',
   },
   {
     id: 'q-12-6',
@@ -124,7 +119,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ المعامل self يمثل الكائن الحالي المُنشأ في الذاكرة، ويسمح بالوصول لخصائصه ووظائفه الداخلية.',
-    sourceTag: 'كتاب الوزارة ص ٣٨–٣٩',
   },
   {
     id: 'q-12-7',
@@ -139,7 +133,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'init', isCorrect: false, feedback: 'init هو جزء من اسم الدالة وليس المعامل.' },
     ],
     explanation: 'يجب أن يكون `self` هو المعامل الأول دائمًا في دالة `__init__` لربط البيانات بالكائن الحالي.',
-    sourceTag: 'كتاب الوزارة ص ٣٨',
   },
   {
     id: 'q-12-8',
@@ -154,7 +147,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'my_car = class Car("Red")', isCorrect: false, feedback: 'كلمة class تُستخدم للتعريف فقط وليس لإنشاء الكائنات.' },
     ],
     explanation: 'يتم إنشاء الكائن وتمرير وسائط دالة البناء مباشرة بين أقواس الفئة: `my_car = Car("Red")`.',
-    sourceTag: 'كتاب الوزارة ص ٣٩–٤٠',
   },
 
   // --- أسئلة الدرس 12.3: وظائف الكائنات (Methods) والتغليف ---
@@ -179,7 +171,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ وظيفة الكائن (Method) هي دالة تابعة للفئة ومخصصة للتعامل مع بيانات وسلوكيات الكائنات المشتقة منها.',
-    sourceTag: 'كتاب الوزارة ص ٤١–٤٢',
   },
   {
     id: 'q-12-10',
@@ -202,7 +193,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ استدعاء وظائف الكائنات يتم عبر صيغة النقطة `bot.speak()` وليس كدالة عامة منفصلة.',
-    sourceTag: 'كتاب الوزارة ص ٤٢–٤٣',
   },
   {
     id: 'q-12-11',
@@ -217,7 +207,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'الوراثة فقط (Inheritance)', isCorrect: false, feedback: 'الوراثة تعني اشتقاق فئة من فئة، أما حزم البيانات والوظائف داخل فئة واحدة فهو التغليف.' },
     ],
     explanation: 'التغليف (Encapsulation) هو حزم البيانات (السمات) والعمليات (الوظائف) في وحدة واحدة متكاملة لحمايتها وتنظيم الكود.',
-    sourceTag: 'كتاب الوزارة ص ٤٥–٤٦',
   },
   {
     id: 'q-12-12',
@@ -232,6 +221,5 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: '100', isCorrect: false, feedback: 'جمع 50 و 25 ينتج 75 فقط.' },
     ],
     explanation: 'أمر `self.battery += amount` يزيد القيمة القديمة (50) بمقدار (25) لتصبح القيمة الجديدة 75.',
-    sourceTag: 'كتاب الوزارة ص ٤٣–٤٤',
   },
 ];

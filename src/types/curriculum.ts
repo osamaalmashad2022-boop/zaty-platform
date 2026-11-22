@@ -651,7 +651,7 @@ export interface QuizItem {
   options: QuizOption[];
   multiple?: boolean;
   explanation: string;
-  sourceTag: string;
+  sourceTag?: string;
 }
 
 export interface FlashcardItem {

@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     telephone: false,
   },
   alternates: {
-    canonical: './',
+    canonical: SITE_URL,
   },
   openGraph: {
     type: 'website',
@@ -59,6 +59,7 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: SITE_TITLE_DEFAULT,
     description: SITE_DESCRIPTION,
+    url: SITE_URL,
     images: [
       {
         url: OG_IMAGE_PATH,

@@ -315,7 +315,6 @@ export const LESSON_10_1: LessonPack = {
             question: 'أي الأكواد التالية ينشئ قاموسًا صحيحًا يحمل اسم المتعلم ودرجته في بايثون؟',
             multiple: false,
             scored: false,
-            sourceTag: 'كتاب الوزارة ص ٥–٨',
             options: [
               {
                 id: 'a',

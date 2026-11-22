@@ -146,7 +146,7 @@ export function ZatyEmblem({
       <g
         transform="translate(114, 32)"
         filter="url(#spark-glow-react)"
-        className={withSparkAnimation ? 'animate-pulse' : ''}
+        className={withSparkAnimation ? 'motion-safe:animate-pulse' : ''}
       >
         <path
           d="M 0 -22

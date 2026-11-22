@@ -23,7 +23,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ معالجة اللغات الطبيعية (NLP) هي فرع الذكاء الاصطناعي المسؤول عن إكساب الحواسيب مهارات قراءة وفهم وتوليد لغات البشر.',
-    sourceTag: 'كتاب الوزارة ص ٥٠–٥١',
   },
   {
     id: 'q-13-2',
@@ -46,7 +45,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ الحواسيب تعالج النصوص من خلال تحويلها لتمثيلات رقمية وحسابات إحصائية واحتمالات، وليس إدراكًا شعوريًا كالبشر.',
-    sourceTag: 'كتاب الوزارة ص ٥١–٥٢',
   },
   {
     id: 'q-13-3',
@@ -61,7 +59,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'ضغط الملفات بصيغة zip', isCorrect: false, feedback: 'ضغط الملفات خوارزمية تقليص بيانات عامة وليست ذكاءً اصطناعيًا لغويًا.' },
     ],
     explanation: 'تعتمد المساعدات الصوتية والشات بوت على تقنيات NLP المتطورة لفهم كلام المستخدم وتوليد إجابات ملائمة.',
-    sourceTag: 'كتاب الوزارة ص ٥٢–٥٣',
   },
   {
     id: 'q-13-4',
@@ -76,7 +73,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'strip()', isCorrect: false, feedback: 'strip() تحذف المسافات الزائدة من الأطراف فقط.' },
     ],
     explanation: 'تُستخدم دالة `split()` لتقسيم السلسلة النصية إلى قائمة من الكلمات المفردة لتسهيل معالجتها.',
-    sourceTag: 'كتاب الوزارة ص ٥٣–٥٤',
   },
 
   // --- أسئلة الدرس 13.2: التقطيع (Tokenization) والكلمات الشائعة (Stop Words) ---
@@ -101,7 +97,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ الـ Tokenization هو تفكيك النص المتصل إلى عناصر أو وحدات بنائية مستقلة تسمى Tokens.',
-    sourceTag: 'كتاب الوزارة ص ٥٥–٥٦',
   },
   {
     id: 'q-13-6',
@@ -124,7 +119,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ حذف الكلمات الشائعة (Stop Words) يقلل الضوضاء البيانية ويوفر الموارد الحسابية مع الاحتفاظ بالمعنى الجوهري.',
-    sourceTag: 'كتاب الوزارة ص ٥٦–٥٧',
   },
   {
     id: 'q-13-7',
@@ -139,7 +133,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: '«طاقة» و «سرعة»', isCorrect: false, feedback: 'هذه سمات موضوعية ضرورية ولا تُعد من الكلمات الشائعة المستبعدة.' },
     ],
     explanation: 'حروف الجر والعطف والضمائر مثل «في، على، من، هو، التي» تُصنف ككلمات شائعة (Stop Words).',
-    sourceTag: 'كتاب الوزارة ص ٥٧',
   },
   {
     id: 'q-13-8',
@@ -148,13 +141,12 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
     kind: 'mcq',
     question: 'في بايثون، كيف نحتفظ فقط بالكلمات التي لا توجد داخل قائمة `stop_words`؟',
     options: [
-      { id: 'a', text: '[w for w in words if w not in stop_words]', isCorrect: true, feedback: 'كود محترف ونظيف! معامل not in يستبعد كل كلمة تنتمي لقائمة الكلمات الشائعة.' },
-      { id: 'b', text: '[w for w in words if w in stop_words]', isCorrect: false, feedback: 'هذا الكود سيحتفظ بالكلمات الشائعة فقط ويحذف الكلمات المفيدة!' },
+      { id: 'a', text: 'باستخدام حلقة for مع الشرط if w not in stop_words:', isCorrect: true, feedback: 'كود سليم ومباشر! معامل not in مع حلقة for يستبعد كل كلمة تنتمي لقائمة الكلمات الشائعة.' },
+      { id: 'b', text: 'باستخدام الشرط if w in stop_words:', isCorrect: false, feedback: 'هذا الشرط سيحتفظ بالكلمات الشائعة فقط ويحذف الكلمات المفيدة!' },
       { id: 'c', text: 'words.delete(stop_words)', isCorrect: false, feedback: 'دوال القوائم في بايثون لا تدعم حذف قائمة كاملة دفعة واحدة بهذه الصيغة.' },
       { id: 'd', text: 'words == stop_words', isCorrect: false, feedback: 'هذه مقارنة تطابق ولا تصفي عناصر القائمة.' },
     ],
-    explanation: 'يُستخدم التعبير الشرطي `w not in stop_words` لتنقية قائمة الكلمات والإبقاء على المفردات الدلالية.',
-    sourceTag: 'كتاب الوزارة ص ٥٨–٥٩',
+    explanation: 'يُستخدم الشرط `if w not in stop_words:` داخل حلقة for لتنقية قائمة الكلمات والإبقاء على المفردات الدلالية.',
   },
 
   // --- أسئلة الدرس 13.3: تحليل المشاعر (Sentiment Analysis) ---
@@ -179,7 +171,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ يُصنف تحليل المشاعر النصوص إلى نبرة إيجابية (Positive)، أو سلبية (Negative)، أو محايدة (Neutral).',
-    sourceTag: 'كتاب الوزارة ص ٦٠–٦١',
   },
   {
     id: 'q-13-10',
@@ -202,7 +193,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ عندما تتكافأ الدرجات الإيجابية والسلبية فإن رصيد المشاعر يكون صفرًا (نبرة محايدة).',
-    sourceTag: 'كتاب الوزارة ص ٦١–٦٢',
   },
   {
     id: 'q-13-11',
@@ -217,7 +207,6 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'التشفير بالمفتاح العام (Public Key Encryption)', isCorrect: false, feedback: 'التشفير خاص بأمن المعلومات وحماية البيانات وليس تحليل المشاعر.' },
     ],
     explanation: 'يعتمد أسلوب المعجم الدلالي (Lexicon-based) على معاجم مجهزة بكلمات إيجابية وسلبية لحساب النبرة.',
-    sourceTag: 'كتاب الوزارة ص ٦٢–٦٣',
   },
   {
     id: 'q-13-12',
@@ -232,6 +221,5 @@ export const STATION_13_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: '+4', isCorrect: false, feedback: 'الكلمة السلبية تخصم ولا تُجمع؛ ૩ - ١ = ٢.' },
     ],
     explanation: 'يتم احتساب الرصيد بطرح السلبي من الإيجابي: ۳ كلمات إيجابية (+3) ناقص كلمة سلبية (-1) = +2 (نبرة إيجابية).',
-    sourceTag: 'كتاب الوزارة ص ٦٣–٦٤',
   },
 ];

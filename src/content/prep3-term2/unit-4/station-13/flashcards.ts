@@ -76,7 +76,7 @@ export const STATION_13_FLASHCARDS: FlashcardItem[] = [
     definition:
       'كلمات متكررة بكثرة في اللغة (مثل حروف الجر والعطف: في، من، إلى، و، the, is) ولا تحمل قيمة دلالية مميزة، لذا يتم استبعادها.',
     example: 'حذف "في" و "من" عند تحليل موضوع مقال علمي.',
-    code: 'filtered = [w for w in words if w not in stop_words]',
+    code: 'for w in words:\n    if w not in stop_words:\n        clean.append(w)',
   },
   {
     id: 'fc-13-8',

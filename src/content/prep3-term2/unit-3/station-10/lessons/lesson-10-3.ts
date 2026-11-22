@@ -283,7 +283,6 @@ export const LESSON_10_3: LessonPack = {
             question: 'إذا أردت طباعة كل مفتاح وبجواره قيمته في سطر واحد داخل حلقة `for`، ما الطريقة المثلى لكتابة الحلقة؟',
             multiple: false,
             scored: false,
-            sourceTag: 'كتاب الوزارة ص ١٥–١٨',
             options: [
               {
                 id: 'a',
