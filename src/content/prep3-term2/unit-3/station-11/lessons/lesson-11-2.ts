@@ -223,15 +223,7 @@ export const LESSON_11_2: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's112-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: كتابة الملفات والإلحاق',
-      pages: 'ص 24–27',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'lesson',
     targetId: '11.3',

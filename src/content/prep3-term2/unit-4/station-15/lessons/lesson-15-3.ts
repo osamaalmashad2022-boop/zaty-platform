@@ -86,7 +86,7 @@ export const LESSON_15_3: LessonPack = {
           id: '15.3-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'المهن الصاعدة مقابل المهارات الأساسية (ص ٨٩–٩٢)',
+            heading: 'المهن الصاعدة مقابل المهارات الأساسية',
             instruction: 'استعرض التبويبات لتشاهد الفرص الذهبية المتاحة أمامك.',
             tabs: [
               {
@@ -171,15 +171,7 @@ export const LESSON_15_3: LessonPack = {
     },
   ],
   summary: 'مستقبل الوظائف في عصر الذكاء الاصطناعي والمهارات الإنسانية الأربع ومشروع مرشد المسارات التقنية.',
-  sources: [
-    {
-      id: 's153-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 89–92',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-15-3-summary',

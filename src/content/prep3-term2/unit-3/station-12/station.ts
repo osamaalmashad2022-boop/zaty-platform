@@ -12,7 +12,6 @@ export const STATION_12_PACK: StationPack = {
   title: 'أساسيات البرمجة كائنية التوجه (OOP Basics)',
   description:
     'الفئات (Classes) والكائنات (Objects) والدالة البنائية __init__ ومفهوم السمات والوظائف.',
-  textbookPages: '33–48',
   access: 'free',
   status: 'ready',
   objectives: [

@@ -86,7 +86,7 @@ export const LESSON_12_3: LessonPack = {
           id: '12.3-stepper',
           type: 'processStepper',
           data: {
-            heading: 'خطوات بناء الوظائف واستدعائها في الكائنات (ص ٤٠–٤٤)',
+            heading: 'خطوات بناء الوظائف واستدعائها في الكائنات',
             steps: [
               {
                 id: 'st-def',
@@ -165,15 +165,7 @@ export const LESSON_12_3: LessonPack = {
     },
   ],
   summary: 'شرح وظائف الكائنات Methods ودمج البيانات والسلوكيات وبناء مشروع محاكي الآلي.',
-  sources: [
-    {
-      id: 's123-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: أساسيات البرمجة كائنية التوجه (OOP)',
-      pages: 'ص 41–48',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-12-3-summary',

@@ -222,15 +222,7 @@ export const LESSON_11_1: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's111-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: التعامل مع الملفات النصية',
-      pages: 'ص 19–23',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'lesson',
     targetId: '11.2',

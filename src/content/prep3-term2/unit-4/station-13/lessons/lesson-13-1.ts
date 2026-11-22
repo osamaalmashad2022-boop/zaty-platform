@@ -86,7 +86,7 @@ export const LESSON_13_1: LessonPack = {
           id: '13.1-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'تطبيقات الـ NLP في حياتك اليومية (ص ٥٠–٥٣)',
+            heading: 'تطبيقات الـ NLP في حياتك اليومية',
             instruction: 'استعرض التبويبات لتتعرف على أشهر النظم الذكية التي تعتمد على معالجة اللغات.',
             tabs: [
               {
@@ -177,15 +177,7 @@ export const LESSON_13_1: LessonPack = {
     },
   ],
   summary: 'مفهوم معالجة اللغات الطبيعية (NLP) وتطبيقاتها الذكية وكيفية تقسيم النصوص في بايثون.',
-  sources: [
-    {
-      id: 's131-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 50–54',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-13-1-summary',

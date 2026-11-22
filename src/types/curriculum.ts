@@ -671,7 +671,7 @@ export interface StationPack {
   number: number;
   title: string;
   description: string;
-  textbookPages: string;
+  textbookPages?: string;
   access: ContentAccess;
   status: ContentStatus;
   objectives: string[];
@@ -686,7 +686,7 @@ export interface UnitPack {
   number: number;
   title: string;
   description: string;
-  textbookPages: string;
+  textbookPages?: string;
   stations: StationPack[];
 }
 

@@ -434,15 +434,7 @@ export const LESSON_10_1: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's101-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: القواميس وهياكل البيانات',
-      pages: 'ص 4–10',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'lesson',
     targetId: '10.2',

@@ -417,15 +417,7 @@ export const LESSON_10_2: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's102-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: دوال القواميس والتعديل الآمن',
-      pages: 'ص 11–18',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'lesson',
     targetId: '10.3',

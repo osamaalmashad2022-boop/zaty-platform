@@ -167,15 +167,7 @@ export const LESSON_13_2: LessonPack = {
     },
   ],
   summary: 'مراحل معالجة النصوص في الذكاء الاصطناعي: التقطيع Tokenization وفلترة الكلمات الشائعة Stop Words.',
-  sources: [
-    {
-      id: 's132-tb',
-      kind: 'textbook',
-      label: 'منهج إثرائي تطبيقي مبني على المعايير القومية',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي ومعالجة اللغات الطبيعية',
-      pages: 'معايير البرمجة والذكاء الاصطناعي',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-13-2-summary',

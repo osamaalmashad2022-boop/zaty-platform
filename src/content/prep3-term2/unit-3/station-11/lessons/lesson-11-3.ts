@@ -208,15 +208,7 @@ export const LESSON_11_3: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's113-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: إدارة الموارد وسياق with open',
-      pages: 'ص 28–32',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'stationQuiz',
     targetId: 'station-11',

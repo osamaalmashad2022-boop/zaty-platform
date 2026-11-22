@@ -86,7 +86,7 @@ export const LESSON_15_2: LessonPack = {
           id: '15.2-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'أين تحفظ بياناتك وملفاتك؟ (ص ٨٥–٨٨)',
+            heading: 'أين تحفظ بياناتك وملفاتك؟',
             instruction: 'استعرض التبويبين لتعرف لماذا يهاجر العالم كله نحو السحابة.',
             tabs: [
               {
@@ -171,15 +171,7 @@ export const LESSON_15_2: LessonPack = {
     },
   ],
   summary: 'مفهوم الحوسبة السحابية Cloud Computing والفرق بين التخزين المحلي والسحابي ومزايا النسخ الاحتياطي.',
-  sources: [
-    {
-      id: 's152-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 85–88',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-15-2-summary',

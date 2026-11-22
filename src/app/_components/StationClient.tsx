@@ -231,9 +231,11 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
                   {unitTitle}
                 </span>
               )}
-              <span className="text-xs text-[#3B5A58]">
-                · كتاب الوزارة ص {station.textbookPages}
-              </span>
+              {Boolean(station.textbookPages) && (
+                <span className="text-xs text-[#3B5A58]">
+                  · كتاب الوزارة ص {station.textbookPages}
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-bold text-[#163A3A]">

@@ -403,15 +403,7 @@ export const LESSON_10_3: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's103-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: دوال التكرار ومشروع السجل الرقمي',
-      pages: 'ص 15–18',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'stationQuiz',
     targetId: 'station-10',

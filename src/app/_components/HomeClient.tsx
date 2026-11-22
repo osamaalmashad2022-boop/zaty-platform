@@ -537,9 +537,11 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
                       <span className="rounded-md bg-[#163A3A] text-white px-2.5 py-0.5 text-xs font-bold">
                         الوحدة {unit.number}
                       </span>
-                      <span className="text-xs text-[#3B5A58]">
-                        كتاب الوزارة ص {unit.textbookPages}
-                      </span>
+                      {Boolean(unit.textbookPages) && (
+                        <span className="text-xs text-[#3B5A58]">
+                          كتاب الوزارة ص {unit.textbookPages}
+                        </span>
+                      )}
                     </div>
                     <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
                       {unit.title}

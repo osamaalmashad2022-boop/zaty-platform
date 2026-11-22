@@ -86,7 +86,7 @@ export const LESSON_14_1: LessonPack = {
           id: '14.1-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'كيف يتم تخزين الصور داخل الذاكرة؟ (ص ٦٦–٦٩)',
+            heading: 'كيف يتم تخزين الصور داخل الذاكرة؟',
             instruction: 'استعرض التبويبين لتعرف الفرق بين صور التدرج الرمادي والصور الملونة.',
             tabs: [
               {
@@ -179,15 +179,7 @@ export const LESSON_14_1: LessonPack = {
     },
   ],
   summary: 'مفهوم البكسل ونموذج الألوان RGB وكيف يمثل الحاسوب الصور كمصفوفات أرقام.',
-  sources: [
-    {
-      id: 's141-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 66–70',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-14-1-summary',

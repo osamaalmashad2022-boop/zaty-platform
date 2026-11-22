@@ -86,7 +86,7 @@ export const LESSON_15_1: LessonPack = {
           id: '15.1-stepper',
           type: 'processStepper',
           data: {
-            heading: 'كيف تدور دورة العمل في إنترنت الأشياء؟ (ص ٧٩–٨٢)',
+            heading: 'كيف تدور دورة العمل في إنترنت الأشياء؟',
             steps: [
               {
                 id: 'st-sense',
@@ -116,7 +116,7 @@ export const LESSON_15_1: LessonPack = {
           id: '15.1-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'أشهر ميادين إنترنت الأشياء في حياتنا (ص ٨٢–٨٤)',
+            heading: 'أشهر ميادين إنترنت الأشياء في حياتنا',
             instruction: 'استعرض التبويبات لتشاهد تحول العالم نحو الذكاء والأتمتة.',
             tabs: [
               {
@@ -199,15 +199,7 @@ export const LESSON_15_1: LessonPack = {
     },
   ],
   summary: 'مفهوم إنترنت الأشياء IoT ودور الحساسات والمشغلات وتطبيقات المنازل والمدن الذكية.',
-  sources: [
-    {
-      id: 's151-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 79–84',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-15-1-summary',

@@ -86,7 +86,7 @@ export const LESSON_13_3: LessonPack = {
           id: '13.3-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'طرق كشف مشاعر النصوص (ص ٦٠–٦٣)',
+            heading: 'طرق كشف مشاعر النصوص',
             instruction: 'استعرض الأسلوبين المتبعين في كشف نبرة الكلمات.',
             tabs: [
               {
@@ -169,15 +169,7 @@ export const LESSON_13_3: LessonPack = {
     },
   ],
   summary: 'مفهوم تحليل المشاعر Sentiment Analysis وطريقة المعاجم الدلالية ومشروع مصنف المشاعر في بايثون.',
-  sources: [
-    {
-      id: 's133-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 60–65',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-13-3-summary',

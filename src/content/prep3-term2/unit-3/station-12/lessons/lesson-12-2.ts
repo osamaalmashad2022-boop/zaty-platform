@@ -86,7 +86,7 @@ export const LESSON_12_2: LessonPack = {
           id: '12.2-accordion',
           type: 'accordionBlock',
           data: {
-            heading: 'أسرار كتابة دالة البناء في بايثون (ص ٣٦–٣٩)',
+            heading: 'أسرار كتابة دالة البناء في بايثون',
             openMode: 'multiple',
             items: [
               {
@@ -163,15 +163,7 @@ export const LESSON_12_2: LessonPack = {
     },
   ],
   summary: 'شرح دالة البناء __init__ والمعامل self ودورهما في التجهيز التلقائي لخصائص الكائنات.',
-  sources: [
-    {
-      id: 's122-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: أساسيات البرمجة كائنية التوجه (OOP)',
-      pages: 'ص 37–40',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-12-2-summary',

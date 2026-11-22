@@ -86,7 +86,7 @@ export const LESSON_14_2: LessonPack = {
           id: '14.2-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'التصنيف مقابل الاكتشاف مقابل التعرف (ص ٧٠–٧٤)',
+            heading: 'التصنيف مقابل الاكتشاف مقابل التعرف',
             instruction: 'استعرض التبويبات لتتبين كيف تتدرج خوارزميات الرؤية من التعميم إلى التحديد الفائق.',
             tabs: [
               {
@@ -181,15 +181,7 @@ export const LESSON_14_2: LessonPack = {
     },
   ],
   summary: 'الفرق بين تصنيف الصور واكتشاف الأجسام والتعرف على الوجوه ومستطيلات الإحاطة Bounding Boxes.',
-  sources: [
-    {
-      id: 's142-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الرابعة: الذكاء الاصطناعي التطبيقي والمستقبل الرقمي',
-      pages: 'ص 70–74',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-14-2-summary',

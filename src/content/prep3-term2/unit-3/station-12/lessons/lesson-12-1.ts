@@ -86,7 +86,7 @@ export const LESSON_12_1: LessonPack = {
           id: '12.1-compare-tabs',
           type: 'comparisonTabs',
           data: {
-            heading: 'ما الفرق بين الفئة والكائن؟ (ص ٣٣–٣٥)',
+            heading: 'ما الفرق بين الفئة والكائن؟',
             instruction: 'استعرض التبويبين لتكتشف العلاقة بين المخطط الهندسي والمنتج الفعلي.',
             tabs: [
               {
@@ -181,15 +181,7 @@ export const LESSON_12_1: LessonPack = {
     },
   ],
   summary: 'مفهوم البرمجة كائنية التوجه OOP والفرق بين الفئة Class كقالب والكائن Object كحالة حية بالذاكرة.',
-  sources: [
-    {
-      id: 's121-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: أساسيات البرمجة كائنية التوجه (OOP)',
-      pages: 'ص 33–36',
-    },
-  ],
+  sources: [],
   additionalSources: [
     {
       id: 'nb-12-1-summary',

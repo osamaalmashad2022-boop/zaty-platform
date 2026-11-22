@@ -344,7 +344,9 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
       expect(lesson.cards[0]?.blocks[0]?.type).toBe('heroHook');
       expect(lesson.cards.length).toBeGreaterThanOrEqual(3);
       expect(lesson.objectives.length).toBeGreaterThanOrEqual(2);
-      expect(lesson.sources.length).toBeGreaterThanOrEqual(1);
+      expect(lesson.sources).toEqual([]);
+      expect(lesson.sources.some((s) => s.kind === 'textbook')).toBe(false);
+      expect(lesson.additionalSources.length).toBeGreaterThanOrEqual(1);
     }
   });
 
