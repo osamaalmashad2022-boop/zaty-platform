@@ -84,6 +84,15 @@ export const LESSON_13_1: LessonPack = {
           },
         },
         {
+          id: '13.1-infographic',
+          type: 'imageBlock',
+          data: {
+            src: '/media/infographic-13-1.png',
+            alt: 'إنفوجرافيك معالجة اللغات الطبيعية NLP ومراحل تفكيك النصوص وتطبيقات المساعدات الذكية',
+            caption: 'إنفوجرافيك تعليمي مولد من NotebookLM لمفاهيم معالجة اللغات الطبيعية وتطبيقات الذكاء الاصطناعي',
+          },
+        },
+        {
           id: '13.1-compare-tabs',
           type: 'comparisonTabs',
           data: {

@@ -84,6 +84,15 @@ export const LESSON_12_1: LessonPack = {
           },
         },
         {
+          id: '12.1-infographic',
+          type: 'imageBlock',
+          data: {
+            src: '/media/infographic-12-1.png',
+            alt: 'إنفوجرافيك مفهوم الفئات والكائنات في بايثون والفرق بين القالب Class والنسخة الحية Object',
+            caption: 'إنفوجرافيك تعليمي مولد من NotebookLM لأساسيات البرمجة كائنية التوجه (OOP) وبناء الكائنات',
+          },
+        },
+        {
           id: '12.1-compare-tabs',
           type: 'comparisonTabs',
           data: {

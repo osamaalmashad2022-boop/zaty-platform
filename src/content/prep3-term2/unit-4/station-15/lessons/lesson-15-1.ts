@@ -84,6 +84,15 @@ export const LESSON_15_1: LessonPack = {
           },
         },
         {
+          id: '15.1-infographic',
+          type: 'imageBlock',
+          data: {
+            src: '/media/infographic-15-1.png',
+            alt: 'إنفوجرافيك منظومة إنترنت الأشياء IoT والحساسات وشبكات الاتصال والمشغلات الذكية',
+            caption: 'إنفوجرافيك تعليمي مولد من NotebookLM لدورة عمل إنترنت الأشياء وتطبيقات المنازل والمدن الذكية',
+          },
+        },
+        {
           id: '15.1-stepper',
           type: 'processStepper',
           data: {

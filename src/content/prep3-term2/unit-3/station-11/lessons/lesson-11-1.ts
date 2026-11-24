@@ -84,6 +84,15 @@ export const LESSON_11_1: LessonPack = {
           },
         },
         {
+          id: '11.1-infographic',
+          type: 'imageBlock',
+          data: {
+            src: '/media/infographic-11-1.png',
+            alt: 'إنفوجرافيك فتح وقراءة الملفات النصية في بايثون ودوال open و read و readline وتفادي FileNotFoundError',
+            caption: 'إنفوجرافيك تعليمي مولد من NotebookLM لأنماط قراءة الملفات النصية ومعالجة مسار الملف بأمان',
+          },
+        },
+        {
           id: '11.1-compare-tabs',
           type: 'comparisonTabs',
           data: {

@@ -84,6 +84,15 @@ export const LESSON_14_1: LessonPack = {
           },
         },
         {
+          id: '14.1-infographic',
+          type: 'imageBlock',
+          data: {
+            src: '/media/infographic-14-1.png',
+            alt: 'إنفوجرافيك رؤية الكمبيوتر وتكوين البكسل ومصفوفات الألوان الثلاثية RGB والتدرج الرمادي',
+            caption: 'إنفوجرافيك تعليمي مولد من NotebookLM لتمثيل الصور الرقمية داخل الحاسوب ومصفوفات الألوان',
+          },
+        },
+        {
           id: '14.1-compare-tabs',
           type: 'comparisonTabs',
           data: {
