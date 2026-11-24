@@ -32,6 +32,7 @@ export const LESSON_10_3: LessonPack = {
             stationLabel: 'المحطة ١٠ · الدرس ٣ من ٣',
             goal: 'تتقن استخدام keys() و values() و items() وتبني مشروع حساب معدل المتعلم.',
             hook: 'تخيل عندك قاموس فيه درجات 10 مواد دراسية! هل هتكتب كود يجمع كل مادة باسمها يدويًا؟ أكيد لأ! حلقة for مع دالة سحرية واحدة هتحسب لك المجموع والمتوسط وتطبع النتيجة في غمضة عين!',
+            image: '/media/robot-siraj-puzzle.jpg',
             starterChallenge: {
               prompt: 'في القاموس `scores = {"math": 90, "eng": 80}`، ما الذي تُرجعه الدالة `scores.keys()`؟',
               options: [

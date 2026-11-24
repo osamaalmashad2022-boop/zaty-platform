@@ -32,6 +32,7 @@ export const LESSON_10_2: LessonPack = {
             stationLabel: 'المحطة ١٠ · الدرس ٢ من ٣',
             goal: 'تستخدم دالة get() لتجنب أخطاء التشغيل وتتعلم تعديل وإضافة بيانات القاموس.',
             hook: 'تخيل موقع بيسألك عن رقم تليفونك، بس إنت ما كتبتهوش. لو الكود استخدم أقواس مربعة student["phone"]، الموقع هينهار في وشك! إزاي المبرمج المحترف بيتصرف؟ بـ دالة سحرية اسمها get()!',
+            image: '/media/robot-siraj-puzzle.jpg',
             starterChallenge: {
               prompt: 'لو نفّذنا الكود: `user = {"name": "Zaid"}` ثم طلبنا `val = user.get("age", 0)`، قيمة `val` هتكون إيه؟',
               options: [

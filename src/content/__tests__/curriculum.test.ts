@@ -322,7 +322,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
     expect(units).toHaveLength(2);
     expect(stations).toHaveLength(6);
     expect(lessons).toHaveLength(18);
-    expect(allQuiz).toHaveLength(85);
+    expect(allQuiz).toHaveLength(92);
 
     for (const station of stations) {
       expect(station.status).toBe('ready');
