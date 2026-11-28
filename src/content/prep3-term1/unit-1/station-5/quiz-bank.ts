@@ -1007,7 +1007,7 @@ export const STATION_5_QUIZ_BANK: QuizItem[] = [
         id: 'a',
         text: 'try: ... except: print("Num") except ZeroDivisionError: print("0")',
         isCorrect: false,
-        feedback: 'وضع except: العامة أولًا يبتلع كل الأخطاء ويمنع الكتلة التالية من العمل.',
+        feedback: 'وضع except: العامة قبل الكتل المخصصة يسبب خطأً نحويًا (SyntaxError) لأن except: العامة يجب أن تأتي في النهاية.',
       },
       {
         id: 'c',
