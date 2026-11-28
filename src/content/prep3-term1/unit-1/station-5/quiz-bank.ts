@@ -764,7 +764,7 @@ export const STATION_5_QUIZ_BANK: QuizItem[] = [
         id: 'a',
         text: 'try: ... except: ... except ValueError: ... except Zero: ...',
         isCorrect: false,
-        feedback: 'الترتيب هنا خاطئ لأن except: العامة جاءت أولًا فتمنع وصول التنفيذ للكتل بعدها.',
+        feedback: 'الترتيب هنا غير صحيح في بايثون ويسبب خطأً نحويًا (SyntaxError) لأن كتلة except: العامة يجب أن تأتي في النهاية بعد الكتل المخصصة.',
       },
       {
         id: 'b',
