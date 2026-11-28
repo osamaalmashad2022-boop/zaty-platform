@@ -39,7 +39,7 @@ export const STATION_4_FLASHCARDS: FlashcardItem[] = [
   {
     id: 'fc-4-5',
     stationId: 'station-4',
-    microLessonId: '4.1',
+    microLessonId: '4.2',
     termAr: 'المعاملات المتعددة',
     termEn: 'Multiple Parameters',
     definition: 'تمرير أكثر من متغير داخل قوسي الدالة مفصولة بفاصلة (,) لاستقبال مدخلات متعددة بالترتيب.',
@@ -51,7 +51,7 @@ export const STATION_4_FLASHCARDS: FlashcardItem[] = [
     microLessonId: '4.2',
     termAr: 'جملة return',
     termEn: 'return Statement',
-    definition: 'أمر برمجى يرجع القيمة المحسوبة إلى موضع الاستدعاء وينهي تنفيذ الدالة فورًا.',
+    definition: 'أمر برمجي يرجع القيمة المحسوبة إلى موضع الاستدعاء وينهي تنفيذ الدالة فورًا.',
     code: 'def square(n):\n    return n * n\n\nans = square(4)  # ans = 16',
   },
   {
@@ -117,10 +117,10 @@ export const STATION_4_FLASHCARDS: FlashcardItem[] = [
     id: 'fc-4-14',
     stationId: 'station-4',
     microLessonId: '4.3',
-    termAr: 'الدوال المركبة',
-    termEn: 'Composed Functions',
-    definition: 'استخدام ناتج return من دالة كمدخل وسيط (Argument) لدالة أخرى لبناء عمليات معقدة.',
-    code: 'total = calc_vat(circle_area(5))',
+    termAr: 'إرجاع المساحة مقابل طباعتها',
+    termEn: 'return area vs print(area)',
+    definition: 'تطوير circle_area لاستخدام return area بدل print(area) يسمح بحفظ المساحة في متغير خارجي مثل result أو جمع مساحتي دائرتين.',
+    code: 'result = circle_area(5)\ntotal = circle_area(10) + circle_area(5)',
   },
   {
     id: 'fc-4-15',

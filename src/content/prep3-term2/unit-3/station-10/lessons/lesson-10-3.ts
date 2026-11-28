@@ -7,14 +7,14 @@ export const LESSON_10_3: LessonPack = {
   order: 3,
   title: 'دوال فحص القاموس وحلقات التكرار ومشروع سجل الدرجات',
   subtitle: 'استخرج المفاتيح والقيم معًا في حلقة واحدة ونفّذ مشروع سجل المتعلمين الذكي',
-  durationMin: 9,
-  contentVersion: 1,
+  durationMin: 10,
+  contentVersion: 2,
   access: 'free',
   status: 'ready',
   objectives: [
     'تستخدم الدوال المنهجية الثلاث: keys() و values() و items() لفحص محتويات القاموس.',
-    'تكرر على القاموس بحلقة for لاستخراج كل زوج (مفتاح وقيمة) معًا.',
-    'تبني مشروعًا برمجيًا متكاملاً لحساب مجموع ومتوسط درجات المواد وفلترة التقديرات.',
+    'تستخدم دالة sum() مع values() ودالة len() لحساب المجموع والمتوسط الحسابي للدرجات.',
+    'تكرر على القاموس بحلقة for لاستخراج كل زوج (مفتاح وقيمة) معًا في مشروع سجل الدرجات.',
   ],
   cards: [
     {
@@ -28,7 +28,7 @@ export const LESSON_10_3: LessonPack = {
           type: 'heroHook',
           data: {
             title: 'دوال القاموس ومشروع السجل الرقمي',
-            durationMin: 9,
+            durationMin: 10,
             stationLabel: 'المحطة ١٠ · الدرس ٣ من ٣',
             goal: 'تتقن استخدام keys() و values() و items() وتبني مشروع حساب معدل المتعلم.',
             hook: 'تخيل عندك قاموس فيه درجات 10 مواد دراسية! هل هتكتب كود يجمع كل مادة باسمها يدويًا؟ أكيد لأ! حلقة for مع دالة سحرية واحدة هتحسب لك المجموع والمتوسط وتطبع النتيجة في غمضة عين!',
@@ -38,13 +38,13 @@ export const LESSON_10_3: LessonPack = {
               options: [
                 {
                   id: 'sc-k',
-                  text: 'قائمة بالمفاتيح فقط: ["math", "eng"]',
+                  text: 'كائن عرض للمفاتيح فقط: dict_keys(["math", "eng"])',
                   isCorrect: true,
-                  feedback: 'صح تمامًا! دالة keys() تستخلص المفاتيح كلها وتجمعها في قائمة للمرور عليها.',
+                  feedback: 'صح تمامًا! دالة keys() تستخلص المفاتيح كلها في كائن عرض (dict_keys) يمكن المرور عليه بـ for أو تحويله لقائمة عبر list(scores.keys()).',
                 },
                 {
                   id: 'sc-v',
-                  text: 'قائمة بالأرقام والدرجات: [90, 80]',
+                  text: 'كائن عرض للأرقام والدرجات: dict_values([90, 80])',
                   isCorrect: false,
                   feedback: 'الدرجات هي القيم (Values)، وتُستخرج بدالة values() وليس keys().',
                 },
@@ -63,9 +63,9 @@ export const LESSON_10_3: LessonPack = {
     },
     {
       id: '10.3-c2',
-      title: 'الثلاثي المرح: keys() و values() و items()',
+      title: 'الثلاثي المرح ودالة sum() لحساب المجموع',
       role: 'concept',
-      requireInteraction: true,
+      requireInteraction: false,
       blocks: [
         {
           id: '10.3-video',
@@ -84,6 +84,22 @@ export const LESSON_10_3: LessonPack = {
               'وبعدها بشروط if/else بسيطة بتحدد تقدير المتعلم؛ كود ذكي ومنظم يشتغل على أي عدد من المواد!',
           },
         },
+        {
+          id: '10.3-sum-intro',
+          type: 'richText',
+          data: {
+            heading: 'تعرّف على دالة الجمع sum() قبل استخدامها',
+            body: 'لدينا في بايثون دالة مدمجة اسمها **`sum()`** وظيفتها جمع أي مجموعة أرقام دفعة واحدة بدل كتابة حلقة جمع يدوية:\n\n• **مثال مع قائمة أرقام:** `sum([10, 20, 30])` يُرجع `60`.\n• **مثال مع القاموس:** نستخرج القيم الرقمية أولاً عبر `scores.values()` ثم نمررها إلى `sum(scores.values())` لنحصل على مجموع الدرجات!\n• **حساب المتوسط:** نقسم ناتج `sum(scores.values())` على عدد المواد `len(scores)`.',
+          },
+        },
+      ],
+    },
+    {
+      id: '10.3-c2b',
+      title: 'بطاقات دوال القاموس الأربع',
+      role: 'concept',
+      requireInteraction: true,
+      blocks: [
         {
           id: '10.3-methods-flips',
           type: 'flipCards',
@@ -106,7 +122,7 @@ export const LESSON_10_3: LessonPack = {
                 frontTitle: 'dict.values()',
                 frontHint: 'ماذا تستخرج؟',
                 backTitle: 'استخراج كافة القيم',
-                backBody: 'تُرجع كائنًا يحتوي على جميع القيم فقط دون مفاتيحها، وهي الأنسب لحساب المجموع والمتوسط أو أعلى درجة.',
+                backBody: 'تُرجع كائنًا يحتوي على جميع القيم فقط دون مفاتيحها، وهي الأنسب لحساب المجموع بـ sum() والمتوسط.',
                 backExample: 'total = sum(scores.values())',
               },
               {
@@ -136,14 +152,15 @@ export const LESSON_10_3: LessonPack = {
       id: '10.3-c3',
       title: 'مثال محلول: المرور على القاموس بحلقة for',
       role: 'example',
+      requireInteraction: false,
       blocks: [
         {
           id: '10.3-loop-code',
           type: 'codeView',
           data: {
-            title: 'فك الحزمة الثنائي باستخدام items()',
-            code: 'grades = {\n    "Arabic": 95,\n    "English": 90,\n    "Math": 100,\n    "Science": 85\n}\n\n# طباعة شهادة درجات منسقة\nprint("--- شهادة الدرجات ---")\nfor subject, score in grades.items():\n    print(f"{subject}: {score} درجة")\n\n# حساب المجموع والمتوسط\ntotal = sum(grades.values())\naverage = total / len(grades)\nprint(f"المجموع: {total} | المتوسط: {average:.1f}")',
-            caption: 'دالة items() تعطينا في كل لفة اسم المادة subject ودرجتها score معًا بكل أناقة!',
+            title: 'فك الحزمة الثنائي باستخدام items() وحساب المتوسط بـ sum()',
+            code: 'grades = {\n    "Arabic": 95,\n    "English": 90,\n    "Math": 100,\n    "Science": 85\n}\n\n# 1. طباعة شهادة درجات باستخدام items()\nprint("--- شهادة الدرجات ---")\nfor subject, score in grades.items():\n    print(subject, ":", score, "درجة")\n\n# 2. حساب المجموع بـ sum() والمتوسط بـ len()\ntotal = sum(grades.values())\naverage = total / len(grades)\nprint("المجموع:", total, "| المتوسط:", average)',
+            caption: 'دالة items() تعطينا اسم المادة subject ودرجتها score معًا، ودالة sum(grades.values()) تجمع كل الدرجات في سطر واحد!',
             runnable: true,
           },
         },
@@ -160,16 +177,11 @@ export const LESSON_10_3: LessonPack = {
           type: 'predictOutput',
           data: {
             title: 'فلترة المواد المتميزة',
-            prompt: 'تتبع الكود التالي: كم مادة سيطبعها البرنامج عندما نفحص الشرط `score >= 90`؟',
+            prompt: 'تتبع الكود التالي: أي مواد سيطبعها البرنامج عندما نفحص الشرط `val >= 90`؟',
             code: 'scores = {"Math": 95, "Art": 70, "Science": 92, "History": 88}\n\nfor sub, val in scores.items():\n    if val >= 90:\n        print(sub)',
+            runnable: true,
             expectedOutput: 'Math\nScience',
             options: [
-              {
-                id: 'p1',
-                text: 'Math\nScience',
-                isCorrect: true,
-                feedback: 'توقّع ممتاز! Math درجتها 95 و Science درجتها 92 وكلاهما >= 90، بينما تم استبعاد Art و History.',
-              },
               {
                 id: 'p2',
                 text: 'Math 95\nScience 92',
@@ -187,6 +199,12 @@ export const LESSON_10_3: LessonPack = {
                 text: 'Math فقط',
                 isCorrect: false,
                 feedback: 'لا تنسَ مادة Science التي حصلت على 92 وهي أكبر من أو تساوي 90 أيضًا.',
+              },
+              {
+                id: 'p1',
+                text: 'Math\nScience',
+                isCorrect: true,
+                feedback: 'توقّع ممتاز! Math درجتها 95 و Science درجتها 92 وكلاهما >= 90، بينما تم استبعاد Art و History.',
               },
             ],
             explanation: 'حلقة for مع items() تتيح فحص كل قيمة واستخدام المفتاح المقابل لها في اتخاذ القرارات والطباعة.',
@@ -239,7 +257,7 @@ export const LESSON_10_3: LessonPack = {
     },
     {
       id: '10.3-c6',
-      title: 'جرّب بنفسك: مشروع حساب متوسط درجات المتعلم',
+      title: 'تمرين موجّه · أكمل حساب المجموع بالقاموس',
       role: 'tryIt',
       requireInteraction: true,
       blocks: [
@@ -247,10 +265,10 @@ export const LESSON_10_3: LessonPack = {
           id: '10.3-codelab',
           type: 'codeLab',
           data: {
-            mode: 'freeRun',
-            title: 'مشروع حاسبة المعدل الذكية',
-            prompt: 'اكتب كود يحسب مجموع الدرجات من القاموس `scores` باستخدام دالة `values()`، ثم احسب المتوسط واطبعه.',
-            starterCode: 'scores = {"Arabic": 40, "Math": 60, "English": 50}\n\n# ١. احسب المجموع بـ sum(scores.values())\ntotal = ___\n\n# ٢. احسب المتوسط بالقسمة على عدد المواد len(scores)\navg = total / len(scores)\n\nprint("Total:", total, "- Average:", avg)',
+            mode: 'fillLine',
+            title: 'أكمل معادلة مجموع الدرجات',
+            prompt: 'استبدل `___` لكي تحسب مجموع درجات القاموس `scores` باستخدام دالة `sum()` ودالة استخراج القيم، ثم احسب المتوسط واطبعه.',
+            starterCode: 'scores = {"Arabic": 40, "Math": 60, "English": 50}\n\n# ١. احسب مجموع القيم الرقمية داخل القاموس\ntotal = ___\n\n# ٢. احسب المتوسط بالقسمة على عدد المواد len(scores)\navg = total / len(scores)\n\nprint("Total:", total, "- Average:", avg)',
             solutionCode: 'scores = {"Arabic": 40, "Math": 60, "English": 50}\ntotal = sum(scores.values())\navg = total / len(scores)\nprint("Total:", total, "- Average:", avg)',
             checks: [
               {
@@ -260,12 +278,58 @@ export const LESSON_10_3: LessonPack = {
                 expectedOutputRegex: 'Total: 150 - Average: 50',
               },
             ],
-            quickChips: ['sum(scores.values())', 'scores.values()', 'len(scores)'],
-            hint: 'استبدل ___ بالعبارة sum(scores.values()) لحساب مجموع كافة الدرجات الرقمية.',
+            quickChips: ['sum()', 'scores.values()', 'scores.keys()', 'len(scores)'],
+            hint: 'الهدف: استخلاص الأرقام من القاموس أولاً ثم جمعها بدالة التجميع المدمجة.',
             hints: [
-              'الهدف: حساب مجموع القيم الرقمية المخزنة داخل القاموس.',
-              'دالة scores.values() تُرجع أرقام الدرجات: [40, 60, 50].',
-              'دالة sum(...) تقوم بجمع هذه الأرقام معًا ليصبح المجموع 150.',
+              'الهدف: حساب مجموع القيم الرقمية المخزنة داخل القاموس scores دون مفاتيحه النصية.',
+              'نستخرج القيم الرقمية عبر دالة values()، ثم نمرر النتيجة لدالة الجمع sum().',
+              'استبدل ___ باستدعاء دالة sum حول scores.values() ليصبح المجموع 150.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '10.3-c6b',
+      title: 'مشروع السجل الرقمي · طبّق بنفسك',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.3-project',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'مشروع: تقرير سجل الدرجات والتقدير',
+            prompt: 'اكتب برنامجًا يمر على القاموس `grades` لطباعة كل مادة ودرجتها بصيغة `Subject : Score` (مثل: `Math : 90` عبر `print(subject, ":", score)`)، ثم يحسب المجموع `total` والمتوسط `avg` ويطبعهما بالصيغة الدقيقة `Total: 270 - Average: 90.0` (عبر `print("Total:", total, "- Average:", avg)`)، وأخيرًا يطبع `"Status: Excellent"` إذا كان المتوسط `>= 85` وإلا يطبع `"Status: Pass"`.',
+            starterCode: 'grades = {"Math": 90, "Science": 80, "Arabic": 100}\n\n# ١. اطبع كل مادة ودرجتها بصيغة Subject : Score باستخدام items()\n\n# ٢. احسب total و avg واطبع "Total:", total, "- Average:", avg ثم التقدير\n',
+            solutionCode: 'grades = {"Math": 90, "Science": 80, "Arabic": 100}\nfor subject, score in grades.items():\n    print(subject, ":", score)\ntotal = sum(grades.values())\navg = total / len(grades)\nprint("Total:", total, "- Average:", avg)\nif avg >= 85:\n    print("Status: Excellent")\nelse:\n    print("Status: Pass")',
+            checks: [
+              {
+                id: 'chk-subj',
+                label: 'طباعة مادة Math ودرجتها 90 بصيغة Math : 90',
+                stdin: [],
+                expectedOutputRegex: 'Math\\s*:\\s*90',
+              },
+              {
+                id: 'chk-proj-avg',
+                label: 'طباعة Total: 270 - Average: 90',
+                stdin: [],
+                expectedOutputRegex: 'Total: 270 - Average: 90',
+              },
+              {
+                id: 'chk-status',
+                label: 'طباعة التقدير Status: Excellent',
+                stdin: [],
+                expectedOutputRegex: 'Status: Excellent',
+              },
+            ],
+            quickChips: ['grades.items()', 'grades.values()', 'sum()', 'len(grades)', 'if', '>=', 'else:'],
+            hint: 'قسّم الحل إلى ثلاث مراحل: حلقة للمرور على الأزواج وطباعة subject : score، ثم حساب المجموع والمتوسط وطباعتهما بصيغة Total: ... - Average: ...، ثم جملة شرطية لطباعة Status: Excellent أو Status: Pass.',
+            hints: [
+              'الهدف: بناء تقرير متكامل يقرأ المفاتيح والقيم معًا ثم يلخص الأرقام ويقيّم النتيجة بالصيغة المطلوبة.',
+              'استخدم items() للطباعة داخل حلقة for بصيغة print(subject, ":", score)، ثم values() مع sum() و len() لحساب المتوسط.',
+              'تأكد من طباعة سطر "Total:", total, "- Average:", avg ثم فحص avg >= 85 لطباعة "Status: Excellent" وإلا "Status: Pass".',
             ],
           },
         },
@@ -286,12 +350,6 @@ export const LESSON_10_3: LessonPack = {
             scored: false,
             options: [
               {
-                id: 'a',
-                text: 'for key, value in my_dict.items():',
-                isCorrect: true,
-                feedback: 'إجابة نموذجية! items() هي الطريقة القياسية المعتمدة لاستخراج المفتاح والقيمة معًا في متغيرين منفصلين.',
-              },
-              {
                 id: 'b',
                 text: 'for key, value in my_dict.keys():',
                 isCorrect: false,
@@ -302,6 +360,12 @@ export const LESSON_10_3: LessonPack = {
                 text: 'for key, value in my_dict.values():',
                 isCorrect: false,
                 feedback: 'دالة values() ترجع القيم فقط ولا يمكن فك حزمتها لمتغيرين اثنين.',
+              },
+              {
+                id: 'a',
+                text: 'for key, value in my_dict.items():',
+                isCorrect: true,
+                feedback: 'إجابة نموذجية! items() هي الطريقة القياسية المعتمدة لاستخراج المفتاح والقيمة معًا في متغيرين منفصلين.',
               },
               {
                 id: 'd',
@@ -326,7 +390,7 @@ export const LESSON_10_3: LessonPack = {
           data: {
             heading: 'الخلاصة في فقرة',
             calloutStyle: 'summary',
-            body: 'أتقنا استخدام دوال القاموس الثلاث: `keys()` لاستخراج المفاتيح، و `values()` للقيم الرقمية والنصية، و `items()` لفك الحزمة الزوجية `(key, value)` داخل حلقة `for`، وطبقنا مشروع سجل درجات وحساب المتوسط. مبروك! أتقنت المحطة العاشرة وأولى محطات الترم الثاني بنجاح!',
+            body: 'أتقنا استخدام دوال القاموس الثلاث: `keys()` لاستخراج المفاتيح، و `values()` للقيم الرقمية والنصية، و `items()` لفك الحزمة الزوجية `(key, value)` داخل حلقة `for`، وطبقنا مشروع سجل درجات وحساب المتوسط باستخدام `sum()` و `len()`. مبروك! أتقنت المحطة العاشرة وأولى محطات الترم الثاني بنجاح!',
           },
         },
       ],
@@ -353,8 +417,8 @@ export const LESSON_10_3: LessonPack = {
       items: [
         {
           id: 'faq-10-3-1',
-          question: 'ليه بيفضل استخدام sum(dict.values()) بدل جمع المفاتيح؟',
-          answer: 'لأن المفاتيح نصوص ولا تقبل الجمع الرياضي، بينما القيم هي الأرقام التي يمكن حساب مجموعها ومتوسطها.',
+          question: 'لماذا يُفضل استخدام sum(dict.values()) بدل جمع المفاتيح؟',
+          answer: 'لأن المفاتيح غالبًا نصوص ولا تقبل الجمع الرياضي، بينما القيم هي الأرقام التي يمكن حساب مجموعها ومتوسطها.',
         },
         {
           id: 'faq-10-3-2',
@@ -409,6 +473,6 @@ export const LESSON_10_3: LessonPack = {
     kind: 'stationQuiz',
     targetId: 'station-10',
     label: 'ابدأ اختبار المحطة العاشرة',
-    description: 'اختبر فهمك للقواميس والمفاتيح والقيم ودوالها (٢٥ سؤالاً منهجياً).',
+    description: 'اختبر فهمك للقواميس والمفاتيح والقيم ودوالها (32 سؤالاً منهجياً).',
   },
 };

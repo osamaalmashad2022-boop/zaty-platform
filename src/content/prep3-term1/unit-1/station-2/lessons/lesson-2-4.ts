@@ -33,7 +33,7 @@ export const LESSON_2_4: LessonPack = {
             goal: 'تفرّق بين البرمجة الثابتة والتعلم من البيانات، وتنفّذ تحدي التقديرات بالكتاب.',
             hook: 'سؤال مهم: لو كتبنا برنامج بيفحص درجة المتعلم بجملة `if score >= 50` ويطبع «ناجح».. هل ده كده بقى ذكاء اصطناعي؟ خلّي بالك — ده سؤال امتحان مشهور بيقع فيه ناس كتير!',
             starterChallenge: {
-              prompt: 'كود التقديرات `if score >= 85: print("Excellent") elif score >= 65: print("Good")` — ده ذكاء اصطناعي ولا خوارزمية تقليدية؟',
+              prompt: 'لو كتبنا برنامج تقييم درجات يعتمد على حدود ثابتة وضعها المبرمج (>= 85 ممتاز، >= 65 جيد، وإلا ضعيف) — ده ذكاء اصطناعي ولا خوارزمية تقليدية؟',
               options: [
                 {
                   id: 'sc-a',
@@ -43,18 +43,18 @@ export const LESSON_2_4: LessonPack = {
                 },
                 {
                   id: 'sc-b',
+                  text: 'تعلم عميق — لأنه يحتوي على أكثر من مستوى تقييم',
+                  isCorrect: false,
+                  feedback: 'تعدد مستويات الشروط يظل برمجة تقليدية، أما التعلم العميق فيعتمد على الشبكات العصبية والتدريب على البيانات.',
+                },
+                {
+                  id: 'sc-c',
                   text: 'خوارزمية تقليدية شرطية — لأن القواعد ثابتة كتبها المبرمج',
                   isCorrect: true,
                   feedback: 'صحيح تمامًا! أي قاعدة يكتبها المبرمج مثل >= 85 أو >= 50 هي خوارزمية تقليدية شرطية.',
                 },
-                {
-                  id: 'sc-c',
-                  text: 'تعلم عميق — لأنه يحتوي على أكثر من شرط',
-                  isCorrect: false,
-                  feedback: 'تعدد شروط elif يظل برمجة تقليدية، أما التعلم العميق فيعتمد على الشبكات العصبية والتدريب على البيانات.',
-                },
               ],
-              revealNote: 'المعيار الحاسم في الامتحان: هل البرنامج بيتعلم ويتحسن لوحده من البيانات، ولا بينفذ شروط ثابتة؟',
+              revealNote: 'المعيار الحاسم في الامتحان: هل البرنامج بيتعلم ويتحسن لوحده من البيانات، ولا بينفذ شروط ثابتة؟ وهنتعلّم بعد شوية إزاي نكتب الشروط المتعددة بـ if / elif / else.',
             },
           },
         },
@@ -177,7 +177,40 @@ export const LESSON_2_4: LessonPack = {
       ],
     },
     {
+      id: '2.4-c4b',
+      title: 'الشروط المتعددة (if / elif / else) وترتيب الحدود',
+      role: 'concept',
+      blocks: [
+        {
+          id: '2.4-elif-concept',
+          type: 'richText',
+          data: {
+            heading: 'إزاي نختبر أكتر من مستوى بالترتيب؟',
+            calloutStyle: 'note',
+            body: 'في المحطة الأولى تعلمنا مسارين بس (`if` و `else`). لما يكون عندنا **٣ مستويات أو أكثر** (ممتاز / جيد / ضعيف)، نضيف كلمة **`elif`** (اختصار else if):\n• `if score >= 85:` ← الشرط الأعلى أولًا\n• `elif score >= 65:` ← شرط إضافي يُفحص فقط لو الأول طلع `False`\n• `else:` ← الحالة المتبقية لو كل الشروط السابقة لم تتحقق\n**قاعدة ذهبية**: رتب الحدود الرقمية **تنازليًا** (من الأكبر للأصغر) لأن Python يقف عند أول شرط يتحقق!',
+          },
+        },
+      ],
+    },
+    {
       id: '2.4-c5',
+      title: 'مثال محلول: تقييم الدرجات بـ if / elif / else',
+      role: 'example',
+      blocks: [
+        {
+          id: '2.4-elif-view',
+          type: 'codeView',
+          data: {
+            title: 'مثال محلول: التقديرات بالترتيب التنازلي الصحيح (ص ٢٦)',
+            code: 'score = int(input("Enter score: "))\nif score >= 85:\n    print("Excellent")\nelif score >= 65:\n    print("Good")\nelse:\n    print("Weak")',
+            caption: 'لاحظ التدرج من الأعلى (>= 85) للأقل (>= 65) ثم else، مع نقطتين : وأربع مسافات قبل كل print().',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '2.4-c6',
       title: 'توقّع قبل التشغيل: فخ ترتيب elif',
       role: 'example',
       requireInteraction: true,
@@ -222,7 +255,7 @@ export const LESSON_2_4: LessonPack = {
       ],
     },
     {
-      id: '2.4-c6',
+      id: '2.4-c6b',
       title: 'اكتشف الفخ في ترتيب التقديرات',
       role: 'example',
       requireInteraction: true,
@@ -255,6 +288,39 @@ export const LESSON_2_4: LessonPack = {
       ],
     },
     {
+      id: '2.4-c6c',
+      title: 'أكمل السطر الناقص في elif',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.4-elif-fill',
+          type: 'codeLab',
+          data: {
+            mode: 'fillLine',
+            title: 'أكمل شرط التقدير الثاني باستخدام elif',
+            prompt: 'استبدل `___` في السطر ٤ بالكلمة المفتاحية المناسبة لاختبار شرط ثانٍ (`score >= 70`) بعد `if`:',
+            starterCode:
+              'score = int(input("Enter score: "))\nif score >= 90:\n    print("Top")\n___ score >= 70:\n    print("Pass")\nelse:\n    print("Retry")',
+            solutionCode:
+              'score = int(input("Enter score: "))\nif score >= 90:\n    print("Top")\nelif score >= 70:\n    print("Pass")\nelse:\n    print("Retry")',
+            quickChips: ['elif', 'if', 'else', 'for'],
+            checks: [
+              { id: 'f24-1', label: 'الدرجة 95 -> Top', stdin: ['95'], expectedOutputRegex: '^Top' },
+              { id: 'f24-2', label: 'الدرجة 75 -> Pass', stdin: ['75'], expectedOutputRegex: '^Pass' },
+              { id: 'f24-3', label: 'الدرجة 50 -> Retry', stdin: ['50'], expectedOutputRegex: '^Retry' },
+            ],
+            hint: 'نحتاج الكلمة المفتاحية التي تختبر شرطًا إضافيًا بعد if وقبل else.',
+            hints: [
+              'الهدف: ربط الشرط الثاني score >= 70 بسلسلة الشروط نفسها بحيث لا يُفحص إلا إذا فشل الأول.',
+              'المبدأ: استخدام if ثانية سيجعلها سلسلة مستقلة؛ نحتاج اختصار else if في Python.',
+              'الخطوة: استبدل ___ بالكلمة elif.',
+            ],
+          },
+        },
+      ],
+    },
+    {
       id: '2.4-c7',
       title: 'تحدي الكتاب (ص ٢٦): برنامج التقديرات المتعددة',
       role: 'tryIt',
@@ -272,17 +338,19 @@ export const LESSON_2_4: LessonPack = {
             solutionCode:
               'score = int(input("Enter score: "))\nif score >= 85:\n    print("Excellent")\nelif score >= 65:\n    print("Good")\nelse:\n    print("Weak")',
             quickChips: [
-              'elif score >= 65:',
-              '    print("Good")',
-              'else:',
               '    print("Weak")',
+              'elif score >= 65:',
+              'if score >= 65:',
+              'else:',
+              '    print("Good")',
+              'elif score >= 85:',
             ],
             checks: [
               { id: 'g-ex', label: 'الدرجة 90 -> Excellent', stdin: ['90'], expectedOutputRegex: 'Excellent' },
               { id: 'g-gd', label: 'الدرجة 70 -> Good', stdin: ['70'], expectedOutputRegex: 'Good' },
               { id: 'g-wk', label: 'الدرجة 40 -> Weak', stdin: ['40'], expectedOutputRegex: 'Weak' },
             ],
-            hint: 'أضف elif score >= 65: لطباعة "Good"، ثم else: لطباعة "Weak".',
+            hint: 'أضف فرعًا ثانيًا بـ elif لاختبار الحد الأدنى للتقدير Good (>= 65)، ثم اختم بـ else للحالات الأقل.',
             hints: [
               'الهدف: إضافة فرعين بعد >= 85 — فرع للتقدير "Good" وفرع أخير لما دون ذلك "Weak".',
               'نستخدم elif لشرط جديد بعد if بترتيب تنازلي (>= 65)، ونختم السلسلة بـ else: دون شرط.',
@@ -296,7 +364,6 @@ export const LESSON_2_4: LessonPack = {
       id: '2.4-c8',
       title: 'خلّي بالك!',
       role: 'warning',
-      requireInteraction: true,
       blocks: [
         {
           id: '2.4-podcast',
@@ -361,15 +428,15 @@ export const LESSON_2_4: LessonPack = {
               },
               {
                 id: 'c',
-                text: 'خوارزمية تقليدية شرطية',
-                isCorrect: true,
-                feedback: 'بالظبط! يعتمد على شرط ثابت مبرمج مسبقًا ويتفرع عنده لنجاح أو رسوب.',
-              },
-              {
-                id: 'd',
                 text: 'خوارزمية تعلم عميق',
                 isCorrect: false,
                 feedback: 'التعلم العميق يعتمد على شبكات عصبية ومدخلات ضخمة، وليس جملة if بسيطة.',
+              },
+              {
+                id: 'd',
+                text: 'خوارزمية تقليدية شرطية',
+                isCorrect: true,
+                feedback: 'بالظبط! يعتمد على شرط ثابت مبرمج مسبقًا ويتفرع عنده لنجاح أو رسوب.',
               },
             ],
             explanation: 'بما أنه يعتمد على قاعدة شرطية ثابتة `if score >= 50`، فهو خوارزمية تقليدية شرطية.',

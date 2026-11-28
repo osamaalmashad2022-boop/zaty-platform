@@ -1,69 +1,224 @@
-# Study Guide: File Handling in Python (Opening, Reading, Writing & Safe Context Management)
+# دليل الدراسة المنهجي: التعامل مع الملفات النصية في بايثون (File Handling)
 
-**Course Context:** Ministry of Education ICT Textbook for Third Preparatory Grade (Second Term) — Station 11: Lessons 11.1, 11.2 & 11.3 (pp. 19–33)
-
----
-
-## 1. Comprehensive Subject Review
-
-### Lesson 11.1 — Opening and Reading Text Files (`open()` and Read Modes) (pp. 19–24)
-
-#### The `open()` Function
-* **Definition:** Used to open files on the storage drive, returning a file object stream.
-* **Syntax:** `file_object = open("filename.txt", mode)`
-* **Default Mode:** If mode is omitted, Python defaults to `'r'` (Read mode) in text format.
-
-#### Reading Functions
-1. **`read()`**: Reads the entire file contents at once into a single string.
-2. **`readline()`**: Reads a single line ending at `\n`, advancing the file cursor to the next line.
-3. **`readlines()`**: Reads all lines into a Python list of strings `['line 1\n', 'line 2\n']`.
-
-#### The `FileNotFoundError` Exception
-* Attempting to open a non-existent file in read mode `'r'` causes Python to crash with `FileNotFoundError`.
-* **Prevention:** Verifying file existence or wrapping file operations in structured error handling (`try...except FileNotFoundError`).
-
-#### Releasing Resources (`close()`)
-* Always call `file.close()` after finishing manual operations to flush write buffers and free operating system file descriptors.
+> **النطاق المنهجي:** الفصل الدراسي الثاني — المحطة 11: الدروس 11.1 – 11.3 | دليل مراجعة منصة سراج
 
 ---
 
-### Lesson 11.2 — Writing Data: Total Overwrite `'w'` vs Safe Append `'a'` (pp. 25–28)
+## توطئة وجسر المعرفة السابقة
+كل المتغيرات والقوائم والقواميس التي أنشأتها سابقًا كانت تعيش في **الذاكرة المؤقتة (`RAM`)**، وبمجرد إغلاق البرنامج تضيع جميع البيانات! لكن البرامج الحقيقية تحتاج إلى **تخزين دائم** على القرص الصلب لحفظ الدرجات أو السجلات ثم قراءتها لاحقًا. في هذه المحطة تتعلم فتح وقراءة وكتابة الملفات النصية (`*.txt`) وإغلاقها بأمان باستخدام **`open()`** وسياق **`with open`**, كما يلخص الإنفوجرافيك المنهجي `/media/infographic-11-1.png`.
 
-#### Mode Comparison
-| Mode | Action if File Exists | Action if File Does Not Exist | Safety Rating |
+---
+
+## الجزء الأول: مراجعة المفاهيم الأساسية والشرح المنهجي
+
+### 1.1 الدرس 11.1 — فتح وقراءة الملفات النصية (`open()`, `'r'`, `read()`, `readline()`, `close()`, `FileNotFoundError`)
+* **دالة الفتح `open(filename, mode)`:** المدخل الأساسي للتعامل مع الملفات؛ تستقبل اسم/مسار الملف، ثم **الوضع (`Mode`)**. وإذا لم تحدد الوضع، يكون الوضع الافتراضي هو القراءة **`"r"`**.
+* **دالتا القراءة الأساسيتان:**
+  1. **`read()`:** تقرأ **محتوى الملف كاملًا** دفعة واحدة وتُرجعه كنص واحد كبير (`String`)، وينتقل مؤشر القراءة إلى نهاية الملف.
+  2. **`readline()`:** تقرأ **سطرًا واحدًا فقط** في كل استدعاء، وتحرّك مؤشر القراءة تلقائيًا إلى السطر التالي (وعند الوصول لنهاية الملف تُرجع نصًا فارغًا `""`).
+* **خطأ عدم وجود الملف (`FileNotFoundError`):** عند محاولة فتح ملف غير موجود على القرص بوضع القراءة `"r"`، ينهار البرنامج بخطأ `FileNotFoundError`. (يمكنك التحقق من اسم الملف مسبقًا أو حمايته بكتلة `try ... except FileNotFoundError:` التي تعلمتها في المحطة الخامسة).
+* **الإغلاق اليدوي الإجباري `f.close()`:** بعد الانتهاء من القراءة أو الكتابة يدويًا، يجب استدعاء `f.close()` لتفريغ الذاكرة المؤقتة (`Buffer`) وتحرير الملف من نظام التشغيل.
+
+```python
+# فتح الملف في وضع القراءة الافتراضي "r"
+f = open("data.txt", "r")
+first_line = f.readline()  # قراءة السطر الأول فقط
+print(first_line)
+f.close()                  # إغلاق إجباري لتحرير الموارد
+```
+
+---
+
+### 1.2 الدرس 11.2 — كتابة البيانات والفرق الحاسم بين `"w"` و `"a"` ودالة `write()`
+* **وضع الكتابة `"w"` (`Write`):** ينشئ الملف تلقائيًا إذا لم يكن موجودًا؛ لكن إذا كان الملف موجودًا مسبقًا، فإنه **يمسح جميع محتوياته القديمة بالكامل** ويبدأ الكتابة من الصفر (**خطر المسح الشامل**).
+* **وضع الإلحاق `"a"` (`Append`):** ينشئ الملف إذا لم يكن موجودًا؛ وإذا كان موجودًا، يفتح الملف للإضافة الآمنة في نهايته مع **الحفاظ الكامل على البيانات القديمة**.
+* **دالة الكتابة `f.write(text)`:**
+  * تقبل **نصوصًا (`String`) فقط**؛ لذا إذا أردت كتابة رقم مثل `score = 95` فيجب تحويله أولًا إلى نص عبر دالة **`str()`** (`str(score)`) أو دمجه كنص.
+  * **لا تضيف سطرًا جديدًا تلقائيًا** بعد النص! لذلك يجب كتابة رمز السطر الجديد **`\n`** يدويًا للفصل بين الأسطر، وإلا ستندمج الجمل في سطر واحد متصل.
+
+```python
+# فتح الملف بوضع الإلحاق "a" للإضافة الآمنة
+f = open("log.txt", "a")
+f.write("تسجيل جديد للمتعلم\n")  # إضافة \n يدويًا للانتقال لسطر جديد
+f.close()
+```
+
+---
+
+### 1.3 الدرس 11.3 — الإدارة الآمنة للموارد وسياق `with open(...) as f:`
+* **مشكلة تسريب الموارد (`Resource Leak`):** إذا فتحت ملفًا يدويًا بـ `open()` ونسيت `f.close()`، أو حدث خطأ تشغيل قبل الوصول إلى سطر `f.close()`، يبقى الملف محجوزًا في نظام التشغيل وقد لا تُحفظ البيانات المكتوبة في الذاكرة المؤقتة (`Buffer`).
+* **الحل الاحترافي (`with open(...) as f:`):** يفتح الملف ويُسنِده للمتغير `f` داخل كتلة ذات مسافة بادئة (`Indented Block`)، وبمجرد الخروج من الكتلة — حتى لو وقع خطأ بالداخل — يتكفل بايثون بإغلاق الملف تلقائيًا وبشكل مضمون:
+
+```text
+  [فتح يدوي: open / close] ──▶ خطأ قبل close() ──▶ تسريب موارد (Resource Leak)!
+  [سياق آمن: with open]    ──▶ خروج أو خطأ     ──▶ إغلاق تلقائي مضمون 100%
+```
+
+```python
+# قراءة أول سطرين من ملف المصدر وإغلاقه تلقائيًا
+with open("source.txt", "r") as f_in:
+    title = f_in.readline()
+    content = f_in.readline()
+
+# كتابة التقرير في ملف الهدف باستخدام دمج النصوص (+)
+with open("report.txt", "w") as f_out:
+    f_out.write("--- تقرير البيانات ---\n")
+    f_out.write("العنوان: " + title)
+    f_out.write("المحتوى: " + content)
+```
+
+---
+
+## الجزء الثاني: جداول المقارنة الحاسمة
+
+### جدول 1: أنماط فتح الملفات (`"r"` مقابل `"w"` مقابل `"a"`)
+
+| وجه المقارنة | وضع القراءة `"r"` | وضع الكتابة `"w"` | وضع الإلحاق `"a"` |
 | :--- | :--- | :--- | :--- |
-| **`'w'` (Write)** | **Completely erases** all prior content and writes fresh data from index 0 | Automatically creates a new empty file | ⚠️ High risk (unrecoverable data overwrite) |
-| **`'a'` (Append)** | **Preserves** prior content and appends new data strictly at the end | Automatically creates a new empty file | 🛡️ Safe for logging and cumulative data |
+| **إذا لم يوجد الملف** | يرفع خطأ `FileNotFoundError`. | ينشئ ملفًا جديدًا تلقائيًا. | ينشئ ملفًا جديدًا تلقائيًا. |
+| **إذا كان الملف موجودًا** | يفتحه للقراءة فقط. | يفتحه للكتابة و**يمسح محتواه السابق**. | يفتحه ويضع المؤشر في نهايته. |
+| **الأثر على البيانات القديمة** | يحفظها دون أي تعديل. | يحذفها بالكامل (خطر مسح شامل). | يحافظ عليها ويضيف الجديد بعدها. |
 
-#### The `write()` Method
-* Writes strings directly to the active stream.
-* **Crucial Formatting Note:** Unlike `print()`, `file.write()` **does not** automatically insert newline characters. The programmer must explicitly append `\n` (e.g., `file.write("Ahmed\n")`) to separate distinct records.
+### جدول 2: دالة `read()` مقابل دالة `readline()`
 
----
-
-### Lesson 11.3 — Automated Resource Management (`with open`) and Practical File Projects (pp. 29–33)
-
-#### The `with` Context Manager
-* **Syntax:**
-  ```python
-  with open("scores.txt", "r", encoding="utf-8") as file:
-      content = file.read()
-  ```
-* **Why Professionals Rely on `with`:**
-  * Eliminates the need to remember manual `close()` calls.
-  * **Guaranteed Cleanup:** Automatically closes the file the microsecond code execution exits the indented block, even if an unhandled runtime error occurs inside the block.
-
-#### Real-World Grade Logging Project
-* Opening `grades.txt` in append mode `'a'` to register newly recorded student assessments without corrupting historical archives.
-* Reading with `for line in file:` to iterate line by line with minimal memory consumption.
-
----
-
-## 2. Quick Exam Reference & Common Pitfalls
-
-| Scenario | Correct Method | Dangerous / Common Mistake |
+| وجه المقارنة | دالة `read()` | دالة `readline()` |
 | :--- | :--- | :--- |
-| Adding a record to an existing log | `open("log.txt", "a")` | Using `"w"` which wipes away the entire historical database! |
-| Reading large files line by line | `for line in file:` or `readline()` | `read()` on huge files that saturate system memory |
-| Multi-line writing | Explicitly add `\n`: `f.write(text + "\n")` | Expecting `f.write()` to add newlines automatically like `print()` |
-| File closure | `with open(...) as f:` | Manual `open()` without `close()`, causing resource leaks |
+| **حجم القراءة** | كامل محتوى الملف دفعة واحدة. | سطر واحد فقط في كل استدعاء. |
+| **الناتج المعاد** | نص واحد طويل يضم كل الأسطر. | نص يمثل السطر الحالي فقط. |
+| **حركة المؤشر** | ينتقل مباشرة إلى نهاية الملف. | يتقدم بمقدار سطر واحد نحو التالي. |
+
+### جدول 3: الفتح اليدوي `open / close` مقابل سياق `with open`
+
+| وجه المقارنة | الفتح اليدوي `open / close` | سياق `with open(...) as f:` |
+| :--- | :--- | :--- |
+| **طريقة الإغلاق** | يدويًا بكتابة `f.close()`. | **تلقائيًا** فور انتهاء المسافة البادئة. |
+| **خطر تسريب الموارد** | مرتفع عند النسيان أو حدوث خطأ. | معدوم؛ الإغلاق مضمون برمجيًا. |
+
+---
+
+## الجزء الثالث: التلاشي التدريجي للأمثلة والتطبيق العملي (Worked-Example Fading)
+
+### المرحلة 1: مثال محلول كامل (`codeView`) — قراءة ملف وكتابة تقرير منسق
+```python
+# الخطوة 1: فتح ملف البيانات للقراءة باستخدام with لضمان الإغلاق الآمن
+with open("source.txt", "r") as f_in:
+    # الخطوة 2: قراءة السطر الأول ثم الثاني بالتتابع عبر readline()
+    line1 = f_in.readline()
+    line2 = f_in.readline()
+
+# الخطوة 3: فتح ملف التقرير بوضع "w" لإنشاء تقرير جديد منظم
+with open("report.txt", "w") as f_out:
+    # الخطوة 4: كتابة الرأس مع إضافة \n يدويًا لأن write لا تنزل سطرًا تلقائيًا
+    f_out.write("=== ملخص السجل ===\n")
+    f_out.write("البند الأول: " + line1)
+    f_out.write("البند الثاني: " + line2)
+```
+* **أسئلة التفسير الذاتي:**
+  1. لماذا استخدمنا `readline()` مرتين متتاليتين بدل `read()` في الخطوة 2؟
+  2. لماذا وضعنا `\n` في نهاية السطر الأول داخل `f_out.write()`؟
+
+### المرحلة 2: إكمال سطر (`fillLine`) — الإضافة الآمنة للسجل
+أكمل الفراغ `___` لفتح ملف `"notes.txt"` وإضافة سطر جديد في نهايته دون مسح الملاحظات السابقة:
+```python
+with open("notes.txt", ___) as f:
+    f.write("مراجعة درس الملفات\n")
+```
+> **الحل:** `"a"` (وضع الإلحاق).
+
+### المرحلة 3: تجميع جزئي (`scaffolded`) — قراءة أول سطرين بسياق `with`
+أكمل الفراغات لفتح `"data.txt"` للقراءة وطباعة أول سطرين:
+```python
+with open("data.txt", "r") ___ f:
+    first = f.___()
+    second = f.readline()
+    print(first)
+    print(second)
+```
+> **الحل:** `as` ثم `readline`.
+
+### المرحلة 4: تمرين برمجي حر (`freeRun`) — سجل درجات المتعلم (`learner`)
+اكتب برنامجًا يقرأ اسم المتعلم ودرجته من لوحة المفاتيح، ثم يفتح ملف `"learner_log.txt"` بوضع الإلحاق الآمن باستخدام `with open` ويكتب السجل في سطر مستقل.
+```python
+# الحل النموذجي (استخدام str() لتحويل الرقم قبل write)
+learner_name = input("اسم المتعلم: ")
+learner_score = int(input("الدرجة: "))
+
+with open("learner_log.txt", "a") as log_file:
+    log_file.write(learner_name + " - " + str(learner_score) + "\n")
+```
+
+---
+
+## الجزء الرابع: فخاخ الامتحانات والأخطاء الشائعة
+
+1. **فخ المسح الشامل بوضع `"w"`:** استخدام `"w"` لإضافة سطر جديد إلى سجل موجود يؤدي لحذف كل البيانات القديمة فورًا؛ للإضافة استخدم **`"a"`**.
+2. **فخ نسيان `\n` مع `write()`:** دالة `write()` تدمج النصوص متلاصقة في سطر واحد ما لم تضف `\n` يدويًا.
+3. **فخ `FileNotFoundError`:** فتح ملف غير موجود بوضع `"r"` يوقف البرنامج فورًا؛ تأكد من اسم الملف ومساره (أو استخدم `try / except FileNotFoundError`).
+4. **فخ تسريب الموارد (`Resource Leak`) ونسيان `close()`:** ترك الملف مفتوحًا بعد `open()` أو استدعاء `f.close()` داخل كتلة `with` بلا داعي.
+5. **فخ تمرير رقم مباشر لدالة `write(95)`:** تقبل `write()` النصوص فقط؛ حوّل الرقم أولًا بدالة `str(95)`.
+
+---
+
+## الجزء الخامس: تدريبات الاسترجاع النشط ونماذج الإجابة
+
+### أولاً: أسئلة الإجابات القصيرة والتتبع
+1. **استرجاع حر:** ما الوضع الافتراضي لدالة `open("info.txt")` عند حذف المعامل الثاني؟
+   * **الإجابة:** وضع القراءة `"r"`.
+2. **مقارنة:** ما الفرق بين `f.read()` و `f.readline()`؟
+   * **الإجابة:** `read()` تقرأ الملف كاملًا كنص واحد، بينما `readline()` تقرأ سطرًا واحدًا فقط وتحرّك المؤشر للسطر التالي.
+3. **تتبع كود:** إذا كان ملف `"scores.txt"` يحتوي السطر `"Ali: 90"` ونفذنا `open("scores.txt", "w").close()`، فما محتوى الملف الآن؟
+   * **الإجابة:** يصبح فارغًا تمامًا لأن وضع `"w"` مسح محتواه السابق بمجرد الفتح.
+4. **تصحيح خطأ:** اكتشف الخطأين في الكود التالي وصححهما:
+   ```python
+   f = open("log.txt", "w")
+   f.write("Item 1")
+   f.write("Item 2")
+   ```
+   * **الإجابة:** (1) نسيان `\n` بعد `"Item 1"` فستلتصق بالكلمة الثانية، (2) نسيان `f.close()` (والأفضل استخدام `with open`), ووضع `"w"` يمسح القديم إن أردنا الإلحاق `"a"`.
+5. **استرجاع موجّه:** ماذا يحدث للملف عند وقوع خطأ تشغيل داخل كتلة `with open("a.txt", "r") as f:`؟
+   * **الإجابة:** يُغلق الملف تلقائيًا ويُحرر من نظام التشغيل دون تسريب للموارد.
+
+### ثانياً: أسئلة التفكير العميق والمقال
+1. **حماية البيانات:** اشرح لماذا يُعد الاختيار بين `"w"` و `"a"` قرارًا حاسمًا عند بناء نظام تسجيل درجات المتعلمين، وكيف تحمي البرنامج من مسح السجلات أو اندماج أسطرها.
+2. **إدارة الموارد:** قارن بين نمط `open() / close()` ونمط `with open(...) as f:` موضحًا مفهوم تسريب الموارد (`Resource Leak`) والذاكرة المؤقتة (`Buffer`).
+
+---
+
+## الجزء السادس: الأسئلة الشائعة حسب الدرس (FAQ)
+
+### الدرس 11.1
+* **س: ما الوضع الافتراضي لدالة `open()` إذا لم يُحدد؟**
+  **ج:** وضع القراءة `"r"`.
+* **س: ما الفرق بين `read()` و `readline()`؟**
+  **ج:** `read()` تقرأ كامل الملف دفعة واحدة، بينما `readline()` تقرأ سطرًا واحدًا في كل مرة وتحرك المؤشر.
+
+### الدرس 11.2
+* **س: كيف نفصل بين الأسطر عند استخدام `write()`؟**
+  **ج:** بإضافة رمز السطر الجديد `\n` يدويًا داخل النص الممرر.
+* **س: ماذا تفعل `open()` عند فتح ملف غير موجود بوضع `"a"`؟**
+  **ج:** تنشئ الملف الجديد تلقائيًا دون أخطاء.
+
+### الدرس 11.3
+* **س: ما الفائدة الأمنية لسياق `with open` عند حدوث خطأ مفاجئ؟**
+  **ج:** يضمن إغلاق الملف وتحرير موارده تلقائيًا فور الخروج من الكتلة.
+* **س: ما حالة الملف بعد انتهاء المسافة البادئة الخاصة بـ `with open`؟**
+  **ج:** يكون مغلقًا تمامًا وتم تفريغ ذاكرته المؤقتة تلقائيًا.
+
+---
+
+## الجزء السابع: مسرد المصطلحات المفتاحية (Glossary)
+
+| الدرس | المصطلح بالعربية | المصطلح بالإنجليزية | التعريف العلمي المنهجي |
+| :---: | :--- | :--- | :--- |
+| **11.1** | التعامل مع الملفات | `File Handling` | فتح وقراءة وكتابة وإغلاق الملفات النصية لحفظ البيانات دائمًا. |
+| **11.1** | وضع القراءة | Read Mode (`'r'`) | الوضع الافتراضي لقراءة ملف موجود على القرص. |
+| **11.1** | خطأ عدم وجود الملف | `FileNotFoundError` | خطأ يظهر عند محاولة فتح ملف غير موجود بوضع `"r"`. |
+| **11.1** | إغلاق الملف | `close()` | دالة تفرغ الذاكرة المؤقتة وتحرر الملف من نظام التشغيل. |
+| **11.2** | وضع الكتابة | Write Mode (`'w'`) | ينشئ الملف أو يمسح محتواه القديم بالكامل عند الكتابة. |
+| **11.2** | وضع الإلحاق | Append Mode (`'a'`) | ينشئ الملف أو يضيف في نهايته بأمان دون مسح القديم. |
+| **11.2** | دالة الكتابة | `write()` | دالة تكتب نصًا في الملف دون إضافة سطر جديد تلقائيًا. |
+| **11.2** | رمز السطر الجديد | Newline (`\n`) | رمز يُكتب يدويًا للانتقال إلى سطر جديد داخل الملف. |
+| **11.3** | سياق الفتح الآمن | `with open` Context Manager | تركيب برمجي يضمن إغلاق الملف تلقائيًا بعد انتهاء الكتلة. |
+| **11.3** | تسريب الموارد | `Resource Leak` | بقاء الملف محجوزًا في النظام بسبب نسيان `close()` أو حدوث خطأ. |
+| **11.3** | الذاكرة المؤقتة | `Buffer` | مساحة مؤقتة تُجمع فيها البيانات قبل كتابتها فعليًا على القرص. |
+| **11.3** | الكتلة ذات المسافة البادئة | `Indented Block` | الأسطر التابعة لسياق `with` التي يُغلق الملف فور الخروج منها. |

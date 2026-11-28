@@ -38,19 +38,19 @@ export const LESSON_2_2: LessonPack = {
               options: [
                 {
                   id: 'sc-a',
-                  text: 'المستطيل — لأنه ينفذ أمر الطباعة خمس مرات',
+                  text: 'المستطيل — لأنه ينفذ أمر الطباعة في كل خطوة متتالية',
                   isCorrect: false,
                   feedback: 'المستطيل للعمليات الحسابية وزيادة العداد فقط وليس لفحص شرط التفرع والتكرار.',
                 },
                 {
                   id: 'sc-b',
-                  text: 'المعيّن (Diamond) — لأنه يفحص شرط العداد ويتفرع لمسار التكرار أو النهاية',
+                  text: 'المعيّن — لأنه يفحص شرط العداد ويتفرع للتكرار أو النهاية',
                   isCorrect: true,
                   feedback: 'تفكير سليم! المعيّن هو شكل اتخاذ القرار الذي يتفرع منه مسار العودة لتكرار الأوامر.',
                 },
                 {
                   id: 'sc-c',
-                  text: 'الشكل البيضاوي — في كل مرة نكرر فيها الخطوة',
+                  text: 'الشكل البيضاوي — لأنه يتكرر في كل مرة نعيد فيها الخطوة',
                   isCorrect: false,
                   feedback: 'الشكل البيضاوي للبداية والنهاية العامة للخريطة فقط وليس لتكرار الخطوات.',
                 },
@@ -136,6 +136,23 @@ export const LESSON_2_2: LessonPack = {
     },
     {
       id: '2.2-c4',
+      title: 'مثال محلول: خوارزمية البحث في Python',
+      role: 'example',
+      blocks: [
+        {
+          id: '2.2-search-view',
+          type: 'codeView',
+          data: {
+            title: 'مثال محلول: البحث داخل نطاق أعداد (ص ٢١–٢٢)',
+            code: 'target = 3\nfor i in range(1, 5):\n    if i == target:\n        print("Found:", i)',
+            caption: 'لاحظ استخدام == داخل if للمقارنة مع القيمة المستهدفة، ووضع print بمسافة بادئة تحت الشرط لتعمل فقط عند التطابق.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '2.2-c4b',
       title: 'توقّع قبل التشغيل: شرط البحث داخل التكرار',
       role: 'example',
       requireInteraction: true,
@@ -227,15 +244,15 @@ export const LESSON_2_2: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: 'المستطيل (Rectangle)',
-                isCorrect: false,
-                feedback: 'المستطيل للعمليات الحسابية مثل counter = counter + 1.',
-              },
-              {
-                id: 'b',
                 text: 'المعيّن (Diamond)',
                 isCorrect: true,
                 feedback: 'صح! المعيّن مخصص لاتخاذ القرار وفحص شرط العداد مثل counter <= 5 ويتفرع منه مسار نعم ولا.',
+              },
+              {
+                id: 'b',
+                text: 'المستطيل (Rectangle)',
+                isCorrect: false,
+                feedback: 'المستطيل للعمليات الحسابية مثل counter = counter + 1.',
               },
               {
                 id: 'c',
@@ -272,7 +289,7 @@ export const LESSON_2_2: LessonPack = {
               'target = 10\nnum = int(input("Enter number: "))\nif ___:\n    print("Found")\nelse:\n    print("Not found")',
             solutionCode:
               'target = 10\nnum = int(input("Enter number: "))\nif num == target:\n    print("Found")\nelse:\n    print("Not found")',
-            quickChips: ['num == target', 'num = target', 'num > target', 'num != target'],
+            quickChips: ['num == target', 'num = target', 'num > target', 'num < target'],
             checks: [
               {
                 id: 'found',
@@ -292,6 +309,45 @@ export const LESSON_2_2: LessonPack = {
               'الهدف: فحص هل القيمة المدخلة num تساوي تمامًا القيمة المستهدفة target.',
               'للمقارنة في بايثون نستخدم == وليس =.',
               'استبدل ___ بالعبارة num == target ليصبح السطر: if num == target:.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '2.2-c7b',
+      title: 'تحدي مستقل: خوارزمية ترتيب رقمين تصاعديًا',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.2-free-lab',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'اكتب خوارزمية الترتيب بالمقارنة بين قيمتين',
+            prompt:
+              'اقرأ الرقمين `a` و `b` ثم رتب طباعتهما تصاعديًا (الأصغر أولًا): إذا كان `a > b` اطبع `print(b, a)`، وإلا اطبع `print(a, b)`.',
+            starterCode:
+              'a = int(input("First: "))\nb = int(input("Second: "))\n# ١. قارن بين a و b باستخدام if\n# ٢. اطبع الأصغر أولًا ثم الأكبر\n',
+            solutionCode:
+              'a = int(input("First: "))\nb = int(input("Second: "))\nif a > b:\n    print(b, a)\nelse:\n    print(a, b)',
+            quickChips: [
+              '    print(a, b)',
+              'if a > b:',
+              '    print(b, a)',
+              'else:',
+              'if a == b:',
+            ],
+            checks: [
+              { id: 'sort-1', label: 'الرقمان 9 ثم 4 -> يطبع 4 9', stdin: ['9', '4'], expectedOutputRegex: '^4 9$' },
+              { id: 'sort-2', label: 'الرقمان 3 ثم 8 -> يطبع 3 8', stdin: ['3', '8'], expectedOutputRegex: '^3 8$' },
+            ],
+            hint: 'استخدم if a > b: لطباعة b ثم a عند كون a أكبر، وelse: لطباعة a ثم b.',
+            hints: [
+              'الهدف: عرض القيمة الأصغر أولًا متبوعة بالقيمة الأكبر أيًا كان ترتيب إدخالهما.',
+              'المبدأ: إذا كان الأول أكبر من الثاني (a > b)، يكون الثاني b هو الأصغر فيُطبع أولًا.',
+              'الخطوة: اكتب if a > b: وتحتها     print(b, a)، ثم else: وتحتها     print(a, b).',
             ],
           },
         },
@@ -320,15 +376,15 @@ export const LESSON_2_2: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'طباعة Hello ثلاث مرات',
-                isCorrect: true,
-                feedback: 'ممتاز! الأرقام 0، 1، 2 تعطي ٣ دورات فتُطبع Hello ثلاث مرات متتالية.',
-              },
-              {
-                id: 'c',
                 text: 'طباعة Hello أربع مرات',
                 isCorrect: false,
                 feedback: 'range(3) تتوقف قبل الرقم 3، أي تعد من 0 إلى 2 فقط (٣ دورات).',
+              },
+              {
+                id: 'c',
+                text: 'طباعة Hello ثلاث مرات',
+                isCorrect: true,
+                feedback: 'ممتاز! الأرقام 0، 1، 2 تعطي ٣ دورات فتُطبع Hello ثلاث مرات متتالية.',
               },
               {
                 id: 'd',

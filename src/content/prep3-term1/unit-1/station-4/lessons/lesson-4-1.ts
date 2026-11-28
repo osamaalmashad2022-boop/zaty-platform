@@ -38,22 +38,22 @@ export const LESSON_4_1: LessonPack = {
                 'لو كتبنا `def hi():` وتحتها `print("Hi")`، بس نسينا نكتب `hi()` في آخر البرنامج — هيطبع إيه؟',
               options: [
                 {
-                  id: 'sc-hi',
-                  text: 'Hi',
-                  isCorrect: false,
-                  feedback:
-                    'كلمة `def` بتجهّز الدالة في الذاكرة بس، ومش بتنفذ السطور اللي جواها من غير استدعاء صريح.',
-                },
-                {
                   id: 'sc-empty',
-                  text: 'ولا حاجة (شاشة فاضية)',
+                  text: 'ولا شيء (تبقى الشاشة فارغة)',
                   isCorrect: true,
                   feedback:
                     'توقع سليم! الدالة بتتخزن في الذاكرة عند `def` ومش بتشتغل فعليًا غير لما تناديها باسمها `hi()`.',
                 },
                 {
+                  id: 'sc-hi',
+                  text: 'Hi (تطبع فور تعريف الدالة)',
+                  isCorrect: false,
+                  feedback:
+                    'كلمة `def` بتجهّز الدالة في الذاكرة بس، ومش بتنفذ السطور اللي جواها من غير استدعاء صريح.',
+                },
+                {
                   id: 'sc-err',
-                  text: 'خطأ NameError',
+                  text: 'خطأ NameError عند التشغيل',
                   isCorrect: false,
                   feedback:
                     'الكود صحيح نحويًا ومش هيطلع خطأ، لكنه هيفضل ساكت لحد ما تكتب `hi()`.',
@@ -155,6 +155,66 @@ export const LESSON_4_1: LessonPack = {
     },
     {
       id: '4.1-c4',
+      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
+      role: 'example',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.1-ex-code',
+          type: 'codeView',
+          data: {
+            title: 'مثال الكتاب: دالة جمع رقمين (ص ٤٥)',
+            code: 'def add_numbers(a, b):\n    result = a + b\n    print(result)\n\nadd_numbers(3, 5)\nadd_numbers(10, 20)',
+            caption: 'نفس الدالة اشتغلت مرتين بقيمتين مختلفتين دون إعادة كتابة الجمع والطباعة.',
+            runnable: true,
+          },
+        },
+        {
+          id: '4.1-q1',
+          type: 'quizQuestion',
+          data: {
+            question: 'في الاستدعاء `add_numbers(3, 5)` من المثال السابق، ما اسم القيمتين `3` و `5`؟',
+            multiple: false,
+            scored: false,
+            sourceTag: 'كتاب الوزارة ص ٥٠ · تحقق وسط الدرس',
+            options: [
+              {
+                id: 'a',
+                text: 'Arguments',
+                isCorrect: true,
+                feedback:
+                  'صحيح! القيم الفعلية `3` و `5` التي نمررها لحظة استدعاء الدالة تُسمى الوسائط (`Arguments`).',
+              },
+              {
+                id: 'b',
+                text: 'Parameters',
+                isCorrect: false,
+                feedback:
+                  '`Parameters` هي الأسماء الرمزية `(a, b)` في سطر `def`، أما القيم الفعلية عند الاستدعاء فلها اسم آخر.',
+              },
+              {
+                id: 'c',
+                text: 'Keywords',
+                isCorrect: false,
+                feedback:
+                  '`Keywords` هي الكلمات المحجوزة في اللغة مثل `def` و `if`، وليست القيم الممررة للدالة.',
+              },
+              {
+                id: 'd',
+                text: 'Outputs',
+                isCorrect: false,
+                feedback:
+                  'القيمتان `3` و `5` مدخلات مرسلة إلى الدالة وقت الاستدعاء، بينما المخرج هو `8`.',
+              },
+            ],
+            explanation:
+              'الأسماء داخل قوسي `def` هي Parameters، والقيم الفعلية الممررة عند النداء هي Arguments.',
+          },
+        },
+      ],
+    },
+    {
+      id: '4.1-c5',
       title: 'توقّع قبل التشغيل · متى ينفذ الكود داخل الدالة؟',
       role: 'example',
       requireInteraction: true,
@@ -200,66 +260,6 @@ export const LESSON_4_1: LessonPack = {
             ],
             explanation:
               'لا تُنفّذ الأسطر داخل `def` وقت التعريف؛ يبدأ تنفيذها فقط عند سطر الاستدعاء `show(5)`.',
-          },
-        },
-      ],
-    },
-    {
-      id: '4.1-c5',
-      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
-      role: 'example',
-      requireInteraction: true,
-      blocks: [
-        {
-          id: '4.1-ex-code',
-          type: 'codeView',
-          data: {
-            title: 'مثال الكتاب: دالة جمع رقمين (ص ٤٥)',
-            code: 'def add_numbers(a, b):\n    result = a + b\n    print(result)\n\nadd_numbers(3, 5)\nadd_numbers(10, 20)',
-            caption: 'نفس الدالة اشتغلت مرتين بقيمتين مختلفتين دون إعادة كتابة الجمع والطباعة.',
-            runnable: true,
-          },
-        },
-        {
-          id: '4.1-q1',
-          type: 'quizQuestion',
-          data: {
-            question: 'في الاستدعاء `add_numbers(3, 5)` من المثال السابق، ما اسم القيمتين `3` و `5`؟',
-            multiple: false,
-            scored: false,
-            sourceTag: 'كتاب الوزارة ص ٥٠ · تحقق وسط الدرس',
-            options: [
-              {
-                id: 'a',
-                text: 'Parameters',
-                isCorrect: false,
-                feedback:
-                  '`Parameters` هي الأسماء الرمزية `(a, b)` في سطر `def`، أما القيم الفعلية عند الاستدعاء فلها اسم آخر.',
-              },
-              {
-                id: 'b',
-                text: 'Arguments',
-                isCorrect: true,
-                feedback:
-                  'صحيح! القيم الفعلية `3` و `5` التي نمررها لحظة استدعاء الدالة تُسمى الوسائط (`Arguments`).',
-              },
-              {
-                id: 'c',
-                text: 'Keywords',
-                isCorrect: false,
-                feedback:
-                  '`Keywords` هي الكلمات المحجوزة في اللغة مثل `def` و `if`، وليست القيم الممررة للدالة.',
-              },
-              {
-                id: 'd',
-                text: 'Outputs',
-                isCorrect: false,
-                feedback:
-                  'القيمتان `3` و `5` مدخلات مرسلة إلى الدالة وقت الاستدعاء، بينما المخرج هو `8`.',
-              },
-            ],
-            explanation:
-              'الأسماء داخل قوسي `def` هي Parameters، والقيم الفعلية الممررة عند النداء هي Arguments.',
           },
         },
       ],
@@ -357,11 +357,11 @@ export const LESSON_4_1: LessonPack = {
                 expectedOutputRegex: '(^|\\D)24(\\D|$)',
               },
             ],
-            quickChips: ['def multiply(a, b):', '    print(a * b)', 'multiply(4, 6)', 'multiply(a, b)'],
-            hint: 'اكتب def multiply(a, b): وتحتها بمسافة بادئة print(a * b) ثم خارج الدالة multiply(4, 6).',
+            quickChips: ['multiply(4, 6)', '    print(a * b)', 'multiply(a, b)', 'def multiply(a, b):', 'def multiply(4, 6):'],
+            hint: 'عرّف الدالة باستخدام def مع المعاملين a و b واطبع حاصل ضربهما بمسافة بادئة، ثم استدعِها خارجيًا بالرقمين 4 و 6.',
             hints: [
-              'المهمة من خطوتين: تعريف الدالة بـ def مع الطباعة بداخلها، ثم استدعاؤها خارجيًا.',
-              'تذكّر المسافة البادئة (4 مسافات) لسطر print(a * b)، والعودة لأول السطر عند الاستدعاء.',
+              'المهمة من خطوتين: تعريف الدالة بـ def مع الطباعة بداخلها، ثم استدعاؤها خارجيًا بالقيم المطلوبة.',
+              'تذكّر المسافة البادئة (4 مسافات) لسطر الطباعة داخل الدالة، والعودة لأول السطر عند استدعاء الدالة.',
               'اكتب def multiply(a, b): ثم     print(a * b) وفي السطر الأخير multiply(4, 6).',
             ],
           },

@@ -43,15 +43,15 @@ export const LESSON_3_3: LessonPack = {
                 },
                 {
                   id: 'sc-b',
-                  text: 'هيطلع خطأ TypeError لأن السلسلة النصية Immutable',
-                  isCorrect: true,
-                  feedback: 'بالظبط! السلاسل النصية ثابتة بعد إنشائها (Immutable)؛ لو عايز تعدل حرف حوّلها لقائمة بـ list() الأول.',
-                },
-                {
-                  id: 'sc-c',
                   text: 'هيضيف "A" في آخر الكلمة وتبقى "aliA"',
                   isCorrect: false,
                   feedback: 'الكتابة بالفهرس [0] لا تضيف في النهاية، وفي حالة String تسبب خطأ TypeError فورًا.',
+                },
+                {
+                  id: 'sc-c',
+                  text: 'هيطلع خطأ TypeError لأن السلسلة النصية Immutable',
+                  isCorrect: true,
+                  feedback: 'بالظبط! السلاسل النصية ثابتة بعد إنشائها (Immutable)؛ لو عايز تعدل حرف حوّلها لقائمة بـ list() الأول.',
                 },
               ],
               revealNote: 'ده الفرق الأهم في الدرس: String (" ") ثابت Immutable، والقائمة List ([ ]) مرنة Mutable.',
@@ -117,6 +117,15 @@ export const LESSON_3_3: LessonPack = {
             ],
           },
         },
+        {
+          id: '3.3-list-fn',
+          type: 'richText',
+          data: {
+            heading: 'إزاي نحوّل السلسلة النصية لقائمة حروف بدالة `list()`؟',
+            calloutStyle: 'note',
+            body: 'لما نحتاج نعدّل حرف جوه نص ثابت، بنفككه الأول لقائمة حروف باستخدام الدالة **`list(text)`**:\n```python\nletters = list("hi")   # النتيجة: [\'h\', \'i\']\nletters[0] = "H"     # تتعدل بسهولة لأنها List!\n```\nالدالة `list()` بتاخد كل حرف في النص كعنصر مستقل داخل قائمة `[ ]` قابلة للتعديل.',
+          },
+        },
       ],
     },
     {
@@ -150,6 +159,23 @@ export const LESSON_3_3: LessonPack = {
     },
     {
       id: '3.3-c4',
+      title: 'مثال محلول: التحويل وتعديل الحرف',
+      role: 'example',
+      blocks: [
+        {
+          id: '3.3-conv-code',
+          type: 'codeView',
+          data: {
+            title: 'التحويل بين النص والقائمة (ص ٣٥)',
+            code: 'text = "hello"\nletters = list(text)\nprint(letters)  # [\'h\', \'e\', \'l\', \'l\', \'o\']\nletters[0] = "H"\nprint(letters)',
+            caption: 'تحويل النص لقائمة حروف بـ list() بيخلينا نقدر نعدّل أي حرف بالفهرس بسهولة.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '3.3-c5',
       title: 'توقّع قبل التشغيل: ماذا تفعل list("ICT")؟',
       role: 'example',
       requireInteraction: true,
@@ -189,23 +215,6 @@ export const LESSON_3_3: LessonPack = {
               },
             ],
             explanation: 'تستقبل دالة list() السلسلة النصية وتفككها إلى قائمة من الحروف المفردة حتى نتمكن من تعديل أي حرف فيها.',
-          },
-        },
-      ],
-    },
-    {
-      id: '3.3-c5',
-      title: 'مثال محلول: التحويل وتعديل الحرف',
-      role: 'example',
-      blocks: [
-        {
-          id: '3.3-conv-code',
-          type: 'codeView',
-          data: {
-            title: 'التحويل بين النص والقائمة (ص ٣٥)',
-            code: 'text = "hello"\nletters = list(text)\nprint(letters)  # [\'h\', \'e\', \'l\', \'l\', \'o\']\nletters[0] = "H"\nprint(letters)',
-            caption: 'تحويل النص لقائمة حروف بـ list() بيخلينا نقدر نعدّل أي حرف بالفهرس بسهولة.',
-            runnable: true,
           },
         },
       ],
@@ -299,7 +308,7 @@ export const LESSON_3_3: LessonPack = {
             prompt: 'استبدل `___` بالدالة الصحيحة لتحويل المتغير `word` لقائمة حروف باسم `chars` ثم اطبعها.',
             starterCode: 'word = "code"\nchars = ___(word)\nprint(chars)',
             solutionCode: 'word = "code"\nchars = list(word)\nprint(chars)',
-            quickChips: ['list', 'len', 'str', 'upper'],
+            quickChips: ['list', 'len', 'append', 'upper'],
             checks: [
               {
                 id: 'chars-chk',
@@ -314,6 +323,48 @@ export const LESSON_3_3: LessonPack = {
               'الهدف: تحويل السلسلة النصية word إلى قائمة من حروفها المفردة.',
               'دالة len تحسب الطول فقط، أما الدالة التي تحوّل النص لقائمة في Python فاسمها list().',
               'استبدل ___ بكلمة list ليصبح السطر: chars = list(word).',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '3.3-c8b',
+      title: 'تحدي مستقل: تعديل حرف داخل نص عبر list()',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.3-free-lab',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'حوّل "cat" إلى قائمة وعدّل أول حرف إلى "b"',
+            prompt:
+              'لديك الكلمة `word = "cat"`. حوّلها إلى قائمة حروف باسم `letters` عبر `list()`، ثم عدّل الحرف الأول (`letters[0]`) إلى `"b"`، ثم اطبع `letters`.',
+            starterCode:
+              'word = "cat"\n# ١. حوّل word لقائمة حروف باسم letters\n# ٢. عدّل العنصر الأول ليصبح "b"\n# ٣. اطبع القائمة letters\n',
+            solutionCode: 'word = "cat"\nletters = list(word)\nletters[0] = "b"\nprint(letters)',
+            quickChips: [
+              'print(letters)',
+              'letters[0] = "b"',
+              'word[0] = "b"',
+              'letters = list(word)',
+            ],
+            checks: [
+              {
+                id: 'cat-bat',
+                label: "القائمة تصبح ['b', 'a', 't']",
+                stdin: [],
+                expectedOutputRegex: "\\['b', 'a', 't'\\]",
+                contains: ['b', 'a', 't'],
+              },
+            ],
+            hint: 'لا يمكن تعديل word مباشرة لأنها String؛ حوّلها أولًا بـ list(word) ثم عدّل العنصر الأول [0] واطبع القائمة.',
+            hints: [
+              'الهدف: الحصول على القائمة [\'b\', \'a\', \'t\'] دون حدوث خطأ TypeError.',
+              'المبدأ: السلسلة النصية Immutable، فنحوّلها لقائمة Mutable عبر list(word) ثم نعدّل الفهرس [0].',
+              'الخطوة: اكتب letters = list(word) ثم letters[0] = "b" ثم print(letters).',
             ],
           },
         },
@@ -342,15 +393,15 @@ export const LESSON_3_3: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'نحولها بـ chars = list(code) ثم نكتب chars[2] = "X"',
-                isCorrect: true,
-                feedback: 'ممتاز! حوّلت النص لقائمة Mutable بـ list() واخترت الفهرس الصحيح [2] للحرف الثالث.',
-              },
-              {
-                id: 'c',
                 text: 'نحولها بـ chars = list(code) ثم نكتب chars[3] = "X"',
                 isCorrect: false,
                 feedback: 'التحويل صحيح، لكن بما أن العد يبدأ من 0 فالحرف الثالث مكانه [2] وليس [3] (الرابع).',
+              },
+              {
+                id: 'c',
+                text: 'نحولها بـ chars = list(code) ثم نكتب chars[2] = "X"',
+                isCorrect: true,
+                feedback: 'ممتاز! حوّلت النص لقائمة Mutable بـ list() واخترت الفهرس الصحيح [2] للحرف الثالث.',
               },
               {
                 id: 'd',

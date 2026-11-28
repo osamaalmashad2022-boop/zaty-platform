@@ -1,144 +1,235 @@
-# Study Guide: Deepfake Technology, GANs Architecture, and Detection Methods
+# دليل الدراسة المنهجي: الذكاء الاصطناعي والتزييف العميق (Deepfake) وشبكات GANs
 
-**Course Context:** Ministry of Education ICT Textbook for Third Preparatory Grade (First Term) — Lessons 9.1 & 9.2 (pp. 106–120)
-
----
-
-## 1. Comprehensive Subject Review
-
-### Lesson 9.1 — Deepfake Concept and the Conflict of GANs Networks (pp. 106–112)
-
-#### Concept and Dangers of Deepfake
-*   **Definition:** Deepfake is a technology based on Artificial Intelligence (AI) and deep learning used to create or alter highly realistic video clips, images, and audio recordings of individuals portraying actions or statements they never actually performed or said in reality.
-*   **Key Risks and Dangers:**
-    1.  Spreading misleading information (disinformation).
-    2.  Impersonation of individuals.
-    3.  Financial fraud.
-
-#### Mechanism of Generative Adversarial Networks (GANs)
-Deepfake technology relies on a neural network architecture known as **GANs (Generative Adversarial Networks)**, which consists of two neural networks competing against each other in a closed loop:
-
-1.  **The Generator («The Forger»):**
-    *   *Role:* Attempts to generate fake images or sounds that resemble real ones as closely as possible in order to deceive the Discriminator.
-2.  **The Discriminator («The Investigator»):**
-    *   *Role:* Examines data and compares it against authentic, real data to judge whether it is **Real** or **Fake**.
-
-#### The Cycle of Competition and Continuous Learning
-*   **Initial Stage:** The Generator starts by creating a distorted image, which the Discriminator easily detects and rejects.
-*   **Feedback Loop:** With each rejection, the Generator learns from feedback/notes and improves its accuracy to bypass inspection.
-*   **Simultaneous Evolution:** Concurrently, the Discriminator evolves and becomes stricter in detecting fine, subtle details.
-*   **End Goal:** This competition continues continuously until the generated outputs become extremely precise, making them difficult to distinguish with the naked eye without specialized analysis.
+> **المرجع المنهجي:** كتاب الكمبيوتر وتكنولوجيا المعلومات والاتصالات للصف الثالث الإعدادي (الفصل الدراسي الأول) — الوحدة الثانية: الذكاء الاصطناعي والأمن السيبراني — الدرس الرابع: الذكاء الاصطناعي والتزييف العميق (الصفحات 87 – 95).
 
 ---
 
-### Lesson 9.2 — Visual/Audio Detection Indicators and Automated Inspection Tools (pp. 113–120)
-
-#### Manual Detection Indicators (Eyes and Ears)
-*   **Audio Indicators and Voice Cloning:**
-    *   Unnatural variation in breathing intervals between words.
-    *   Sudden disappearance or unnatural cutting of background noise accompanying the voice.
-    *   A monotone or metallic tone in the pronunciation of certain letters.
-*   **Visual Indicators in Video:**
-    *   Unnatural eye blinking (infrequent blinking or blinking at a strange cadence/tempo).
-    *   Lack of precise synchronization between lip movements and spoken words (Audio-Visual Desync).
-    *   Inconsistency/contradiction in lighting and shadows between facial features and the background.
-    *   Distortions or blurriness around the edges of the face, ears, and hair.
-
-#### Automated AI Inspection Tools vs. Standard Office Software
-*   **Specialized AI Detection Platforms:** Specialized software analyzes media frames using counter-AI:
-    *   **Deepware Scanner:** Scans videos visually to detect tampering.
-    *   **Sensity AI:** Advanced platform for monitoring deepfakes and digital fraud.
-    *   **Microsoft Video Authenticator:** Analyzes frames and determines the percentage probability of deepfake manipulation.
-*   **Important Exam Note:** Standard office software (such as Microsoft Word) or basic drawing programs (such as Paint) **cannot** detect deepfake content. Detecting deepfakes strictly requires specialized AI platforms and tools.
-
-#### Security Protocol Against Voice Fraud
-When receiving an urgent voice message requesting money or confidential information using the voice of a relative or friend, the following protocol must be observed:
-1.  **Direct Verification:** Verify immediately via a direct phone call using an independent, separate communication channel.
-2.  **Strict Non-Interaction:** Completely refrain from forwarding (sharing) or interacting with the message prior to verification, to protect others from potential fraud.
+## توطئة وجسر المعرفة السابقة
+تعلمت في المحطة الثانية فكرة الشبكات العصبية والتعلّم العميق (`Deep Learning`)، وفي المحطة السابعة حماية صورك الشخصية ومعلوماتك الحساسة (`PII`)، وفي المحطة الثامنة الوعي السيبراني. اليوم نكتشف كيف تُستخدم تقنيات التعلّم العميق في إنتاج **التزييف العميق (`Deepfake`)** عبر صراع شبكات `GANs`، وكيف نحمي أنفسنا ومجتمعنا بكشف المحتوى المزيف بصريًا وآليًا.
 
 ---
 
-## 2. Core Concepts Summary Table
+## الجزء الأول: مراجعة المفاهيم الأساسية والأركان المنهجية
 
-| Category | Key Element | Description / Function |
+### 1.1 مفهوم التزييف العميق (`Deepfake`) وآلية عمل شبكات `GANs` [الدرس 9.1 · ص 87 – 89]
+* **تعريف التزييف العميق (`Deepfake`):** هو استخدام تقنيات الذكاء الاصطناعي والتعلّم العميق لإنشاء صور أو مقاطع فيديو أو أصوات مزيفة تبدو حقيقية وواقعية جدًا، بحيث يصعب على الإنسان العادي تمييزها للوهلة الأولى.
+* **الشبكات التوليدية التنافسية (`GANs` - Generative Adversarial Networks):**
+  هي التقنية الأساسية خلف التزييف العميق، وتتكوّن من **جزئين متنافسين** يعملان معًا فيما يشبه صراع **«المزوّر والمحقّق»**:
+
+```text
+  [المولّد Generator = المزوّر] ──(ينشئ صورة/فيديو مزيف)──▶ [المميّز Discriminator = المحقّق]
+               ▲                                                        │
+               └──────(يرفض التزوير ويكشف الثغرة لتتحسن المحاولة)──────┘
+                     (تستمر المنافسة آلاف المرات في ثوانٍ معدودة)
+```
+
+1. **المولّد (`Generator` — «المزوّر»):** يقوم بإنشاء البيانات والصور المزيفة، ويحاول في كل مرة تحسينها لتبدو حقيقية وتخدع المميّز.
+2. **المميّز (`Discriminator` — «المحقّق»):** يفحص البيانات الواردة إليه ويقارنها بعينات حقيقية ليكتشف هل هي حقيقية أم مزيفة.
+* **حلقة التنافس والتطور:** يبدأ المولّد بصورة بدائية مكسّرة فيرفضها المميّز، ومع كل رفض يتعلم المولّد من أخطائه ويتشدد المميّز في الفحص؛ وتستمر هذه المنافسة **آلاف المرات في ثوانٍ معدودة** حتى يصل التزييف إلى أقصى درجات الواقعية.
+
+---
+
+### 1.2 مؤشرات الكشف البصري والصوتي وأدوات الفحص الآلي [الدرس 9.2 · ص 89]
+
+#### أ. علامات الكشف بالعين المجردة والأذن
+1. **حركة العين ورمش الأجفان غير الطبيعي:** الشخصيات المزيفة غالبًا لا ترمش بشكل طبيعي أو ترمش ببطء شديد مقارنة بالإنسان الحقيقي.
+2. **عدم اتساق الإضاءة والظلال:** اختلاف إضاءة وظلال الوجه عن إضاءة الغرفة أو الخلفية المحيطة.
+3. **عدم تطابق الصوت مع حركة الشفاه (`Lip-syncing`):** تأخر أو اختلال التزامن بين الكلمات المنطوقة وحركة الفم.
+4. **تشوهات الوجه والضبابية أثناء الحركة:** ظهور ضبابية أو تموّج حول حواف الوجه والأذنين والشعر عند الالتفات أو الحركة السريعة.
+5. **مؤشرات استنساخ الصوت (`Voice Cloning`):** وجود فجوات تنفس غير طبيعية، أو انقطاع مفاجئ لضوضاء الخلفية، أو نبرة معدنية آلية في بعض الحروف.
+
+#### ب. أدوات الكشف الآلي المعتمدة على الذكاء الاصطناعي
+تعتمد أدوات الكشف الحديثة على **الذكاء الاصطناعي نفسه** لتحليل الفيديو أو الصورة ورصد التغييرات الرقمية الدقيقة غير الطبيعية:
+* **`Deepware Scanner`:** أداة متخصصة لفحص مقاطع الفيديو بالذكاء الاصطناعي واكتشاف التزييف العميق.
+* **`Sensity AI`:** منصة متخصصة في رصد وكشف الصور والفيديوهات المزيفة والاحتيال الرقمي.
+* **`Microsoft Video Authenticator`:** أداة من شركة مايكروسوفت تحلل إطارات الفيديو والصور لتقدير احتمالية التلاعب الرقمي.
+* *(تنبيه مهم: البرامج العادية مثل `Word` و `Excel` و `PowerPoint` و `Notepad` و `Paint` و `Photoshop` و `Google Maps` و `Calculator` ليست أدوات لكشف التزييف العميق).*
+
+---
+
+### 1.3 مخاطر التزييف العميق ومسؤولية المتعلم الواعي [الدرس 9.3 · ص 90]
+* **المخاطر الأربعة للتزييف العميق:**
+  1. نشر الأخبار الكاذبة والشائعات والتضليل الإعلامي.
+  2. تشويه سمعة الأشخاص والابتزاز الرقمي.
+  3. الاحتيال الإلكتروني وانتحال الشخصيات (مثل استنساخ صوت قريب أو مسؤول لطلب أموال).
+  4. التأثير السلبي على المجتمع وإضعاف الثقة العامة في الأدلة المرئية والصوتية.
+* **خطة المواطن الرقمي الواعي عند مواجهة محتوى مشكوك فيه (تدريب ونشاط ص 90):**
+  1. **التفكير الناقد:** لا تصدّق كل ما تراه أو تسمعه على الإنترنت لمجرد انتشاره أو جودة صورته (`HD`).
+  2. **التحقق من المصدر الرسمي:** ابحث عن المصدر الأصلي للخبر أو الفيديو؛ وإذا تلقيت رسالة صوتية طارئة تطلب مالًا، تواصل مع الشخص عبر مكالمة هاتفية مستقلة ومباشرة.
+  3. **استخدام أدوات الكشف والاستشارة:** استعن بأدوات الكشف الآلي أو اسأل معلمًا أو متخصصًا عند الشك.
+  4. **الامتناع التام عن النشر أو الصنع:** لا تُعِد مشاركة أي محتوى قد يكون مزيفًا لأن ذلك يضر بالآخرين، ولا تنشئ محتوى مزيفًا حتى على سبيل المزاح أو التسلية.
+
+---
+
+## الجزء الثاني: جداول المقارنة الحاسمة
+
+### جدول 1: مقارنة مكونَي شبكات `GANs`
+
+| وجه المقارنة | المولّد (`Generator`) | المميّز (`Discriminator`) |
 | :--- | :--- | :--- |
-| **Core Technology** | Deepfake | AI/Deep learning technology creating/modifying hyper-realistic audio, video, and images. |
-| **Network Architecture** | Generator ("The Forger") | Creates fake media to fool the Discriminator. |
-| **Network Architecture** | Discriminator ("The Investigator") | Compares input against real data to classify it as Real or Fake. |
-| **Audio Detection** | Voice Cloning Signs | Unnatural breathing intervals, sudden background noise drop-offs, metallic/monotone letter pronunciation. |
-| **Visual Detection** | Video Anomalies | Strange blinking rates, Audio-Visual Desync, lighting/shadow contradictions, blurry facial/hair edges. |
-| **Detection Tools** | Deepware Scanner | Visually scans videos to detect media tampering. |
-| **Detection Tools** | Sensity AI | Platform for monitoring deepfakes and digital fraud. |
-| **Detection Tools** | Microsoft Video Authenticator | Analyzes frames to provide a percentage score of falsification probability. |
-| **Tool Limitation** | Standard Software | Programs like Word or Paint *cannot* detect deepfakes. |
-| **Security Action** | Fraud Protocol | Verify via independent phone call; refrain completely from sharing or interacting. |
+| **التشبيه المنهجي** | **المزوّر** الذي يصنع العمل المقلد. | **المحقّق** الذي يفحص ويكشف التزوير. |
+| **الوظيفة الأساسية** | إنشاء بيانات وصور مزيفة ومحاولة جعلها تبدو حقيقية. | فحص البيانات ومقارنتها بالحقيقي لتحديد هل هي حقيقية أم مزيفة. |
+| **الهدف من التنافس** | تحسين جودة التزييف حتى لا يُكتشف. | رفع دقة الكشف ورصد أدق العيوب. |
+
+### جدول 2: أدوات كشف التزييف المتخصصة مقابل البرامج العادية
+
+| الفئة | أمثلة من الكتاب | هل تكشف التزييف العميق؟ | الوظيفة الحقيقية |
+| :--- | :--- | :---: | :--- |
+| **أدوات كشف بالذكاء الاصطناعي** | `Deepware Scanner`، `Sensity AI`، `Microsoft Video Authenticator` | **نعم** | تحليل إطارات الفيديو والصور ورصد التغييرات الرقمية غير الطبيعية. |
+| **برامج مكتبية وهندسية عادية** | `Word`، `Excel`، `PowerPoint`، `Paint`، `Notepad`، `Photoshop`، `Google Maps`، `Calculator` | **لا** | تحرير النصوص والرسوم والحسابات والخرائط وليست لكشف Deepfake. |
 
 ---
 
-## 3. Short-Answer Practice Questions
+## الجزء الثالث: فخاخ الامتحانات الدقيقة (Exam Pitfalls)
 
-### Questions
-
-1.  **Define Deepfake technology and list three major risks associated with its misuse.**
-2.  **Describe the specific roles of the two neural networks that comprise a Generative Adversarial Network (GAN).**
-3.  **How does the feedback loop between the Generator and the Discriminator lead to hyper-realistic fake media?**
-4.  **List three audio indicators that suggest a voice recording has been created using voice cloning.**
-5.  **Identify four visual indicators to look for when inspecting a video for deepfake manipulation.**
-6.  **Why are standard applications like Microsoft Word or Paint unsuitable for detecting deepfakes? What should be used instead?**
-7.  **Name three specialized AI detection tools mentioned in the curriculum and state their functions.**
-8.  **What steps should an individual take upon receiving an urgent voice message requesting money from a known contact?**
-
----
-
-### Answer Key
-
-1.  **Definition & Risks:** Deepfake is an AI and deep learning technique used to create or alter realistic videos, images, and audio recordings of people saying or doing things they never did. Three major risks are:
-    *   Spreading misleading information (disinformation).
-    *   Impersonation of individuals.
-    *   Financial fraud.
-2.  **Roles in GANs:**
-    *   *Generator («The Forger»):* Generates fake images or sounds resembling reality to deceive the Discriminator.
-    *   *Discriminator («The Investigator»):* Compares data against real samples to classify it as either Real or Fake.
-3.  **GANs Feedback Loop Mechanism:** The Generator starts with a distorted output, which the Discriminator rejects. With every rejection, the Generator learns from feedback to improve its accuracy. Simultaneously, the Discriminator evolves to detect finer details. This continuous cycle persists until outputs become too precise to spot easily without specialized analysis.
-4.  **Audio Indicators:**
-    *   Unnatural variations in breathing intervals between words.
-    *   Sudden disappearance or unnatural cutting of background noise.
-    *   Monotone or metallic tones in the pronunciation of specific letters.
-5.  **Visual Indicators:**
-    *   Unnatural eye blinking (infrequent or strange cadence).
-    *   Audio-Visual Desync (lack of precise sync between lips and spoken words).
-    *   Contradictory lighting and shadows between the face and background.
-    *   Distortions or blurriness around face edges, ears, and hair.
-6.  **Software Suitability & Alternatives:** Standard software like Word or Paint lacks AI frame analysis capabilities and cannot detect deepfakes. Specialized counter-AI tools and platforms (e.g., Deepware Scanner, Sensity AI, Microsoft Video Authenticator) must be used.
-7.  **Specialized AI Detection Tools:**
-    *   *Deepware Scanner:* Scans videos visually for evidence of tampering.
-    *   *Sensity AI:* Monitors deepfakes and digital fraud across platforms.
-    *   *Microsoft Video Authenticator:* Analyzes individual frames to calculate a percentage probability of manipulation.
-8.  **Security Protocol Steps:**
-    *   Directly verify the request by placing a phone call to the person through an independent, separate communication channel.
-    *   Refrain completely from forwarding (sharing) the message or interacting with it prior to confirmation.
+1. **فخ تبديل أدوار `Generator` و `Discriminator`:**
+   * *الفخ:* القول إن `Generator` يكتشف التزييف أو أن `Discriminator` ينشئ الصور المزيفة.
+   * *الحقيقة المنهجية:* كلمة `Generate` تعني **يولّد/ينشئ** (المزوّر)، وكلمة `Discriminate` تعني **يميّز/يفحص** (المحقّق).
+2. **فخ عدد أجزاء نظام `GANs`:**
+   * *الفخ:* اختيار «جزء واحد» أو «ثلاثة أجزاء».
+   * *الحقيقة المنهجية:* تتكوّن `GANs` من **جزئين** فقط (`Generator` و `Discriminator`).
+3. **فخ «أدوات الكشف لا تستخدم الذكاء الاصطناعي»:**
+   * *الفخ:* الاعتقاد بأن أدوات الفحص تعتمد على الفحص اليدوي فقط ولا تستخدم الذكاء الاصطناعي.
+   * *الحقيقة المنهجية:* أدوات الكشف **تعتمد على الذكاء الاصطناعي** نفسه لرصد التشوهات التي تعجز عنها العين البشرية.
+4. **فخ جودة الفيديو (`HD`) والبرامج العادية:**
+   * *الفخ:* الاعتقاد بأن وضوح الفيديو بدقة عالية ينفي التزييف، أو أن `Photoshop` و `Paint` أدوات كشف.
+   * *الحقيقة المنهجية:* حتى الفيديوهات عالية الدقة قد تكون مزيفة بتقنية `GANs`، وبرامج التصميم والمكتب ليست أدوات كشف.
+5. **فخ «التزييف للتسلية بين الأصدقاء»:**
+   * *الفخ:* الظن بأن صنع فيديو مزيف لصديق على سبيل المزاح أمر مقبول.
+   * *الحقيقة المنهجية:* تصرف غير أخلاقي قد يضر بسمعة الآخرين وينتشر خارج السيطرة.
 
 ---
 
-## 4. Essay Prompts for Deeper Exploration
+## الجزء الرابع: أنشطة الكتاب (ص 90) وأسئلة التقييم الذاتي
 
-1.  **Analytical Essay on the GAN Architecture:** 
-    Discuss the adversarial dynamics between the "Forger" (Generator) and the "Investigator" (Discriminator) in GANs. Explain how their continuous competitive loop leads to technical advancements in deepfake generation, and why this mechanism makes manual visual inspection increasingly difficult over time.
-2.  **Comparative Analysis of Detection Strategies:** 
-    Contrast human sensory inspection (visual and auditory indicators) with automated AI tools (such as Deepware Scanner, Sensity AI, and Microsoft Video Authenticator). Analyze the strengths and limitations of both approaches based on the textbook materials.
-3.  **Human Factors and Security Protocols:** 
-    Examine the threat posed by voice cloning in executing financial fraud and impersonation. Evaluate the effectiveness of the recommended security protocol (independent channel verification and strict non-sharing) in mitigating risk across digital networks.
+### حل تدريب ونشاط الكتاب المدرسي (ص 90)
+* **التدريب («ماذا ستفعل إذا شاهدت فيديو مشكوكًا في صحته؟»):**
+  أتوقف عن التصديق الفوري، لا أشارك الفيديو أو أعيد نشره، أتحقق من المصادر الرسمية والموثوقة، وأستعين بأداة كشف مثل `Deepware Scanner` أو أستشير معلمًا متخصصًا.
+* **النشاط التطبيقي (تحليل فيديو من الإنترنت):**
+  أفحص الفيديو باستخدام مؤشرات العين المجردة الأربعة (رمش العين، اتساق إضاءة الوجه مع الخلفية، تطابق الصوت مع الشفاه، حواف الوجه أثناء الالتفات) مع مراجعة تاريخ نشره ومصدره الرسمي.
+
+### أسئلة الإجابات القصيرة (للتدريب والاسترجاع)
+**س1: اذكر المكونين الأساسيين لشبكات `GANs` ودور كل منهما.**
+> **الإجابة:** المولّد (`Generator` - المزوّر) ينشئ البيانات المزيفة، والمميّز (`Discriminator` - المحقّق) يفحصها ليكتشف هل هي حقيقية أم مزيفة.
+
+**س2: اذكر أربع علامات بصرية تكشف التزييف العميق في الفيديوهات.**
+> **الإجابة:** (1) قلة أو بطء رمش العين، (2) عدم اتساق إضاءة الوجه مع الخلفية، (3) عدم تطابق الصوت مع حركة الشفاه، (4) ضبابية وتشوه حواف الوجه أثناء الحركة.
+
+**س3: سمِّ ثلاث أدوات متخصصة تُستخدم في كشف التزييف العميق.**
+> **الإجابة:** `Deepware Scanner`، `Sensity AI`، `Microsoft Video Authenticator`.
+
+**س4: ما علامات استنساخ الصوت (`Voice Cloning`) التي تساعدنا على كشفه؟**
+> **الإجابة:** فجوات تنفس غير طبيعية، انقطاع مفاجئ لضوضاء الخلفية، ونبرة معدنية في نطق بعض الحروف.
+
+**س5: اذكر ثلاثة من أخطر أضرار التزييف العميق على الأفراد والمجتمع.**
+> **الإجابة:** نشر الأخبار الكاذبة والتضليل، تشويه السمعة والابتزاز، والاحتيال الإلكتروني وانتحال الشخصيات.
+
+**س6: ما واجب المتعلم الواعي تجاه أي محتوى مشبوه؟**
+> **الإجابة:** تطبيق التفكير الناقد، التحقق من المصادر الرسمية، والامتناع التام عن مشاركته أو إعادة نشره.
+
+### أسئلة المقال والتفكير العميق (Essay Prompts)
+1. **آلية عمل `GANs`:** اشرح تشبيه «المزوّر والمحقّق» في شبكات `GANs`، موضحًا كيف يؤدي التنافس المتكرر آلاف المرات إلى إنتاج تزييف شديد الواقعية.
+2. **التحري الرقمي:** قارن بين الفحص البصري بالعين المجردة وأدوات الكشف الآلي المعتمدة على الذكاء الاصطناعي، ولماذا نحتاج إلى كليهما.
+3. **مواجهة الاحتيال الصوتي:** صمم خطة استجابة من 4 خطوات لمتعلم تلقى رسالة صوتية عاجلة تبدو بصوت أحد أقاربه تطلب تحويل أموال فورًا.
 
 ---
 
-## 5. Glossary of Important Terms
+## الجزء الخامس: بنك الأسئلة والتدريبات الرسمية ونماذج الإجابة
 
-*   **Audio-Visual Desync (عدم التزامُن بين الصوت والصورة):** A visual indicator of a deepfake video where lip movements do not align precisely with spoken words.
-*   **Deepware Scanner:** A specialized AI tool designed to scan video files visually to discover signs of deepfake tampering.
-*   **Deepfake (التزييف العميق):** An AI and deep learning-based technology used to fabricate or alter realistic photos, videos, and voice recordings of individuals without their actual involvement.
-*   **Discriminator / «The Investigator» (المميّز — المحقّق):** The neural network component of a GAN that analyzes input data against authentic records to determine if it is Real or Fake.
-*   **Generative Adversarial Networks / GANs (الشبكات التوليدية التنافسية):** A neural network structure comprising two competing networks (a Generator and a Discriminator) working in a closed loop to generate high-fidelity artificial data.
-*   **Generator / «The Forger» (المولّد — المزوّر):** The neural network component of a GAN responsible for fabricating synthetic images or audio to fool the Discriminator.
-*   **Microsoft Video Authenticator:** An AI inspection program that analyzes video frames to output a percentage score indicating the likelihood of deepfake manipulation.
-*   **Sensity AI:** An advanced digital security platform designed to monitor, detect, and mitigate deepfakes and digital fraud.
-*   **Voice Cloning (استنساخ الصوت):** The artificial replication of a human voice, often characterized by artifacts such as monotone letters, unnatural breathing gaps, or sudden drops in background noise.
+### أولاً: نماذج من أسئلة الصواب والخطأ الرسمية (كتاب الوزارة ص 91)
+
+| الرقم | العبارة المنهجية | الإجابة | التفسير العلمي |
+| :---: | :--- | :---: | :--- |
+| **1** | التزييف العميق (`Deepfake`) هو استخدام الذكاء الاصطناعي لإنشاء صور أو فيديوهات أو أصوات مزيفة تبدو حقيقية جدًا. | **✓ صواب** | هذا هو التعريف المنهجي الرسمي للتزييف العميق. |
+| **2** | تقنية `GANs` تتكون من جزء واحد فقط هو المولّد (`Generator`). | **✗ خطأ** | تتكون من جزئين: المولّد (`Generator`) والمميّز (`Discriminator`). |
+| **3** | المولّد (`Generator`) في `GANs` يحاول اكتشاف هل البيانات حقيقية أم مزيفة. | **✗ خطأ** | من يكتشف الحقيقي من المزيف هو المميّز (`Discriminator`). |
+| **4** | يستمر التنافس بين المولّد والمميّز آلاف المرات في ثوانٍ معدودة حتى يصبح التزييف واقعيًا جدًا. | **✓ صواب** | هذا التنافس المتسارع سر دقة نتائج `GANs`. |
+| **5** | في الفيديوهات المزيفة، الشخصيات لا ترمش بشكل طبيعي أو ترمش ببطء شديد في كثير من الأحيان. | **✓ صواب** | أحد أبرز المؤشرات البصرية لكشف التزييف. |
+| **6** | إضاءة الوجه في الفيديوهات المزيفة تكون دائمًا متناسقة تمامًا مع إضاءة الخلفية. | **✗ خطأ** | غالبًا ما يظهر تناقض في إضاءة وظلال الوجه مقارنة بالخلفية. |
+| **7** | الصوت في الفيديوهات المزيفة يتطابق دائمًا بدقة تامة مع حركة الشفاه. | **✗ خطأ** | كثيرًا ما يظهر خلل في تزامن الصوت مع الشفاه (`Lip-syncing`). |
+| **8** | أدوات كشف التزييف العميق لا تستخدم الذكاء الاصطناعي في عملها. | **✗ خطأ** | بل تعتمد على الذكاء الاصطناعي لرصد التغييرات الدقيقة. |
+| **9** | يجب تصديق كل ما يُرى على الإنترنت دون التحقق من مصداقيته. | **✗ خطأ** | لا بد من التفكير الناقد والتحقق من المصادر الرسمية. |
+| **10** | يقع على المتعلم الواعي مسؤولية الامتناع عن مشاركة أي محتوى قد يكون مزيفًا لأنه قد يضر بالآخرين. | **✓ صواب** | عدم تداول الشائعات واجب أخلاقي ومواطنة رقمية مسؤولة. |
+
+---
+
+### ثانياً: نماذج من أسئلة الاختيار من متعدد الرسمية (كتاب الوزارة ص 92 – 95)
+
+**1. ما هو التزييف العميق (`Deepfake`)؟**
+* (أ) تقنية لتخزين البيانات بشكل آمن
+* (ب) استخدام الذكاء الاصطناعي لإنشاء صور أو فيديوهات أو أصوات مزيفة تبدو حقيقية جدًا *(الإجابة الصحيحة)*
+* (ج) برنامج لمكافحة الفيروسات
+* (د) تقنية لتسريع الإنترنت
+
+**2. ما هي `GANs` وكم جزءًا يتكون منه نظامها؟**
+* (أ) الشبكات التوليدية التنافسية، وتتكون من جزئين (`Generator` و `Discriminator`) *(الإجابة الصحيحة)*
+* (ب) برنامج حماية من الفيروسات، ويتكون من جزء واحد
+* (ج) لغة برمجة جديدة، وتتكون من ثلاثة أجزاء
+* (د) نوع من الهاردوير، ويتكون من أربعة أجزاء
+
+**3. ما دور المولّد (`Generator`) في شبكات `GANs`؟**
+* (أ) اكتشاف البيانات المزيفة
+* (ب) تحليل الفيديوهات وحذفها
+* (ج) إنشاء بيانات مزيفة ومحاولة جعلها تبدو حقيقية *(الإجابة الصحيحة)*
+* (د) تشفير الملفات
+
+**4. ما دور المميّز (`Discriminator`) في شبكات `GANs`؟**
+* (أ) إنشاء بيانات مزيفة
+* (ب) تخزين البيانات
+* (ج) تسريع الحاسوب
+* (د) اكتشاف هل البيانات حقيقية أم مزيفة *(الإجابة الصحيحة)*
+
+**5. أي من العلامات التالية المتعلقة بالعين قد تشير إلى فيديو مزيف؟**
+* (أ) حركة العين والرمش الطبيعية
+* (ب) الشخصيات لا ترمش بشكل طبيعي أو ترمش ببطء شديد *(الإجابة الصحيحة)*
+* (ج) إضاءة متناسقة تمامًا
+* (د) صوت واضح ومطابق للصورة
+
+**6. أي من الأدوات التالية تُستخدم لكشف التزييف العميق؟**
+* (أ) `Microsoft Word`
+* (ب) `Google Maps`
+* (ج) `Deepware Scanner` *(الإجابة الصحيحة)*
+* (د) `Calculator`
+
+**7. أي من أدوات الذكاء الاصطناعي ومايكروسوفت التالية تُستخدم لكشف التزييف العميق؟**
+* (أ) `Sensity AI` و `Microsoft Video Authenticator` *(الإجابة الصحيحة)*
+* (ب) `Photoshop` و `Paint`
+* (ج) `Excel` و `Notepad`
+* (د) `PowerPoint` و `Media Player`
+
+**8. كيف تعمل أدوات كشف التزييف العميق؟**
+* (أ) بحذف الفيديو مباشرة
+* (ب) بتشفير الملف
+* (ج) بإرسال تنبيه فوري فقط دون تحليل
+* (د) بتحليل الفيديو أو الصورة واكتشاف التغييرات غير الطبيعية باستخدام الذكاء الاصطناعي *(الإجابة الصحيحة)*
+
+**9. ما الإجراء الآمن عند مشاهدة فيديو مشكوك في صحته؟**
+* (أ) مشاركته فورًا مع الأصدقاء
+* (ب) إرساله في كل المجموعات
+* (ج) التحقق من مصدر الفيديو واستخدام أدوات الكشف وعدم تصديق كل ما يُرى *(الإجابة الصحيحة)*
+* (د) تجاهل التفكير الناقد وتصديقه
+
+**10. ما التشبيه المناسب لعمل شبكات `GANs`؟**
+* (أ) طبيب ومريض
+* (ب) مزوّر يحاول تقليد صورة، ومحقّق يحاول اكتشاف التزوير *(الإجابة الصحيحة)*
+* (ج) معلم ومتعلم
+* (د) سائق وراكب
+
+---
+
+## الجزء السادس: مسرد المصطلحات المفتاحية (Glossary)
+
+| المصطلح باللغة الإنجليزية | المصطلح باللغة العربية | التعريف العلمي المنهجي |
+| :--- | :--- | :--- |
+| **Deepfake** | التزييف العميق | استخدام الذكاء الاصطناعي لإنتاج صور أو فيديوهات أو أصوات مزيفة تبدو حقيقية. |
+| **GANs** | الشبكات التوليدية التنافسية | تقنية تضم شبكتين متنافستين لإنتاج التزييف وكشفه حتى يصل التزييف للواقعية. |
+| **Generator** | المولّد («المزوّر») | الجزء الذي ينشئ البيانات المزيفة ويحاول خداع المميّز. |
+| **Discriminator** | المميّز («المحقّق») | الجزء الذي يفحص البيانات ليكتشف هل هي حقيقية أم مزيفة. |
+| **Lip-syncing** | تزامن الشفاه | تطابق حركة الفم مع الصوت؛ اختلاله علامة على التزييف. |
+| **Voice Cloning** | استنساخ الصوت | تقليد صوت شخص حقيقي بالذكاء الاصطناعي وقد يُستغل في الاحتيال. |
+| **Deepware Scanner** | ديب وير سكانر | أداة ذكاء اصطناعي لفحص مقاطع الفيديو وكشف التزييف العميق. |
+| **Sensity AI** | سينسيتي | منصة متخصصة في رصد وكشف الصور والفيديوهات المزيفة. |
+| **Microsoft Video Authenticator** | مدقق فيديو مايكروسوفت | أداة من مايكروسوفت تحلل الإطارات لرصد التلاعب الرقمي. |
+| **Critical Thinking** | التفكير الناقد | فحص المحتوى والأدلة قبل تصديقها أو نشرها. |
+| **Disinformation** | التضليل الإعلامي | نشر أخبار أو مقاطع مزيفة متعمدة لخداع الجمهور. |
+| **Electronic Fraud** | الاحتيال الإلكتروني | انتحال الشخصيات أو استغلال الوسائط المزيفة لسرقة الأموال أو البيانات. |

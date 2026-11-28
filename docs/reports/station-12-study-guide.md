@@ -1,68 +1,273 @@
-# Study Guide: Object-Oriented Programming (OOP) Basics in Python
+# دليل الدراسة المنهجي: أساسيات البرمجة كائنية التوجه (OOP) في بايثون
 
-**Course Context:** Ministry of Education ICT Textbook for Third Preparatory Grade (Second Term) — Station 12: Lessons 12.1, 12.2 & 12.3 (pp. 34–49)
-
----
-
-## 1. Comprehensive Subject Review
-
-### Lesson 12.1 — Introduction to OOP: Classes and Objects (pp. 34–38)
-
-#### The OOP Paradigm
-* **Core Philosophy:** Rather than writing disjointed functions and scattered variables, Object-Oriented Programming (OOP) organizes software architecture into self-contained entities modeled after real-world objects that bundle data (attributes) and behaviors (methods).
-
-#### The Class (The Blueprint / Cookie Cutter)
-* **Definition:** A formal specification, blueprint, or template that outlines the structure, attributes, and capabilities that objects derived from it will possess.
-* **Analogy:** The architect's blueprint for a building or a cookie cutter. It is not the tangible building itself, but the design from which buildings are constructed.
-* **Syntax:** `class Robot:` (by standard convention, Python classes use CamelCase naming).
-
-#### The Object (The Concrete Instance)
-* **Definition:** A distinct, tangible instance created from a class template occupying its own dedicated memory space.
-* **Instantiation:** `robot1 = Robot()` creates a unique robot object. Multiple independent objects can be minted from a single class blueprint (`robot1`, `robot2`).
+> **النطاق المنهجي:** الفصل الدراسي الثاني — المحطة 12: الدروس 12.1 – 12.3 | دليل مراجعة منصة سراج
 
 ---
 
-### Lesson 12.2 — The Constructor (`__init__`) and the Mystery of `self` (pp. 39–43)
-
-#### The `__init__()` Constructor Method
-* **Special Nature:** Automatically invoked by Python the exact instant a new object is created from a class.
-* **Primary Role:** Initializes and assigns baseline attributes to the newborn instance.
-* **Syntax:**
-  ```python
-  class Robot:
-      def __init__(self, name, battery):
-          self.name = name
-          self.battery = battery
-  ```
-
-#### Demystifying the `self` Parameter
-* **What is `self`?** It represents the specific object currently calling or executing the code.
-* **Why is `self` required?** It disambiguates between different instances. When setting `self.name = name`, it instructs Python to store the value inside *this specific instance's* private attribute register, preventing `robot1`'s data from colliding with `robot2`'s data.
-* **Mandatory Placement:** `self` must always be listed as the very first argument of any method defined inside a class.
+## توطئة وجسر المعرفة السابقة
+تعلمت في الفصل الدراسي الأول (المحطة الرابعة) كتابة الدوال المستقلة (`def`)، وفي المحطة العاشرة تخزين البيانات في قواميس. تخيّل الآن أنك تبرمج لعبة أو نظامًا لإدارة **50 روبوتًا أو 50 متعلمًا**؛ إدارة عشرات المتغيرات والدوال المنفصلة ستصبح فوضى يصعب تتبعها! هنا ننتقل إلى **البرمجة كائنية التوجه (`OOP - Object-Oriented Programming`)** التي تجمع **البيانات (`Attributes`)** و **الأفعال (`Methods`)** الخاصة بكل كيان داخل قالب واحد منظم، كما يوضح الإنفوجرافيك المنهجي `/media/infographic-12-1.png`.
 
 ---
 
-### Lesson 12.3 — Methods, Behaviors, and Data Encapsulation (pp. 44–49)
+## الجزء الأول: مراجعة المفاهيم الأساسية والشرح المنهجي
 
-#### Methods (Object Behaviors)
-* **Definition:** Functions defined inside a class block that describe what actions or computations an object can perform.
-* **Calling Methods:** Accessed via dot notation: `robot1.charge(20)`.
+### 1.1 الدرس 12.1 — مقدمة OOP: الفئة (`Class`)، الكائن (`Object`)، السمات (`Attributes`)، و `pass`
+* **البرمجة كائنية التوجه (`OOP`):** نمط برمجي ينظم الكود حول كائنات تحاكي كيانات واقعية تجمع البيانات والوظائف في مكان واحد.
+* **الفئة (`Class`):** هي **المخطط الهندسي أو القالب (`Blueprint` / `Cookie Cutter`)** الذي يصف الخصائص والأفعال المشتركة، وتُعرّف مرة واحدة بكلمة **`class`** متبوعة باسم يبدأ فيه كل مقطع بحرف كبير (مثل `Robot` أو `GameHero`).
+* **الكائن (`Object` / `Instance`):** هو النسخة الحقيقية الملموسة المستخرجة من القالب؛ ويمكن إنشاء عشرات الكائنات المستقلة من الفئة نفسها (`r1 = Robot()` و `r2 = Robot()`).
+* **كلمة `pass`:** كلمة مفتاحية تُكتب مؤقتًا داخل جسم الفئة (أو الدالة) عندما نريد تركه فارغًا دون أن ترفع بايثون خطأ صياغة (`IndentationError` / `SyntaxError`).
+* **معامل النقطة (`.` - `Dot Notation`) والسمات (`Attributes`):** السمات هي المتغيرات التي تصف حالة الكائن (مثل الاسم والطاقة)، ونصل إليها ونضبطها عبر النقطة: `r1.name = "Flash"`.
 
-#### Data Encapsulation (The Protective Capsule)
-* **Core Principle:** Bundling attributes together with the methods that operate upon them into a single protective container (capsule).
-* **Benefit:** Shields the internal state of an object from unintended, arbitrary modification by outside code, requiring changes to pass through validated method channels (e.g., preventing a battery level from being set to negative values).
+```text
+  [الفئة Class: Robot] (القالب الهندسي)
+          │
+          ├──▶ r1 = Robot()  [النسخة 1: r1.name = "Atlas"]
+          └──▶ r2 = Robot()  [النسخة 2: r2.name = "Siraj"]
+```
 
-#### Interactive Hero Robot Project
-* A comprehensive Python OOP implementation tracking health, power recharge, movement logic, and telemetry output status cards.
+```python
+class Robot:
+    pass  # فئة مؤقتة فارغة بدون أخطاء
+
+r1 = Robot()
+r1.name = "Flash"
+print(r1.name)  # Flash
+```
 
 ---
 
-## 2. Quick Exam Reference & Common Pitfalls
+### 1.2 الدرس 12.2 — دالة البناء `__init__()` ولغز المعامل `self`
+* **دالة البناء (`Constructor` - `__init__`):** دالة خاصة تُكتب بشرطتين سفليتين قبل `init` وشرطتين بعدها (`__init__`)، وتُستدعى **تلقائيًا وفورًا** لحظة إنشاء الكائن لتهيئة سماته الأولية.
+* **لغز المعامل `self`:**
+  * يمثّل `self` **الكائن الحالي نفسه** الذي يجري إنشاؤه أو استدعاؤه الآن.
+  * يربط المتغيرات بالكائن المحدد (`self.name = name`) حتى لا تختلط بيانات `r1` ببيانات `r2`.
+  * يشترط أن يكون `self` **أول معامل دائمًا** في تعريف كل دالة داخل الفئة، لكن بايثون تمرّره **تلقائيًا** عند الاستدعاء فلا نكتبه بين الأقواس (`r1 = Robot("Zaki", 100)`).
 
-| Concept | Correct Usage | Critical Mistake / Pitfall |
+```python
+class Robot:
+    def __init__(self, name, energy):
+        self.name = name      # ربط الاسم بهذا الكائن تحديدًا
+        self.energy = energy  # ربط الطاقة بهذا الكائن تحديدًا
+
+r1 = Robot("Zaki", 100)
+r2 = Robot("Atlas", 60)
+print(r1.name, r1.energy)  # Zaki 100
+print(r2.name, r2.energy)  # Atlas 60
+```
+
+---
+
+### 1.3 الدرس 12.3 — وظائف الكائنات (`Methods`) ومبدأ التغليف / كبسولة البيانات (`Encapsulation`)
+* **الأسلوب / الوظيفة (`Method`):** هي دالة معرّفة داخل الفئة تعبّر عن **سلوك أو فعل (`Behavior`)** ينفذه الكائن (مثل `charge()` أو `calculate_grade()`). وبفضل `self`، يستطيع الأسلوب قراءة سمات الكائن وتعديلها عبر معامل النقطة: `b.charge(30)`.
+* **مبدأ التغليف / كبسولة البيانات (`Encapsulation`):**
+  هو تجميع البيانات (السمات `Attributes`) والعمليات التي تتعامل معها (الأساليب `Methods`) داخل **كبسولة واحدة** هي الكائن، مما يحمي الحالة الداخلية للكائن من التعديل العشوائي من خارج الفئة (مثلاً: شحن الطاقة أو حساب التقدير يتم عبر دوال الفئة المنضبطة وليس بتعديل غير محسوب من الخارج).
+
+```python
+class Learner:
+    def __init__(self, name, score):
+        self.name = name
+        self.score = score
+
+    def calculate_grade(self):
+        if self.score >= 90:
+            return "ممتاز"
+        elif self.score >= 75:
+            return "جيد جدًا"
+        else:
+            return "مقبول"
+
+    def print_report(self):
+        grade = self.calculate_grade()
+        print("تقرير المتعلم:", self.name, "| الدرجة:", self.score, "| التقدير:", grade)
+
+learner1 = Learner("أحمد", 92)
+learner1.print_report()
+```
+
+---
+
+## الجزء الثاني: جداول المقارنة الحاسمة
+
+### جدول 1: الفئة (`Class`) مقابل الكائن (`Object`)
+
+| وجه المقارنة | الفئة (`Class`) | الكائن (`Object`) |
 | :--- | :--- | :--- |
-| **Class Definition** | `class StudentProfile:` (CamelCase) | Using parentheses without inheritance or lowercase function naming |
-| **Constructor Naming** | `def __init__(self):` (double underscores) | Spelling with single underscores `_init_` or misspelling as `init` |
-| **First Parameter** | `def speak(self):` | Omitting `self`, leading to runtime `TypeError: takes 0 positional arguments but 1 was given` |
-| **Attribute Binding** | `self.score = score` | Writing `score = score`, which discards the variable upon function return |
-| **Object Instantiation** | `r = Robot("Zaki", 100)` | Calling class without parentheses `r = Robot`, which binds the class itself instead of an instance |
+| **التعريف** | القالب الأساسي أو المخطط الهندسي. | النسخة الفعلية الملموسة المستخرجة من القالب (`Instance`). |
+| **التشبيه** | قالب تقطيع الحلوى أو الرسم المعماري. | قطعة الحلوى الفعلية أو المبنى المبني. |
+| **عدد المرات** | تُعرّف مرة واحدة بالكلمة المفتاحية `class`. | يمكن إنشاء عشرات الكائنات المستقلة منها. |
+
+### جدول 2: السمات (`Attributes`) مقابل الأساليب/الوظائف (`Methods`)
+
+| وجه المقارنة | السمات (`Attributes`) | الأساليب (`Methods`) |
+| :--- | :--- | :--- |
+| **الوظيفة** | بيانات تصف خصائص الكائن وحالته. | دوال داخل الفئة تمثل أفعال الكائن وسلوكه. |
+| **الشكل البرمجي** | متغيرات مرتبطة بـ `self` (مثل `self.energy`). | دوال تبدأ بـ `def` وأول معامل لها `self`. |
+| **الاستدعاء** | بدون أقواس: `r1.energy`. | بأقواس: `b.charge(30)`. |
+
+### جدول 3: الدالة العادية (`Function`) مقابل الأسلوب (`Method`)
+
+| وجه المقارنة | الدالة العادية (`Function`) | الأسلوب (`Method`) |
+| :--- | :--- | :--- |
+| **مكان التعريف** | مستقلة خارج أي فئة. | محصورة داخل جسم فئة (`class`). |
+| **معامل `self`** | لا تشترط وجود `self`. | يجب أن تبدأ بالمعامل `self`. |
+| **طريقة الاستدعاء** | باسمها مباشرة: `add(3, 5)`. | عبر الكائن والنقطة: `b.charge(30)`. |
+
+---
+
+## الجزء الثالث: التلاشي التدريجي للأمثلة والتطبيق العملي (Worked-Example Fading)
+
+### المرحلة 1: مثال محلول كامل (`codeView`) — محاكي شحن الروبوت البطل
+```python
+class Bot:
+    # 1. دالة البناء: تهيئ الاسم والطاقة تلقائيًا عند إنشاء كل روبوت
+    def __init__(self, name, energy):
+        self.name = name
+        self.energy = energy
+
+    # 2. أسلوب شحن الطاقة: يقرأ self.energy ويضيف amount عليها بحماية داخلية
+    def charge(self, amount):
+        self.energy = self.energy + amount
+
+    # 3. أسلوب عرض الحالة: يقرأ بيانات الكائن الحالي بـ self
+    def status(self):
+        print("الروبوت:", self.name, "| الطاقة:", self.energy)
+
+# 4. إنشاء كائن وتشغيل أساليبه عبر النقطة
+b = Bot("Atlas", 50)
+b.charge(30)
+b.status()  # يطبع: الروبوت: Atlas | الطاقة: 80
+```
+* **أسئلة التفسير الذاتي:**
+  1. لماذا لم نكتب `b` أو `self` بين القوسين عند استدعاء `b.charge(30)`؟
+  2. ماذا يحدث لو كتبنا `energy = energy + amount` داخل `charge` بدلًا من `self.energy = self.energy + amount`؟
+
+### المرحلة 2: إكمال سطر (`fillLine`) — ربط السمة في `__init__`
+أكمل الفراغ `___` لربط مستوى البطارية `battery` بالكائن الحالي داخل دالة البناء:
+```python
+class SmartDevice:
+    def __init__(self, brand, battery):
+        self.brand = brand
+        ___ = battery
+
+dev = SmartDevice("SerajPad", 85)
+print(dev.battery)
+```
+> **الحل:** `self.battery`.
+
+### المرحلة 3: تجميع جزئي (`scaffolded`) — أسلوب شحن مع حد أقصى (تغليف وحماية)
+أكمل الفراغات لإضافة أسلوب `charge(self, amount)` يمنع تجاوز الطاقة `100`:
+```python
+class Bot:
+    def __init__(self, name, battery):
+        self.name = name
+        self.battery = battery
+
+    def charge(___, amount):
+        self.battery = self.battery + amount
+        if ___ > 100:
+            self.battery = 100
+```
+> **الحل:** `self` ثم `self.battery`.
+
+### المرحلة 4: تمرين برمجي حر (`freeRun`) — تصميم فئة كتاب أو مصباح ذكي
+صمّم فئة `Book` تحتوي على دالة `__init__` تستقبل `title` و `pages`، وأسلوب `info(self)` يطبع عنوان الكتاب وعدد صفحاته، ثم أنشئ كائنين منها واستدعِ `info()` لكليهما.
+```python
+# الحل النموذجي
+class Book:
+    def __init__(self, title, pages):
+        self.title = title
+        self.pages = pages
+
+    def info(self):
+        print("الكتاب:", self.title, "| الصفحات:", self.pages)
+
+b1 = Book("مقدمة بايثون", 120)
+b2 = Book("الذكاء الاصطناعي", 95)
+b1.info()
+b2.info()
+```
+
+---
+
+## الجزء الرابع: فخاخ الامتحانات والأخطاء الشائعة
+
+1. **فخ نسيان `self` كأول معامل:** كتابة `def status():` داخل الفئة يرفع `TypeError` عند استدعاء `b.status()` لأن بايثون تمرر الكائن تلقائيًا كأول معامل.
+2. **فخ الشحطة الواحدة `_init_`:** كتابة دالة البناء بشحطة واحدة بدل شرطتين سفليتين `__init__` يجعل بايثون تتجاهلها كدالة عادية ولا تنفذها تلقائيًا عند الإنشاء.
+3. **فخ نسيان الأقواس `()` عند الإنشاء:** كتابة `r = Robot` تنسخ اسم الفئة نفسه ولا تنشئ كائنًا؛ الصواب `r = Robot()`.
+4. **فخ نسيان `self.` عند الإسناد:** كتابة `score = score` داخل `__init__` تنشئ متغيرًا محليًا يختفي فور انتهاء الدالة؛ الصواب `self.score = score`.
+5. **فخ التعديل العشوائي من الخارج:** تجاوز أساليب الفئة وتعديل البيانات عشوائيًا من الخارج يهدر فائدة التغليف (`Encapsulation`).
+
+---
+
+## الجزء الخامس: تدريبات الاسترجاع النشط ونماذج الإجابة
+
+### أولاً: أسئلة الإجابات القصيرة والتتبع
+1. **استرجاع حر:** ما وظيفة دالة `__init__` ومتى تعمل؟
+   * **الإجابة:** دالة البناء، وتعمل تلقائيًا فور إنشاء كائن جديد لتهيئة سماته الأولية.
+2. **استرجاع موجّه:** ما فائدة الكلمة المفتاحية `pass` عند كتابة `class Robot: pass`؟
+   * **الإجابة:** تملأ جسم الفئة مؤقتًا دون تنفيذ شيء حتى لا يظهر خطأ صياغة عند تركه فارغًا.
+3. **تتبع كود:** ما ناتج الكود التالي؟
+   ```python
+   class Hero:
+       def __init__(self, hp):
+           self.hp = hp
+   h1 = Hero(100)
+   h2 = Hero(40)
+   print(h1.hp - h2.hp)
+   ```
+   * **الإجابة:** `60` (كل كائن يحتفظ بقيمته المستقلة بفضل `self`).
+4. **تصحيح أخطاء:** اكتشف الأخطاء الثلاثة في الكود التالي وصححها:
+   ```python
+   class Lamp:
+       def _init_(self, state):
+           state = state
+       def show():
+           print(self.state)
+   ```
+   * **الإجابة:** (1) `_init_` يجب أن تكون `__init__` بشرطتين، (2) `state = state` يجب أن تكون `self.state = state`، (3) `def show():` يجب أن تكون `def show(self):`.
+5. **فهم مفاهيمي:** ما المقصود بمبدأ التغليف (`Encapsulation`)؟
+   * **الإجابة:** حزم البيانات والأساليب المرتبطة بها داخل كائن واحد متكامل لحماية البيانات من التعديل العشوائي.
+
+### ثانياً: أسئلة التفكير العميق والمقال
+1. **المقارنة التنظيمية:** لماذا تصبح البرمجة كائنية التوجه (`OOP`) ضرورية عند بناء نظام يدير بيانات ودرجات مئات المتعلمين مقارنةً بالمتغيرات والدوال المنفصلة؟
+2. **تفسير آلية `self`:** اشرح بلغة واضحة كيف يمنع معامل `self` اختلاط بيانات كائنين أُنشئا من الفئة نفسها (`learner1` و `learner2`).
+
+---
+
+## الجزء السادس: الأسئلة الشائعة حسب الدرس (FAQ)
+
+### الدرس 12.1
+* **س: ما الفارق الأساسي بين البرمجة كائنية التوجه والدوال المنفصلة؟**
+  **ج:** `OOP` تنظّم الكود حول كائنات تجمع البيانات والوظائف في وحدة واحدة، بدل فصل البيانات عن الدوال.
+* **س: كيف نميّز الفئة عن الكائن في الكتابة والإنشاء؟**
+  **ج:** تُعرّف الفئة بـ `class` واسم يبدأ بحرف كبير في كل كلمة، بينما يُنشأ الكائن باستدعاء اسم الفئة بأقواس `Robot()`.
+
+### الدرس 12.2
+* **س: متى تُستدعى `__init__` وما وظيفتها؟**
+  **ج:** تُستدعى تلقائيًا لحظة إنشاء الكائن لتعيين سماته الأولية.
+* **س: لماذا يُعد `self` إجباريًا كأول معامل في أساليب الفئة؟**
+  **ج:** لأنه يشير للكائن الحالي ويربط سماته به دون اختلاط مع أي كائن آخر.
+
+### الدرس 12.3
+* **س: كيف يُمكّن `self` الأساليب من تعديل سلوك الكائن؟**
+  **ج:** يمنح الأسلوب صلاحية الوصول لسمات الكائن وتحديثها مثل `self.energy` أو `self.score`.
+* **س: ما المبدأ الذي يحمي البيانات من التعديل العشوائي من الخارج؟**
+  **ج:** مبدأ التغليف / كبسولة البيانات (`Encapsulation`).
+
+---
+
+## الجزء السابع: مسرد المصطلحات المفتاحية (Glossary)
+
+| الدرس | المصطلح بالعربية | المصطلح بالإنجليزية | التعريف العلمي المنهجي |
+| :---: | :--- | :--- | :--- |
+| **12.1** | البرمجة كائنية التوجه | `OOP` | نمط برمجي ينظم الكود حول كائنات تجمع البيانات والوظائف معًا. |
+| **12.1** | الفئة | `Class` | القالب أو المخطط الهندسي الذي يحدد سمات وسلوكيات الكائنات. |
+| **12.1** | الكائن / النسخة | `Object` / `Instance` | كيان ملموس مُنشأ من الفئة ويحمل بياناته المستقلة. |
+| **12.1** | السمات | `Attributes` | متغيرات تصف خصائص وحالة الكائن (مثل الاسم والطاقة). |
+| **12.1** | كلمة التمرير المؤقت | `pass` | كلمة تُكتب داخل فئة أو دالة فارغة لتجنب خطأ الصياغة. |
+| **12.2** | دالة البناء | Constructor (`__init__`) | دالة تُستدعى تلقائيًا عند إنشاء الكائن لتهيئة سماته الأولية. |
+| **12.2** | معامل الذات | `self` Parameter | أول معامل في أساليب الفئة يمثّل الكائن الحالي نفسه. |
+| **12.2** | علامة النقطة | `Dot notation` | صيغة الوصول لسمات الكائن وأساليبه (`obj.attr` / `obj.method()`). |
+| **12.3** | الأسلوب / الوظيفة | `Method` | دالة معرّفة داخل الفئة تمثل سلوكًا ينفذه الكائن. |
+| **12.3** | السلوك | `Behavior` | الأفعال والعمليات التي يؤديها الكائن اعتمادًا على سماته. |
+| **12.3** | التغليف / كبسولة البيانات | `Encapsulation` | جمع البيانات وأساليبها داخل كائن واحد لحمايتها من التعديل العشوائي. |

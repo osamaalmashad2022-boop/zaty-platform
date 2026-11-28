@@ -106,9 +106,9 @@ export const STATION_10_FLASHCARDS: FlashcardItem[] = [
     stationId: 'station-10',
     microLessonId: '10.2',
     termAr: 'دالة الحذف مع الاسترجاع pop()',
-    termEn: 'dict.pop(key)',
-    definition: 'دالة تحذف المفتاح المحدد من القاموس وتُرجع قيمته المحذوفة لاستخدامها في الكود.',
-    example: 'removed_val = user.pop("old_code")',
+    termEn: 'dict.pop(key, default)',
+    definition: 'دالة تحذف المفتاح المحدد من القاموس وتُرجع قيمته المحذوفة؛ وعند تمرير وسيط ثانٍ default تُرجع القيمة البديلة بأمان دون KeyError إذا كان المفتاح غير موجود.',
+    example: 'removed_val = user.pop("old_code", "غير موجود")',
     code: 'val = d.pop("k", None)',
   },
   {
@@ -117,7 +117,7 @@ export const STATION_10_FLASHCARDS: FlashcardItem[] = [
     microLessonId: '10.3',
     termAr: 'دالة استخراج المفاتيح keys()',
     termEn: 'dict.keys()',
-    definition: 'دالة تُرجع كائنًا يحتوي على قائمة بجميع مفاتيح القاموس دون قيمها للمرور عليها أو فحصها.',
+    definition: 'دالة تُرجع كائن عرض (dict_keys) يحتوي على جميع مفاتيح القاموس دون قيمها للمرور عليها أو تحويلها لقائمة بـ list().',
     example: 'for subject in grades.keys():',
     code: 'sub_list = list(grades.keys())',
   },
@@ -129,7 +129,7 @@ export const STATION_10_FLASHCARDS: FlashcardItem[] = [
     termEn: 'dict.values()',
     definition: 'دالة تُرجع كائنًا يحتوي على جميع القيم فقط، وتفيد في حساب المجاميع والمتوسطات الرياضية.',
     example: 'total = sum(grades.values())',
-    code: 'highest = max(grades.values())',
+    code: 'for v in grades.values():\n    print(v)',
   },
   {
     id: 'fc-10-14',
@@ -151,7 +151,7 @@ export const STATION_10_FLASHCARDS: FlashcardItem[] = [
     example: 'avg = total / len(grades)',
     code: 'num_items = len(cart)',
   },
-  // --- بطاقات إثرائية مستخلصة من NotebookLM (مفاهيم متقدمة وبنية القواميس) ---
+  // --- بطاقات إثرائية لمفاهيم وبنية القواميس ---
   {
     id: 'fc-10-16',
     stationId: 'station-10',
@@ -210,7 +210,7 @@ export const STATION_10_FLASHCARDS: FlashcardItem[] = [
     termEn: 'Values View & Aggregation',
     definition: 'استخراج القيم العددية عبر دالة .values() وتمريرها مباشرة لدوال التجميع مثل sum() لحساب المجموع الإجمالي للبيانات.',
     example: 'total = sum(salaries.values())',
-    code: 'top_score = max(grades.values())',
+    code: 'total = sum(grades.values())\nprint(total)',
   },
   {
     id: 'fc-10-22',
@@ -220,7 +220,7 @@ export const STATION_10_FLASHCARDS: FlashcardItem[] = [
     termEn: 'Tuple Unpacking with items()',
     definition: 'التقنية المعتمدة للمرور على القاموس حيث تُرجع .items() زوجًا ثنائيًا في كل دورة حلقة، فيُسند المفتاح للمتغير الأول والقيمة للمتغير الثاني بالتزامن.',
     example: 'for subject, mark in scores.items():',
-    code: 'for k, v in user.items():\n    print(f"{k} -> {v}")',
+    code: 'for k, v in user.items():\n    print(k, "->", v)',
   },
   {
     id: 'fc-10-23',

@@ -108,11 +108,11 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     code: 'if a > b:\n    print(b, a)\nelse:\n    print(a, b)',
   },
 
-  // الدرس 2.3: التفرع والقرارات الشرطية if و ifelse
+  // استكمال الدرس 2.1: التفرع والقرارات الشرطية if و else
   {
     id: 'fc-2-13',
     stationId: 'station-2',
-    microLessonId: '2.3',
+    microLessonId: '2.1',
     termAr: 'الخوارزمية الشرطية',
     termEn: 'Conditional Algorithm',
     definition: 'خوارزمية يتفرع فيها مسار التنفيذ إلى اتجاهين أو أكثر بناءً على تحقق شرط منطقي باستخدام if.',
@@ -120,16 +120,16 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
   {
     id: 'fc-2-14',
     stationId: 'station-2',
-    microLessonId: '2.3',
+    microLessonId: '2.1',
     termAr: 'جملة if الشرطية',
     termEn: 'if Statement',
-    definition: 'أمر برمجى يفحص شرطًا معينًا؛ إذا كانت النتيجة صحيحة (True) ينفذ الكود التابع له المزاح بمسافة بادئة.',
+    definition: 'أمر برمجي يفحص شرطًا معينًا؛ إذا كانت النتيجة صحيحة (True) ينفذ الكود التابع له المزاح بمسافة بادئة.',
     code: 'if score >= 50:\n    print("Pass")',
   },
   {
     id: 'fc-2-15',
     stationId: 'station-2',
-    microLessonId: '2.3',
+    microLessonId: '2.1',
     termAr: 'جملة else البديلة',
     termEn: 'else Clause',
     definition: 'تحدد المسار البديل الذي ينفذه البرنامج عندما لا يتحقق شرط if (أي عندما تكون النتيجة False).',
@@ -138,7 +138,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
   {
     id: 'fc-2-16',
     stationId: 'station-2',
-    microLessonId: '2.3',
+    microLessonId: '2.1',
     termAr: 'فخ رمز التساوي (= مقابل ==)',
     termEn: '= vs == Assignment trap',
     definition: 'علامة = المفردة مخصصة لإسناد قيمة لمتغير، بينما علامة == المزدوجة لاختبار التساوي في الشروط.',
@@ -147,15 +147,60 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
   {
     id: 'fc-2-17',
     stationId: 'station-2',
-    microLessonId: '2.3',
+    microLessonId: '2.1',
     termAr: 'المسافة البادئة في بايثون',
     termEn: 'Indentation',
     definition: 'مسافة بمقدار 4 مسافات في بداية السطر تحدد جسم الكتلة البرمجية التابعة لـ if أو else، وبدونها يحدث IndentationError.',
   },
 
-  // الدرس 2.4: خوارزميات الذكاء الاصطناعي والمقارنة بالبرمجة التقليدية
+  // الدرس 2.3: مقدمة تعلم الآلة والتعلم العميق والشبكات العصبية
   {
     id: 'fc-2-18',
+    stationId: 'station-2',
+    microLessonId: '2.3',
+    termAr: 'تعلم الآلة (ML)',
+    termEn: 'Machine Learning',
+    definition: 'فرع من الذكاء الاصطناعي يتعلم فيه الحاسوب الأنماط من البيانات والأمثلة السابقة بدل كتابة المبرمج كل قاعدة يدويًا.',
+    example: 'تدريب نموذج على آلاف الرسائل المصنّفة لاكتشاف البريد المزعج (Spam) تلقائيًا.',
+  },
+  {
+    id: 'fc-2-19',
+    stationId: 'station-2',
+    microLessonId: '2.3',
+    termAr: 'التعلم العميق (DL)',
+    termEn: 'Deep Learning',
+    definition: 'فرع متطور من تعلم الآلة يعالج بيانات معقدة مثل الصور والفيديو والصوت باستخدام شبكات عصبية متعددة الطبقات.',
+    example: 'التعرف على الوجه لفتح الهاتف وتمييز الأوامر الصوتية وفهم النصوص.',
+  },
+  {
+    id: 'fc-2-20',
+    stationId: 'station-2',
+    microLessonId: '2.3',
+    termAr: 'الشبكات العصبية',
+    termEn: 'Neural Networks',
+    definition: 'نماذج حسابية تحاكي طريقة عمل خلايا الدماغ البشري لاستخلاص الأنماط الدقيقة داخل التعلم العميق.',
+  },
+  {
+    id: 'fc-2-21',
+    stationId: 'station-2',
+    microLessonId: '2.3',
+    termAr: 'بيانات التدريب المصنفة',
+    termEn: 'Labeled Training Data',
+    definition: 'أمثلة سابقة مُعلّمة بإجابتها الصحيحة (مثل Spam / NotSpam) يتدرب عليها نموذج تعلم الآلة ليكتسب الخبرة.',
+  },
+  {
+    id: 'fc-2-22',
+    stationId: 'station-2',
+    microLessonId: '2.3',
+    termAr: 'فحص الكلمات في النص (in) مقابل تعلم الآلة',
+    termEn: 'Rule-based "in" vs ML',
+    definition: 'استخدام if "free" in msg مجرد شرط ثابت يتأثر بحالة الحروف (FREE لا تطابق free)، أما تعلم الآلة فيتعلّم المعنى والأنماط من الأمثلة.',
+    code: 'if "free" in msg:\n    print("Spam")',
+  },
+
+  // الدرس 2.4: خوارزميات الذكاء الاصطناعي والمقارنة بالبرمجة التقليدية
+  {
+    id: 'fc-2-23',
     stationId: 'station-2',
     microLessonId: '2.4',
     termAr: 'خوارزميات الذكاء الاصطناعي',
@@ -163,7 +208,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     definition: 'أنظمة تتعلم الأنماط من البيانات والأمثلة وتتطور بالتدريب بدل كتابة المبرمج لكل خطوة وشرط يدويًا.',
   },
   {
-    id: 'fc-2-19',
+    id: 'fc-2-24',
     stationId: 'station-2',
     microLessonId: '2.4',
     termAr: 'فخ كود if والذكاء الاصطناعي',
@@ -171,7 +216,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     definition: 'كود if score >= 50 أو if "free" in msg هو برمجة تقليدية لأن المبرمج وضع القاعدة بيده، بينما الذكاء الاصطناعي يستنتج الأوزان ذاتيًا من البيانات.',
   },
   {
-    id: 'fc-2-20',
+    id: 'fc-2-25',
     stationId: 'station-2',
     microLessonId: '2.4',
     termAr: 'فخ ترتيب elif التنازلي',

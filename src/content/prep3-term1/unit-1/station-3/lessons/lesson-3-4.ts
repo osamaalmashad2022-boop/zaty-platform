@@ -44,15 +44,15 @@ export const LESSON_3_4: LessonPack = {
                 },
                 {
                   id: 'sc-b',
-                  text: 'نقطتين — نقطة على @ ونقطة إضافية على #',
-                  isCorrect: true,
-                  feedback: 'نظرة مبرمج! بدون break يتكرر الجمع لكل رمز مطابق، وده السبب إننا بنحط break للخروج فور أول رمز.',
-                },
-                {
-                  id: 'sc-c',
                   text: 'صفر — لأن الحلقة تتوقف لو لم تجد break',
                   isCorrect: false,
                   feedback: 'الحلقة تعمل طبيعيًا بدون break، لكن وظيفة break هي كسرها عند أول تطابق لمنع احتساب الشرط أكثر من مرة.',
+                },
+                {
+                  id: 'sc-c',
+                  text: 'نقطتين — نقطة على @ ونقطة إضافية على #',
+                  isCorrect: true,
+                  feedback: 'نظرة مبرمج! بدون break يتكرر الجمع لكل رمز مطابق، وده السبب إننا بنحط break للخروج فور أول رمز.',
                 },
               ],
               revealNote: 'أمر break هنا بيضمن العدل والدقة: لكل شرط نقطة واحدة مهما تكررت الرموز أو الأرقام.',
@@ -103,6 +103,23 @@ export const LESSON_3_4: LessonPack = {
     },
     {
       id: '3.4-c3',
+      title: 'مشروع الكتاب: فاحص قوة كلمة المرور الكامل',
+      role: 'example',
+      blocks: [
+        {
+          id: '3.4-pwd-code',
+          type: 'codeView',
+          data: {
+            title: 'مشروع كتاب الوزارة الرسمي (سؤال ١٩ ص ٤١–٤٢): فاحص كلمة المرور',
+            code: 'password = input("Enter password: ")\nsymbols = "@#$%&"\nscore = 0\n\n# ١. فحص الطول (٦ حروف على الأقل)\nif len(password) >= 6:\n    score += 1\n\n# ٢. فحص وجود رمز خاص مع break\nfor ch in password:\n    if ch in symbols:\n        score += 1\n        break\n\n# تقييم النتيجة\nif score == 2:\n    print("Strong")\nelif score == 1:\n    print("Medium")\nelse:\n    print("Weak")',
+            caption: 'كود السؤال ١٩ الرسمي من كتاب الوزارة (ص ٤١–٤٢): يعتمد على الطول >= 6 والرموز الخاصة مع break، ودوال isdigit و isupper متاحة كتحدٍ إثرائي إضافي.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '3.4-c4',
       title: 'توقّع قبل التشغيل: ماذا يحدث عند نسيان break؟',
       role: 'example',
       requireInteraction: true,
@@ -142,23 +159,6 @@ export const LESSON_3_4: LessonPack = {
               },
             ],
             explanation: 'نسيان break يسمح للحلقة بالاستمرار وإضافة نقطة لكل رمز متكرر؛ ولهذا نضع break للخروج فور أول تطابق.',
-          },
-        },
-      ],
-    },
-    {
-      id: '3.4-c4',
-      title: 'مشروع الكتاب: فاحص قوة كلمة المرور الكامل',
-      role: 'example',
-      blocks: [
-        {
-          id: '3.4-pwd-code',
-          type: 'codeView',
-          data: {
-            title: 'مشروع كتاب الوزارة الرسمي (سؤال ١٩ ص ٤١–٤٢): فاحص كلمة المرور',
-            code: 'password = input("Enter password: ")\nsymbols = "@#$%&"\nscore = 0\n\n# ١. فحص الطول (٦ حروف على الأقل)\nif len(password) >= 6:\n    score += 1\n\n# ٢. فحص وجود رمز خاص مع break\nfor ch in password:\n    if ch in symbols:\n        score += 1\n        break\n\n# تقييم النتيجة\nif score == 2:\n    print("Strong")\nelif score == 1:\n    print("Medium")\nelse:\n    print("Weak")',
-            caption: 'كود السؤال ١٩ الرسمي من كتاب الوزارة (ص ٤١–٤٢): يعتمد على الطول >= 6 والرموز الخاصة مع break، ودوال isdigit و isupper متاحة كتحدٍ إثرائي إضافي.',
-            runnable: true,
           },
         },
       ],
@@ -250,15 +250,15 @@ export const LESSON_3_4: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'التوقف عند أول تحقق للشرط وتجنب الفحص والاحتساب الزائد',
-                isCorrect: true,
-                feedback: 'إجابة صحيحة! بمجرد وجود أول رقم أو رمز، نخرج فورًا حتى لا يزداد score أكثر من مرة.',
-              },
-              {
-                id: 'c',
                 text: 'حذف العنصر من القائمة',
                 isCorrect: false,
                 feedback: 'الحذف من القائمة يتم بدالة remove() وليس بأمر break.',
+              },
+              {
+                id: 'c',
+                text: 'التوقف عند أول تحقق للشرط وتجنب الفحص والاحتساب الزائد',
+                isCorrect: true,
+                feedback: 'إجابة صحيحة! بمجرد وجود أول رقم أو رمز، نخرج فورًا حتى لا يزداد score أكثر من مرة.',
               },
               {
                 id: 'd',
@@ -268,6 +268,37 @@ export const LESSON_3_4: LessonPack = {
               },
             ],
             explanation: 'break تنهي الحلقة فور تحقق الشرط لمنع الحساب المتكرر والفحص الزائد لبقية الحروف.',
+          },
+        },
+      ],
+    },
+    {
+      id: '3.4-c7b',
+      title: 'أكمل كسر الحلقة في فاحص الرموز',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.4-fill-break',
+          type: 'codeLab',
+          data: {
+            mode: 'fillLine',
+            title: 'أوقف الحلقة فور إيجاد أول رمز خاص',
+            prompt: 'استبدل `___` بالكلمة المفتاحية التي توقف الحلقة فورًا بعد احتساب نقطة الرمز الخاص الأول حتى تطبع `1` بدل `3`:',
+            starterCode:
+              'symbols = "@#$%&"\nscore = 0\nfor ch in "Hi@#$":\n    if ch in symbols:\n        score += 1\n        ___\nprint(score)',
+            solutionCode:
+              'symbols = "@#$%&"\nscore = 0\nfor ch in "Hi@#$":\n    if ch in symbols:\n        score += 1\n        break\nprint(score)',
+            quickChips: ['break', 'else:', 'len', 'append'],
+            checks: [
+              { id: 'brk-1', label: 'التوقف عند أول رمز -> النتيجة 1', stdin: [], expectedOutputRegex: '^1$' },
+            ],
+            hint: 'نحتاج الأمر البرمجي الذي يخرج من الحلقة فورًا بمجرد زيادة score للمرة الأولى.',
+            hints: [
+              'الهدف: منع الحلقة من زيادة score مرة ثانية وثالثة عند المرور على الرمزين # و $.',
+              'المبدأ: وضع كلمة إيقاف الحلقة أسفل score += 1 بنفس المسافة البادئة (8 مسافات).',
+              'الخطوة: استبدل ___ بكلمة break.',
+            ],
           },
         },
       ],
@@ -290,13 +321,14 @@ export const LESSON_3_4: LessonPack = {
             solutionCode:
               'pwd = input("Password: ")\nsymbols = "@#$%&"\nscore = 0\nif len(pwd) >= 6:\n    score += 1\nfor ch in pwd:\n    if ch in symbols:\n        score += 1\n        break\nprint(score)',
             quickChips: [
-              'if len(pwd) >= 6:',
-              '    score += 1',
-              'for ch in pwd:',
               '    if ch in symbols:',
-              '        score += 1',
-              '        break',
+              'if len(pwd) > 6:',
               'print(score)',
+              '        break',
+              'for ch in pwd:',
+              'if len(pwd) >= 6:',
+              '        score += 1',
+              '    score += 1',
             ],
             checks: [
               { id: 'pwd-1', label: 'كلمة Hello1 -> النتيجة 1', stdin: ['Hello1'], expectedOutputRegex: '^1$' },
@@ -304,10 +336,10 @@ export const LESSON_3_4: LessonPack = {
               { id: 'pwd-3', label: 'كلمة Hi@#$ -> النتيجة 1 (تتطلب break)', stdin: ['Hi@#$'], expectedOutputRegex: '^1$' },
               { id: 'pwd-4', label: 'كلمة abc -> النتيجة 0 (قصيرة وبدون رموز)', stdin: ['abc'], expectedOutputRegex: '^0$' },
             ],
-            hint: 'افحص الطول أولًا بـ if len(pwd) >= 6:، ثم في حلقة for ch in pwd: ضع break بعد score += 1.',
+            hint: 'افحص شرط الطول (٦ حروف فأكثر) أولًا، ثم مرّ على حروف الكلمة لاكتشاف أي رمز داخل symbols وأوقف الحلقة فور أول تطابق.',
             hints: [
-              'الهدف: منح نقطة لشرط الطول (>= 6) ونقطة واحدة فقط عند العثور على أي رمز خاص داخل symbols ثم طباعة score.',
-              'نستخدم len(pwd) >= 6 لشرط الطول، وحلقة for ch in pwd: مع ch in symbols وبداخلها break حتى لا تُحسب الرموز المتعددة مرتين.',
+              'الهدف: منح نقطة لشرط الطول (٦ حروف فأكثر) ونقطة واحدة فقط عند العثور على أي رمز خاص داخل symbols ثم طباعة score.',
+              'المبدأ: استخدم دالة الطول مع المقارنة الشاملة (>= 6)، ثم حلقة تمر على كل حرف للتحقق من وجوده في symbols مع كسر الحلقة فور أول تطابق.',
               'اكتب: if len(pwd) >= 6: ثم score += 1، ثم for ch in pwd: وبداخلها if ch in symbols: ثم score += 1 و break، وأخيرًا print(score).',
             ],
           },
@@ -337,21 +369,21 @@ export const LESSON_3_4: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'هل الحرف الأول من الاسم هو "A"',
-                isCorrect: true,
-                feedback: 'صح! name[0] تقرأ أول حرف في كل اسم داخل الحلقة وتقارنه بالحرف "A".',
-              },
-              {
-                id: 'c',
                 text: 'هل الحرف الأخير من الاسم هو "A"',
                 isCorrect: false,
                 feedback: 'الحرف الأخير نفحصه بالفهرس السالب name[-1] وليس name[0].',
               },
               {
-                id: 'd',
+                id: 'c',
                 text: 'هل القائمة كلها اسمها "A"',
                 isCorrect: false,
                 feedback: 'name متغير حلقة يمثل عنصرًا نصيًا واحدًا في كل دورة، و[0] تأخذ أول حرف منه فقط.',
+              },
+              {
+                id: 'd',
+                text: 'هل الحرف الأول من الاسم هو "A"',
+                isCorrect: true,
+                feedback: 'صح! name[0] تقرأ أول حرف في كل اسم داخل الحلقة وتقارنه بالحرف "A".',
               },
             ],
             explanation: 'الفهرس [0] يشير دائمًا للحرف الأول من السلسلة النصية، لذلك name[0] == "A" تفحص بداية كل اسم.',

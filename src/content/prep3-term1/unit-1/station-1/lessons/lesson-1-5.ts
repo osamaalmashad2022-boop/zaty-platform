@@ -57,15 +57,15 @@ export const LESSON_1_5: LessonPack = {
                 },
                 {
                   id: 'sc-2',
-                  text: '5 (يتوقف قبل رقم النهاية بواحد)',
-                  isCorrect: true,
-                  feedback: 'صح ١٠٠٪ يا صاحبي! range(1, 6) بتلف من 1 لحد 5 بس (عدد اللفات = 6 - 1 = 5).',
-                },
-                {
-                  id: 'sc-3',
                   text: '0 (لأن العدّ يبدأ من صفر دائمًا)',
                   isCorrect: false,
                   feedback: 'ولا يهمك، تخمين ذكي! العد يبدأ من 0 فقط لو كتبنا range(6) برقم واحد، لكن لما نكتب (1, 6) بيسمع كلامنا ويبدأ من 1.',
+                },
+                {
+                  id: 'sc-3',
+                  text: '5 (يتوقف قبل رقم النهاية بواحد)',
+                  isCorrect: true,
+                  feedback: 'صح ١٠٠٪ يا صاحبي! range(1, 6) بتلف من 1 لحد 5 بس (عدد اللفات = 6 - 1 = 5).',
                 },
               ],
               revealNote:
@@ -106,6 +106,71 @@ export const LESSON_1_5: LessonPack = {
     },
     {
       id: '1.5-c3',
+      title: 'قانونا range و +=',
+      role: 'concept',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '1.5-why-flips',
+          type: 'flipCards',
+          data: {
+            heading: 'اقلب البطاقتين لتتنبأ بأي حلقة جديدة فورًا',
+            instruction: 'اضغط على البطاقتين واكتشف الصيغة العامة لعدد اللفات ومعنى +=:',
+            cards: [
+              {
+                id: 'why-range',
+                frontLabel: 'قانون ١',
+                frontTitle: 'إزاي تحسب عدد لفات `range(start, stop)` في ثانية؟',
+                frontHint: 'جرّبها على `range(10, 14)`…',
+                backTitle: 'النهاية - البداية = عدد اللفات',
+                backBody: 'عدد التكرارات دائمًا = **`stop - start`**؛ وآخر قيمة يأخذها العداد هي `stop - 1`.',
+                backExample: 'range(10, 14) تلف 14 - 10 = 4 مرات بالقيم (10, 11, 12, 13) بدون 14.',
+              },
+              {
+                id: 'why-short',
+                frontLabel: 'قانون ٢',
+                frontTitle: 'يعني إيه `range(3)` برقم واحد و `total += x`؟',
+                frontHint: 'هنستخدمهم حالًا في التتبع ونشاط الدرجات…',
+                backTitle: 'العدّ من 0 · والتراكم المختصر',
+                backBody: '`range(3)` تبدأ تلقائيًا من `0` فتلف 3 مرات (`0, 1, 2`)؛ و `total += x` اختصار لـ `total = total + x`.',
+                code: 'for i in range(3):  # 3 لفات: 0, 1, 2\n    total += grade',
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '1.5-c4',
+      title: 'مثال ٥ من الكتاب + تتبع الذاكرة المختصر',
+      role: 'example',
+      blocks: [
+        {
+          id: '1.5-loop-code',
+          type: 'codeView',
+          data: {
+            title: 'مثال ٥ من الكتاب (ص ١١–١٢): مجموع ١ إلى ٥',
+            code: 'total = 0\nfor i in range(1, 6):\n    total += i\nprint("Sum =", total)',
+            caption: 'شغّل الكود ولاحظ إن print("Sum =", total) في أول السطر بره الحلقة، فتطبع 15 مرة واحدة في الآخر.',
+            runnable: true,
+          },
+        },
+        {
+          id: '1.5-trace-stepper',
+          type: 'processStepper',
+          data: {
+            heading: 'تتبع الذاكرة في ٣ مراحل مركّزة',
+            steps: [
+              { id: 'lp-0', title: '١. التهيئة قبل الحلقة', detail: 'تصفير المخزن `total = 0` لتجهيزه قبل أي إضافة.' },
+              { id: 'lp-mid', title: '٢. اللفات ١ ← ٥', detail: 'يتراكم `total` في الذاكرة تدريجيًا: `1 ← 3 ← 6 ← 10 ← 15`.' },
+              { id: 'lp-end', title: '٣. التوقف والطباعة', detail: 'تقف الحلقة قبل `6`، ويطبع السطر الخارجي `Sum = 15` مرة واحدة.' },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '1.5-c5',
       title: 'توقّع المخرجات: أثر المسافة البادئة لـ print',
       role: 'example',
       requireInteraction: true,
@@ -146,71 +211,6 @@ export const LESSON_1_5: LessonPack = {
               },
             ],
             explanation: 'أي أمر مزاح ٤ مسافات تحت for يتكرر مع كل لفة؛ وعشان تطبع المجموع النهائي فقط بتطلّع print بره لأول السطر.',
-          },
-        },
-      ],
-    },
-    {
-      id: '1.5-c4',
-      title: 'مثال ٥ من الكتاب + تتبع الذاكرة المختصر',
-      role: 'example',
-      blocks: [
-        {
-          id: '1.5-loop-code',
-          type: 'codeView',
-          data: {
-            title: 'مثال ٥ من الكتاب (ص ١١–١٢): مجموع ١ إلى ٥',
-            code: 'total = 0\nfor i in range(1, 6):\n    total += i\nprint("Sum =", total)',
-            caption: 'شغّل الكود ولاحظ إن print("Sum =", total) في أول السطر بره الحلقة، فتطبع 15 مرة واحدة في الآخر.',
-            runnable: true,
-          },
-        },
-        {
-          id: '1.5-trace-stepper',
-          type: 'processStepper',
-          data: {
-            heading: 'تتبع الذاكرة في ٣ مراحل مركّزة',
-            steps: [
-              { id: 'lp-0', title: '١. التهيئة قبل الحلقة', detail: 'تصفير المخزن `total = 0` لتجهيزه قبل أي إضافة.' },
-              { id: 'lp-mid', title: '٢. اللفات ١ ← ٥', detail: 'يتراكم `total` في الذاكرة تدريجيًا: `1 ← 3 ← 6 ← 10 ← 15`.' },
-              { id: 'lp-end', title: '٣. التوقف والطباعة', detail: 'تقف الحلقة قبل `6`، ويطبع السطر الخارجي `Sum = 15` مرة واحدة.' },
-            ],
-          },
-        },
-      ],
-    },
-    {
-      id: '1.5-c5',
-      title: 'قانونا range و +=',
-      role: 'concept',
-      requireInteraction: true,
-      blocks: [
-        {
-          id: '1.5-why-flips',
-          type: 'flipCards',
-          data: {
-            heading: 'اقلب البطاقتين لتتنبأ بأي حلقة جديدة فورًا',
-            instruction: 'اضغط على البطاقتين واكتشف الصيغة العامة لعدد اللفات:',
-            cards: [
-              {
-                id: 'why-range',
-                frontLabel: 'قانون ١',
-                frontTitle: 'إزاي تحسب عدد لفات `range(start, stop)` في ثانية؟',
-                frontHint: 'جرّبها على `range(10, 14)`…',
-                backTitle: 'النهاية - البداية = عدد اللفات',
-                backBody: 'عدد التكرارات دائمًا = **`stop - start`**؛ وآخر قيمة يأخذها العداد هي `stop - 1`.',
-                backExample: 'range(10, 14) تلف 14 - 10 = 4 مرات بالقيم (10, 11, 12, 13) بدون 14.',
-              },
-              {
-                id: 'why-short',
-                frontLabel: 'قانون ٢',
-                frontTitle: 'يعني إيه `range(3)` برقم واحد و `total += x`؟',
-                frontHint: 'هنستخدمهم حالًا في نشاط الدرجات…',
-                backTitle: 'العدّ من 0 · والتراكم المختصر',
-                backBody: '`range(3)` تبدأ تلقائيًا من `0` فتلف 3 مرات (`0, 1, 2`)؛ و `total += x` اختصار لـ `total = total + x`.',
-                code: 'for i in range(3):  # 3 لفات: 0, 1, 2\n    total += grade',
-              },
-            ],
           },
         },
       ],
@@ -401,23 +401,23 @@ export const LESSON_1_5: LessonPack = {
             solutionCode:
               'total = 0\nfor i in range(3):\n    grade = float(input("Grade: "))\n    total += grade\navg = total / 3\nif avg >= 50:\n    print("Pass")\nelse:\n    print("Fail")',
             quickChips: [
-              'avg = total / 3',
-              'if avg >= 50:',
-              '    print("Pass")',
-              'else:',
               '    print("Fail")',
+              'if avg >= 50:',
+              'avg = total / 3',
+              '    print("Pass")',
               'if avg > 50:',
+              'else:',
             ],
             checks: [
               { id: 'cap-pass', label: 'درجات 60, 70, 50 -> Pass', stdin: ['60', '70', '50'], expectedOutputRegex: '(Pass|ناجح)' },
               { id: 'cap-border', label: 'درجات 50, 50, 50 (الحد الفاصل) -> Pass', stdin: ['50', '50', '50'], expectedOutputRegex: '(Pass|ناجح)' },
               { id: 'cap-fail', label: 'درجات 30, 40, 20 -> Fail', stdin: ['30', '40', '20'], expectedOutputRegex: '(Fail|غير ناجح|راسب)' },
             ],
-            hint: 'بعد الحلقة (بدون مسافة بادئة) اكتب avg = total / 3 ثم if avg >= 50: print("Pass") else: print("Fail").',
+            hint: 'بعد انتهاء الحلقة (بدون مسافة بادئة)، احسب المتوسط في avg بقسمة total على 3، ثم اختبر شرط النجاح (>= 50) باستخدام if و else.',
             hints: [
               'الهدف: احسب المتوسط خارج الحلقة، وقرّر هل النتيجة ناجح (50 فأكثر) أم راسب.',
               'المبدأ: سطر avg لازم يرجع لأول السطر (بدون مسافة بادئة)، والنجاح يشمل 50 بالضبط فنستخدم >= مش >.',
-              'الخطوة: أضف avg = total / 3 ثم if avg >= 50: print("Pass") else: print("Fail").',
+              'الخطوة: أضف avg = total / 3 ثم if avg >= 50: مع print("Pass")، ثم else: مع print("Fail").',
             ],
           },
         },

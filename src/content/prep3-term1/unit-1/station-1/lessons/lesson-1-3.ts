@@ -43,10 +43,11 @@ export const LESSON_1_3: LessonPack = {
             durationMin: 10,
             stationLabel: 'المحطة ١ · الدرس ٣ من ٥',
             goal: 'تفهم الفرق بين النص والرقم في Python، وتستخدم int() و % و if/else لبناء أول برامجك.',
-            hook: 'زي ماكينة السناكس اللي بتديها مدخلات وتطلعلك علبة العصير ومعاها الفكة! عملت آلة حاسبة بـ `a = input(); b = input(); print(a + b)` ودخلت `5` ثم `3`، بس الشاشة فاجأتك بنتيجة غريبة! توقعك إيه قبل ما نجرب سوا؟',
+            hook:
+              'زي ماكينة السناكس اللي بتديها مدخلات وتطلعلك علبة العصير ومعاها الفكة! عملت آلة حاسبة بـ ٣ سطور:\n```python\na = input()\nb = input()\nprint(a + b)\n```\nودخلت `5` ثم `3`، بس الشاشة فاجأتك بنتيجة غريبة! توقعك إيه قبل ما نجرب سوا؟',
             starterChallenge: {
               prompt:
-                'لو كتبنا `a = input(); b = input(); print(a + b)` وأدخلنا `5` ثم `3`، الشاشة هتطبع إيه؟',
+                'لو كتبنا في ثلاثة سطور متتالية: `a = input()` ثم `b = input()` ثم `print(a + b)` وأدخلنا `5` ثم `3`، الشاشة هتطبع إيه؟',
               options: [
                 {
                   id: 'sc-1',
@@ -230,9 +231,9 @@ export const LESSON_1_3: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'يظهر خطأ ValueError',
-                isCorrect: true,
-                feedback: 'مظبوط! int() ترفض أي حروف غير رقمية وتوقف التنفيذ بخطأ ValueError.',
+                text: 'يتجاهل الإدخال ويكمل البرنامج',
+                isCorrect: false,
+                feedback: 'عند كتابة حروف غير رقمية لا يكمل البرنامج، بل يتوقف فورًا بخطأ ValueError.',
               },
               {
                 id: 'c',
@@ -242,9 +243,9 @@ export const LESSON_1_3: LessonPack = {
               },
               {
                 id: 'd',
-                text: 'يتجاهل الإدخال ويكمل البرنامج',
-                isCorrect: false,
-                feedback: 'بدون حماية try/except، يتوقف البرنامج عند السطر اللي حصل فيه ValueError.',
+                text: 'يظهر خطأ ValueError',
+                isCorrect: true,
+                feedback: 'مظبوط! int() ترفض أي حروف غير رقمية وتوقف التنفيذ بخطأ ValueError.',
               },
             ],
             explanation: 'دالة int() تحول سلاسل الأرقام فقط مثل "10"، وإذا استقبلت حروفًا يحدث ValueError.',
@@ -296,13 +297,20 @@ export const LESSON_1_3: LessonPack = {
             explanation: 'المعامل % يرجّع الباقي فقط، وتعبير == يقارن القيمتين ويرجّع True أو False.',
           },
         },
+      ],
+    },
+    {
+      id: '1.3-c7b',
+      title: 'مثال ١ من الكتاب: هل الرقم زوجي أم فردي؟',
+      role: 'example',
+      blocks: [
         {
           id: '1.3-even-code',
           type: 'codeView',
           data: {
             title: 'مثال ١ من الكتاب (ص ٨): هل الرقم زوجي أم فردي؟',
             code: 'num = int(input("Enter a number: "))\nif num % 2 == 0:\n    print("Even number")\nelse:\n    print("Odd number")',
-            caption: 'دلوقتي بعد ما توقعت، شغّل الكود وجرّب بنفسك!',
+            caption: 'دلوقتي بعد ما توقعت باقي القسمة، شغّل الكود وجرّب بنفسك!',
             runnable: true,
           },
         },
@@ -409,21 +417,22 @@ export const LESSON_1_3: LessonPack = {
             solutionCode:
               'num = int(input("Enter a number: "))\nif num % 5 == 0:\n    print("Divisible by 5")\nelse:\n    print("Not divisible by 5")',
             quickChips: [
-              'if num % 5 == 0:',
-              '    print("Divisible by 5")',
-              'else:',
               '    print("Not divisible by 5")',
               'if num % 5 = 0:',
+              'if num % 5 == 0:',
+              '    print("Divisible by 5")',
+              'if num / 5 == 0:',
+              'else:',
             ],
             checks: [
               { id: 'chk-div5', label: 'تجربة الرقم 25 (يقبل القسمة)', stdin: ['25'], expectedOutputRegex: 'Divisible by 5' },
               { id: 'chk-not5', label: 'تجربة الرقم 12 (لا يقبل القسمة)', stdin: ['12'], expectedOutputRegex: 'Not divisible by 5' },
             ],
-            hint: 'نفس هيكل الزوجي والفردي، بس بدّل 2 بـ 5: if num % 5 == 0:',
+            hint: 'استخدم نفس هيكل if ... else من مثال الزوجي والفردي، وافحص هل باقي قسمة num على 5 يساوي صفرًا باستخدام ==.',
             hints: [
-              'الهدف: افحص هل باقي قسمة num على 5 يساوي صفرًا، واطبع الرسالة المناسبة في كل مسار.',
-              'المبدأ: استخدم علامة == (مش =) مع % 5، وحط : بعد الشرط و ٤ مسافات قبل كل print().',
-              'الخطوة: ركّب السطور بالترتيب: if num % 5 == 0: ← سطر مزاح print("Divisible by 5") ← else: ← سطر مزاح print("Not divisible by 5").',
+              'الهدف: افحص هل يقبل المتغير num القسمة على 5 دون باقٍ، واطبع الرسالة المناسبة في كل مسار.',
+              'المبدأ: باقي القسمة على 5 يُحسب بالمعامل % 5، وللمقارنة نستخدم == (وليست =)، مع : وأربع مسافات بادئة.',
+              'الخطوة: ابدأ بـ if num % 5 == 0: ← سطر مزاح print("Divisible by 5") ← else: ← سطر مزاح print("Not divisible by 5").',
             ],
           },
         },
@@ -446,15 +455,15 @@ export const LESSON_1_3: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: '3 (عدد الأكياس الممتلئة)',
-                isCorrect: false,
-                feedback: '3 هي ناتج القسمة الصحيحة (17 // 5)، أما % فترجع الباقي المتبقي بعد التوزيع.',
-              },
-              {
-                id: 'b',
                 text: '2 (عدد القطع المتبقية بعد التوزيع)',
                 isCorrect: true,
                 feedback: 'ممتاز! 17 فيها 3 خمسات (= 15) ويتبقى 2، وده بالظبط ناتج 17 % 5.',
+              },
+              {
+                id: 'b',
+                text: '3 (عدد الأكياس الممتلئة)',
+                isCorrect: false,
+                feedback: '3 هو عدد الأكياس الممتلئة (3 × 5 = 15)، أما معامل % فيرجع القطعتين المتبقيتين بعد التوزيع.',
               },
               {
                 id: 'c',

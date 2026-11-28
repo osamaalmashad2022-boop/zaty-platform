@@ -1,66 +1,274 @@
-# Study Guide: Natural Language Processing (NLP) and Text Classification
+# دليل الدراسة المنهجي: معالجة اللغات الطبيعية (NLP) وتحليل المشاعر
 
-**Course Context:** Ministry of Education ICT Textbook for Third Preparatory Grade (Second Term) — Station 13: Lessons 13.1, 13.2 & 13.3 (pp. 50–65)
+> **النطاق المنهجي:** الفصل الدراسي الثاني — المحطة 13: الدروس 13.1 – 13.3 | دليل مراجعة منصة سراج
 
 ---
 
-## 1. Comprehensive Subject Review
+## توطئة وجسر المعرفة السابقة
+تعلمت في الفصل الدراسي الأول (المحطة الثالثة) التعامل مع **السلاسل النصية (`Strings`)** و**القوائم (`Lists`)** عبر `len()` و `.upper()` و `in` و `.append()`، وفي المحطة العاشرة تعلمت تخزين البيانات في القواميس. لكن كيف يفهم الحاسوب لغة البشر اليومية غير المنضبطة (العربية والإنجليزية)؟ في هذه المحطة نتعرف على **معالجة اللغات الطبيعية (`NLP`)** وتجهيز النصوص وبناء مصنف آلي لتحليل المشاعر، كما يلخص الإنفوجرافيك المنهجي `/media/infographic-13-1.png`.
 
-### Lesson 13.1 — Introduction to NLP: How Machines Understand Human Language (pp. 50–54)
+---
 
-#### What is NLP?
-* **Definition:** Natural Language Processing (NLP) is a specialized branch of Artificial Intelligence (AI) that empowers computers to read, interpret, analyze, and generate human languages (such as Arabic and English) in a meaningful and valuable way.
-* **Core Challenge:** Human language is inherently ambiguous, context-dependent, nuanced, and metaphorical, unlike strict programming syntax.
-* **Basic Tokenization with `split()`:**
-  * Python strings can be segmented into individual word components using `.split()`:
+## الجزء الأول: مراجعة المفاهيم الأساسية والشرح المنهجي
+
+### 1.1 الدرس 13.1 — مفهوم معالجة اللغات الطبيعية (`NLP`) وتفكيك النص بدالة `.split()`
+* **تعريف `NLP` (`Natural Language Processing`):** فرع من الذكاء الاصطناعي يمكّن الحاسوب من فهم وتفسير وتوليد لغة البشر الطبيعية (استماعًا وقراءةً وكتابةً).
+* **التحدي الجوهري في لغة البشر:** لغات البرمجة صارمة ومحددة الأوامر، أما لغة البشر فمليئة بـ **الغموض (`Ambiguity`)**، و**المجاز (`Metaphor`)**، وتغيّر معنى الكلمة حسب السياق.
+* **أهم تطبيقات `NLP`:**
+  1. المساعدات الذكية وفهم نية المتكلم (**`Intent Recognition`**).
+  2. الترجمة الآلية (**`Machine Translation`**) وتوليد النصوص (**`NLG - Natural Language Generation`**).
+  3. تصفية الرسائل المزعجة (**`Spam Filtering`**)، وتصنيف النصوص (**`Text Classification`**)، والمدققات الإملائية.
+* **تقديم دالة `.split()` (مقارنة مع `list(text)`):**
+  في المحطة الثالثة تعلمت `list("Hi")` التي تفكك النص إلى **حروف مفردة** `['H', 'i']`. أما في `NLP` فنحتاج تقسيم الجملة إلى **كلمات مستقلة**؛ وهنا نستخدم دالة **`.split()`** التي تقطع النص عند المسافات الفارغة وتعيد قائمة من الكلمات:
   ```python
-  sentence = "بايثون لغة برمجة قوية"
-  words = sentence.split() # ['بايثون', 'لغة', 'برمجة', 'قوية']
+  sentence = "الذكاء الاصطناعي مفيد جدا"
+  words = sentence.split()
+  print(words)  # ['الذكاء', 'الاصطناعي', 'مفيد', 'جدا']
   ```
 
 ---
 
-### Lesson 13.2 — Text Preprocessing: Tokenization, Cleaning, and Stop Words (pp. 55–59)
+### 1.2 الدرس 13.2 — خط تجهيز النصوص (`Preprocessing Pipeline`) ومعامل `not in`
+قبل أن يحلل الذكاء الاصطناعي أي نص، يمر النص عبر ثلاث مراحل متسلسلة لتنظيفه وتقليص حجم المعجم وتسريع المعالجة:
 
-#### The Preprocessing Pipeline
-Raw text is messy and requires systematic cleaning before feeding into AI models:
-1. **Lowercasing / Normalization:** Converting characters to standard forms (e.g., standardizing Arabic letters like `أ`, `إ`, `آ` to `ا`).
-2. **Punctuation Removal:** Stripping commas, question marks, and symbols that carry little semantic distinction.
-3. **Tokenization:** Breaking sentences down into individual tokens (words or subwords).
-4. **Stop Words Filtering:** Removing high-frequency functional words that do not carry topic information (e.g., Arabic prepositions: `في`, `من`, `على`, `إلى`, `هو`, `هذه`).
+```text
+  [نص خام غير منظم] ──▶ 1. التوحيد والتهيئة (Normalization: lower + توحيد الهمزات + حذف الترقيم)
+                           │
+                           ▼
+                         2. التقطيع (Tokenization: .split() إلى كلمات Tokens)
+                           │
+                           ▼
+                         3. إزالة الكلمات الشائعة (Stop Words: حلقة for + not in + .append)
+```
+
+1. **التوحيد والتهيئة (`Normalization`):**
+   * **تقديم دالة `.lower()`:** تعلمت سابقًا `.upper()` لتحويل الحروف إلى كبيرة؛ وتعمل دالة **`.lower()`** عكسها تمامًا لتحويل جميع الحروف الإنجليزية إلى صغيرة (`"GREAT".lower()` ← `"great"`) حتى تتطابق الكلمات برمجيًا.
+   * توحيد أشكال الحروف العربية (مثل تحويل `أ، إ، آ` إلى `ا`) وحذف علامات الترقيم والرموز غير الضرورية.
+2. **التقطيع (`Tokenization`):**
+   تحويل النص الموحد إلى قائمة من الوحدات الصغرى المستقلة تُسمى **الرموز (`Tokens`)** باستخدام `.split()`.
+3. **إزالة الكلمات الشائعة (`Stop Words Removal`):**
+   * **الكلمات الشائعة (`Stop Words`):** كلمات متكررة جدًا مثل حروف الجر (`في`، `من`، `على`، `إلى`) والضمائر (`هو`، `هي`) لا تضيف معنى دلاليًا لموضوع النص، وحذفها يزيل الضوضاء ويسرّع التحليل.
+   * **تقديم المعامل المنطقي `not in`:** تعلمت سابقًا معامل الوجود `in`؛ ويُعد **`not in`** نفيه المنطقي ويعني «غير موجود داخل القائمة». نستخدمه داخل حلقة `for` مع `.append()` لتصفية الكلمات:
    ```python
-   stop_words = ["في", "على", "من", "إلى"]
-   clean_tokens = [w for w in tokens if w not in stop_words]
+   text_tokens = ["هذا", "المنتج", "ممتاز", "في", "الأداء"]
+   stop_words = ["في", "من", "على", "إلى", "هو", "هي"]
+   filtered_tokens = []
+
+   for word in text_tokens:
+       if word not in stop_words:
+           filtered_tokens.append(word)
+
+   print(filtered_tokens)  # ['هذا', 'المنتج', 'ممتاز', 'الأداء']
    ```
 
 ---
 
-### Lesson 13.3 — Sentiment Analysis and Building a Text Classifier (pp. 60–65)
-
-#### Sentiment Analysis (Opinion Mining)
-* **Definition:** Using NLP to determine whether a given text conveys positive, negative, or neutral sentiment.
-* **Applications:** Customer reviews, social media brand monitoring, student feedback sentiment, customer support routing.
-
-#### Lexicon-Based Sentiment Scoring
-* Using pre-compiled dictionaries of sentiment-bearing keywords:
-  ```python
-  positive_words = {"ممتاز", "رائع", "مفيد", "جميل", "سريع"}
-  negative_words = {"سيء", "بطيء", "معقد", "محبط", "صعب"}
-  ```
-* Scoring Algorithm:
-  * Count matches: `pos_count` and `neg_count`.
-  * Calculate Polarity Score: `score = pos_count - neg_count`.
-  * If `score > 0`: Positive (إيجابي)
-  * If `score < 0`: Negative (سلبي)
-  * If `score == 0`: Neutral (محايد)
+### 1.3 الدرس 13.3 — تحليل المشاعر (`Sentiment Analysis`) وبناء المصنف المعجمي
+* **تعريف تحليل المشاعر:** تقنية تحدد النغمة العاطفية للنص وتصنفه إلى إحدى ثلاث فئات: **إيجابي (`Positive`)**، **سلبي (`Negative`)**، أو **محايد (`Neutral`)**.
+* **النهج المعجمي (`Lexicon-based`) مقابل التعلّم الآلي (`Machine Learning`):**
+  * يعتمد النهج المعجمي على قائمتين جاهزتين (باستخدام قوائم بايثون `[ ]`): قائمة كلمات إيجابية (`["ممتاز", "رائع", "مفيد", "سريع", "جميل"]`) وقائمة كلمات سلبية (`["سيء", "بطيء", "معقد", "محبط", "عطل"]`).
+  * بينما تتدرب نماذج التعلّم الآلي على آلاف التعليقات لفهم السياق والتهكم (`Sarcasm`) والنفي المعقد مثل «ليس سيئًا».
+* **تقديم المعامل `-=` وحساب درجة القطبية (`Polarity Score`):**
+  تعلمت سابقًا معامل الزيادة `score += 1` (`score = score + 1`)؛ وعلى المنوال نفسه نستخدم **`score -= 1`** كاختصار لـ `score = score - 1` لخصم نقطة واحدة عند رصد كلمة سلبية.
+  * إذا كان `score > 0` ← **إيجابي (`Positive`)**.
+  * إذا كان `score < 0` ← **سلبي (`Negative`)**.
+  * إذا كان `score == 0` ← **محايد (`Neutral`)**.
 
 ---
 
-## 2. Quick Exam Reference & Common Pitfalls
+## الجزء الثاني: جداول المقارنة الحاسمة
 
-| Term | Concept | Common Exam Misunderstanding |
+### جدول 1: مراحل خط تجهيز النص (`Preprocessing Pipeline`)
+
+| المرحلة | الهدف | الأدوات والعمليات | الأثر على التحليل |
+| :--- | :--- | :--- | :--- |
+| **1. التوحيد والتهيئة (`Normalization`)** | توحيد شكل النص وحذف الزوائد. | `.lower()`، توحيد الهمزات (`أ، إ، آ ← ا`)، إزالة علامات الترقيم. | يمنع فشل المطابقة بسبب اختلاف شكل الحرف. |
+| **2. التقطيع (`Tokenization`)** | تفكيك النص إلى كلمات مستقلة. | دالة `.split()`. | يحوّل الجملة النصية إلى قائمة `Tokens` قابلة للدوران. |
+| **3. إزالة الكلمات الشائعة (`Stop Words`)** | استبعاد الكلمات الوظيفية الخالية من الدلالة. | حلقة `for` + `not in` + `.append()`. | يقلل الضوضاء وحجم المعجم ويزيد سرعة المعالجة. |
+
+### جدول 2: قواعد تصنيف درجة القطبية (`Polarity Score`)
+
+| شرط الرصيد (`score`) | التصنيف | التفسير |
 | :--- | :--- | :--- |
-| **Tokenization** | Chopping continuous text into atomic units | Confusing with encryption or compilation |
-| **Stop Words** | Common grammatical filler words filtered out | Believing stop words carry the highest thematic weight |
-| **Sentiment Analysis** | Detecting emotional tone (positive/negative/neutral) | Confusing with grammar/spell checking |
-| **`split()` vs `join()`**| `split()` decomposes string to list; `join()` binds list to string | Reversing parameter order in `", ".join(list)` |
+| **`score > 0`** | إيجابي (`Positive`) | عدد الكلمات الإيجابية أكبر من السلبية. |
+| **`score < 0`** | سلبي (`Negative`) | عدد الكلمات السلبية أكبر من الإيجابية. |
+| **`score == 0`** | محايد (`Neutral`) | تعادل الإيجابي والسلبي أو خلو النص من الكلمات العاطفية. |
+
+### جدول 3: النهج المعجمي (`Lexicon-based`) مقابل التعلّم الآلي (`Machine Learning`)
+
+| وجه المقارنة | النهج المعجمي (`Lexicon-based`) | التعلّم الآلي (`Machine Learning`) |
+| :--- | :--- | :--- |
+| **آلية العمل** | مطابقة مباشرة مع قوائم كلمات إيجابية وسلبية. | تدريب النموذج على أمثلة سابقة لاكتشاف الأنماط. |
+| **البساطة والسرعة** | بسيط وسريع ولا يحتاج بيانات تدريب ضخمة. | يحتاج بيانات تدريب واسعة وقدرة حسابية أعلى. |
+| **فهم السياق والتهكم** | ضعيف أمام النفي والسخرية (`Sarcasm`). | أدق في التقاط السياق واللهجات والتهكم. |
+
+---
+
+## الجزء الثالث: التلاشي التدريجي للأمثلة والتطبيق العملي (Worked-Example Fading)
+
+### المرحلة 1: مثال محلول كامل (`codeView`) — خط معالجة وتحليل المشاعر المتكامل
+```python
+# 1. التوحيد (lower) والتقطيع (split) لتحويل الجملة إلى كلمات موحدة
+raw_text = "This App is GREAT and very fast"
+tokens = raw_text.lower().split()
+
+# 2. إزالة الكلمات الشائعة باستخدام حلقة for ومعامل not in
+stop_words = ["this", "is", "and", "very"]
+clean_tokens = []
+for word in tokens:
+    if word not in stop_words:
+        clean_tokens.append(word)
+
+# 3. حساب درجة القطبية باستخدام قوائم الكلمات الإيجابية والسلبية
+positive_words = ["great", "fast", "good"]
+negative_words = ["bad", "slow", "hard"]
+
+score = 0
+for word in clean_tokens:
+    if word in positive_words:
+        score += 1
+    elif word in negative_words:
+        score -= 1
+
+# 4. تصنيف النتيجة النهائية
+if score > 0:
+    print("إيجابي (Positive) | الرصيد:", score)
+elif score < 0:
+    print("سلبي (Negative) | الرصيد:", score)
+else:
+    print("محايد (Neutral) | الرصيد:", score)
+```
+* **أسئلة التفسير الذاتي:**
+  1. لماذا نفذنا `.lower()` قبل حلقة مقارنة الكلمات الشائعة والكلمات الإيجابية؟
+  2. ماذا سيطبع الكود إذا كانت الكلمات النظيفة تحتوي على كلمة إيجابية واحدة وكلمة سلبية واحدة؟
+
+### المرحلة 2: إكمال سطر (`fillLine`) — استبعاد الكلمات الشائعة
+أكمل الفراغ `___` بالمعامل المناسب لاستبعاد الكلمات الشائعة من `tokens`:
+```python
+tokens = ["الدرس", "في", "بايثون", "مفيد"]
+stop_words = ["في", "من", "على"]
+clean = []
+for word in tokens:
+    if word ___ stop_words:
+        clean.append(word)
+print(clean)
+```
+> **الحل:** `not in`.
+
+### المرحلة 3: تجميع جزئي (`scaffolded`) — حساب القطبية بـ `-=`
+أكمل الفراغات لخصم نقطة واحدة عند وجود كلمة سلبية وتحديد حالة التعادل:
+```python
+tokens = ["البرنامج", "ممتاز", "ولكنه", "بطيء"]
+positive = ["ممتاز", "سريع"]
+negative = ["بطيء", "سيء"]
+score = 0
+for word in tokens:
+    if word in positive:
+        score += 1
+    elif word in negative:
+        score ___ 1
+
+if score > 0:
+    print("Positive")
+elif score < 0:
+    print("Negative")
+___:
+    print("Neutral")
+```
+> **الحل:** `-=` ثم `else`.
+
+### المرحلة 4: تمرين برمجي حر (`freeRun`) — مصنف تقييمات المتعلمين
+اكتب برنامجًا يستقبل تقييمًا نصيًا عربيًا جاهزًا (مثل `"المنصة ممتاز ومفيدة ولكن الشرح بطيء"`)، يقطعه بدالة `.split()`، ثم يحسب `score` مقابل قائمة كلمات إيجابية `["ممتاز", "رائع", "مفيد"]` وسلبية `["بطيء", "سيء", "معقد"]` ويطبع التصنيف (`إيجابي` / `سلبي` / `محايد`).
+```python
+# الحل النموذجي
+review = "المنصة ممتاز ولكن العرض بطيء و النظام رائع"
+tokens = review.split()
+positive = ["ممتاز", "رائع", "مفيد"]
+negative = ["بطيء", "سيء", "معقد"]
+
+score = 0
+for word in tokens:
+    if word in positive:
+        score += 1
+    elif word in negative:
+        score -= 1
+
+if score > 0:
+    print("إيجابي:", score)
+elif score < 0:
+    print("سلبي:", score)
+else:
+    print("محايد:", score)
+```
+
+---
+
+## الجزء الرابع: فخاخ الامتحانات والأخطاء الشائعة
+
+1. **فخ تجاهل الغموض والسياق:** معاملة لغة البشر بالمنطق الحرفي الصارم وإغفال أن الكلمة الواحدة قد يتغير معناها حسب السياق والمجاز.
+2. **فخ نسيان `.lower()` قبل التصفية:** تجاهل توحيد حالة الحروف يجعل `"GREAT"` تفشل في التطابق مع `"great"` داخل القوائم المعجمية.
+3. **فخ الخلط بين الجمع والطرح في القطبية:** استخدام `score += 1` مع الكلمات السلبية بدل `score -= 1` يفسد الرصيد النهائي.
+4. **فخ تصنيف الصفر (`score == 0`) كإيجابي:** النتيجة `0` تعني التعادل أو الخلو من المشاعر، وتُصنف حصرًا كـ **محايد (`Neutral`)**.
+5. **فخ الخلط بين `list(text)` و `text.split()`:** `list(text)` تفكك النص إلى **حروف مفردة**، أما `text.split()` فتفككه إلى **كلمات مستقلة**.
+
+---
+
+## الجزء الخامس: تدريبات الاسترجاع النشط ونماذج الإجابة
+
+### أولاً: أسئلة الإجابات القصيرة والتتبع
+1. **استرجاع حر:** ما المراحل الثلاث بالترتيب لخط تجهيز النصوص (`Preprocessing`)؟
+   * **الإجابة:** (1) التوحيد والتهيئة (`Normalization`)، (2) التقطيع (`Tokenization`)، (3) إزالة الكلمات الشائعة (`Stop Words Removal`).
+2. **تتبع كود:** ما مخرج الكود `"AI is Fun".lower().split()`؟
+   * **الإجابة:** `['ai', 'is', 'fun']`.
+3. **مقارنة:** لماذا نستبعد الكلمات الشائعة مثل حروف الجر والضمائر قبل التحليل؟
+   * **الإجابة:** لأنها تتكرر بكثرة ولا تحمل دلالة خاصة بموضوع النص، فحذفها يقلل الضوضاء وحجم المعجم ويسرّع المعالجة.
+4. **تتبع مشاعر:** في جملة `"التطبيق رائع وسريع ولكن السعر مرتفع"` مع اعتبار `(رائع، سريع)` إيجابية و`(مرتفع)` سلبية، ما قيمة `score` وما التصنيف؟
+   * **الإجابة:** `score = 2 - 1 = 1`، والتصنيف **إيجابي (`Positive`)**.
+5. **تصحيح خطأ:** إذا طُبّق مصنف معجمي على جملة `"الفيلم ليس سيئًا"` ووضع `-1` لكلمة `"سيئًا"`، ما سبب الخطأ؟
+   * **الإجابة:** لأن النهج المعجمي البسيط لا يفهم أسلوب النفي والسياق، على عكس نماذج التعلّم الآلي.
+
+### ثانياً: أسئلة التفكير العميق والمقال
+1. **تحليل الفجوة اللغوية:** قارن بين صرامة لغات البرمجة وتعقيد اللغة البشرية (الغموض والمجاز)، واشرح كيف يسد خط التجهيز (`Preprocessing`) هذه الفجوة.
+2. **تقييم المصنفات:** قارن بين النهج المعجمي (`Lexicon-based`) والتعلّم الآلي في تحليل آراء المتعلمين، مبينًا متى يخطئ الأول وكيف يعالجه الثاني.
+
+---
+
+## الجزء السادس: الأسئلة الشائعة حسب الدرس (FAQ)
+
+### الدرس 13.1
+* **س: ما التحدي الرئيس الذي يواجه أنظمة `NLP` مع لغة البشر؟**
+  **ج:** امتلاء لغة البشر بالغموض والمجاز وتعدد المعاني حسب السياق، بعكس صرامة لغات البرمجة.
+* **س: كيف تساهم دالة `.split()` في تفكيك النص؟**
+  **ج:** تقسم الجملة عند المسافات الفارغة وتعيد قائمة تحتوي على الكلمات المستقلة.
+
+### الدرس 13.2
+* **س: ما السبب العلمي لحذف الكلمات الشائعة (`Stop Words`)؟**
+  **ج:** إزالة الضوضاء المعجمية وتقليل حجم القاموس المستهدف لرفع سرعة ودقة التحليل.
+* **س: كيف نُصفّي الكلمات الشائعة في بايثون؟**
+  **ج:** بحلقة `for` تمر على قائمة الكلمات، وشرط `if word not in stop_words:` مع `.append(word)`.
+
+### الدرس 13.3
+* **س: كيف يحدد النهج المعجمي نبرة النص؟**
+  **ج:** بمقارنة كلمات النص بقائمتين للكلمات الإيجابية (`+1`) والسلبية (`-1`) وحساب صافي القطبية.
+* **س: كيف يُصنّف النص إذا كان رصيد القطبية يساوي `0`؟**
+  **ج:** يُصنّف كـ **محايد (`Neutral`)**.
+
+---
+
+## الجزء السابع: مسرد المصطلحات المفتاحية (Glossary)
+
+| الدرس | المصطلح بالعربية | المصطلح بالإنجليزية | التعريف العلمي المنهجي |
+| :---: | :--- | :--- | :--- |
+| **13.1** | معالجة اللغات الطبيعية | `NLP` | فرع ذكاء اصطناعي يمكّن الحاسوب من فهم وتفسير وتوليد لغة البشر. |
+| **13.1** | الغموض والمجاز | `Ambiguity & Metaphor` | تعدد المعاني وتغيرها وفق السياق في اللغة البشرية. |
+| **13.1** | التعرف على النية | `Intent Recognition` | تحديد هدف المتكلم من الجملة في المساعدات الذكية. |
+| **13.1** | توليد اللغة الطبيعية | `NLG` | قدرة الأنظمة الذكية على صياغة نصوص مفهومة باللغة البشرية. |
+| **13.1** | تقطيع الكلمات | `.split()` | دالة تفصل النص عند المسافات إلى قائمة كلمات مستقلة. |
+| **13.2** | التوحيد والتهيئة | `Normalization` | توحيد شكل الحروف (`.lower()` والهمزات) وحذف الترقيم. |
+| **13.2** | التقطيع إلى رموز | `Tokenization` | تقسيم النص إلى وحدات صغرى مستقلة تُسمى `Tokens`. |
+| **13.2** | الكلمات الشائعة | `Stop Words` | كلمات وظيفية متكررة (حروف الجر والضمائر) تُزال لتقليل الضوضاء. |
+| **13.2** | معامل النفي والاستبعاد | `not in` | معامل يتحقق من عدم وجود عنصر داخل قائمة. |
+| **13.3** | تحليل المشاعر | `Sentiment Analysis` | استخراج النغمة العاطفية للنص (إيجابي، سلبي، محايد). |
+| **13.3** | النهج المعجمي | `Lexicon-based` | تصنيف المشاعر عبر قوائم محددة للكلمات الإيجابية والسلبية. |
+| **13.3** | درجة القطبية | `Polarity Score` | الرصيد الصافي المحسوب من إضافة `+1` للإيجابي وطرح `-1` للسلبي. |
+| **13.3** | تصفية الرسائل وتصنيف النصوص | `Spam Filtering & Classification` | تطبيقات عملية في `NLP` لفرز البريد المزعج وتصنيف المقالات. |
