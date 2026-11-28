@@ -2,6 +2,7 @@ import type {
   ActivityAttemptPayload,
   BadgeId,
   BadgeStatus,
+  BlockType,
   CachedLessonRecord,
   CardViewedPayload,
   FlashcardReviewState,
@@ -18,8 +19,111 @@ import type {
   StationProgressSummary,
   StationUnlockedPayload,
 } from '@/types/curriculum';
-import { DEFAULT_COURSE_ID } from '@/content/catalog';
+import { COURSE_CATALOG, DEFAULT_COURSE_ID } from '@/content/catalog';
 import { getDb, isIndexedDbAvailable, type IctDatabase } from './db';
+
+export const TERM2_COURSE_ID = 'prep3-term2-ict';
+
+export const VALID_LEARNING_EVENT_TYPES: ReadonlySet<LearningEventType> = new Set([
+  'card_viewed',
+  'lesson_completed',
+  'quiz_submitted',
+  'flashcard_reviewed',
+  'activity_attempt',
+  'station_unlocked',
+]);
+
+export const VALID_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set([
+  'heroHook',
+  'richText',
+  'listBlock',
+  'imageBlock',
+  'mediaPlayer',
+  'codeView',
+  'processStepper',
+  'tableBlock',
+  'accordionBlock',
+  'flipCards',
+  'comparisonTabs',
+  'calloutWarning',
+  'quizQuestion',
+  'sortingBuckets',
+  'matchingPairs',
+  'orderFlowBuilder',
+  'codeLab',
+  'predictOutput',
+  'spotBug',
+  'interactiveSim',
+  'quiz',
+]);
+
+export function canonicalCourseId(courseId?: string | null): string {
+  const trimmed = typeof courseId === 'string' ? courseId.trim() : '';
+  if (!trimmed) return DEFAULT_COURSE_ID;
+  if (trimmed === 'prep3-term2' || trimmed === 'prep3-term2-ict' || trimmed === 'term-2') {
+    return TERM2_COURSE_ID;
+  }
+  if (trimmed === 'prep3-term1' || trimmed === 'term-1') {
+    return DEFAULT_COURSE_ID;
+  }
+  return trimmed;
+}
+
+export const normalizeCourseId = canonicalCourseId;
+
+export function resolveCourseIdForStation(stationId?: string | null): string {
+  const trimmed = typeof stationId === 'string' ? stationId.trim() : '';
+  const match = /^station-(\d+)$/i.exec(trimmed);
+  if (match) {
+    const num = Number.parseInt(match[1], 10);
+    if (num >= 10 && num <= 15) return TERM2_COURSE_ID;
+    if (num >= 1 && num <= 9) return DEFAULT_COURSE_ID;
+  }
+  return DEFAULT_COURSE_ID;
+}
+
+export function resolveCourseIdForLesson(lessonId?: string | null): string {
+  const trimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
+  const lessonMatch = /^(\d+)\./.exec(trimmed);
+  if (lessonMatch) {
+    const stationNum = Number.parseInt(lessonMatch[1], 10);
+    if (stationNum >= 10 && stationNum <= 15) return TERM2_COURSE_ID;
+    if (stationNum >= 1 && stationNum <= 9) return DEFAULT_COURSE_ID;
+  }
+  if (/^station-\d+$/i.test(trimmed)) {
+    return resolveCourseIdForStation(trimmed);
+  }
+  return DEFAULT_COURSE_ID;
+}
+
+export function inferCourseIdFromIds(
+  stationId?: string | null,
+  lessonId?: string | null,
+): string | null {
+  const stTrimmed = typeof stationId === 'string' ? stationId.trim() : '';
+  const stMatch = /^station-(\d+)$/i.exec(stTrimmed);
+  if (stMatch) {
+    const num = Number.parseInt(stMatch[1], 10);
+    if (num >= 10 && num <= 15) return TERM2_COURSE_ID;
+    if (num >= 1 && num <= 9) return DEFAULT_COURSE_ID;
+  }
+
+  const lsTrimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
+  const lsMatch = /^(\d+)\./.exec(lsTrimmed);
+  if (lsMatch) {
+    const num = Number.parseInt(lsMatch[1], 10);
+    if (num >= 10 && num <= 15) return TERM2_COURSE_ID;
+    if (num >= 1 && num <= 9) return DEFAULT_COURSE_ID;
+  }
+  const lsStMatch = /^station-(\d+)$/i.exec(lsTrimmed);
+  if (lsStMatch) {
+    const num = Number.parseInt(lsStMatch[1], 10);
+    if (num >= 10 && num <= 15) return TERM2_COURSE_ID;
+    if (num >= 1 && num <= 9) return DEFAULT_COURSE_ID;
+  }
+
+  return null;
+}
 
 export interface CurriculumTopology {
   stationLessons: Record<string, string[]>;
@@ -74,11 +178,8 @@ export const PREP3_TERM2_TOPOLOGY: CurriculumTopology = {
 };
 
 export function getTopologyForCourse(courseId?: string): CurriculumTopology {
-  if (
-    courseId === 'prep3-term2' ||
-    courseId === 'prep3-term2-ict' ||
-    courseId === 'term-2'
-  ) {
+  const normalized = canonicalCourseId(courseId);
+  if (normalized === TERM2_COURSE_ID) {
     return PREP3_TERM2_TOPOLOGY;
   }
   return PREP3_TERM1_TOPOLOGY;
@@ -129,6 +230,38 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     icon: 'Crown',
   },
 ];
+
+export function getBadgeDefinitions(
+  topology: CurriculumTopology = PREP3_TERM1_TOPOLOGY,
+  courseId?: string,
+): BadgeDefinition[] {
+  const isTerm2 =
+    (courseId ? canonicalCourseId(courseId) === TERM2_COURSE_ID : false) ||
+    topology === PREP3_TERM2_TOPOLOGY ||
+    topology.allStations.includes('station-10');
+
+  if (!isTerm2) {
+    return BADGE_DEFINITIONS;
+  }
+
+  return BADGE_DEFINITIONS.map((def) => {
+    if (def.id === 'unit_1_hero') {
+      return {
+        ...def,
+        title: 'بطل الوحدة الثالثة',
+        description: 'أكمل جميع دروس الوحدة الثالثة (٩ دروس)',
+      };
+    }
+    if (def.id === 'term_1_complete') {
+      return {
+        ...def,
+        title: 'ختام الترم الثاني',
+        description: 'أكمل جميع دروس الترم الثاني (١٨ درسًا)',
+      };
+    }
+    return def;
+  });
+}
 
 const BACKUP_PREFIX = 'SL1:';
 
@@ -223,26 +356,50 @@ export function deriveWeakSpots(frictionEvents: FrictionEvent[]): FrictionSummar
     });
 }
 
+const MAX_IMPORTED_METRIC_VALUE = 1_000_000;
+const MAX_IMPORTED_XP_AWARDED = 100_000;
+const MAX_TOTAL_XP = 1_000_000_000;
+export const MAX_TIMESTAMP_MS = 8_640_000_000_000_000;
+
+export function isValidTimestampMs(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= MAX_TIMESTAMP_MS
+  );
+}
+
 export function deriveLearnerStats(
   events: LearningEvent[],
   frictionEvents: FrictionEvent[] = [],
-  options?: {
-    todayCairoDate?: string;
-    topology?: CurriculumTopology;
-    courseId?: string;
-  },
+  options?:
+    | string
+    | {
+        todayCairoDate?: string;
+        topology?: CurriculumTopology;
+        courseId?: string;
+      },
+  courseIdArg?: string,
 ): LearnerStats {
-  const targetCourseId = options?.courseId;
+  const resolvedOptions =
+    typeof options === 'string' ? { courseId: options } : (options ?? {});
+  const rawCourseId = courseIdArg ?? resolvedOptions.courseId;
+  const targetCourseId = rawCourseId ? canonicalCourseId(rawCourseId) : undefined;
   const topology =
-    options?.topology ?? getTopologyForCourse(targetCourseId);
-  const todayCairoDate = options?.todayCairoDate ?? getCairoDate();
+    resolvedOptions.topology ?? getTopologyForCourse(targetCourseId);
+  const todayCairoDate = isValidCairoDate(resolvedOptions.todayCairoDate)
+    ? resolvedOptions.todayCairoDate
+    : getCairoDate();
 
   const filteredEvents = targetCourseId
-    ? events.filter((e) => (e.courseId ?? DEFAULT_COURSE_ID) === targetCourseId)
+    ? events.filter(
+        (e) => canonicalCourseId(e.courseId ?? DEFAULT_COURSE_ID) === targetCourseId,
+      )
     : events;
   const filteredFriction = targetCourseId
     ? frictionEvents.filter(
-        (f) => (f.courseId ?? DEFAULT_COURSE_ID) === targetCourseId,
+        (f) => canonicalCourseId(f.courseId ?? DEFAULT_COURSE_ID) === targetCourseId,
       )
     : frictionEvents;
 
@@ -261,6 +418,11 @@ export function deriveLearnerStats(
   });
 
   let xp = 0;
+  const addXp = (delta: number) => {
+    if (Number.isFinite(delta) && delta > 0) {
+      xp = Math.min(MAX_TOTAL_XP, xp + delta);
+    }
+  };
   const seenCardKeys = new Set<string>();
   const seenCorrectActivities = new Set<string>();
   const completedLessonSet = new Set<string>();
@@ -268,12 +430,12 @@ export function deriveLearnerStats(
   const todayCompletedLessons = new Set<string>();
   const flashcardDailyKeys = new Set<string>();
 
-  const viewedCardsByLesson: Record<string, string[]> = {};
-  const lastCardIndexByLesson: Record<string, number> = {};
+  const viewedCardsByLesson: Record<string, string[]> = Object.create(null);
+  const lastCardIndexByLesson: Record<string, number> = Object.create(null);
   let lastLessonId: string | null = null;
 
   const quizHistory: QuizAttemptSummary[] = [];
-  const flashcardStates: Record<string, FlashcardReviewState> = {};
+  const flashcardStates: Record<string, FlashcardReviewState> = Object.create(null);
   const earlyUnlockedStations = new Set<string>();
   const activeDates = new Map<string, number>();
 
@@ -281,7 +443,7 @@ export function deriveLearnerStats(
   let firstPerfectQuizAt: number | null = null;
 
   for (const evt of orderedEvents) {
-    if (evt.cairoDate) {
+    if (evt.cairoDate && isValidCairoDate(evt.cairoDate)) {
       const existingDateAt = activeDates.get(evt.cairoDate);
       if (existingDateAt === undefined || evt.createdAt < existingDateAt) {
         activeDates.set(evt.cairoDate, evt.createdAt);
@@ -291,31 +453,40 @@ export function deriveLearnerStats(
     switch (evt.type) {
       case 'card_viewed': {
         const payload = safeParseJson<CardViewedPayload>(evt.payloadJson);
-        if (!payload) break;
+        if (!payload || typeof payload.cardId !== 'string' || !payload.cardId) break;
         const cardKey = `${evt.lessonId}::${payload.cardId}`;
         if (!seenCardKeys.has(cardKey)) {
           seenCardKeys.add(cardKey);
-          xp += 2;
+          addXp(2);
         }
-        if (!viewedCardsByLesson[evt.lessonId]) {
+        if (!Object.hasOwn(viewedCardsByLesson, evt.lessonId)) {
           viewedCardsByLesson[evt.lessonId] = [];
         }
         if (!viewedCardsByLesson[evt.lessonId].includes(payload.cardId)) {
           viewedCardsByLesson[evt.lessonId].push(payload.cardId);
         }
         lastLessonId = evt.lessonId;
-        lastCardIndexByLesson[evt.lessonId] = payload.cardIndex;
+        if (
+          typeof payload.cardIndex === 'number' &&
+          Number.isFinite(payload.cardIndex) &&
+          payload.cardIndex >= 0
+        ) {
+          lastCardIndexByLesson[evt.lessonId] = Math.min(
+            payload.cardIndex,
+            MAX_IMPORTED_METRIC_VALUE,
+          );
+        }
         break;
       }
 
       case 'activity_attempt': {
         const payload = safeParseJson<ActivityAttemptPayload>(evt.payloadJson);
-        if (!payload) break;
+        if (!payload || typeof payload.blockId !== 'string' || !payload.blockId) break;
         if (payload.isCorrect) {
           const actKey = `${evt.lessonId}::${payload.blockId}`;
           if (!seenCorrectActivities.has(actKey)) {
             seenCorrectActivities.add(actKey);
-            xp += 5;
+            addXp(5);
           }
         }
         break;
@@ -326,7 +497,13 @@ export function deriveLearnerStats(
         if (!completedLessonSet.has(evt.lessonId)) {
           completedLessonSet.add(evt.lessonId);
           completedLessonTimes.set(evt.lessonId, evt.createdAt);
-          xp += typeof payload.xpAwarded === 'number' ? payload.xpAwarded : 30;
+          const xpAwarded =
+            typeof payload.xpAwarded === 'number' &&
+            Number.isFinite(payload.xpAwarded) &&
+            payload.xpAwarded >= 0
+              ? Math.min(payload.xpAwarded, MAX_IMPORTED_XP_AWARDED)
+              : 30;
+          addXp(xpAwarded);
           if (firstLessonCompletedAt === null) {
             firstLessonCompletedAt = evt.createdAt;
           }
@@ -341,29 +518,76 @@ export function deriveLearnerStats(
       case 'quiz_submitted': {
         const payload = safeParseJson<QuizSubmittedPayload>(evt.payloadJson);
         if (!payload) break;
+        if (
+          typeof payload.score !== 'number' ||
+          !Number.isFinite(payload.score) ||
+          payload.score < 0 ||
+          typeof payload.total !== 'number' ||
+          !Number.isFinite(payload.total) ||
+          payload.total < 0
+        ) {
+          break;
+        }
+        const safeTotal = Math.min(payload.total, MAX_IMPORTED_METRIC_VALUE);
+        const safeScore = safeTotal > 0 ? Math.min(payload.score, safeTotal) : 0;
+        const quizRatio = safeTotal > 0 ? safeScore / safeTotal : 0;
         const percentage =
-          typeof payload.percentage === 'number'
-            ? payload.percentage
-            : payload.total > 0
-              ? Math.round((payload.score / payload.total) * 100)
-              : 0;
+          typeof payload.percentage === 'number' && Number.isFinite(payload.percentage)
+            ? Math.max(0, Math.min(100, payload.percentage))
+            : Math.round(quizRatio * 100);
 
-        const isPerfect = payload.total > 0 && payload.score === payload.total;
-        xp += 10 + payload.score * 2 + (isPerfect ? 15 : 0);
+        const isPerfect = safeTotal > 0 && safeScore === safeTotal;
+        addXp(10 + safeScore * 2 + (isPerfect ? 15 : 0));
 
         if (isPerfect && firstPerfectQuizAt === null) {
           firstPerfectQuizAt = evt.createdAt;
         }
 
+        let safeBreakdown: Record<string, { correct: number; total: number }> | undefined;
+        if (
+          payload.stationBreakdown &&
+          typeof payload.stationBreakdown === 'object' &&
+          !Array.isArray(payload.stationBreakdown)
+        ) {
+          const cleanedBreakdown: Record<string, { correct: number; total: number }> = Object.create(null);
+          for (const [key, val] of Object.entries(payload.stationBreakdown)) {
+            if (FORBIDDEN_PROTOTYPE_KEYS.has(key)) continue;
+            if (val && typeof val === 'object' && !Array.isArray(val)) {
+              const rawCorrect = (val as { correct?: unknown }).correct;
+              const rawTotal = (val as { total?: unknown }).total;
+              if (
+                typeof rawCorrect === 'number' &&
+                Number.isFinite(rawCorrect) &&
+                rawCorrect >= 0 &&
+                typeof rawTotal === 'number' &&
+                Number.isFinite(rawTotal) &&
+                rawTotal >= 0
+              ) {
+                const clampedTotal = Math.min(rawTotal, MAX_IMPORTED_METRIC_VALUE);
+                const clampedCorrect =
+                  clampedTotal > 0 ? Math.min(rawCorrect, clampedTotal) : 0;
+                cleanedBreakdown[key] = {
+                  correct: clampedCorrect,
+                  total: clampedTotal,
+                };
+              }
+            }
+          }
+          safeBreakdown = cleanedBreakdown;
+        }
+
+        const safeMode = payload.mode === 'exam' ? 'exam' : 'station';
         quizHistory.push({
           eventId: evt.eventId,
-          mode: payload.mode,
-          stationId: payload.stationId ?? evt.stationId,
-          score: payload.score,
-          total: payload.total,
+          mode: safeMode,
+          stationId: typeof payload.stationId === 'string' ? payload.stationId : evt.stationId,
+          score: safeScore,
+          total: safeTotal,
           percentage,
-          wrongMicroLessonIds: payload.wrongMicroLessonIds ?? [],
-          stationBreakdown: payload.stationBreakdown,
+          wrongMicroLessonIds: Array.isArray(payload.wrongMicroLessonIds)
+            ? payload.wrongMicroLessonIds.filter((id): id is string => typeof id === 'string')
+            : [],
+          stationBreakdown: safeBreakdown,
           createdAt: evt.createdAt,
         });
         break;
@@ -371,16 +595,18 @@ export function deriveLearnerStats(
 
       case 'flashcard_reviewed': {
         const payload = safeParseJson<FlashcardReviewedPayload>(evt.payloadJson);
-        if (!payload) break;
+        if (!payload || typeof payload.cardId !== 'string' || !payload.cardId) break;
         const dailyKey = `${evt.cairoDate}::${payload.cardId}`;
         if (!flashcardDailyKeys.has(dailyKey)) {
           flashcardDailyKeys.add(dailyKey);
-          xp += 2;
+          addXp(2);
         }
-        const prev = flashcardStates[payload.cardId];
+        const prev = Object.hasOwn(flashcardStates, payload.cardId)
+          ? flashcardStates[payload.cardId]
+          : undefined;
         flashcardStates[payload.cardId] = {
           cardId: payload.cardId,
-          status: payload.result,
+          status: payload.result === 'known' ? 'known' : 'review_again',
           reviewCount: (prev?.reviewCount ?? 0) + 1,
           lastReviewedAt: evt.createdAt,
         };
@@ -389,7 +615,10 @@ export function deriveLearnerStats(
 
       case 'station_unlocked': {
         const payload = safeParseJson<StationUnlockedPayload>(evt.payloadJson);
-        const targetStation = payload?.stationId ?? evt.stationId;
+        const targetStation =
+          typeof payload?.stationId === 'string' && payload.stationId
+            ? payload.stationId
+            : evt.stationId;
         if (targetStation) {
           earlyUnlockedStations.add(targetStation);
         }
@@ -399,7 +628,7 @@ export function deriveLearnerStats(
   }
 
   // Station progress derivation
-  const stationProgress: Record<string, StationProgressSummary> = {};
+  const stationProgress: Record<string, StationProgressSummary> = Object.create(null);
   let firstStationCompletedAt: number | null = null;
 
   for (const stationId of topology.allStations) {
@@ -505,7 +734,7 @@ export function deriveLearnerStats(
     term_1_complete: term1DoneAt,
   };
 
-  const badges: BadgeStatus[] = BADGE_DEFINITIONS.map((def) => {
+  const badges: BadgeStatus[] = getBadgeDefinitions(topology, targetCourseId).map((def) => {
     const unlockedAt = badgeTimestamps[def.id];
     return {
       ...def,
@@ -559,12 +788,15 @@ export async function recordLearningEvent(
   const createdAt = input.createdAt ?? Date.now();
   const cairoDate = input.cairoDate ?? getCairoDate(createdAt);
   const eventId = input.eventId ?? createEventId(input.type);
-  const courseId =
-    input.courseId?.trim() ||
-    (typeof window !== 'undefined'
+  const inferredCourseId = inferCourseIdFromIds(input.stationId, input.lessonId);
+  const storedCourseId =
+    typeof window !== 'undefined'
       ? window.localStorage?.getItem('zaty_active_course_id') || undefined
-      : undefined) ||
-    DEFAULT_COURSE_ID;
+      : undefined;
+  const courseId = input.courseId?.trim()
+    ? canonicalCourseId(input.courseId)
+    : inferredCourseId ??
+      (storedCourseId ? canonicalCourseId(storedCourseId) : DEFAULT_COURSE_ID);
 
   const existing = await db.learningEvents.where('eventId').equals(eventId).first();
   if (existing) {
@@ -614,6 +846,7 @@ export async function recordCardViewed(
   payload: CardViewedPayload,
   dbOverride?: IctDatabase,
   createdAt?: number,
+  courseId?: string,
 ): Promise<LearningEvent> {
   return recordLearningEvent(
     {
@@ -622,6 +855,7 @@ export async function recordCardViewed(
       stationId,
       payload,
       createdAt,
+      courseId,
     },
     dbOverride,
   );
@@ -633,6 +867,7 @@ export async function recordLessonCompleted(
   payload: LessonCompletedPayload = {},
   dbOverride?: IctDatabase,
   createdAt?: number,
+  courseId?: string,
 ): Promise<LearningEvent> {
   return recordLearningEvent(
     {
@@ -641,6 +876,7 @@ export async function recordLessonCompleted(
       stationId,
       payload,
       createdAt,
+      courseId,
     },
     dbOverride,
   );
@@ -694,6 +930,7 @@ export async function recordActivityAttempt(
   payload: ActivityAttemptPayload,
   dbOverride?: IctDatabase,
   createdAt?: number,
+  courseId?: string,
 ): Promise<LearningEvent> {
   return recordLearningEvent(
     {
@@ -702,6 +939,7 @@ export async function recordActivityAttempt(
       stationId,
       payload,
       createdAt,
+      courseId,
     },
     dbOverride,
   );
@@ -711,6 +949,7 @@ export async function recordStationUnlocked(
   stationId: string,
   dbOverride?: IctDatabase,
   createdAt?: number,
+  courseId?: string,
 ): Promise<LearningEvent> {
   return recordLearningEvent(
     {
@@ -719,6 +958,7 @@ export async function recordStationUnlocked(
       stationId,
       payload: { stationId, reason: 'early_challenge' } satisfies StationUnlockedPayload,
       createdAt,
+      courseId,
     },
     dbOverride,
   );
@@ -752,11 +992,12 @@ export async function getLearnerStats(
     courseId?: string;
   },
 ): Promise<LearnerStats> {
-  const effectiveCourseId =
+  const rawCourseId =
     options?.courseId ??
     (typeof window !== 'undefined'
       ? window.localStorage?.getItem('zaty_active_course_id') || undefined
       : undefined);
+  const effectiveCourseId = rawCourseId ? canonicalCourseId(rawCourseId) : undefined;
   const effectiveOptions = {
     ...options,
     courseId: effectiveCourseId,
@@ -808,17 +1049,24 @@ export async function getCachedLesson(
 export async function syncLessonCache(
   pack: LessonPack,
   dbOverride?: IctDatabase,
-  courseId = DEFAULT_COURSE_ID,
+  courseId?: string,
 ): Promise<{ updated: boolean; record: CachedLessonRecord }> {
   const db = resolveDb(dbOverride);
+  const resolvedCourseId = courseId?.trim()
+    ? canonicalCourseId(courseId)
+    : inferCourseIdFromIds(pack.stationId, pack.id) ?? DEFAULT_COURSE_ID;
   const existing = await db.cachedLessons.get(pack.id);
-  if (existing && existing.contentVersion === pack.contentVersion) {
+  if (
+    existing &&
+    existing.contentVersion === pack.contentVersion &&
+    canonicalCourseId(existing.courseId ?? DEFAULT_COURSE_ID) === resolvedCourseId
+  ) {
     return { updated: false, record: existing };
   }
 
   const nextRecord: CachedLessonRecord = {
     lessonId: pack.id,
-    courseId,
+    courseId: resolvedCourseId,
     contentVersion: pack.contentVersion,
     pack,
     cachedAt: Date.now(),
@@ -909,6 +1157,344 @@ export async function exportProgressBackup(dbOverride?: IctDatabase): Promise<st
   return `${BACKUP_PREFIX}${encodeUtf8Base64(JSON.stringify(payload))}`;
 }
 
+const MAX_BACKUP_CODE_LENGTH = 2_000_000;
+const MAX_BACKUP_EVENTS = 10_000;
+const MAX_PAYLOAD_JSON_BYTES = 16_384;
+const SAFE_EVENT_ID_RE = /^[a-zA-Z0-9._:-]{1,128}$/;
+const SAFE_CURRICULUM_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+const SAFE_BLOCK_ID_RE = /^[a-zA-Z0-9._:-]{1,64}$/;
+const CAIRO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const FORBIDDEN_PROTOTYPE_KEYS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'toString',
+  'valueOf',
+  'hasOwnProperty',
+  'toLocaleString',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  '__defineGetter__',
+  '__defineSetter__',
+  '__lookupGetter__',
+  '__lookupSetter__',
+]);
+
+const KNOWN_BACKUP_COURSE_IDS = new Set([
+  ...COURSE_CATALOG.map((c) => c.id),
+  'prep3-term2',
+  'term-1',
+  'term-2',
+]);
+
+function sanitizeJsonValue(value: unknown): unknown {
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(sanitizeJsonValue);
+  }
+  if (typeof value === 'object') {
+    const out = Object.create(null) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(value)) {
+      if (FORBIDDEN_PROTOTYPE_KEYS.has(k) || v === undefined) continue;
+      out[k] = sanitizeJsonValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+/**
+ * Recursively clones a plain JSON object onto a null-prototype object while stripping forbidden prototype keys.
+ */
+export function sanitizePlainObject(
+  input: Record<string, unknown>,
+): Record<string, unknown> {
+  return sanitizeJsonValue(input) as Record<string, unknown>;
+}
+
+export function isSafeEventId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    SAFE_EVENT_ID_RE.test(value) &&
+    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
+  );
+}
+
+export function isSafeCurriculumId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    SAFE_CURRICULUM_ID_RE.test(value) &&
+    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
+  );
+}
+
+export function isSafeBlockId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    SAFE_BLOCK_ID_RE.test(value) &&
+    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
+  );
+}
+
+export function resolveBackupCourseId(
+  rawCourseId: unknown,
+  stationId?: string,
+  lessonId?: string,
+): string | null {
+  if (rawCourseId === undefined || rawCourseId === null) {
+    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
+  }
+  if (typeof rawCourseId !== 'string') {
+    return null;
+  }
+  const trimmed = rawCourseId.trim();
+  if (!trimmed) {
+    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
+  }
+  if (FORBIDDEN_PROTOTYPE_KEYS.has(trimmed) || !KNOWN_BACKUP_COURSE_IDS.has(trimmed)) {
+    return null;
+  }
+  return canonicalCourseId(trimmed);
+}
+
+function isNonNegFiniteNumber(
+  value: unknown,
+  max = MAX_IMPORTED_METRIC_VALUE,
+): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max;
+}
+
+export function isValidCairoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !CAIRO_DATE_RE.test(value)) {
+    return false;
+  }
+  const [y, m, d] = value.split('-').map((n) => Number.parseInt(n, 10));
+  if (m < 1 || m > 12 || d < 1 || d > 31) {
+    return false;
+  }
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  return (
+    probe.getUTCFullYear() === y &&
+    probe.getUTCMonth() + 1 === m &&
+    probe.getUTCDate() === d
+  );
+}
+
+function copyOptionalCurriculumId(
+  src: Record<string, unknown>,
+  dest: Record<string, unknown>,
+  key: string,
+): boolean {
+  if (!Object.hasOwn(src, key) || src[key] === undefined || src[key] === null || src[key] === '') {
+    return true;
+  }
+  if (!isSafeCurriculumId(src[key])) return false;
+  dest[key] = src[key];
+  return true;
+}
+
+function copyOptionalMetric(
+  src: Record<string, unknown>,
+  dest: Record<string, unknown>,
+  key: string,
+  max = MAX_IMPORTED_METRIC_VALUE,
+): boolean {
+  if (!Object.hasOwn(src, key) || src[key] === undefined) {
+    return true;
+  }
+  if (!isNonNegFiniteNumber(src[key], max)) return false;
+  dest[key] = src[key];
+  return true;
+}
+
+function sanitizePayloadJsonForEvent(type: LearningEventType, value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const encoder = new TextEncoder();
+  if (encoder.encode(value).byteLength > MAX_PAYLOAD_JSON_BYTES) {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return null;
+  }
+  const obj = parsed as Record<string, unknown>;
+  const clean = Object.create(null) as Record<string, unknown>;
+
+  switch (type) {
+    case 'card_viewed': {
+      if (!Object.hasOwn(obj, 'cardId') || !isSafeBlockId(obj.cardId)) {
+        return null;
+      }
+      clean.cardId = obj.cardId;
+      if (!copyOptionalMetric(obj, clean, 'cardIndex')) return null;
+      if (!copyOptionalMetric(obj, clean, 'totalCards')) return null;
+      break;
+    }
+    case 'lesson_completed': {
+      if (!copyOptionalMetric(obj, clean, 'xpAwarded', MAX_IMPORTED_XP_AWARDED)) return null;
+      if (!copyOptionalMetric(obj, clean, 'durationSec')) return null;
+      break;
+    }
+    case 'quiz_submitted': {
+      if (
+        !Object.hasOwn(obj, 'score') ||
+        !isNonNegFiniteNumber(obj.score) ||
+        !Object.hasOwn(obj, 'total') ||
+        !isNonNegFiniteNumber(obj.total) ||
+        obj.score > obj.total
+      ) {
+        return null;
+      }
+      clean.score = obj.score;
+      clean.total = obj.total;
+
+      if (!copyOptionalMetric(obj, clean, 'percentage', 100)) return null;
+      if (Object.hasOwn(obj, 'mode') && obj.mode !== undefined) {
+        if (obj.mode !== 'station' && obj.mode !== 'exam') return null;
+        clean.mode = obj.mode;
+      }
+      if (!copyOptionalCurriculumId(obj, clean, 'stationId')) return null;
+      if (Object.hasOwn(obj, 'wrongMicroLessonIds') && obj.wrongMicroLessonIds !== undefined) {
+        if (
+          !Array.isArray(obj.wrongMicroLessonIds) ||
+          !obj.wrongMicroLessonIds.every((id) => isSafeCurriculumId(id))
+        ) {
+          return null;
+        }
+        clean.wrongMicroLessonIds = [...obj.wrongMicroLessonIds];
+      }
+      if (Object.hasOwn(obj, 'wrongQuestionIds') && obj.wrongQuestionIds !== undefined) {
+        if (
+          !Array.isArray(obj.wrongQuestionIds) ||
+          !obj.wrongQuestionIds.every((id) => isSafeBlockId(id))
+        ) {
+          return null;
+        }
+        clean.wrongQuestionIds = [...obj.wrongQuestionIds];
+      }
+      if (Object.hasOwn(obj, 'stationBreakdown') && obj.stationBreakdown !== undefined) {
+        if (
+          typeof obj.stationBreakdown !== 'object' ||
+          obj.stationBreakdown === null ||
+          Array.isArray(obj.stationBreakdown)
+        ) {
+          return null;
+        }
+        const cleanBreakdown = Object.create(null) as Record<
+          string,
+          { correct: number; total: number }
+        >;
+        for (const [key, val] of Object.entries(obj.stationBreakdown)) {
+          if (!isSafeCurriculumId(key)) return null;
+          if (typeof val !== 'object' || val === null || Array.isArray(val)) {
+            return null;
+          }
+          const rawCorrect = (val as Record<string, unknown>).correct;
+          const rawTotal = (val as Record<string, unknown>).total;
+          if (
+            !isNonNegFiniteNumber(rawCorrect) ||
+            !isNonNegFiniteNumber(rawTotal) ||
+            rawCorrect > rawTotal
+          ) {
+            return null;
+          }
+          const entry = Object.create(null) as { correct: number; total: number };
+          entry.correct = rawCorrect;
+          entry.total = rawTotal;
+          cleanBreakdown[key] = entry;
+        }
+        clean.stationBreakdown = cleanBreakdown;
+      }
+      break;
+    }
+    case 'flashcard_reviewed': {
+      if (!Object.hasOwn(obj, 'cardId') || !isSafeBlockId(obj.cardId)) {
+        return null;
+      }
+      clean.cardId = obj.cardId;
+      if (!copyOptionalCurriculumId(obj, clean, 'stationId')) return null;
+      if (Object.hasOwn(obj, 'result') && obj.result !== undefined) {
+        if (obj.result !== 'known' && obj.result !== 'review_again') return null;
+        clean.result = obj.result;
+      }
+      break;
+    }
+    case 'activity_attempt': {
+      if (!Object.hasOwn(obj, 'blockId') || !isSafeBlockId(obj.blockId)) {
+        return null;
+      }
+      clean.blockId = obj.blockId;
+      if (Object.hasOwn(obj, 'blockType') && obj.blockType !== undefined) {
+        if (
+          typeof obj.blockType !== 'string' ||
+          !VALID_BLOCK_TYPES.has(obj.blockType as BlockType | 'quiz')
+        ) {
+          return null;
+        }
+        clean.blockType = obj.blockType;
+      }
+      if (Object.hasOwn(obj, 'attemptNumber') && obj.attemptNumber !== undefined) {
+        if (!isNonNegFiniteNumber(obj.attemptNumber) || obj.attemptNumber < 1) {
+          return null;
+        }
+        clean.attemptNumber = obj.attemptNumber;
+      }
+      if (Object.hasOwn(obj, 'isCorrect') && obj.isCorrect !== undefined) {
+        if (typeof obj.isCorrect !== 'boolean') return null;
+        clean.isCorrect = obj.isCorrect;
+      }
+      if (
+        Object.hasOwn(obj, 'errorKind') &&
+        obj.errorKind !== undefined &&
+        obj.errorKind !== null
+      ) {
+        if (typeof obj.errorKind !== 'string') return null;
+        const cleanedErrorKind = sanitizeErrorKind(obj.errorKind);
+        if (cleanedErrorKind) {
+          clean.errorKind = cleanedErrorKind;
+        }
+      }
+      break;
+    }
+    case 'station_unlocked': {
+      if (!copyOptionalCurriculumId(obj, clean, 'stationId')) return null;
+      if (Object.hasOwn(obj, 'reason') && obj.reason === 'early_challenge') {
+        clean.reason = 'early_challenge';
+      }
+      break;
+    }
+  }
+
+  const serialized = JSON.stringify(clean);
+  if (encoder.encode(serialized).byteLength > MAX_PAYLOAD_JSON_BYTES) {
+    return null;
+  }
+  return serialized;
+}
+
+export function sanitizeErrorKind(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value
+    .replace(/[<>]/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, 64);
+  return cleaned || undefined;
+}
+
 export async function importProgressBackup(
   backupCode: string,
   dbOverride?: IctDatabase,
@@ -917,7 +1503,14 @@ export async function importProgressBackup(
   importedFriction: number;
   stats: LearnerStats;
 }> {
+  if (typeof backupCode !== 'string' || backupCode.length > MAX_BACKUP_CODE_LENGTH) {
+    throw new Error('حجم كود النسخة الاحتياطية غير صالح أو يتجاوز الحد المسموح.');
+  }
+
   const cleaned = backupCode.trim().replace(/\s+/g, '');
+  if (cleaned.length > MAX_BACKUP_CODE_LENGTH) {
+    throw new Error('حجم كود النسخة الاحتياطية غير صالح أو يتجاوز الحد المسموح.');
+  }
   if (!cleaned.startsWith(BACKUP_PREFIX)) {
     throw new Error('كود النسخة الاحتياطية غير صالح: يجب أن يبدأ بـ SL1:');
   }
@@ -939,6 +1532,13 @@ export async function importProgressBackup(
     throw new Error('بنية النسخة الاحتياطية غير مدعومة.');
   }
 
+  if (
+    parsed.events.length > MAX_BACKUP_EVENTS ||
+    parsed.frictionEvents.length > MAX_BACKUP_EVENTS
+  ) {
+    throw new Error('عدد السجلات في النسخة الاحتياطية يتجاوز الحد الأقصى المسموح.');
+  }
+
   const db = resolveDb(dbOverride);
   let importedEvents = 0;
   let importedFriction = 0;
@@ -953,64 +1553,130 @@ export async function importProgressBackup(
 
     const newEvents: LearningEvent[] = [];
     for (const evt of parsed.events) {
-      if (
-        evt &&
-        typeof evt.eventId === 'string' &&
-        typeof evt.type === 'string' &&
-        typeof evt.lessonId === 'string' &&
-        typeof evt.payloadJson === 'string' &&
-        typeof evt.cairoDate === 'string' &&
-        typeof evt.createdAt === 'number' &&
-        !existingEventIds.has(evt.eventId)
-      ) {
-        existingEventIds.add(evt.eventId);
-        newEvents.push({
-          eventId: evt.eventId,
-          courseId:
-            typeof evt.courseId === 'string' && evt.courseId.trim()
-              ? evt.courseId.trim()
-              : DEFAULT_COURSE_ID,
-          type: evt.type,
-          lessonId: evt.lessonId,
-          stationId: evt.stationId,
-          payloadJson: evt.payloadJson,
-          cairoDate: evt.cairoDate,
-          createdAt: evt.createdAt,
-        });
+      if (!evt || typeof evt !== 'object') continue;
+      if (!isSafeEventId(evt.eventId) || existingEventIds.has(evt.eventId)) {
+        continue;
       }
+      if (
+        typeof evt.type !== 'string' ||
+        !VALID_LEARNING_EVENT_TYPES.has(evt.type as LearningEventType)
+      ) {
+        continue;
+      }
+      if (!isSafeCurriculumId(evt.lessonId)) {
+        continue;
+      }
+      let safeStationId: string | undefined;
+      if (evt.stationId !== undefined && evt.stationId !== null && evt.stationId !== '') {
+        if (!isSafeCurriculumId(evt.stationId)) {
+          continue;
+        }
+        safeStationId = evt.stationId;
+      }
+      const sanitizedPayloadJson = sanitizePayloadJsonForEvent(
+        evt.type as LearningEventType,
+        evt.payloadJson,
+      );
+      if (sanitizedPayloadJson === null) {
+        continue;
+      }
+      if (!isValidCairoDate(evt.cairoDate)) {
+        continue;
+      }
+      if (!isValidTimestampMs(evt.createdAt)) {
+        continue;
+      }
+
+      const resolvedCourseId = resolveBackupCourseId(
+        evt.courseId,
+        safeStationId,
+        evt.lessonId,
+      );
+      if (!resolvedCourseId) {
+        continue;
+      }
+
+      existingEventIds.add(evt.eventId);
+      newEvents.push({
+        eventId: evt.eventId,
+        courseId: resolvedCourseId,
+        type: evt.type,
+        lessonId: evt.lessonId,
+        stationId: safeStationId,
+        payloadJson: sanitizedPayloadJson,
+        cairoDate: evt.cairoDate,
+        createdAt: Math.trunc(evt.createdAt),
+      });
     }
 
     const newFriction: FrictionEvent[] = [];
     for (const fe of parsed.frictionEvents) {
-      if (
-        fe &&
-        typeof fe.eventId === 'string' &&
-        typeof fe.lessonId === 'string' &&
-        typeof fe.blockId === 'string' &&
-        typeof fe.blockType === 'string' &&
-        typeof fe.isCorrect === 'boolean' &&
-        typeof fe.cairoDate === 'string' &&
-        typeof fe.createdAt === 'number' &&
-        !existingFrictionIds.has(fe.eventId)
-      ) {
-        existingFrictionIds.add(fe.eventId);
-        newFriction.push({
-          eventId: fe.eventId,
-          courseId:
-            typeof fe.courseId === 'string' && fe.courseId.trim()
-              ? fe.courseId.trim()
-              : DEFAULT_COURSE_ID,
-          lessonId: fe.lessonId,
-          stationId: fe.stationId,
-          blockId: fe.blockId,
-          blockType: fe.blockType,
-          attemptCount: typeof fe.attemptCount === 'number' ? fe.attemptCount : 1,
-          isCorrect: fe.isCorrect,
-          errorKind: fe.errorKind,
-          cairoDate: fe.cairoDate,
-          createdAt: fe.createdAt,
-        });
+      if (!fe || typeof fe !== 'object') continue;
+      if (!isSafeEventId(fe.eventId) || existingFrictionIds.has(fe.eventId)) {
+        continue;
       }
+      if (!isSafeCurriculumId(fe.lessonId)) {
+        continue;
+      }
+      let safeStationId: string | undefined;
+      if (fe.stationId !== undefined && fe.stationId !== null && fe.stationId !== '') {
+        if (!isSafeCurriculumId(fe.stationId)) {
+          continue;
+        }
+        safeStationId = fe.stationId;
+      }
+      if (!isSafeBlockId(fe.blockId)) {
+        continue;
+      }
+      if (
+        typeof fe.blockType !== 'string' ||
+        !VALID_BLOCK_TYPES.has(fe.blockType as BlockType | 'quiz')
+      ) {
+        continue;
+      }
+      if (typeof fe.isCorrect !== 'boolean') {
+        continue;
+      }
+      if (!isValidCairoDate(fe.cairoDate)) {
+        continue;
+      }
+      if (
+        typeof fe.createdAt !== 'number' ||
+        !Number.isFinite(fe.createdAt) ||
+        fe.createdAt < 0 ||
+        fe.createdAt > MAX_TIMESTAMP_MS
+      ) {
+        continue;
+      }
+
+      const attemptCount =
+        typeof fe.attemptCount === 'number' && Number.isFinite(fe.attemptCount)
+          ? Math.max(1, Math.min(1000, Math.trunc(fe.attemptCount)))
+          : 1;
+
+      const resolvedCourseId = resolveBackupCourseId(
+        fe.courseId,
+        safeStationId,
+        fe.lessonId,
+      );
+      if (!resolvedCourseId) {
+        continue;
+      }
+
+      existingFrictionIds.add(fe.eventId);
+      newFriction.push({
+        eventId: fe.eventId,
+        courseId: resolvedCourseId,
+        lessonId: fe.lessonId,
+        stationId: safeStationId,
+        blockId: fe.blockId,
+        blockType: fe.blockType,
+        attemptCount,
+        isCorrect: fe.isCorrect,
+        errorKind: sanitizeErrorKind(fe.errorKind),
+        cairoDate: fe.cairoDate,
+        createdAt: Math.trunc(fe.createdAt),
+      });
     }
 
     if (newEvents.length > 0) {

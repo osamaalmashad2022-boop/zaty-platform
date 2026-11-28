@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/api/security';
+import {
   clearSessionCookie,
   deleteAccountAndUserData,
   getAuthenticatedUserFromRequest,
@@ -8,6 +13,15 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function DELETE(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`rl:${ip}:auth-delete`, {
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec, rl.limit);
+  }
+
   const auth = await getAuthenticatedUserFromRequest(request);
   if (!auth) {
     return NextResponse.json(
