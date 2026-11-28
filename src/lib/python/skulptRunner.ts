@@ -8,6 +8,9 @@ export type PythonErrorType =
   | 'NameError'
   | 'TypeError'
   | 'IndexError'
+  | 'KeyError'
+  | 'FileNotFoundError'
+  | 'AttributeError'
   | 'TimeLimitError'
   | 'RuntimeError';
 
@@ -22,6 +25,7 @@ export interface PythonErrorInfo {
 export interface PythonRunOptions {
   execLimitMs?: number;
   hiddenPrefix?: string;
+  files?: Record<string, string>;
   stdinQueue?: string[];
   onStdout?: (chunk: string, fullStdout: string) => void;
   onInputRequest?: (prompt: string) => Promise<string>;
@@ -51,107 +55,289 @@ export interface CodeLabEvaluationResult {
   results: CodeLabCheckResult[];
 }
 
-export function formatPythonErrorAr(rawError: string, lineOffset = 0): PythonErrorInfo {
+const UNINDENTED_COLON_LINE_REGEX = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\s*:/;
+const HEADER_COLON_NAME_REGEX = /^\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*:/;
+
+function extractLastCapture(text: string, pattern: RegExp): string | undefined {
+  let lastMatch: string | undefined;
+  let match: RegExpExecArray | null;
+  pattern.lastIndex = 0;
+  while ((match = pattern.exec(text)) !== null) {
+    lastMatch = match[1];
+  }
+  return lastMatch;
+}
+
+function extractPythonErrorLine(traceBlock: string, lineOffset: number): number | undefined {
+  // Prefer the innermost raising frame in a traceback before falling back to "on line N" text
+  const frameLine = extractLastCapture(
+    traceBlock,
+    /File\s+(?:"[^"]*"|'[^']*'),\s*line\s+(\d+)/gi,
+  );
+  const rawLineStr =
+    frameLine ??
+    extractLastCapture(traceBlock, /\bon line (\d+)/gi) ??
+    extractLastCapture(traceBlock, /\bline\s+(\d+)/gi);
+  if (!rawLineStr) return undefined;
+  const parsedLine = Number.parseInt(rawLineStr, 10) - lineOffset;
+  return parsedLine > 0 ? parsedLine : undefined;
+}
+
+function extractExceptionHeaderLine(lastTraceBlock: string): string {
+  const nonEmptyLines = lastTraceBlock
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim().length > 0);
+  if (nonEmptyLines.length === 0) {
+    return '';
+  }
+
+  let tailStart = 0;
+  for (let i = 0; i < nonEmptyLines.length; i += 1) {
+    const line = nonEmptyLines[i]!;
+    if (/^\s*File\s+["']/i.test(line) || /^\s*\^+\s*$/.test(line)) {
+      tailStart = i + 1;
+    }
+  }
+
+  const tailLines = nonEmptyLines
+    .slice(tailStart)
+    .filter((l) => !/^\s*Traceback\b/i.test(l));
+  const candidateLines = tailLines.length > 0 ? tailLines : nonEmptyLines;
+
+  const firstUnindentedColon = candidateLines.find((l) => UNINDENTED_COLON_LINE_REGEX.test(l));
+  if (firstUnindentedColon) {
+    return firstUnindentedColon;
+  }
+
+  const reversedLines = [...candidateLines].reverse();
+  const unindentedLine = reversedLines.find(
+    (l) => !/^\s/.test(l) && !/^File\s+["']/i.test(l.trim()),
+  );
+  if (unindentedLine) {
+    return unindentedLine;
+  }
+
+  const indentedColonLine = reversedLines.find((l) => HEADER_COLON_NAME_REGEX.test(l));
+  if (indentedColonLine) {
+    return indentedColonLine;
+  }
+
+  return reversedLines.find((l) => !/^File\s+["']/i.test(l.trim())) ?? '';
+}
+
+function normalizeExecLimitMs(execLimitMs?: number): number {
+  return typeof execLimitMs === 'number' && Number.isFinite(execLimitMs) && execLimitMs > 0
+    ? execLimitMs
+    : 3000;
+}
+
+function formatTimeLimitFriendlyMessage(execLimitMs: number): string {
+  if (execLimitMs === 3000) {
+    return 'البرنامج استغرق وقتًا أطول من ٣ ثوانٍ وتوقف تلقائيًا';
+  }
+  const seconds = execLimitMs / 1000;
+  const secondsLabel = Number.isInteger(seconds)
+    ? String(seconds)
+    : String(Number(seconds.toFixed(2)));
+  const unit = Number.isInteger(seconds) && seconds >= 3 && seconds <= 10 ? 'ثوانٍ' : 'ثانية';
+  return `البرنامج استغرق وقتًا أطول من ${secondsLabel} ${unit} وتوقف تلقائيًا`;
+}
+
+export function formatPythonErrorAr(
+  rawError: string,
+  lineOffset = 0,
+  execLimitMs = 3000,
+): PythonErrorInfo {
   const rawMessage = (rawError || 'RuntimeError').trim();
-  const lineMatch = rawMessage.match(/on line (\d+)/i) ?? rawMessage.match(/line (\d+)/i);
-  const parsedLine = lineMatch ? Number.parseInt(lineMatch[1], 10) - lineOffset : undefined;
-  const line = parsedLine !== undefined && parsedLine > 0 ? parsedLine : undefined;
+  const effectiveExecLimitMs = normalizeExecLimitMs(execLimitMs);
+  // Strip optional leading ExternalError wrapper (Skulpt wraps JS exceptions in ExternalError:)
+  const unwrappedMessage = rawMessage.replace(/^ExternalError:\s*/i, '');
+  const hasTraceback = /^\s*Traceback\b/i.test(unwrappedMessage);
+  const traceBlocks = hasTraceback
+    ? unwrappedMessage.split(/^\s*Traceback\b[^\n]*\r?\n?/im)
+    : [];
+  const lastTraceBlock = hasTraceback
+    ? (traceBlocks[traceBlocks.length - 1] ?? '')
+    : unwrappedMessage;
 
-  if (/IndentationError/i.test(rawMessage)) {
-    return {
-      errorType: 'IndentationError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'في خطأ في المسافات البادئة (IndentationError)',
-      hintAr:
-        'الأسطر اللي جوه if أو for أو def أو try لازم تبدأ بمسافات بادئة متساوية (٤ مسافات مثلًا).',
-    };
-  }
+  const line = extractPythonErrorLine(lastTraceBlock, lineOffset);
 
-  if (/SyntaxError|ParseError|TokenError/i.test(rawMessage)) {
-    return {
-      errorType: 'SyntaxError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'في خطأ في قواعد كتابة الكود (SyntaxError)',
-      hintAr:
-        'تأكد من إغلاق الأقواس () وعلامات التنصيص ""، ووجود النقطتين : في نهاية جمل if و for و while و def.',
-    };
-  }
+  const makeIndentationError = (): PythonErrorInfo => ({
+    errorType: 'IndentationError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'في خطأ في المسافات البادئة (IndentationError)',
+    hintAr:
+      'الأسطر اللي جوه if أو for أو def أو try لازم تبدأ بمسافات بادئة متساوية (٤ مسافات مثلًا).',
+  });
 
-  if (/ValueError/i.test(rawMessage)) {
-    return {
-      errorType: 'ValueError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'القيمة المدخلة مش مناسبة للتحويل (ValueError)',
-      hintAr:
-        'دالة int() أو float() محتاجة رقم صحيح أو عشري؛ لو أدخلت حروف أو قيمة فاضية بيظهر ValueError. تقدر تحميها بـ try / except.',
-    };
-  }
+  const makeSyntaxError = (): PythonErrorInfo => ({
+    errorType: 'SyntaxError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'في خطأ في قواعد كتابة الكود (SyntaxError)',
+    hintAr:
+      'تأكد من إغلاق الأقواس () وعلامات التنصيص ""، ووجود النقطتين : في نهاية جمل if و for و while و def.',
+  });
 
-  if (/ZeroDivisionError/i.test(rawMessage)) {
-    return {
-      errorType: 'ZeroDivisionError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'مينفعش نقسم على صفر! (ZeroDivisionError)',
-      hintAr:
-        'تأكد إن الرقم اللي بتقسم عليه (المقام) مش بيساوي 0، أو عالج الحالة باستخدام except ZeroDivisionError.',
-    };
-  }
+  const makeValueError = (): PythonErrorInfo => ({
+    errorType: 'ValueError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'القيمة المدخلة مش مناسبة للتحويل (ValueError)',
+    hintAr:
+      'دالة int() أو float() محتاجة رقم صحيح أو عشري؛ لو أدخلت حروف أو قيمة فاضية بيظهر ValueError. تقدر تحميها بـ try / except.',
+  });
 
-  if (/NameError/i.test(rawMessage)) {
-    return {
-      errorType: 'NameError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'اسم متغير أو دالة غير متعرّف (NameError)',
-      hintAr:
-        'تأكد من كتابة اسم المتغير أو الدالة بشكل مطابق، وإنك عرّفته قبل ما تستخدمه (المتغيرات اللي جوه الدالة بتكون محلية جواها بس).',
-    };
-  }
+  const makeZeroDivisionError = (): PythonErrorInfo => ({
+    errorType: 'ZeroDivisionError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'مينفعش نقسم على صفر! (ZeroDivisionError)',
+    hintAr:
+      'تأكد إن الرقم اللي بتقسم عليه (المقام) مش بيساوي 0، أو عالج الحالة باستخدام except ZeroDivisionError.',
+  });
 
-  if (/TypeError/i.test(rawMessage)) {
-    return {
-      errorType: 'TypeError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'عدم توافق بين أنواع البيانات (TypeError)',
-      hintAr:
-        'مينفعش تجمع نص مع رقم مباشرة من غير تحويل، وكمان تأكد إنك بتمرر عدد المعاملات الصحيح للدالة.',
-    };
-  }
+  const makeNameError = (): PythonErrorInfo => ({
+    errorType: 'NameError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'اسم متغير أو دالة غير متعرّف (NameError)',
+    hintAr:
+      'تأكد من كتابة اسم المتغير أو الدالة بشكل مطابق، وإنك عرّفته قبل ما تستخدمه (المتغيرات اللي جوه الدالة بتكون محلية جواها بس).',
+  });
 
-  if (/IndexError/i.test(rawMessage)) {
-    return {
-      errorType: 'IndexError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'الفهرس المطلوب بره حدود النص أو القائمة (IndexError)',
-      hintAr:
-        'تذكر إن العدّ في Python بيبدأ من 0، وآخر عنصر بيكون فهرسه -1 أو len(items) - 1.',
-    };
-  }
+  const makeTypeError = (): PythonErrorInfo => ({
+    errorType: 'TypeError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'عدم توافق بين أنواع البيانات (TypeError)',
+    hintAr:
+      'مينفعش تجمع نص مع رقم مباشرة من غير تحويل، وكمان تأكد إنك بتمرر عدد المعاملات الصحيح للدالة.',
+  });
 
-  if (/TimeLimitError|exceeded run time limit/i.test(rawMessage)) {
-    return {
-      errorType: 'TimeLimitError',
-      line,
-      rawMessage,
-      friendlyMessageAr: 'البرنامج استغرق وقتًا أطول من ٣ ثوانٍ وتوقف تلقائيًا',
-      hintAr:
-        'راجع الحلقات التكرارية (زي while True) وتأكد إن في شرط توقف أو break علشان البرنامج ما يلفش للأبد.',
-    };
-  }
+  const makeIndexError = (): PythonErrorInfo => ({
+    errorType: 'IndexError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'الفهرس المطلوب بره حدود النص أو القائمة (IndexError)',
+    hintAr:
+      'تذكر إن العدّ في Python بيبدأ من 0، وآخر عنصر بيكون فهرسه -1 أو len(items) - 1.',
+  });
 
-  return {
+  const makeKeyError = (): PythonErrorInfo => ({
+    errorType: 'KeyError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'المفتاح المطلوب مش موجود في القاموس (KeyError)',
+    hintAr:
+      'تأكد من كتابة اسم المفتاح بالضبط (ومراعاة حالة الحروف)، أو استخدم d.get("key") علشان تتجنب الخطأ لو المفتاح مش موجود.',
+  });
+
+  const makeFileNotFoundError = (): PythonErrorInfo => ({
+    errorType: 'FileNotFoundError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'الملف المطلوب مش موجود (FileNotFoundError)',
+    hintAr:
+      'تأكد من كتابة اسم الملف والامتداد بشكل صحيح، أو افتح الملف بوضع الكتابة "w" أو الإضافة "a" علشان تنشئه الأول قبل قراءته بوضع "r".',
+  });
+
+  const makeAttributeError = (): PythonErrorInfo => ({
+    errorType: 'AttributeError',
+    line,
+    rawMessage,
+    friendlyMessageAr: 'الكائن أو النوع ده ما عندوش الخاصية أو الدالة دي (AttributeError)',
+    hintAr:
+      'راجع اسم الدالة أو الخاصية اللي بعد النقطة (.)، وتأكد من نوع المتغير (مثل str أو list أو dict) قبل استخدام دواله.',
+  });
+
+  const makeTimeLimitError = (): PythonErrorInfo => ({
+    errorType: 'TimeLimitError',
+    line,
+    rawMessage,
+    friendlyMessageAr: formatTimeLimitFriendlyMessage(effectiveExecLimitMs),
+    hintAr:
+      'راجع الحلقات التكرارية (زي while True) وتأكد إن في شرط توقف أو break علشان البرنامج ما يلفش للأبد.',
+  });
+
+  const makeRuntimeError = (): PythonErrorInfo => ({
     errorType: 'RuntimeError',
     line,
     rawMessage,
     friendlyMessageAr: 'حصل خطأ أثناء تشغيل البرنامج',
     hintAr: 'راجع السطر الموضح في الرسالة وتأكد من المدخلات وأسماء المتغيرات.',
-  };
+  });
+
+  // 1. Preserve JS-wrapped FileNotFound messages such as "ExternalError: Error: File not found: 'missing.txt'"
+  if (/^(?:Error:\s*)?File not found\s*:/i.test(unwrappedMessage)) {
+    return makeFileNotFoundError();
+  }
+
+  // 2. If rawMessage is a traceback/multi-line trace, inspect the final traceback section's exception line.
+  const exceptionHeaderLine = hasTraceback
+    ? extractExceptionHeaderLine(lastTraceBlock)
+    : unwrappedMessage;
+
+  // 3. Match leading "<ExceptionName>:" on the exception header line.
+  //    Known exceptions map to their specific Arabic handlers; ANY other matched "<ExceptionName>:"
+  //    (e.g. ImportError, AssertionError, Exception, StopIteration, LookupError) returns
+  //    makeRuntimeError() immediately without falling through to embedded substring matching.
+  const headerColonMatch = HEADER_COLON_NAME_REGEX.exec(exceptionHeaderLine);
+  if (headerColonMatch) {
+    const matchedName = headerColonMatch[1].split('.').pop()!.toLowerCase();
+    switch (matchedName) {
+      case 'indentationerror':
+        return makeIndentationError();
+      case 'syntaxerror':
+      case 'parseerror':
+      case 'tokenerror':
+        return makeSyntaxError();
+      case 'valueerror':
+        return makeValueError();
+      case 'zerodivisionerror':
+        return makeZeroDivisionError();
+      case 'nameerror':
+      case 'unboundlocalerror':
+        return makeNameError();
+      case 'typeerror':
+        return makeTypeError();
+      case 'indexerror':
+        return makeIndexError();
+      case 'keyerror':
+        return makeKeyError();
+      case 'filenotfounderror':
+        return makeFileNotFoundError();
+      case 'ioerror':
+        if (/\bIOError\s*:.*(?:Errno\s*2\b|No such file|File not found)/i.test(exceptionHeaderLine)) {
+          return makeFileNotFoundError();
+        }
+        return makeRuntimeError();
+      case 'attributeerror':
+        return makeAttributeError();
+      case 'timelimiterror':
+        return makeTimeLimitError();
+      case 'runtimeerror':
+      default:
+        return makeRuntimeError();
+    }
+  }
+
+  // 4. Last-resort unanchored fallback for bare error strings without colons
+  if (/IndentationError/i.test(exceptionHeaderLine)) return makeIndentationError();
+  if (/SyntaxError|ParseError|TokenError/i.test(exceptionHeaderLine)) return makeSyntaxError();
+  if (/ValueError/i.test(exceptionHeaderLine)) return makeValueError();
+  if (/ZeroDivisionError/i.test(exceptionHeaderLine)) return makeZeroDivisionError();
+  if (/NameError|UnboundLocalError/i.test(exceptionHeaderLine)) return makeNameError();
+  if (/TypeError/i.test(exceptionHeaderLine)) return makeTypeError();
+  if (/IndexError/i.test(exceptionHeaderLine)) return makeIndexError();
+  if (/KeyError/i.test(exceptionHeaderLine)) return makeKeyError();
+  if (/FileNotFoundError/i.test(exceptionHeaderLine)) return makeFileNotFoundError();
+  if (/AttributeError/i.test(exceptionHeaderLine)) return makeAttributeError();
+  if (/TimeLimitError|exceeded run time limit/i.test(exceptionHeaderLine)) return makeTimeLimitError();
+
+  return makeRuntimeError();
 }
 
 export function composeCodeWithPrefix(
@@ -248,10 +434,19 @@ type WorkerInboundMessage =
       durationMs: number;
     };
 
+interface QueuedWorkerRun {
+  start: () => void;
+  cancel: (rawMessage: string) => void;
+}
+
 export class SkulptWorkerRunner {
   private worker: Worker | null = null;
   private workerUrl: string;
   private runSeq = 0;
+  private isRunActive = false;
+  private advancingQueue = false;
+  private activeRunCancel: ((rawMessage: string) => void) | null = null;
+  private pendingQueue: QueuedWorkerRun[] = [];
 
   constructor(workerUrl = '/workers/skulpt-worker.js') {
     this.workerUrl = workerUrl;
@@ -267,7 +462,7 @@ export class SkulptWorkerRunner {
     return this.worker;
   }
 
-  terminate(): void {
+  private resetWorker(): void {
     if (this.worker) {
       try {
         this.worker.terminate();
@@ -278,9 +473,22 @@ export class SkulptWorkerRunner {
     }
   }
 
+  terminate(): void {
+    this.resetWorker();
+    const queued = this.pendingQueue.splice(0, this.pendingQueue.length);
+    for (const entry of queued) {
+      entry.cancel('Worker terminated');
+    }
+    if (this.activeRunCancel) {
+      const cancelActive = this.activeRunCancel;
+      this.activeRunCancel = null;
+      cancelActive('Worker terminated');
+    }
+  }
+
   private terminateWorkerInstance(target: Worker): void {
     if (this.worker === target) {
-      this.terminate();
+      this.resetWorker();
       return;
     }
     try {
@@ -290,213 +498,312 @@ export class SkulptWorkerRunner {
     }
   }
 
+  private makeCancelledResult(rawMessage: string, stdout = ''): PythonRunResult {
+    return {
+      ok: false,
+      stdout,
+      durationMs: 0,
+      error: {
+        errorType: 'RuntimeError',
+        rawMessage,
+        friendlyMessageAr: 'تم إيقاف تشغيل البرنامج.',
+        hintAr: 'تقدر تعدل الكود وتشغّله تاني في أي وقت.',
+      },
+    };
+  }
+
+  private advanceQueue(): void {
+    if (this.advancingQueue) return;
+    this.advancingQueue = true;
+    try {
+      while (!this.isRunActive && this.pendingQueue.length > 0) {
+        const next = this.pendingQueue.shift()!;
+        next.start();
+      }
+    } finally {
+      this.advancingQueue = false;
+    }
+  }
+
   run(code: string, options: PythonRunOptions = {}, lineOffset = 0): Promise<PythonRunResult> {
-    const execLimitMs =
-      typeof options.execLimitMs === 'number' &&
-      Number.isFinite(options.execLimitMs) &&
-      options.execLimitMs > 0
-        ? options.execLimitMs
-        : 3000;
+    if (options.signal?.aborted) {
+      return Promise.resolve(this.makeCancelledResult('Cancelled by learner'));
+    }
+
+    const execLimitMs = normalizeExecLimitMs(options.execLimitMs);
     const composed = options.hiddenPrefix
       ? composeCodeWithPrefix(code, options.hiddenPrefix)
       : { fullCode: code, prefixLines: lineOffset };
-    const effectiveCode = composed.fullCode;
-    const effectiveLineOffset = composed.prefixLines;
+    const snapshottedOptions: PythonRunOptions = {
+      ...options,
+      stdinQueue: options.stdinQueue ? [...options.stdinQueue] : undefined,
+      files: options.files ? { ...options.files } : undefined,
+    };
+
+    return new Promise<PythonRunResult>((resolve) => {
+      let settled = false;
+      let started = false;
+
+      const onQueuedAbort = () => {
+        if (settled || started) return;
+        settled = true;
+        const idx = this.pendingQueue.indexOf(entry);
+        if (idx !== -1) {
+          this.pendingQueue.splice(idx, 1);
+        }
+        resolve(this.makeCancelledResult('Cancelled by learner'));
+      };
+
+      const entry: QueuedWorkerRun = {
+        start: () => {
+          options.signal?.removeEventListener('abort', onQueuedAbort);
+          if (settled) return;
+          if (options.signal?.aborted) {
+            settled = true;
+            resolve(this.makeCancelledResult('Cancelled by learner'));
+            return;
+          }
+          started = true;
+          this.executeActiveRun(
+            composed.fullCode,
+            composed.prefixLines,
+            execLimitMs,
+            snapshottedOptions,
+            (result) => {
+              if (settled) return;
+              settled = true;
+              resolve(result);
+            },
+          );
+        },
+        cancel: (rawMessage: string) => {
+          options.signal?.removeEventListener('abort', onQueuedAbort);
+          if (settled || started) return;
+          settled = true;
+          resolve(this.makeCancelledResult(rawMessage));
+        },
+      };
+
+      options.signal?.addEventListener('abort', onQueuedAbort, { once: true });
+      this.pendingQueue.push(entry);
+      this.advanceQueue();
+    });
+  }
+
+  private executeActiveRun(
+    effectiveCode: string,
+    effectiveLineOffset: number,
+    execLimitMs: number,
+    options: PythonRunOptions,
+    onFinish: (result: PythonRunResult) => void,
+  ): void {
     let worker: Worker;
     try {
       worker = this.ensureWorker();
     } catch (err) {
-      return Promise.resolve({
+      onFinish({
         ok: false,
         stdout: '',
         durationMs: 0,
         error: formatPythonErrorAr(
           err instanceof Error ? err.message : 'Worker initialization failed',
           effectiveLineOffset,
+          execLimitMs,
         ),
       });
+      this.advanceQueue();
+      return;
     }
+
     this.runSeq += 1;
     const runId = `py_${Date.now()}_${this.runSeq}`;
+    this.isRunActive = true;
 
-    return new Promise<PythonRunResult>((resolve) => {
-      let stdout = '';
-      let settled = false;
-      let waitingForInput = false;
-      let watchdogId: ReturnType<typeof setTimeout> | null = null;
+    let stdout = '';
+    let settled = false;
+    let waitingForInput = false;
+    let watchdogId: ReturnType<typeof setTimeout> | null = null;
 
-      const clearWatchdog = () => {
-        if (watchdogId !== null) {
-          clearTimeout(watchdogId);
-          watchdogId = null;
-        }
-      };
+    const clearWatchdog = () => {
+      if (watchdogId !== null) {
+        clearTimeout(watchdogId);
+        watchdogId = null;
+      }
+    };
 
-      const startWatchdog = () => {
-        clearWatchdog();
-        watchdogId = setTimeout(() => {
-          if (settled || waitingForInput) return;
-          this.terminateWorkerInstance(worker);
-          finish({
-            ok: false,
-            stdout,
-            durationMs: execLimitMs,
-            error: formatPythonErrorAr('TimeLimitError: Program exceeded run time limit.'),
-          });
-        }, execLimitMs + 2500);
-      };
+    const startWatchdog = () => {
+      clearWatchdog();
+      watchdogId = setTimeout(() => {
+        if (settled || waitingForInput) return;
+        this.terminateWorkerInstance(worker);
+        finish({
+          ok: false,
+          stdout,
+          durationMs: execLimitMs,
+          error: formatPythonErrorAr(
+            'TimeLimitError: Program exceeded run time limit.',
+            effectiveLineOffset,
+            execLimitMs,
+          ),
+        });
+      }, execLimitMs + 2500);
+    };
 
-      const cleanup = () => {
-        clearWatchdog();
-        worker.removeEventListener('message', onMessage);
-        worker.removeEventListener('error', onError);
-        if (options.signal) {
-          options.signal.removeEventListener('abort', onAbort);
-        }
-      };
+    const cleanup = () => {
+      clearWatchdog();
+      worker.removeEventListener('message', onMessage);
+      worker.removeEventListener('error', onError);
+      if (options.signal) {
+        options.signal.removeEventListener('abort', onAbort);
+      }
+    };
 
-      const finish = (result: PythonRunResult) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        resolve(result);
-      };
+    const finish = (result: PythonRunResult) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (this.activeRunCancel === cancelActive) {
+        this.activeRunCancel = null;
+      }
+      this.isRunActive = false;
+      onFinish(result);
+      this.advanceQueue();
+    };
 
-      const postToWorker = (payload: Record<string, unknown>) => {
-        try {
-          worker.postMessage(payload);
-        } catch (err) {
-          this.terminateWorkerInstance(worker);
-          finish({
-            ok: false,
-            stdout,
-            durationMs: 0,
-            error: formatPythonErrorAr(
-              err instanceof Error ? err.message : 'Worker communication error',
-              effectiveLineOffset,
-            ),
-          });
-        }
-      };
+    const cancelActive = (rawMessage: string) => {
+      finish(this.makeCancelledResult(rawMessage, stdout));
+    };
 
-      const onAbort = () => {
+    const postToWorker = (payload: Record<string, unknown>) => {
+      try {
+        worker.postMessage(payload);
+      } catch (err) {
         this.terminateWorkerInstance(worker);
         finish({
           ok: false,
           stdout,
           durationMs: 0,
-          error: {
-            errorType: 'RuntimeError',
-            rawMessage: 'Cancelled by learner',
-            friendlyMessageAr: 'تم إيقاف تشغيل البرنامج.',
-            hintAr: 'تقدر تعدل الكود وتشغّله تاني في أي وقت.',
-          },
+          error: formatPythonErrorAr(
+            err instanceof Error ? err.message : 'Worker communication error',
+            effectiveLineOffset,
+            execLimitMs,
+          ),
         });
-      };
+      }
+    };
 
-      const onError = (err: ErrorEvent) => {
+    const onAbort = () => {
+      this.terminateWorkerInstance(worker);
+      cancelActive('Cancelled by learner');
+    };
+
+    const onError = (err: ErrorEvent) => {
+      this.terminateWorkerInstance(worker);
+      finish({
+        ok: false,
+        stdout,
+        durationMs: 0,
+        error: formatPythonErrorAr(
+          err.message || 'Worker runtime error',
+          effectiveLineOffset,
+          execLimitMs,
+        ),
+      });
+    };
+
+    const onMessage = async (event: MessageEvent<WorkerInboundMessage>) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'init_error') {
         this.terminateWorkerInstance(worker);
         finish({
           ok: false,
           stdout,
           durationMs: 0,
-          error: formatPythonErrorAr(err.message || 'Worker runtime error', effectiveLineOffset),
+          error: formatPythonErrorAr(msg.error, effectiveLineOffset, execLimitMs),
         });
-      };
-
-      const onMessage = async (event: MessageEvent<WorkerInboundMessage>) => {
-        const msg = event.data;
-        if (!msg || typeof msg !== 'object') return;
-
-        if (msg.type === 'init_error') {
-          this.terminateWorkerInstance(worker);
-          finish({
-            ok: false,
-            stdout,
-            durationMs: 0,
-            error: formatPythonErrorAr(msg.error, effectiveLineOffset),
-          });
-          return;
-        }
-
-        if (!('runId' in msg) || msg.runId !== runId) {
-          return;
-        }
-
-        if (msg.type === 'stdout') {
-          stdout += msg.chunk;
-          try {
-            options.onStdout?.(msg.chunk, stdout);
-          } catch {
-            // Do not let UI stdout listener errors reject the worker message handler
-          }
-          return;
-        }
-
-        if (msg.type === 'input_request') {
-          waitingForInput = true;
-          clearWatchdog();
-          try {
-            const value = options.onInputRequest
-              ? await options.onInputRequest(msg.prompt)
-              : '';
-            if (settled) return;
-            waitingForInput = false;
-            startWatchdog();
-            postToWorker({
-              type: 'input_response',
-              runId,
-              requestId: msg.requestId,
-              value,
-            });
-          } catch {
-            if (settled) return;
-            waitingForInput = false;
-            startWatchdog();
-            postToWorker({
-              type: 'input_cancel',
-              runId,
-              requestId: msg.requestId,
-            });
-          }
-          return;
-        }
-
-        if (msg.type === 'result') {
-          if (msg.ok) {
-            finish({
-              ok: true,
-              stdout: msg.stdout,
-              durationMs: msg.durationMs,
-            });
-          } else {
-            finish({
-              ok: false,
-              stdout: msg.stdout,
-              durationMs: msg.durationMs,
-              error: formatPythonErrorAr(msg.errorRaw || 'RuntimeError', effectiveLineOffset),
-            });
-          }
-        }
-      };
-
-      if (options.signal?.aborted) {
-        onAbort();
         return;
       }
 
-      options.signal?.addEventListener('abort', onAbort, { once: true });
-      worker.addEventListener('message', onMessage);
-      worker.addEventListener('error', onError);
+      if (!('runId' in msg) || msg.runId !== runId) {
+        return;
+      }
 
-      startWatchdog();
-      postToWorker({
-        type: 'run',
-        runId,
-        code: effectiveCode,
-        execLimitMs,
-        stdinQueue: options.stdinQueue,
-      });
+      if (msg.type === 'stdout') {
+        stdout += msg.chunk;
+        try {
+          options.onStdout?.(msg.chunk, stdout);
+        } catch {
+          // Do not let UI stdout listener errors reject the worker message handler
+        }
+        return;
+      }
+
+      if (msg.type === 'input_request') {
+        waitingForInput = true;
+        clearWatchdog();
+        try {
+          const value = options.onInputRequest
+            ? await options.onInputRequest(msg.prompt)
+            : '';
+          if (settled) return;
+          waitingForInput = false;
+          startWatchdog();
+          postToWorker({
+            type: 'input_response',
+            runId,
+            requestId: msg.requestId,
+            value,
+          });
+        } catch {
+          if (settled) return;
+          waitingForInput = false;
+          startWatchdog();
+          postToWorker({
+            type: 'input_cancel',
+            runId,
+            requestId: msg.requestId,
+          });
+        }
+        return;
+      }
+
+      if (msg.type === 'result') {
+        if (msg.ok) {
+          finish({
+            ok: true,
+            stdout: msg.stdout,
+            durationMs: msg.durationMs,
+          });
+        } else {
+          finish({
+            ok: false,
+            stdout: msg.stdout,
+            durationMs: msg.durationMs,
+            error: formatPythonErrorAr(
+              msg.errorRaw || 'RuntimeError',
+              effectiveLineOffset,
+              execLimitMs,
+            ),
+          });
+        }
+      }
+    };
+
+    this.activeRunCancel = cancelActive;
+    options.signal?.addEventListener('abort', onAbort, { once: true });
+    worker.addEventListener('message', onMessage);
+    worker.addEventListener('error', onError);
+
+    startWatchdog();
+    postToWorker({
+      type: 'run',
+      runId,
+      code: effectiveCode,
+      execLimitMs,
+      stdinQueue: options.stdinQueue,
+      files: options.files,
     });
   }
 
@@ -505,13 +812,14 @@ export class SkulptWorkerRunner {
     checks: CodeLabCheck[],
     hiddenPrefix?: string,
     execLimitMs = 3000,
+    files?: Record<string, string>,
   ): Promise<CodeLabEvaluationResult> {
     const { fullCode, prefixLines } = composeCodeWithPrefix(code, hiddenPrefix);
 
     if (checks.length === 0) {
       const runRes = await this.run(
         fullCode,
-        { execLimitMs, stdinQueue: [] },
+        { execLimitMs, stdinQueue: [], files },
         prefixLines,
       );
       const singleResult: CodeLabCheckResult = {
@@ -533,7 +841,7 @@ export class SkulptWorkerRunner {
     for (const check of checks) {
       const runRes = await this.run(
         fullCode,
-        { execLimitMs, stdinQueue: check.stdin ?? [] },
+        { execLimitMs, stdinQueue: check.stdin ?? [], files },
         prefixLines,
       );
       results.push(evaluateStdoutCheck(runRes.stdout, check, runRes.ok, runRes.error));
@@ -570,8 +878,9 @@ export function runCodeLabChecks(
   checks: CodeLabCheck[],
   hiddenPrefix?: string,
   execLimitMs?: number,
+  files?: Record<string, string>,
 ): Promise<CodeLabEvaluationResult> {
-  return getSkulptRunner().runCodeLabChecks(code, checks, hiddenPrefix, execLimitMs);
+  return getSkulptRunner().runCodeLabChecks(code, checks, hiddenPrefix, execLimitMs, files);
 }
 
 export function terminateSkulptWorker(): void {

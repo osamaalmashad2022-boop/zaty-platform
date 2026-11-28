@@ -14,6 +14,7 @@ export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 export const SESSION_TTL_SEC = 30 * 24 * 60 * 60;
 export const OAUTH_STATE_COOKIE_NAME = 'zaty_oauth_state';
 export const OAUTH_STATE_TTL_SEC = 600; // 10 minutes
+export const MAX_PASSWORD_LENGTH = 128;
 
 export type UserTier = 'free' | 'premium';
 
@@ -69,6 +70,11 @@ export function isValidEmail(email: string): boolean {
  * Hashes a password with a cryptographically random 16-byte salt using Node's scryptSync.
  */
 export function hashPassword(password: string): string {
+  if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) {
+    throw new RangeError(
+      `Password must not exceed ${MAX_PASSWORD_LENGTH} characters.`,
+    );
+  }
   const salt = randomBytes(16).toString('hex');
   const derived = scryptSync(password, salt, 64).toString('hex');
   return `scrypt$${salt}$${derived}`;
@@ -81,7 +87,13 @@ export function verifyPassword(
   password: string,
   storedHash: string | null | undefined,
 ): boolean {
-  if (!storedHash || typeof storedHash !== 'string') {
+  if (
+    typeof password !== 'string' ||
+    password.length === 0 ||
+    password.length > MAX_PASSWORD_LENGTH ||
+    !storedHash ||
+    typeof storedHash !== 'string'
+  ) {
     return false;
   }
   const parts = storedHash.split('$');
@@ -336,6 +348,13 @@ export async function registerUser(
       error: 'كلمة المرور يجب أن تتكون من ٦ أحرف على الأقل.',
     };
   }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'كلمة المرور طويلة جدًا (الحد الأقصى ١٢٨ حرفًا).',
+    };
+  }
 
   const rawName = typeof input.name === 'string' ? input.name.trim() : '';
   const name = (rawName || email.split('@')[0] || 'متعلم').slice(0, 80);
@@ -404,6 +423,13 @@ export async function loginUser(
       ok: false,
       status: 400,
       error: 'من فضلك أدخل البريد الإلكتروني وكلمة المرور.',
+    };
+  }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'كلمة المرور طويلة جدًا (الحد الأقصى ١٢٨ حرفًا).',
     };
   }
 

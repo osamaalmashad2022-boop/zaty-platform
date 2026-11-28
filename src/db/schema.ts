@@ -1,4 +1,4 @@
-import type { Client, InStatement } from '@libsql/client';
+import type { Client, InStatement, Transaction } from '@libsql/client';
 import { getDbClient } from './client';
 
 export interface DemoActivationCodeSeed {
@@ -31,7 +31,7 @@ const SCHEMA_STATEMENTS: InStatement[] = [
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`,
   `CREATE TABLE IF NOT EXISTS learning_events (
-    event_id TEXT PRIMARY KEY,
+    event_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
     course_id TEXT NOT NULL DEFAULT 'prep3-term1',
     type TEXT NOT NULL,
@@ -40,10 +40,11 @@ const SCHEMA_STATEMENTS: InStatement[] = [
     payload_json TEXT NOT NULL,
     cairo_date TEXT NOT NULL,
     created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, event_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`,
   `CREATE TABLE IF NOT EXISTS friction_events (
-    id TEXT PRIMARY KEY,
+    id TEXT NOT NULL,
     user_id TEXT NOT NULL,
     course_id TEXT NOT NULL DEFAULT 'prep3-term1',
     lesson_id TEXT NOT NULL,
@@ -56,6 +57,7 @@ const SCHEMA_STATEMENTS: InStatement[] = [
     error_kind TEXT,
     cairo_date TEXT NOT NULL,
     created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`,
   `CREATE TABLE IF NOT EXISTS flashcard_state (
@@ -67,7 +69,7 @@ const SCHEMA_STATEMENTS: InStatement[] = [
     review_count INTEGER NOT NULL DEFAULT 0,
     station_id TEXT,
     updated_at INTEGER NOT NULL,
-    PRIMARY KEY (user_id, card_id),
+    PRIMARY KEY (user_id, course_id, card_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`,
   `CREATE TABLE IF NOT EXISTS activation_codes (
@@ -85,7 +87,7 @@ const SCHEMA_STATEMENTS: InStatement[] = [
     total_attempts INTEGER NOT NULL DEFAULT 0,
     total_wrong INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL,
-    PRIMARY KEY (lesson_id, block_id)
+    PRIMARY KEY (course_id, lesson_id, block_id)
   )`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)`,
@@ -104,18 +106,254 @@ function getSchemaInitMap(): WeakMap<Client, Promise<void>> {
   return globalForSchema.__slSchemaInitPromises;
 }
 
-const COURSE_ID_MIGRATION_TABLES = [
+type CompositeTableName =
+  | 'learning_events'
+  | 'friction_events'
+  | 'flashcard_state'
+  | 'anonymous_friction_stats';
+
+interface TableInfoSnapshot {
+  columns: Set<string>;
+  pkColumns: string[];
+}
+
+const TARGET_PK_COLUMNS: Record<CompositeTableName, readonly string[]> = {
+  learning_events: ['user_id', 'event_id'],
+  friction_events: ['user_id', 'id'],
+  flashcard_state: ['user_id', 'course_id', 'card_id'],
+  anonymous_friction_stats: ['course_id', 'lesson_id', 'block_id'],
+};
+
+const COMPOSITE_MIGRATION_TABLES: readonly CompositeTableName[] = [
   'learning_events',
   'friction_events',
   'flashcard_state',
   'anonymous_friction_stats',
-] as const;
+];
+
+async function inspectTable(
+  executor: Pick<Client | Transaction, 'execute'>,
+  table: CompositeTableName,
+): Promise<TableInfoSnapshot> {
+  const res = await executor.execute(`PRAGMA table_info(${table})`);
+  const columns = new Set<string>();
+  const pkEntries: Array<{ order: number; name: string }> = [];
+
+  for (const row of res.rows) {
+    const name = String(row.name ?? '');
+    if (!name) continue;
+    columns.add(name);
+    const pkOrder = Number(row.pk ?? 0);
+    if (pkOrder > 0) {
+      pkEntries.push({ order: pkOrder, name });
+    }
+  }
+
+  pkEntries.sort((a, b) => a.order - b.order);
+  return {
+    columns,
+    pkColumns: pkEntries.map((entry) => entry.name),
+  };
+}
+
+function pkMatchesTarget(
+  actual: readonly string[],
+  expected: readonly string[],
+): boolean {
+  if (actual.length !== expected.length) return false;
+  return actual.every((col, index) => col === expected[index]);
+}
+
+function normalizedCourseIdSql(hasCourseIdColumn: boolean): string {
+  if (!hasCourseIdColumn) {
+    return `'prep3-term1'`;
+  }
+  return `CASE
+    WHEN TRIM(course_id) IN ('prep3-term2', 'prep3-term2-ict', 'term-2') THEN 'prep3-term2-ict'
+    WHEN TRIM(course_id) IN ('prep3-term1', 'term-1') OR course_id IS NULL OR TRIM(course_id) = '' THEN 'prep3-term1'
+    ELSE TRIM(course_id)
+  END`;
+}
+
+function buildRebuildStatements(
+  table: CompositeTableName,
+  hasCourseId: boolean,
+): InStatement[] {
+  const courseIdExpr = normalizedCourseIdSql(hasCourseId);
+  const tempTable = `${table}_new`;
+
+  if (table === 'learning_events') {
+    return [
+      `DROP TABLE IF EXISTS ${tempTable}`,
+      `CREATE TABLE ${tempTable} (
+        event_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        course_id TEXT NOT NULL DEFAULT 'prep3-term1',
+        type TEXT NOT NULL,
+        lesson_id TEXT NOT NULL,
+        station_id TEXT,
+        payload_json TEXT NOT NULL,
+        cairo_date TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, event_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )`,
+      `INSERT OR IGNORE INTO ${tempTable} (
+        event_id, user_id, course_id, type, lesson_id, station_id, payload_json, cairo_date, created_at
+      )
+      SELECT
+        event_id, user_id, ${courseIdExpr}, type, lesson_id, station_id, payload_json, cairo_date, created_at
+      FROM learning_events
+      WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = learning_events.user_id)`,
+      `DROP TABLE learning_events`,
+      `ALTER TABLE ${tempTable} RENAME TO learning_events`,
+    ];
+  }
+
+  if (table === 'friction_events') {
+    return [
+      `DROP TABLE IF EXISTS ${tempTable}`,
+      `CREATE TABLE ${tempTable} (
+        id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        course_id TEXT NOT NULL DEFAULT 'prep3-term1',
+        lesson_id TEXT NOT NULL,
+        station_id TEXT,
+        block_id TEXT NOT NULL,
+        block_type TEXT NOT NULL,
+        attempts_before_pass INTEGER NOT NULL DEFAULT 1,
+        wrong_count INTEGER NOT NULL DEFAULT 0,
+        is_correct INTEGER NOT NULL DEFAULT 1,
+        error_kind TEXT,
+        cairo_date TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )`,
+      `INSERT OR IGNORE INTO ${tempTable} (
+        id, user_id, course_id, lesson_id, station_id, block_id, block_type,
+        attempts_before_pass, wrong_count, is_correct, error_kind, cairo_date, created_at
+      )
+      SELECT
+        id, user_id, ${courseIdExpr}, lesson_id, station_id, block_id, block_type,
+        attempts_before_pass, wrong_count, is_correct, error_kind, cairo_date, created_at
+      FROM friction_events
+      WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = friction_events.user_id)`,
+      `DROP TABLE friction_events`,
+      `ALTER TABLE ${tempTable} RENAME TO friction_events`,
+    ];
+  }
+
+  if (table === 'flashcard_state') {
+    return [
+      `DROP TABLE IF EXISTS ${tempTable}`,
+      `CREATE TABLE ${tempTable} (
+        user_id TEXT NOT NULL,
+        card_id TEXT NOT NULL,
+        course_id TEXT NOT NULL DEFAULT 'prep3-term1',
+        box INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'review_again',
+        review_count INTEGER NOT NULL DEFAULT 0,
+        station_id TEXT,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, course_id, card_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )`,
+      `INSERT OR IGNORE INTO ${tempTable} (
+        user_id, card_id, course_id, box, status, review_count, station_id, updated_at
+      )
+      SELECT
+        user_id, card_id, ${courseIdExpr}, box, status, review_count, station_id, updated_at
+      FROM flashcard_state
+      WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = flashcard_state.user_id)
+      ORDER BY updated_at DESC`,
+      `DROP TABLE flashcard_state`,
+      `ALTER TABLE ${tempTable} RENAME TO flashcard_state`,
+    ];
+  }
+
+  return [
+    `DROP TABLE IF EXISTS ${tempTable}`,
+    `CREATE TABLE ${tempTable} (
+      course_id TEXT NOT NULL DEFAULT 'prep3-term1',
+      lesson_id TEXT NOT NULL,
+      block_id TEXT NOT NULL,
+      block_type TEXT NOT NULL,
+      total_attempts INTEGER NOT NULL DEFAULT 0,
+      total_wrong INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (course_id, lesson_id, block_id)
+    )`,
+    `INSERT INTO ${tempTable} (
+      course_id, lesson_id, block_id, block_type, total_attempts, total_wrong, updated_at
+    )
+    SELECT
+      ${courseIdExpr},
+      lesson_id,
+      block_id,
+      MAX(block_type),
+      SUM(COALESCE(total_attempts, 0)),
+      SUM(COALESCE(total_wrong, 0)),
+      MAX(COALESCE(updated_at, 0))
+    FROM anonymous_friction_stats
+    GROUP BY ${courseIdExpr}, lesson_id, block_id`,
+    `DROP TABLE anonymous_friction_stats`,
+    `ALTER TABLE ${tempTable} RENAME TO anonymous_friction_stats`,
+  ];
+}
 
 export function shouldSeedDemoActivationCodes(): boolean {
   return (
     process.env.NODE_ENV !== 'production' ||
     process.env.SEED_DEMO_CODES === 'true'
   );
+}
+
+function isSqliteBusyError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
+  if (code === 'SQLITE_BUSY') return true;
+  const msg = (err as { message?: unknown }).message;
+  return typeof msg === 'string' && /SQLITE_BUSY|database is locked/i.test(msg);
+}
+
+async function rebuildLegacyTablesAtomically(client: Client): Promise<void> {
+  const maxAttempts = 10;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let tx: Transaction | null = null;
+    try {
+      tx = await client.transaction('write');
+      for (const table of COMPOSITE_MIGRATION_TABLES) {
+        const info = await inspectTable(tx, table);
+        const hasCourseId = info.columns.has('course_id');
+        const hasTargetPk = pkMatchesTarget(info.pkColumns, TARGET_PK_COLUMNS[table]);
+
+        if (!hasCourseId || !hasTargetPk) {
+          for (const stmt of buildRebuildStatements(table, hasCourseId)) {
+            await tx.execute(stmt);
+          }
+        }
+      }
+      await tx.commit();
+      return;
+    } catch (err) {
+      if (tx) {
+        try {
+          await tx.rollback();
+        } catch {
+          // Ignore rollback errors
+        }
+      }
+      if (isSqliteBusyError(err) && attempt < maxAttempts) {
+        const jitterMs = Math.floor(Math.random() * 20);
+        await new Promise((resolve) =>
+          setTimeout(resolve, 15 * attempt + jitterMs),
+        );
+        continue;
+      }
+      throw err;
+    }
+  }
 }
 
 async function runSchemaInitialization(client: Client): Promise<void> {
@@ -133,23 +371,16 @@ async function runSchemaInitialization(client: Client): Promise<void> {
 
   await client.batch(statements, 'write');
 
-  // Safely migrate any pre-catalog local SQLite tables lacking course_id
-  for (const table of COURSE_ID_MIGRATION_TABLES) {
-    try {
-      await client.execute(
-        `ALTER TABLE ${table} ADD COLUMN course_id TEXT NOT NULL DEFAULT 'prep3-term1'`,
-      );
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
-      if (!msg.includes('duplicate column')) {
-        throw err;
-      }
-    }
-  }
+  // Safely rebuild any legacy SQLite tables lacking course_id or composite primary keys inside a write tx
+  await rebuildLegacyTablesAtomically(client);
 
-  await client.execute(
-    `CREATE INDEX IF NOT EXISTS idx_learning_events_user_course ON learning_events(user_id, course_id, created_at)`,
+  await client.batch(
+    [
+      `CREATE INDEX IF NOT EXISTS idx_learning_events_user_id ON learning_events(user_id, created_at)`,
+      `CREATE INDEX IF NOT EXISTS idx_learning_events_user_course ON learning_events(user_id, course_id, created_at)`,
+      `CREATE INDEX IF NOT EXISTS idx_friction_events_user_id ON friction_events(user_id, created_at)`,
+    ],
+    'write',
   );
 }
 

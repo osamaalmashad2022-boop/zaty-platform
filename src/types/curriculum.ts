@@ -94,6 +94,10 @@ export interface MediaPlayerData {
 export interface CodeViewData {
   title?: string;
   code: string;
+  /** Optional Python setup lines prepended before execution */
+  hiddenPrefix?: string;
+  /** Optional pre-seeded virtual files for Skulpt VFS open() examples */
+  files?: Record<string, string>;
   caption?: string;
   highlightLines?: number[];
   runnable?: boolean;
@@ -260,6 +264,8 @@ export interface CodeLabData {
   prompt: string;
   starterCode: string;
   hiddenPrefix?: string;
+  /** Optional pre-seeded virtual files for Skulpt VFS open() exercises */
+  files?: Record<string, string>;
   solutionCode: string;
   checks: CodeLabCheck[];
   hint: string;
@@ -280,6 +286,10 @@ export interface PredictOutputData {
   title?: string;
   prompt: string;
   code?: string;
+  /** Optional Python setup lines prepended before execution */
+  hiddenPrefix?: string;
+  /** Optional pre-seeded virtual files for Skulpt VFS open() predictions */
+  files?: Record<string, string>;
   scenario?: string;
   stdin?: string[];
   runnable?: boolean;
@@ -334,6 +344,8 @@ export interface InteractiveLinearModelData {
   targetChallenge?: {
     prompt: string;
     targetY: number;
+    expectedW?: number;
+    expectedB?: number;
     tolerance?: number;
     lockX?: number;
     successFeedback: string;
@@ -651,7 +663,7 @@ export interface QuizItem {
   options: QuizOption[];
   multiple?: boolean;
   explanation: string;
-  sourceTag: string;
+  sourceTag?: string;
 }
 
 export interface FlashcardItem {
@@ -671,7 +683,7 @@ export interface StationPack {
   number: number;
   title: string;
   description: string;
-  textbookPages: string;
+  textbookPages?: string;
   access: ContentAccess;
   status: ContentStatus;
   objectives: string[];
@@ -686,7 +698,7 @@ export interface UnitPack {
   number: number;
   title: string;
   description: string;
-  textbookPages: string;
+  textbookPages?: string;
   stations: StationPack[];
 }
 
