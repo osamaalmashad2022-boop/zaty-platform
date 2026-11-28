@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Sparkles, Target, Zap } from 'lucide-react';
 import type { HeroHookData } from '@/types/curriculum';
 import { FormattedText, InlineFormatted } from './FormattedText';
 import {
   formatDurationMinutes,
+  getRovingRadioTabIndex,
+  handleRadioGroupKeyDown,
   resolveMediaSrc,
   type BlockInteractionProps,
 } from './types';
@@ -31,6 +33,7 @@ export function HeroHookBlock({
   const [imgError, setImgError] = useState(false);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [attemptCount, setAttemptCount] = useState(0);
+  const starterRadioRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const challengeSignature = JSON.stringify({
     title: data.title,
@@ -171,7 +174,7 @@ export function HeroHookBlock({
           </div>
 
           <div className="space-y-2" role="radiogroup" aria-label="اختيارات تحدي البداية">
-            {starterChallenge.options.map((option) => {
+            {starterChallenge.options.map((option, idx) => {
               const isSelected = selectedOptionId === option.id;
               let optionClasses =
                 'border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#006E5A]';
@@ -184,10 +187,27 @@ export function HeroHookBlock({
               return (
                 <button
                   key={option.id}
+                  ref={(el) => {
+                    starterRadioRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={getRovingRadioTabIndex(
+                    option.id,
+                    selectedOptionId,
+                    starterChallenge.options,
+                  )}
                   onClick={() => handleSelectStarterOption(option.id)}
+                  onKeyDown={(e) =>
+                    handleRadioGroupKeyDown(
+                      e,
+                      idx,
+                      starterChallenge.options,
+                      starterRadioRefs.current,
+                      handleSelectStarterOption,
+                    )
+                  }
                   className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-right text-[15px] sm:text-base font-medium transition-colors ${optionClasses}`}
                 >
                   <span className="flex-1 leading-relaxed">

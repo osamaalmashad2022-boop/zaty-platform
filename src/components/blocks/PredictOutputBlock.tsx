@@ -15,7 +15,11 @@ import { runPython, type PythonErrorInfo } from '@/lib/python/skulptRunner';
 import { FormattedText, InlineFormatted } from './FormattedText';
 import { PythonCodeLines } from './pythonHighlight';
 import { PythonTerminal, type PendingPythonInput } from './PythonTerminal';
-import type { BlockInteractionProps } from './types';
+import {
+  getRovingRadioTabIndex,
+  handleRadioGroupKeyDown,
+  type BlockInteractionProps,
+} from './types';
 
 export interface PredictOutputBlockProps extends BlockInteractionProps {
   data: PredictOutputData;
@@ -40,6 +44,7 @@ export function PredictOutputBlock({
   const abortRef = useRef<AbortController | null>(null);
   const pendingInputRef = useRef<PendingPythonInput | null>(null);
   const runGenerationRef = useRef(0);
+  const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const dataSignature = JSON.stringify({
     prompt: data.prompt,
@@ -226,7 +231,7 @@ export function PredictOutputBlock({
       )}
 
       <div className="space-y-2.5" role="radiogroup" aria-label="اختيارات التوقع">
-        {data.options.map((option) => {
+        {data.options.map((option, idx) => {
           const isSelected = selectedId === option.id;
           let classes =
             'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A] hover:border-[#006E5A]';
@@ -245,11 +250,25 @@ export function PredictOutputBlock({
           return (
             <button
               key={option.id}
+              ref={(el) => {
+                radioRefs.current[idx] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={isSelected}
+              tabIndex={getRovingRadioTabIndex(option.id, selectedId, data.options)}
               disabled={revealed || isRunning}
               onClick={() => handleSelectPrediction(option.id)}
+              onKeyDown={(e) =>
+                handleRadioGroupKeyDown(
+                  e,
+                  idx,
+                  data.options,
+                  radioRefs.current,
+                  handleSelectPrediction,
+                  revealed || isRunning,
+                )
+              }
               className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-right transition-colors ${classes}`}
             >
               <span

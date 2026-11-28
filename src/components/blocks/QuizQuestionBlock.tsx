@@ -1,12 +1,16 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, HelpCircle, RotateCcw, XCircle } from 'lucide-react';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import type { QuizQuestionData } from '@/types/curriculum';
 import { InlineFormatted } from './FormattedText';
 import { PythonCodeLines } from './pythonHighlight';
-import type { BlockInteractionProps } from './types';
+import {
+  getRovingRadioTabIndex,
+  handleRadioGroupKeyDown,
+  type BlockInteractionProps,
+} from './types';
 
 export interface QuizQuestionBlockProps extends BlockInteractionProps {
   data: QuizQuestionData;
@@ -36,6 +40,7 @@ export function QuizQuestionBlock({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [attemptCount, setAttemptCount] = useState(0);
+  const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const dataSignature = JSON.stringify({
     blockId: blockId ?? '',
@@ -147,7 +152,7 @@ export function QuizQuestionBlock({
         role={data.multiple ? 'group' : 'radiogroup'}
         aria-labelledby={questionId}
       >
-        {options.map((option) => {
+        {options.map((option, idx) => {
           const isSelected = selectedIds.includes(option.id);
           let containerClasses =
             'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A] hover:border-[#006E5A]/60';
@@ -160,13 +165,30 @@ export function QuizQuestionBlock({
             containerClasses = 'border-[#006E5A] bg-[#E5F1EE]/70 text-[#163A3A]';
           }
 
+          const singleSelectedId =
+            !data.multiple && selectedIds.length === 1 ? selectedIds[0] : null;
           const selectionA11yProps = data.multiple
             ? { 'aria-pressed': isSelected }
-            : { role: 'radio' as const, 'aria-checked': isSelected };
+            : {
+                role: 'radio' as const,
+                'aria-checked': isSelected,
+                tabIndex: getRovingRadioTabIndex(option.id, singleSelectedId, options),
+                onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) =>
+                  handleRadioGroupKeyDown(
+                    e,
+                    idx,
+                    options,
+                    radioRefs.current,
+                    handleOptionClick,
+                  ),
+              };
 
           return (
             <button
               key={option.id}
+              ref={(el) => {
+                radioRefs.current[idx] = el;
+              }}
               type="button"
               onClick={() => handleOptionClick(option.id)}
               {...selectionA11yProps}

@@ -125,7 +125,12 @@ export function SourcesDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label={lessonTitle ? `تفاصيل مصادر: ${lessonTitle}` : 'تفاصيل مصادر الدرس'}
+          className="flex-1 overflow-y-auto p-5 space-y-5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#006E5A]"
+        >
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-[#163A3A]">المصادر المعتمدة</h3>
             {sources.length === 0 ? (

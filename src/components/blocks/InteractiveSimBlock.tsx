@@ -88,6 +88,7 @@ function LinearModelSim({
 
   const effectiveX = lockedX ?? x;
   const predictedY = Math.round((w * effectiveX + b) * 100) / 100;
+  const clampedGaugeValue = Math.max(0, Math.min(maxY, predictedY));
   const fillPct = Math.max(0, Math.min(100, (predictedY / maxY) * 100));
   const targetY = data.targetChallenge?.targetY;
   const targetPct =
@@ -196,9 +197,10 @@ function LinearModelSim({
         {/* Visual Progress Bar Gauge with optional Target marker */}
         <div
           role="progressbar"
-          aria-valuenow={predictedY}
+          aria-valuenow={clampedGaugeValue}
           aria-valuemin={0}
           aria-valuemax={maxY}
+          aria-valuetext={`${predictedY} ${data.unitSuffix || 'درجة'}`}
           aria-label={
             targetY !== undefined
               ? `${data.yLabel || 'الدرجة المتوقعة (y)'} (الهدف ${targetY})`

@@ -24,6 +24,7 @@ export function CodeViewBlock({ data, onInteract, className = '' }: CodeViewBloc
   const abortRef = useRef<AbortController | null>(null);
   const pendingInputRef = useRef<PendingPythonInput | null>(null);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyGenerationRef = useRef(0);
   const isMountedRef = useRef(true);
   const runGenerationRef = useRef(0);
 
@@ -36,6 +37,7 @@ export function CodeViewBlock({ data, onInteract, className = '' }: CodeViewBloc
 
   useEffect(() => {
     runGenerationRef.current += 1;
+    copyGenerationRef.current += 1;
     if (copyTimeoutRef.current !== null) {
       clearTimeout(copyTimeoutRef.current);
       copyTimeoutRef.current = null;
@@ -57,6 +59,7 @@ export function CodeViewBlock({ data, onInteract, className = '' }: CodeViewBloc
     return () => {
       isMountedRef.current = false;
       runGenerationRef.current += 1;
+      copyGenerationRef.current += 1;
       if (copyTimeoutRef.current !== null) {
         clearTimeout(copyTimeoutRef.current);
         copyTimeoutRef.current = null;
@@ -69,22 +72,24 @@ export function CodeViewBlock({ data, onInteract, className = '' }: CodeViewBloc
 
   const handleCopy = async () => {
     onInteract?.();
+    const copyGeneration = copyGenerationRef.current + 1;
+    copyGenerationRef.current = copyGeneration;
     if (copyTimeoutRef.current !== null) {
       clearTimeout(copyTimeoutRef.current);
       copyTimeoutRef.current = null;
     }
     try {
       await navigator.clipboard.writeText(data.code);
-      if (!isMountedRef.current) return;
+      if (!isMountedRef.current || copyGenerationRef.current !== copyGeneration) return;
       setCopied(true);
       copyTimeoutRef.current = setTimeout(() => {
         copyTimeoutRef.current = null;
-        if (isMountedRef.current) {
+        if (isMountedRef.current && copyGenerationRef.current === copyGeneration) {
           setCopied(false);
         }
       }, 1800);
     } catch {
-      if (isMountedRef.current) {
+      if (isMountedRef.current && copyGenerationRef.current === copyGeneration) {
         setCopied(false);
       }
     }

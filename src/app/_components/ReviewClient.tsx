@@ -162,7 +162,7 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
       .then((stats) => {
         if (cancelled) return;
         setFlashcardStates((prev) =>
-          courseChanged || !hasInteractedRef.current
+          !hasInteractedRef.current
             ? stats.flashcardStates
             : { ...stats.flashcardStates, ...prev },
         );

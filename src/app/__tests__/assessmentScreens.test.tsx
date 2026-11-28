@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACTIVE_COURSE_STORAGE_KEY } from '@/content/catalog';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import { db } from '@/lib/storage/db';
-import { recordActivityAttempt, recordLessonCompleted } from '@/lib/storage/progress';
+import * as progressStorage from '@/lib/storage/progress';
+import { deriveLearnerStats, recordActivityAttempt, recordLessonCompleted } from '@/lib/storage/progress';
 import type { FlashcardItem, QuizItem } from '@/types/curriculum';
 import { ExamClient } from '../_components/ExamClient';
 import { ProgressClient } from '../_components/ProgressClient';
@@ -1040,5 +1041,78 @@ describe('Assessment, Flashcards, Exam, and Progress views', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('preserves a ReviewClient card rating made before the switched course stats resolve', async () => {
+    let resolveTerm2Stats!: (stats: ReturnType<typeof deriveLearnerStats>) => void;
+    vi.spyOn(progressStorage, 'getLearnerStats').mockImplementation(
+      async (_db, options) => {
+        if (options?.courseId === 'prep3-term2-ict') {
+          return new Promise((resolve) => {
+            resolveTerm2Stats = resolve;
+          });
+        }
+        return deriveLearnerStats([], []);
+      },
+    );
+
+    const mixedCards: FlashcardItem[] = [
+      {
+        id: 'fc-t1',
+        stationId: 'station-1',
+        microLessonId: '1.1',
+        termEn: 'Print',
+        termAr: 'طباعة',
+        definition: 'إخراج النص',
+      },
+      {
+        id: 'fc-t2',
+        stationId: 'station-10',
+        microLessonId: '10.1',
+        termEn: 'Dict',
+        termAr: 'قاموس',
+        definition: 'مفتاح وقيمة',
+      },
+    ];
+
+    render(
+      <ReviewClient
+        flashcards={mixedCards}
+        stations={[
+          { id: 'station-1', number: 1, title: 'محطة 1', termId: 'prep3-term1' },
+          { id: 'station-10', number: 10, title: 'محطة 10', termId: 'prep3-term2' },
+        ]}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByText('Print')).toBeInTheDocument());
+
+    // Switch course to Term 2 while Term 2 getLearnerStats is still pending
+    window.dispatchEvent(
+      new CustomEvent('sl-course-changed', { detail: 'prep3-term2-ict' }),
+    );
+    await waitFor(() => expect(screen.getByText('Dict')).toBeInTheDocument());
+
+    // Learner taps "راجعها تاني" BEFORE Term 2 stats resolve
+    fireEvent.click(screen.getByRole('button', { name: /راجعها تاني/ }));
+    await waitFor(() => expect(screen.getByText(/انتهت جولة المراجعة!/)).toBeInTheDocument());
+
+    // Now stale stored stats arrive saying 'known' -> must NOT overwrite local 'review_again'
+    const baseStats = deriveLearnerStats([], []);
+    baseStats.flashcardStates['fc-t2'] = {
+      cardId: 'fc-t2',
+      status: 'known',
+      reviewCount: 1,
+      lastReviewedAt: 1000,
+    };
+    resolveTerm2Stats(baseStats);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(screen.getByText(/1 بطاقة في أولوية المراجعة/)).toBeInTheDocument();
+
+    // Reset round ("بدء جولة مراجعة جديدة"): 'review_again' badge stays prioritized
+    fireEvent.click(screen.getByRole('button', { name: /بدء جولة مراجعة جديدة/ }));
+    expect(screen.getByText('في أولوية المراجعة')).toBeInTheDocument();
   });
 });

@@ -87,24 +87,20 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
     kind: data.kind,
     durationSec: data.durationSec,
     aspect: data.aspect,
-    transcript: data.transcript,
   });
 
-  if (
+  const sourceChanged =
     prevSource.src !== resolvedSrc ||
     prevSource.vtt !== resolvedVtt ||
-    prevSource.kind !== data.kind ||
-    prevSource.durationSec !== data.durationSec ||
-    prevSource.aspect !== data.aspect ||
-    prevSource.transcript !== data.transcript
-  ) {
+    prevSource.kind !== data.kind;
+
+  if (sourceChanged) {
     setPrevSource({
       src: resolvedSrc,
       vtt: resolvedVtt,
       kind: data.kind,
       durationSec: data.durationSec,
       aspect: data.aspect,
-      transcript: data.transcript,
     });
     setIsPlaying(false);
     setCurrentTime(0);
@@ -114,6 +110,27 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
     setShowTranscript(false);
     setVttFallbackText(null);
     setDetectedPortrait(data.aspect === 'portrait');
+  } else if (
+    prevSource.aspect !== data.aspect ||
+    prevSource.durationSec !== data.durationSec
+  ) {
+    const prevMetaDuration = prevSource.durationSec || 0;
+    const aspectChanged = prevSource.aspect !== data.aspect;
+    const durationMetaChanged = prevSource.durationSec !== data.durationSec;
+
+    setPrevSource({
+      src: resolvedSrc,
+      vtt: resolvedVtt,
+      kind: data.kind,
+      durationSec: data.durationSec,
+      aspect: data.aspect,
+    });
+    if (aspectChanged) {
+      setDetectedPortrait(data.aspect === 'portrait');
+    }
+    if (durationMetaChanged && (duration === 0 || duration === prevMetaDuration)) {
+      setDuration(data.durationSec || 0);
+    }
   }
 
   useEffect(() => {
@@ -153,7 +170,7 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
     return () => {
       active = false;
     };
-  }, [resolvedSrc, resolvedVtt, data.kind, data.durationSec, data.aspect, data.transcript]);
+  }, [resolvedSrc, resolvedVtt, data.kind]);
 
   const effectiveTranscript = data.transcript || vttFallbackText || '';
   const fallbackActive = mediaError || offlineUncached;

@@ -11,6 +11,7 @@ import { HeroHookBlock } from '../HeroHookBlock';
 import { InteractiveSimBlock } from '../InteractiveSimBlock';
 import { MediaPlayerBlock } from '../MediaPlayerBlock';
 import { PredictOutputBlock } from '../PredictOutputBlock';
+import { QuizQuestionBlock } from '../QuizQuestionBlock';
 import { SpotBugBlock } from '../SpotBugBlock';
 import { AdditionalSourcesSheet } from '@/components/lesson/AdditionalSourcesSheet';
 
@@ -820,5 +821,227 @@ describe('New anti-boredom interactive blocks and upgrades', () => {
     expect(targetMarker?.getAttribute('aria-label')).toBeNull();
     expect(targetMarker?.style.right).toContain('calc(100% - 4px)');
     expect(container.querySelector('div[aria-label]:not([role])')).toBeNull();
+  });
+
+  it('guards CodeViewBlock against stale clipboard completions across code switches', async () => {
+    let resolveClipboard!: () => void;
+    const writeTextSpy = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveClipboard = resolve;
+        }),
+    );
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextSpy },
+    });
+
+    try {
+      const { rerender } = render(
+        <CodeViewBlock
+          data={{
+            title: 'مثال ١',
+            code: 'print("A")',
+          }}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /نسخ/ }));
+      expect(writeTextSpy).toHaveBeenCalledWith('print("A")');
+
+      // Switch example before the first clipboard write settles
+      rerender(
+        <CodeViewBlock
+          data={{
+            title: 'مثال ٢',
+            code: 'print("B")',
+          }}
+        />,
+      );
+
+      resolveClipboard();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(screen.queryByText('تم النسخ ✓')).not.toBeInTheDocument();
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      } else {
+        delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+      }
+    }
+  });
+
+  it('keeps MediaPlayerBlock playback state intact on metadata-only updates', () => {
+    const { rerender } = render(
+      <MediaPlayerBlock
+        data={{
+          kind: 'audio',
+          title: 'ملخص ١',
+          src: 'audio-meta.mp3',
+          durationSec: 60,
+          transcript: 'النص الأول',
+        }}
+      />,
+    );
+
+    const audioEl = document.querySelector('audio')!;
+    fireEvent.play(audioEl);
+    Object.defineProperty(audioEl, 'currentTime', {
+      value: 24,
+      writable: true,
+      configurable: true,
+    });
+    fireEvent.timeUpdate(audioEl);
+    expect(screen.getByRole('button', { name: 'إيقاف مؤقت' })).toBeInTheDocument();
+    expect(screen.getByText('00:24')).toBeInTheDocument();
+
+    // Update transcript & aspect without changing src/vtt/kind
+    rerender(
+      <MediaPlayerBlock
+        data={{
+          kind: 'audio',
+          title: 'ملخص ١ (محدّث)',
+          src: 'audio-meta.mp3',
+          durationSec: 60,
+          transcript: 'النص المحدث أثناء التشغيل',
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'إيقاف مؤقت' })).toBeInTheDocument();
+    expect(screen.getByText('00:24')).toBeInTheDocument();
+  });
+
+  it('clamps InteractiveSimBlock aria-valuenow to [0, maxY] while preserving aria-valuetext', () => {
+    render(
+      <InteractiveSimBlock
+        data={{
+          mode: 'linearModel',
+          prompt: 'اختبار حدود المؤشر',
+          initialX: 10,
+          initialW: 20,
+          initialB: 50,
+          minW: 0,
+          maxW: 20,
+          minB: -20,
+          maxB: 50,
+          maxY: 100,
+        }}
+      />,
+    );
+
+    const progress = screen.getByRole('progressbar');
+    expect(progress).toHaveAttribute('aria-valuenow', '100');
+    expect(progress).toHaveAttribute('aria-valuemax', '100');
+    expect(progress.getAttribute('aria-valuetext')).toContain('250');
+
+    const sliders = screen.getAllByRole('slider');
+    // w=0, b=-20 => predictedY = -20 (below 0)
+    fireEvent.change(sliders[1]!, { target: { value: '0' } });
+    fireEvent.change(sliders[2]!, { target: { value: '-20' } });
+    expect(progress).toHaveAttribute('aria-valuenow', '0');
+    expect(progress.getAttribute('aria-valuetext')).toContain('-20');
+  });
+
+  it('supports arrow-key navigation with single roving tabIndex on HeroHook, PredictOutput, and single-choice QuizQuestion radiogroups', () => {
+    const { unmount: unmountHero } = render(
+      <HeroHookBlock
+        data={{
+          title: 'تحدي البداية',
+          durationMin: 5,
+          goal: 'الهدف',
+          hook: 'المقدمة',
+          starterChallenge: {
+            prompt: 'اختر التوقع:',
+            options: [
+              { id: 'h1', text: 'خيار أول', isCorrect: false, feedback: 'فكر تاني' },
+              { id: 'h2', text: 'خيار ثاني', isCorrect: true, feedback: 'ممتاز' },
+            ],
+          },
+        }}
+      />,
+    );
+
+    const heroRadios = screen.getAllByRole('radio');
+    expect(heroRadios[0]).toHaveAttribute('tabindex', '0');
+    expect(heroRadios[1]).toHaveAttribute('tabindex', '-1');
+    heroRadios[0]!.focus();
+    fireEvent.keyDown(heroRadios[0]!, { key: 'ArrowDown' });
+    expect(heroRadios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(heroRadios[1]).toHaveAttribute('tabindex', '0');
+    expect(heroRadios[0]).toHaveAttribute('tabindex', '-1');
+    expect(document.activeElement).toBe(heroRadios[1]);
+    unmountHero();
+
+    const { unmount: unmountPredict } = render(
+      <PredictOutputBlock
+        data={{
+          prompt: 'ماذا يطبع؟',
+          code: 'print(1)',
+          runnable: false,
+          expectedOutput: '1',
+          options: [
+            { id: 'po1', text: '1', isCorrect: true, feedback: 'صحيح' },
+            { id: 'po2', text: '2', isCorrect: false, feedback: 'خطأ' },
+          ],
+          explanation: 'يطبع 1',
+        }}
+      />,
+    );
+    const predictRadios = screen.getAllByRole('radio');
+    expect(predictRadios[0]).toHaveAttribute('tabindex', '0');
+    expect(predictRadios[1]).toHaveAttribute('tabindex', '-1');
+    predictRadios[0]!.focus();
+    fireEvent.keyDown(predictRadios[0]!, { key: 'ArrowDown' });
+    expect(predictRadios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(predictRadios[1]).toHaveAttribute('tabindex', '0');
+    expect(document.activeElement).toBe(predictRadios[1]);
+    unmountPredict();
+
+    const { unmount: unmountSingleQuiz } = render(
+      <QuizQuestionBlock
+        blockId="quiz-roving"
+        data={{
+          question: 'سؤال أحادي:',
+          multiple: false,
+          randomizeOptions: false,
+          scored: false,
+          options: [
+            { id: 'q1', text: 'إجابة أ', isCorrect: true, feedback: 'صح' },
+            { id: 'q2', text: 'إجابة ب', isCorrect: false, feedback: 'خطأ' },
+          ],
+        }}
+      />,
+    );
+    const quizRadios = screen.getAllByRole('radio');
+    expect(quizRadios[0]).toHaveAttribute('tabindex', '0');
+    expect(quizRadios[1]).toHaveAttribute('tabindex', '-1');
+    quizRadios[0]!.focus();
+    fireEvent.keyDown(quizRadios[0]!, { key: 'ArrowDown' });
+    expect(quizRadios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(quizRadios[1]).toHaveAttribute('tabindex', '0');
+    expect(document.activeElement).toBe(quizRadios[1]);
+    unmountSingleQuiz();
+
+    render(
+      <QuizQuestionBlock
+        blockId="quiz-multi"
+        data={{
+          question: 'سؤال متعدد:',
+          multiple: true,
+          randomizeOptions: false,
+          scored: false,
+          options: [
+            { id: 'm1', text: 'اختيار 1', isCorrect: true, feedback: 'صح' },
+            { id: 'm2', text: 'اختيار 2', isCorrect: true, feedback: 'صح' },
+          ],
+        }}
+      />,
+    );
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'اختيار 1' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

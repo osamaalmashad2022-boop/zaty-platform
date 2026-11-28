@@ -1024,4 +1024,85 @@ describe('Core learner journey screens', () => {
       ),
     ).toBe(true);
   });
+
+  it('completes StationClient media download even when navigator.serviceWorker.ready never resolves', async () => {
+    const cachePutSpy = vi.fn().mockResolvedValue(undefined);
+    const cacheMatchSpy = vi.fn().mockResolvedValue(undefined);
+    const originalCaches = window.caches;
+    const originalServiceWorker = window.navigator.serviceWorker;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (url.includes('/api/auth/me')) {
+        return new Response(
+          JSON.stringify({ ok: true, authenticated: false, user: null }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('asset-bytes', { status: 200 });
+    });
+
+    Object.defineProperty(window, 'caches', {
+      configurable: true,
+      value: {
+        open: vi.fn().mockResolvedValue({
+          match: cacheMatchSpy,
+          put: cachePutSpy,
+        }),
+      },
+    });
+    Object.defineProperty(window.navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        controller: null,
+        ready: new Promise(() => {}),
+      },
+    });
+
+    try {
+      render(
+        <StationClient
+          station={{
+            id: 'station-1',
+            unitId: 'unit-1',
+            number: 1,
+            title: 'محطة بلا SW',
+            description: 'وصف',
+            textbookPages: '1–5',
+            access: 'free',
+            status: 'ready',
+            objectives: [],
+            lessons: [
+              { id: '1.1', title: 'درس 1', subtitle: 'فرعي', durationMin: 5, status: 'ready' },
+            ],
+          }}
+          courseId="prep3-term1"
+          quizCount={0}
+          mediaUrls={['/media/infographic-1-1.png']}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /تنزيل وسائط المحطة للمذاكرة بدون نت/ }),
+      );
+
+      await waitFor(
+        () => expect(screen.getByText(/تم تنزيل وسائط المحطة/)).toBeInTheDocument(),
+        { timeout: 1500 },
+      );
+      expect(cachePutSpy).toHaveBeenCalledWith(
+        '/media/infographic-1-1.png',
+        expect.any(Response),
+      );
+    } finally {
+      Object.defineProperty(window, 'caches', {
+        configurable: true,
+        value: originalCaches,
+      });
+      Object.defineProperty(window.navigator, 'serviceWorker', {
+        configurable: true,
+        value: originalServiceWorker,
+      });
+    }
+  });
 });

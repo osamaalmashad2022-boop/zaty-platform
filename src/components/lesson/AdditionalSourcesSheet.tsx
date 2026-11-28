@@ -287,7 +287,12 @@ export function AdditionalSourcesSheet({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label={`محتوى المصدر: ${activeSource.title || SOURCE_TYPE_META[activeSource.type].label}`}
+          className="flex-1 overflow-y-auto p-5 space-y-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#006E5A]"
+        >
           {activeSource.type === 'summary' && (
             <div className="space-y-4">
               <FormattedText text={activeSource.content} />

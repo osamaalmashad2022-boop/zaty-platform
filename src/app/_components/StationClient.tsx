@@ -59,6 +59,8 @@ function getMediaCacheKey(url: string): string {
   }
 }
 
+const SW_READY_TIMEOUT_MS = 300;
+
 async function postMessageToServiceWorker(message: unknown): Promise<void> {
   if (typeof window === 'undefined' || !('serviceWorker' in window.navigator)) {
     return;
@@ -70,9 +72,23 @@ async function postMessageToServiceWorker(message: unknown): Promise<void> {
       return;
     }
     if (sw.ready && typeof sw.ready.then === 'function') {
-      const reg = await sw.ready;
-      if (reg?.active && typeof reg.active.postMessage === 'function') {
-        reg.active.postMessage(message);
+      const readyDelivery = Promise.resolve(sw.ready)
+        .then((reg) => {
+          if (reg?.active && typeof reg.active.postMessage === 'function') {
+            reg.active.postMessage(message);
+          }
+        })
+        .catch(() => undefined);
+
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        readyDelivery,
+        new Promise<void>((resolve) => {
+          timeoutId = setTimeout(resolve, SW_READY_TIMEOUT_MS);
+        }),
+      ]);
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
       }
     }
   } catch {
