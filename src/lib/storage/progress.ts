@@ -536,7 +536,7 @@ export function deriveLearnerStats(
             ? Math.max(0, Math.min(100, payload.percentage))
             : Math.round(quizRatio * 100);
 
-        const isPerfect = safeTotal > 0 && safeScore === safeTotal;
+        const isPerfect = payload.total > 0 && payload.score === payload.total;
         addXp(10 + safeScore * 2 + (isPerfect ? 15 : 0));
 
         if (isPerfect && firstPerfectQuizAt === null) {
@@ -789,14 +789,23 @@ export async function recordLearningEvent(
   const cairoDate = input.cairoDate ?? getCairoDate(createdAt);
   const eventId = input.eventId ?? createEventId(input.type);
   const inferredCourseId = inferCourseIdFromIds(input.stationId, input.lessonId);
-  const storedCourseId =
-    typeof window !== 'undefined'
-      ? window.localStorage?.getItem('zaty_active_course_id') || undefined
-      : undefined;
-  const courseId = input.courseId?.trim()
-    ? canonicalCourseId(input.courseId)
-    : inferredCourseId ??
-      (storedCourseId ? canonicalCourseId(storedCourseId) : DEFAULT_COURSE_ID);
+  let courseId: string;
+  if (input.courseId?.trim()) {
+    courseId = canonicalCourseId(input.courseId);
+  } else if (inferredCourseId) {
+    courseId = inferredCourseId;
+  } else {
+    let storedCourseId: string | undefined;
+    try {
+      storedCourseId =
+        typeof window !== 'undefined'
+          ? window.localStorage?.getItem('zaty_active_course_id') || undefined
+          : undefined;
+    } catch {
+      storedCourseId = undefined;
+    }
+    courseId = storedCourseId ? canonicalCourseId(storedCourseId) : DEFAULT_COURSE_ID;
+  }
 
   const existing = await db.learningEvents.where('eventId').equals(eventId).first();
   if (existing) {
@@ -1017,7 +1026,14 @@ export async function getLearnerStats(
   return deriveLearnerStats(events, friction, effectiveOptions);
 }
 
+let progressClearGeneration = 0;
+
+export function getProgressClearGeneration(): number {
+  return progressClearGeneration;
+}
+
 export async function clearAllProgress(dbOverride?: IctDatabase): Promise<void> {
+  progressClearGeneration += 1;
   const db = resolveDb(dbOverride);
   if (db.preferences) {
     await db.transaction(
@@ -1031,12 +1047,14 @@ export async function clearAllProgress(dbOverride?: IctDatabase): Promise<void> 
         await db.preferences.where('key').startsWith('cloud_sync_').delete();
       },
     );
+    progressClearGeneration += 1;
     return;
   }
   await db.transaction('rw', db.learningEvents, db.frictionEvents, async () => {
     await db.learningEvents.clear();
     await db.frictionEvents.clear();
   });
+  progressClearGeneration += 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -1161,6 +1179,12 @@ export async function exportProgressBackup(dbOverride?: IctDatabase): Promise<st
   const events = rawEvents.map(({ id: _id, ...rest }) => rest);
   const frictionEvents = rawFriction.map(({ id: _id, ...rest }) => rest);
 
+  if (events.length > MAX_BACKUP_EVENTS || frictionEvents.length > MAX_BACKUP_EVENTS) {
+    throw new Error(
+      'عدد السجلات المحلية يتجاوز الحد الأقصى لكود النسخ الاحتياطي الواحد. استخدم المزامنة السحابية لحفظ جميع سجلاتك.',
+    );
+  }
+
   const payload: ProgressBackupPayload = {
     v: 1,
     exportedAt: Date.now(),
@@ -1168,7 +1192,13 @@ export async function exportProgressBackup(dbOverride?: IctDatabase): Promise<st
     frictionEvents,
   };
 
-  return `${BACKUP_PREFIX}${encodeUtf8Base64(JSON.stringify(payload))}`;
+  const encoded = `${BACKUP_PREFIX}${encodeUtf8Base64(JSON.stringify(payload))}`;
+  if (encoded.length > MAX_BACKUP_CODE_LENGTH) {
+    throw new Error(
+      'حجم النسخة الاحتياطية يتجاوز الحد الأقصى المسموح به للاستيراد. استخدم المزامنة السحابية لحفظ جميع سجلاتك.',
+    );
+  }
+  return encoded;
 }
 
 const MAX_BACKUP_CODE_LENGTH = 2_000_000;

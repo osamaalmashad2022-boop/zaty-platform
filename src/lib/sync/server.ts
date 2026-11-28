@@ -96,6 +96,9 @@ export type SyncServerResult =
       learningEvents: LearningEvent[];
       frictionEvents: ServerFrictionDTO[];
       flashcardStates: ServerFlashcardStateDTO[];
+      rejectedLearningIds?: string[];
+      rejectedFrictionIds?: string[];
+      rejectedFlashcardKeys?: string[];
     }
   | {
       ok: false;
@@ -446,16 +449,30 @@ export async function syncUserProgress(
   }
 
   const client = await ensureSchema(clientOverride);
-  const statements: InStatement[] = [];
+  const eventStatements: InStatement[] = [];
+  const rejectedLearningIds: string[] = [];
+  const rejectedFrictionIds: string[] = [];
+  const rejectedFlashcardKeys: string[] = [];
 
-  const incomingEvents = Array.isArray(payload.learningEvents)
-    ? payload.learningEvents
-        .map(normalizeLearningEvent)
-        .filter((e): e is NormalizedLearningEvent => e !== null)
-    : [];
+  const incomingEvents: NormalizedLearningEvent[] = [];
+  if (Array.isArray(payload.learningEvents)) {
+    for (const rawEvt of payload.learningEvents) {
+      const normalized = normalizeLearningEvent(rawEvt);
+      if (normalized) {
+        incomingEvents.push(normalized);
+      } else if (
+        rawEvt &&
+        typeof rawEvt === 'object' &&
+        typeof (rawEvt as { eventId?: unknown }).eventId === 'string'
+      ) {
+        const trimmedId = (rawEvt as { eventId: string }).eventId.trim();
+        if (trimmedId) rejectedLearningIds.push(trimmedId);
+      }
+    }
+  }
 
   for (const evt of incomingEvents) {
-    statements.push({
+    eventStatements.push({
       sql: `INSERT INTO learning_events (
               event_id, user_id, course_id, type, lesson_id, station_id, payload_json, cairo_date, created_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -474,14 +491,27 @@ export async function syncUserProgress(
     });
   }
 
-  const incomingFriction = Array.isArray(payload.frictionEvents)
-    ? payload.frictionEvents
-        .map(normalizeFrictionRecord)
-        .filter((f): f is NonNullable<typeof f> => f !== null)
-    : [];
+  const incomingFriction: NonNullable<ReturnType<typeof normalizeFrictionRecord>>[] = [];
+  if (Array.isArray(payload.frictionEvents)) {
+    for (const rawFe of payload.frictionEvents) {
+      const normalized = normalizeFrictionRecord(rawFe);
+      if (normalized) {
+        incomingFriction.push(normalized);
+      } else if (rawFe && typeof rawFe === 'object') {
+        const rawObj = rawFe as { eventId?: unknown; id?: unknown };
+        const candidate =
+          typeof rawObj.eventId === 'string'
+            ? rawObj.eventId.trim()
+            : typeof rawObj.id === 'string'
+              ? rawObj.id.trim()
+              : '';
+        if (candidate) rejectedFrictionIds.push(candidate);
+      }
+    }
+  }
 
   for (const fe of incomingFriction) {
-    statements.push({
+    eventStatements.push({
       sql: `INSERT INTO friction_events (
               id, user_id, course_id, lesson_id, station_id, block_id, block_type,
               attempts_before_pass, wrong_count, is_correct, error_kind, cairo_date, created_at
@@ -505,8 +535,14 @@ export async function syncUserProgress(
     });
   }
 
+  // Persist learning and friction events first so distinct review counts reflect all committed rows across chunks
+  if (eventStatements.length > 0) {
+    await client.batch(eventStatements, 'write');
+  }
+
   // Combine explicit flashcardStates with any derived from flashcard_reviewed events
   const flashcardMap = new Map<string, ServerFlashcardStateDTO>();
+  const reviewedScopesFromEvents = new Set<string>();
   for (const evt of incomingEvents) {
     if (evt.type !== 'flashcard_reviewed') continue;
     try {
@@ -519,6 +555,7 @@ export async function syncUserProgress(
       const stationId = rawPayloadStation ?? evt.stationId;
       const resolvedCourseId = evt.courseId;
       const scopeKey = `${resolvedCourseId}::${cardId}`;
+      reviewedScopesFromEvents.add(scopeKey);
       const status: 'known' | 'review_again' =
         parsed.result === 'known' ? 'known' : 'review_again';
       const existing = flashcardMap.get(scopeKey);
@@ -545,10 +582,67 @@ export async function syncUserProgress(
     }
   }
 
+  if (reviewedScopesFromEvents.size > 0) {
+    const persistedReviewRes = await client.execute({
+      sql: `SELECT course_id, lesson_id, station_id, payload_json
+            FROM learning_events
+            WHERE user_id = ? AND type = 'flashcard_reviewed'`,
+      args: [userId],
+    });
+    const persistedCounts = new Map<string, number>();
+    for (const row of persistedReviewRes.rows) {
+      try {
+        const parsed = JSON.parse(String(row.payload_json)) as Partial<FlashcardReviewedPayload>;
+        if (!parsed || typeof parsed.cardId !== 'string') continue;
+        const cardId = parsed.cardId.trim();
+        if (!isSafeBlockId(cardId)) continue;
+        const rowCourseId = resolveSyncCourseId(
+          row.course_id,
+          row.station_id ? String(row.station_id) : null,
+          String(row.lesson_id),
+        );
+        const scopeKey = `${rowCourseId}::${cardId}`;
+        if (!reviewedScopesFromEvents.has(scopeKey)) continue;
+        persistedCounts.set(scopeKey, (persistedCounts.get(scopeKey) ?? 0) + 1);
+      } catch {
+        // Ignore malformed historical flashcard payload
+      }
+    }
+    for (const [scopeKey, distinctCount] of persistedCounts) {
+      const existing = flashcardMap.get(scopeKey);
+      if (existing && distinctCount > existing.reviewCount) {
+        flashcardMap.set(scopeKey, {
+          ...existing,
+          reviewCount: distinctCount,
+        });
+      }
+    }
+  }
+
   if (Array.isArray(payload.flashcardStates)) {
     for (const rawFc of payload.flashcardStates) {
       const normalized = normalizeFlashcardState(rawFc);
-      if (!normalized) continue;
+      if (!normalized) {
+        if (
+          rawFc &&
+          typeof rawFc === 'object' &&
+          !Array.isArray(rawFc) &&
+          typeof (rawFc as { cardId?: unknown }).cardId === 'string'
+        ) {
+          const fcObj = rawFc as { cardId: string; courseId?: unknown; stationId?: unknown };
+          const rawCardId = fcObj.cardId.trim();
+          const rawStation =
+            typeof fcObj.stationId === 'string' ? fcObj.stationId.trim() : undefined;
+          const resolvedCourse =
+            typeof fcObj.courseId === 'string' && fcObj.courseId.trim()
+              ? canonicalCourseId(fcObj.courseId)
+              : inferCourseIdFromIds(rawStation, undefined) ?? DEFAULT_COURSE_ID;
+          if (rawCardId) {
+            rejectedFlashcardKeys.push(`${resolvedCourse}::${rawCardId}`);
+          }
+        }
+        continue;
+      }
       const scopeKey = `${normalized.courseId ?? DEFAULT_COURSE_ID}::${normalized.cardId}`;
       const existing = flashcardMap.get(scopeKey);
       if (!existing || normalized.updatedAt >= existing.updatedAt) {
@@ -568,18 +662,28 @@ export async function syncUserProgress(
     }
   }
 
+  const flashcardStatements: InStatement[] = [];
   for (const fc of flashcardMap.values()) {
-    statements.push({
+    flashcardStatements.push({
       sql: `INSERT INTO flashcard_state (
               user_id, card_id, course_id, box, status, review_count, station_id, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id, course_id, card_id) DO UPDATE SET
-              box = excluded.box,
-              status = excluded.status,
+              box = CASE
+                WHEN excluded.updated_at >= flashcard_state.updated_at THEN excluded.box
+                ELSE flashcard_state.box
+              END,
+              status = CASE
+                WHEN excluded.updated_at >= flashcard_state.updated_at THEN excluded.status
+                ELSE flashcard_state.status
+              END,
               review_count = MAX(flashcard_state.review_count, excluded.review_count),
-              station_id = COALESCE(excluded.station_id, flashcard_state.station_id),
-              updated_at = excluded.updated_at
-            WHERE excluded.updated_at >= flashcard_state.updated_at`,
+              station_id = CASE
+                WHEN excluded.updated_at >= flashcard_state.updated_at
+                  THEN COALESCE(excluded.station_id, flashcard_state.station_id)
+                ELSE COALESCE(flashcard_state.station_id, excluded.station_id)
+              END,
+              updated_at = MAX(flashcard_state.updated_at, excluded.updated_at)`,
       args: [
         userId,
         fc.cardId,
@@ -593,8 +697,23 @@ export async function syncUserProgress(
     });
   }
 
-  if (statements.length > 0) {
-    await client.batch(statements, 'write');
+  if (flashcardStatements.length > 0) {
+    await client.batch(flashcardStatements, 'write');
+  }
+
+  const rejectionMeta: Partial<{
+    rejectedLearningIds: string[];
+    rejectedFrictionIds: string[];
+    rejectedFlashcardKeys: string[];
+  }> = {};
+  if (rejectedLearningIds.length > 0) {
+    rejectionMeta.rejectedLearningIds = rejectedLearningIds;
+  }
+  if (rejectedFrictionIds.length > 0) {
+    rejectionMeta.rejectedFrictionIds = rejectedFrictionIds;
+  }
+  if (rejectedFlashcardKeys.length > 0) {
+    rejectionMeta.rejectedFlashcardKeys = rejectedFlashcardKeys;
   }
 
   if (payload.skipSnapshot === true) {
@@ -609,6 +728,7 @@ export async function syncUserProgress(
       learningEvents: [],
       frictionEvents: [],
       flashcardStates: [],
+      ...rejectionMeta,
     };
   }
 
@@ -703,6 +823,7 @@ export async function syncUserProgress(
     learningEvents,
     frictionEvents,
     flashcardStates,
+    ...rejectionMeta,
   };
 }
 
@@ -829,6 +950,19 @@ export async function redeemUserActivationCode(
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         let tx: Awaited<ReturnType<Client['transaction']>> | null = null;
         try {
+          const attemptNow = Date.now();
+          if (codeRow.expires_at !== null && codeRow.expires_at !== undefined) {
+            const expiresAt = Number(codeRow.expires_at);
+            if (Number.isFinite(expiresAt) && expiresAt <= attemptNow) {
+              return {
+                ok: false,
+                status: 400,
+                user: existingUser,
+                error: 'انتهت صلاحية كود التفعيل.',
+              };
+            }
+          }
+
           tx = await client.transaction('write');
           const updateUser = await tx.execute({
             sql: `UPDATE users SET tier = 'premium' WHERE id = ? AND tier != 'premium'`,
@@ -863,7 +997,7 @@ export async function redeemUserActivationCode(
                   WHERE code = ?
                     AND used_count < max_uses
                     AND (expires_at IS NULL OR expires_at > ?)`,
-            args: [code, now],
+            args: [code, attemptNow],
           });
 
           if (updateCode.rowsAffected !== 1) {

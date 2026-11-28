@@ -290,8 +290,8 @@ export const LESSON_2_3: LessonPack = {
               'msg in "free"',
             ],
             checks: [
-              { id: 'sp-1', label: 'رسالة free prize -> Spam', stdin: ['free prize'], expectedOutputRegex: 'Spam' },
-              { id: 'sp-2', label: 'رسالة hello friend -> NotSpam', stdin: ['hello friend'], expectedOutputRegex: 'NotSpam' },
+              { id: 'sp-1', label: 'رسالة free prize -> Spam', stdin: ['free prize'], expectedOutputRegex: '^Spam$' },
+              { id: 'sp-2', label: 'رسالة hello friend -> NotSpam', stdin: ['hello friend'], expectedOutputRegex: '^NotSpam$' },
             ],
             hint: 'استخدم شرط العضوية: "free" in msg لفحص وجود الكلمة داخل نص الرسالة.',
             hints: [

@@ -8,6 +8,7 @@ import {
   getAllLearningEvents,
   getCairoDate,
   getLearnerStats,
+  getProgressClearGeneration,
   inferCourseIdFromIds,
   resolveCourseIdForLesson,
 } from '@/lib/storage/progress';
@@ -112,6 +113,9 @@ interface SyncApiResponse {
     stationId?: string;
     updatedAt: number;
   }>;
+  rejectedLearningIds?: string[];
+  rejectedFrictionIds?: string[];
+  rejectedFlashcardKeys?: string[];
   error?: string;
 }
 
@@ -124,24 +128,29 @@ const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_RETRY_BASE_DELAY_MS = 200;
 const MAX_RETRY_AFTER_MS = 5_000;
+const SYNC_MAX_RETRY_AFTER_MS = 65_000;
 
 export interface FetchRetryOptions {
   timeoutMs?: number;
   maxRetries?: number;
   baseDelayMs?: number;
+  maxRetryAfterMs?: number;
 }
 
 function isRetryableStatus(status: number): boolean {
   return status === 429 || (status >= 500 && status <= 599);
 }
 
-function parseRetryAfterMs(headerValue: string | null): number | null {
+function parseRetryAfterMs(
+  headerValue: string | null,
+  capMs = MAX_RETRY_AFTER_MS,
+): number | null {
   if (!headerValue) return null;
   const trimmed = headerValue.trim();
   if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
   const seconds = Number.parseFloat(trimmed);
   if (!Number.isFinite(seconds) || seconds < 0) return null;
-  return Math.min(Math.round(seconds * 1000), MAX_RETRY_AFTER_MS);
+  return Math.min(Math.round(seconds * 1000), capMs);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -157,9 +166,14 @@ async function fetchWithAbortTimeout(
   input: string,
   init: RequestInit,
   timeoutMs: number,
+  afterResponse?: (response: Response) => Promise<void>,
 ): Promise<Response> {
   if (typeof AbortController === 'undefined') {
-    return fetch(input, init);
+    const response = await fetch(input, init);
+    if (afterResponse) {
+      await afterResponse(response);
+    }
+    return response;
   }
   const controller = new AbortController();
   const externalSignal = init.signal;
@@ -176,7 +190,11 @@ async function fetchWithAbortTimeout(
   }, timeoutMs);
 
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    if (afterResponse) {
+      await afterResponse(response);
+    }
+    return response;
   } finally {
     clearTimeout(timer);
     if (externalSignal) {
@@ -193,6 +211,7 @@ export async function fetchWithTimeoutAndRetry(
   const timeoutMs = options.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
   const maxRetries = Math.max(0, options.maxRetries ?? DEFAULT_MAX_RETRIES);
   const baseDelayMs = options.baseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS;
+  const maxRetryAfterMs = options.maxRetryAfterMs ?? MAX_RETRY_AFTER_MS;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
@@ -209,10 +228,66 @@ export async function fetchWithTimeoutAndRetry(
         typeof response.headers?.get === 'function'
           ? response.headers.get('Retry-After')
           : null;
-      const retryAfterMs = parseRetryAfterMs(retryAfterHeader);
+      const retryAfterMs = parseRetryAfterMs(retryAfterHeader, maxRetryAfterMs);
       const delayMs =
         retryAfterMs !== null ? retryAfterMs : baseDelayMs * Math.pow(2, attempt);
       void response.body?.cancel?.().catch(() => undefined);
+      await sleep(delayMs);
+    } catch (error) {
+      const isInvalidUrlError =
+        error instanceof TypeError &&
+        /parse URL|Invalid URL/i.test(error.message);
+      if (
+        isInvalidUrlError ||
+        init.signal?.aborted ||
+        attempt >= maxRetries ||
+        isBrowserOffline()
+      ) {
+        throw error;
+      }
+      await sleep(baseDelayMs * Math.pow(2, attempt));
+    }
+  }
+
+  throw new Error('Retry attempts exhausted');
+}
+
+async function fetchJsonWithTimeoutAndRetry<T>(
+  input: string,
+  init: RequestInit = {},
+  options: FetchRetryOptions = {},
+): Promise<{ response: Response; data: T | null }> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
+  const maxRetries = Math.max(0, options.maxRetries ?? DEFAULT_MAX_RETRIES);
+  const baseDelayMs = options.baseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS;
+  const maxRetryAfterMs = options.maxRetryAfterMs ?? MAX_RETRY_AFTER_MS;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      let parsedData: T | null = null;
+      const response = await fetchWithAbortTimeout(
+        input,
+        init,
+        timeoutMs,
+        async (res) => {
+          parsedData = await safeParseJson<T>(res);
+        },
+      );
+      if (
+        !isRetryableStatus(response.status) ||
+        attempt >= maxRetries ||
+        isBrowserOffline()
+      ) {
+        return { response, data: parsedData };
+      }
+
+      const retryAfterHeader =
+        typeof response.headers?.get === 'function'
+          ? response.headers.get('Retry-After')
+          : null;
+      const retryAfterMs = parseRetryAfterMs(retryAfterHeader, maxRetryAfterMs);
+      const delayMs =
+        retryAfterMs !== null ? retryAfterMs : baseDelayMs * Math.pow(2, attempt);
       await sleep(delayMs);
     } catch (error) {
       const isInvalidUrlError =
@@ -666,15 +741,27 @@ function buildSyncChunks(
 function recordChunkInLedger(
   ledger: CloudSyncLedger,
   chunk: SyncBatchChunk,
+  rejected?: {
+    learningIds?: ReadonlySet<string>;
+    frictionIds?: ReadonlySet<string>;
+    flashcardKeys?: ReadonlySet<string>;
+  },
 ): void {
   for (const evt of chunk.learningEvents) {
-    if (evt.eventId) ledger.learningIds.add(evt.eventId);
+    if (evt.eventId && !rejected?.learningIds?.has(evt.eventId)) {
+      ledger.learningIds.add(evt.eventId);
+    }
   }
   for (const fe of chunk.frictionEvents) {
-    if (fe.eventId) ledger.frictionIds.add(fe.eventId);
+    if (fe.eventId && !rejected?.frictionIds?.has(fe.eventId)) {
+      ledger.frictionIds.add(fe.eventId);
+    }
   }
   for (const fc of chunk.flashcardStates) {
     const scopeKey = getFlashcardScopeKey(fc.courseId, fc.cardId);
+    if (rejected?.flashcardKeys?.has(scopeKey)) {
+      continue;
+    }
     const prev = ledger.flashcardUpdatedAt.get(scopeKey);
     if (prev === undefined || fc.updatedAt > prev) {
       ledger.flashcardUpdatedAt.set(scopeKey, fc.updatedAt);
@@ -687,6 +774,7 @@ export async function syncProgressWithCloud(
 ): Promise<SyncResult> {
   let stage: 'storage' | 'network' = 'storage';
   try {
+    const clearGenAtStart = getProgressClearGeneration();
     const hasLocalDb = Boolean(dbOverride) || isIndexedDbAvailable();
     const localDb = hasLocalDb ? (dbOverride ?? getDb()) : undefined;
     const rawEvents = hasLocalDb ? await getAllLearningEvents(dbOverride) : [];
@@ -761,10 +849,18 @@ export async function syncProgressWithCloud(
     let finalData: SyncApiResponse | null = null;
     let activeUserId: string | null = null;
     let activeLedger: CloudSyncLedger | null = null;
-    let reconciledUserMismatch = false;
-    const uploadedLearningIds = new Set<string>();
-    const uploadedFrictionIds = new Set<string>();
-    const uploadedFlashcards = new Map<string, number>();
+    const uploadedByUser = new Map<
+      string,
+      { l: Set<string>; f: Set<string>; fc: Map<string, number> }
+    >();
+    const getUserUploaded = (uid: string) => {
+      let entry = uploadedByUser.get(uid);
+      if (!entry) {
+        entry = { l: new Set<string>(), f: new Set<string>(), fc: new Map<string, number>() };
+        uploadedByUser.set(uid, entry);
+      }
+      return entry;
+    };
 
     for (let i = 0; i < chunks.length; i += 1) {
       const chunk = chunks[i]!;
@@ -832,7 +928,7 @@ export async function syncProgressWithCloud(
         }
       }
 
-      const response = await fetchWithTimeoutAndRetry(
+      const { response, data } = await fetchJsonWithTimeoutAndRetry<SyncApiResponse>(
         '/api/sync',
         {
           method: 'POST',
@@ -840,12 +936,19 @@ export async function syncProgressWithCloud(
           headers: { 'Content-Type': 'application/json' },
           body: serializedBody,
         },
-        { maxRetries: DEFAULT_MAX_RETRIES },
+        {
+          maxRetries: DEFAULT_MAX_RETRIES,
+          maxRetryAfterMs: SYNC_MAX_RETRY_AFTER_MS,
+        },
       );
 
-      const data = await safeParseJson<SyncApiResponse>(response);
       if (!response.ok || !data?.ok || !data.user) {
-        if (activeUserId && activeLedger && localDb) {
+        if (
+          activeUserId &&
+          activeLedger &&
+          localDb &&
+          getProgressClearGeneration() === clearGenAtStart
+        ) {
           await writeSyncLedger(localDb, activeUserId, activeLedger);
         }
         return {
@@ -857,42 +960,70 @@ export async function syncProgressWithCloud(
         };
       }
 
+      const responseUserId = data.user.id;
+      let needsReconcile = false;
       if (!activeUserId) {
-        activeUserId = data.user.id;
+        activeUserId = responseUserId;
         if (assumedUserId && assumedUserId !== activeUserId) {
           activeLedger = await readSyncLedger(localDb, activeUserId);
-          reconciledUserMismatch = true;
+          needsReconcile = true;
         } else if (assumedUserId === activeUserId) {
           activeLedger = assumedLedger;
         } else {
           activeLedger = await readSyncLedger(localDb, activeUserId);
         }
+      } else if (responseUserId !== activeUserId) {
+        if (
+          activeLedger &&
+          localDb &&
+          getProgressClearGeneration() === clearGenAtStart
+        ) {
+          await writeSyncLedger(localDb, activeUserId, activeLedger);
+        }
+        activeUserId = responseUserId;
+        activeLedger = await readSyncLedger(localDb, activeUserId);
+        needsReconcile = true;
       }
 
-      recordChunkInLedger(activeLedger!, chunk);
+      const rejectedLearningSet = new Set(data.rejectedLearningIds ?? []);
+      const rejectedFrictionSet = new Set(data.rejectedFrictionIds ?? []);
+      const rejectedFlashcardSet = new Set(data.rejectedFlashcardKeys ?? []);
+
+      recordChunkInLedger(activeLedger!, chunk, {
+        learningIds: rejectedLearningSet,
+        frictionIds: rejectedFrictionSet,
+        flashcardKeys: rejectedFlashcardSet,
+      });
+
+      const userUploaded = getUserUploaded(activeUserId);
       for (const evt of chunk.learningEvents) {
-        if (evt.eventId) uploadedLearningIds.add(evt.eventId);
+        if (evt.eventId && !rejectedLearningSet.has(evt.eventId)) {
+          userUploaded.l.add(evt.eventId);
+        }
       }
       for (const fe of chunk.frictionEvents) {
-        if (fe.eventId) uploadedFrictionIds.add(fe.eventId);
+        if (fe.eventId && !rejectedFrictionSet.has(fe.eventId)) {
+          userUploaded.f.add(fe.eventId);
+        }
       }
       for (const fc of chunk.flashcardStates) {
         const scopeKey = getFlashcardScopeKey(fc.courseId, fc.cardId);
-        const prev = uploadedFlashcards.get(scopeKey);
+        if (rejectedFlashcardSet.has(scopeKey)) continue;
+        const prev = userUploaded.fc.get(scopeKey);
         if (prev === undefined || fc.updatedAt > prev) {
-          uploadedFlashcards.set(scopeKey, fc.updatedAt);
+          userUploaded.fc.set(scopeKey, fc.updatedAt);
         }
       }
 
-      if (i === 0 && reconciledUserMismatch && activeLedger) {
+      if (needsReconcile && activeLedger) {
         const remainingPending = filterPendingSyncItems(
           learningEventsPayload,
           frictionEventsPayload,
           flashcardStatesPayload,
           activeLedger,
-          uploadedLearningIds,
-          uploadedFrictionIds,
-          uploadedFlashcards,
+          userUploaded.l,
+          userUploaded.f,
+          userUploaded.fc,
         );
         if (
           remainingPending.learningEvents.length > 0 ||
@@ -905,11 +1036,20 @@ export async function syncProgressWithCloud(
             remainingPending.flashcardStates,
           );
           chunks.splice(i + 1, chunks.length - (i + 1), ...remainingChunks);
-          reconciledUserMismatch = false;
+        } else {
+          chunks.splice(i + 1, chunks.length - (i + 1));
         }
       }
 
       finalData = data;
+    }
+
+    if (getProgressClearGeneration() !== clearGenAtStart) {
+      return {
+        ok: false,
+        user: null,
+        error: 'تم مسح التقدم المحلي أثناء المزامنة.',
+      };
     }
 
     if (!finalData?.user || !activeUserId) {
@@ -1067,6 +1207,9 @@ export async function syncProgressWithCloud(
             }
           }
 
+          if (getProgressClearGeneration() !== clearGenAtStart) {
+            return;
+          }
           if (toInsertEvents.length > 0) {
             await db.learningEvents.bulkAdd(toInsertEvents);
             importedEvents = toInsertEvents.length;
@@ -1077,6 +1220,14 @@ export async function syncProgressWithCloud(
           }
         },
       );
+
+      if (getProgressClearGeneration() !== clearGenAtStart) {
+        return {
+          ok: false,
+          user: null,
+          error: 'تم مسح التقدم المحلي أثناء المزامنة.',
+        };
+      }
 
       if (activeLedger) {
         await writeSyncLedger(db, activeUserId, activeLedger);

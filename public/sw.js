@@ -35,6 +35,7 @@ const allowedMediaOrigins = new Set();
 let originsLoaded = false;
 let originsLoadPromise = null;
 const mediaAccessOrder = new Map();
+const mediaStorageKeys = new Map();
 let mediaOrderSeeded = false;
 let mediaSeedPromise = null;
 
@@ -141,6 +142,43 @@ function getResponseByteSize(response) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
+async function measureResponseByteSize(response) {
+  const known = getResponseByteSize(response);
+  if (known > 0) return known;
+  if (
+    !response ||
+    !response.body ||
+    typeof response.clone !== 'function' ||
+    typeof response.body.getReader !== 'function'
+  ) {
+    return 0;
+  }
+  let cloned;
+  let reader = null;
+  try {
+    cloned = response.clone();
+    reader = cloned.body.getReader();
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength || 0;
+        if (total > MAX_MEDIA_CACHE_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          return total;
+        }
+      }
+    }
+    return total;
+  } catch {
+    if (reader && typeof reader.cancel === 'function') {
+      await reader.cancel().catch(() => undefined);
+    }
+    return MAX_MEDIA_CACHE_BYTES + 1;
+  }
+}
+
 async function ensureMediaAccessOrderSeeded(mediaCache) {
   if (mediaOrderSeeded) return;
   if (mediaSeedPromise) {
@@ -165,6 +203,7 @@ async function ensureMediaAccessOrderSeeded(mediaCache) {
           }
           if (!mediaAccessOrder.has(normalizedKey)) {
             mediaAccessOrder.set(normalizedKey, size);
+            mediaStorageKeys.set(normalizedKey, rawKey);
           }
         }
       }
@@ -184,38 +223,59 @@ async function ensureMediaAccessOrderSeeded(mediaCache) {
 async function touchMediaAccess(mediaCache, cacheKey, response) {
   await ensureMediaAccessOrderSeeded(mediaCache);
   const existingSize = mediaAccessOrder.get(cacheKey);
+  const existingStorageKey = mediaStorageKeys.get(cacheKey) || cacheKey;
   const byteSize =
     typeof existingSize === 'number' && existingSize > 0
       ? existingSize
       : getResponseByteSize(response);
   mediaAccessOrder.delete(cacheKey);
   mediaAccessOrder.set(cacheKey, byteSize);
+  mediaStorageKeys.set(cacheKey, existingStorageKey);
+}
+
+function getCurrentMediaBytes() {
+  let total = 0;
+  for (const size of mediaAccessOrder.values()) {
+    total += size;
+  }
+  return total;
 }
 
 async function putInMediaCache(mediaCache, cacheKey, response) {
   await ensureMediaAccessOrderSeeded(mediaCache);
-  const byteSize = getResponseByteSize(response);
+  const byteSize = await measureResponseByteSize(response);
+  if (byteSize > MAX_MEDIA_CACHE_BYTES) {
+    if (response && response.body && typeof response.body.cancel === 'function') {
+      await response.body.cancel().catch(() => undefined);
+    }
+    return;
+  }
+
   await mediaCache.put(cacheKey, response);
   mediaAccessOrder.delete(cacheKey);
   mediaAccessOrder.set(cacheKey, byteSize);
-
-  let totalBytes = 0;
-  for (const size of mediaAccessOrder.values()) {
-    totalBytes += size;
-  }
+  mediaStorageKeys.set(cacheKey, cacheKey);
 
   while (
     mediaAccessOrder.size > 1 &&
-    (mediaAccessOrder.size > MAX_MEDIA_CACHE_ENTRIES || totalBytes > MAX_MEDIA_CACHE_BYTES)
+    (mediaAccessOrder.size > MAX_MEDIA_CACHE_ENTRIES || getCurrentMediaBytes() > MAX_MEDIA_CACHE_BYTES)
   ) {
     const oldestKey = mediaAccessOrder.keys().next().value;
     if (!oldestKey || oldestKey === cacheKey) break;
-    const oldestSize = mediaAccessOrder.get(oldestKey) || 0;
-    mediaAccessOrder.delete(oldestKey);
-    totalBytes -= oldestSize;
+    const storageKey = mediaStorageKeys.get(oldestKey) || oldestKey;
     if (typeof mediaCache.delete === 'function') {
-      await mediaCache.delete(oldestKey).catch(() => undefined);
+      let deleted = true;
+      try {
+        await mediaCache.delete(storageKey);
+      } catch {
+        deleted = false;
+      }
+      if (!deleted) {
+        break;
+      }
     }
+    mediaAccessOrder.delete(oldestKey);
+    mediaStorageKeys.delete(oldestKey);
   }
 }
 
@@ -387,11 +447,13 @@ async function createRangeResponse(cachedResponse, rangeHeader, pathname) {
     const [, rawStart, rawEnd] = match;
     const contentType = cachedResponse.headers.get('Content-Type') || guessContentType(pathname);
 
-    // Bounded-memory streaming path when Content-Length is known (non-suffix) and body stream is available
+    // Bounded-memory streaming path when Content-Length is known, body stream is available, and response is unencoded
     const rawContentLength = cachedResponse.headers.get('Content-Length');
     const knownLength = rawContentLength ? Number.parseInt(rawContentLength, 10) : NaN;
+    const contentEncoding = (cachedResponse.headers.get('Content-Encoding') || '').trim();
     if (
       rawStart &&
+      !contentEncoding &&
       Number.isFinite(knownLength) &&
       knownLength >= 0 &&
       cachedResponse.body &&
@@ -758,11 +820,17 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 4. Default (e.g. RSC flight requests / JSON) -> Network-first with cache fallback
+  const hasRscHeader = Boolean(
+    request.headers &&
+    typeof request.headers.get === 'function' &&
+    request.headers.get('RSC')
+  );
   if (!isOnline) {
     event.respondWith(
       caches.open(PAGES_CACHE).then(async (pagesCache) => {
         const cached =
-          (await pagesCache.match(request)) || (await pagesCache.match(url.pathname));
+          (await pagesCache.match(request)) ||
+          (!hasRscHeader ? await pagesCache.match(url.pathname) : null);
         return cached || new Response('', { status: 503 });
       })
     );
@@ -783,7 +851,8 @@ self.addEventListener('fetch', (event) => {
       .catch(async () => {
         const pagesCache = await caches.open(PAGES_CACHE);
         const cached =
-          (await pagesCache.match(request)) || (await pagesCache.match(url.pathname));
+          (await pagesCache.match(request)) ||
+          (!hasRscHeader ? await pagesCache.match(url.pathname) : null);
         return cached || new Response('', { status: 503 });
       })
   );

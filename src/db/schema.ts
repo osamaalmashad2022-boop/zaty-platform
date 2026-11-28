@@ -1,4 +1,4 @@
-import type { Client, InStatement } from '@libsql/client';
+import type { Client, InStatement, Transaction } from '@libsql/client';
 import { getDbClient } from './client';
 
 export interface DemoActivationCodeSeed {
@@ -132,10 +132,10 @@ const COMPOSITE_MIGRATION_TABLES: readonly CompositeTableName[] = [
 ];
 
 async function inspectTable(
-  client: Client,
+  executor: Pick<Client | Transaction, 'execute'>,
   table: CompositeTableName,
 ): Promise<TableInfoSnapshot> {
-  const res = await client.execute(`PRAGMA table_info(${table})`);
+  const res = await executor.execute(`PRAGMA table_info(${table})`);
   const columns = new Set<string>();
   const pkEntries: Array<{ order: number; name: string }> = [];
 
@@ -309,6 +309,53 @@ export function shouldSeedDemoActivationCodes(): boolean {
   );
 }
 
+function isSqliteBusyError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
+  if (code === 'SQLITE_BUSY') return true;
+  const msg = (err as { message?: unknown }).message;
+  return typeof msg === 'string' && /SQLITE_BUSY|database is locked/i.test(msg);
+}
+
+async function rebuildLegacyTablesAtomically(client: Client): Promise<void> {
+  const maxAttempts = 10;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let tx: Transaction | null = null;
+    try {
+      tx = await client.transaction('write');
+      for (const table of COMPOSITE_MIGRATION_TABLES) {
+        const info = await inspectTable(tx, table);
+        const hasCourseId = info.columns.has('course_id');
+        const hasTargetPk = pkMatchesTarget(info.pkColumns, TARGET_PK_COLUMNS[table]);
+
+        if (!hasCourseId || !hasTargetPk) {
+          for (const stmt of buildRebuildStatements(table, hasCourseId)) {
+            await tx.execute(stmt);
+          }
+        }
+      }
+      await tx.commit();
+      return;
+    } catch (err) {
+      if (tx) {
+        try {
+          await tx.rollback();
+        } catch {
+          // Ignore rollback errors
+        }
+      }
+      if (isSqliteBusyError(err) && attempt < maxAttempts) {
+        const jitterMs = Math.floor(Math.random() * 20);
+        await new Promise((resolve) =>
+          setTimeout(resolve, 15 * attempt + jitterMs),
+        );
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 async function runSchemaInitialization(client: Client): Promise<void> {
   const statements: InStatement[] = [...SCHEMA_STATEMENTS];
 
@@ -324,16 +371,8 @@ async function runSchemaInitialization(client: Client): Promise<void> {
 
   await client.batch(statements, 'write');
 
-  // Safely rebuild any legacy SQLite tables lacking course_id or composite primary keys
-  for (const table of COMPOSITE_MIGRATION_TABLES) {
-    const info = await inspectTable(client, table);
-    const hasCourseId = info.columns.has('course_id');
-    const hasTargetPk = pkMatchesTarget(info.pkColumns, TARGET_PK_COLUMNS[table]);
-
-    if (!hasCourseId || !hasTargetPk) {
-      await client.batch(buildRebuildStatements(table, hasCourseId), 'write');
-    }
-  }
+  // Safely rebuild any legacy SQLite tables lacking course_id or composite primary keys inside a write tx
+  await rebuildLegacyTablesAtomically(client);
 
   await client.batch(
     [

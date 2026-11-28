@@ -92,12 +92,25 @@ function extractExceptionHeaderLine(lastTraceBlock: string): string {
     return '';
   }
 
-  const reversedLines = [...nonEmptyLines].reverse();
-  const unindentedColonLine = reversedLines.find((l) => UNINDENTED_COLON_LINE_REGEX.test(l));
-  if (unindentedColonLine) {
-    return unindentedColonLine;
+  let tailStart = 0;
+  for (let i = 0; i < nonEmptyLines.length; i += 1) {
+    const line = nonEmptyLines[i]!;
+    if (/^\s*File\s+["']/i.test(line) || /^\s*\^+\s*$/.test(line)) {
+      tailStart = i + 1;
+    }
   }
 
+  const tailLines = nonEmptyLines
+    .slice(tailStart)
+    .filter((l) => !/^\s*Traceback\b/i.test(l));
+  const candidateLines = tailLines.length > 0 ? tailLines : nonEmptyLines;
+
+  const firstUnindentedColon = candidateLines.find((l) => UNINDENTED_COLON_LINE_REGEX.test(l));
+  if (firstUnindentedColon) {
+    return firstUnindentedColon;
+  }
+
+  const reversedLines = [...candidateLines].reverse();
   const unindentedLine = reversedLines.find(
     (l) => !/^\s/.test(l) && !/^File\s+["']/i.test(l.trim()),
   );
@@ -297,7 +310,7 @@ export function formatPythonErrorAr(
       case 'filenotfounderror':
         return makeFileNotFoundError();
       case 'ioerror':
-        if (/\bIOError\s*:.*(?:Errno\s*2|No such file|File not found)/i.test(exceptionHeaderLine)) {
+        if (/\bIOError\s*:.*(?:Errno\s*2\b|No such file|File not found)/i.test(exceptionHeaderLine)) {
           return makeFileNotFoundError();
         }
         return makeRuntimeError();
@@ -521,6 +534,11 @@ export class SkulptWorkerRunner {
     const composed = options.hiddenPrefix
       ? composeCodeWithPrefix(code, options.hiddenPrefix)
       : { fullCode: code, prefixLines: lineOffset };
+    const snapshottedOptions: PythonRunOptions = {
+      ...options,
+      stdinQueue: options.stdinQueue ? [...options.stdinQueue] : undefined,
+      files: options.files ? { ...options.files } : undefined,
+    };
 
     return new Promise<PythonRunResult>((resolve) => {
       let settled = false;
@@ -550,7 +568,7 @@ export class SkulptWorkerRunner {
             composed.fullCode,
             composed.prefixLines,
             execLimitMs,
-            options,
+            snapshottedOptions,
             (result) => {
               if (settled) return;
               settled = true;

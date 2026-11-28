@@ -59,6 +59,9 @@ describe('storage/media resolveMediaUrl and offline assets', () => {
     expect(resolveMediaUrl('data:text/javascript,alert(1)')).toBe('');
     expect(resolveMediaUrl('data:,plain-text')).toBe('');
     expect(resolveMediaUrl('data:image/png;base64,')).toBe('');
+    expect(resolveMediaUrl('data:image/png;base64,A')).toBe('');
+    expect(resolveMediaUrl('data:image/png;base64,AA=')).toBe('');
+    expect(resolveMediaUrl('data:image/png;base64,SGVsbG8')).toBe('data:image/png;base64,SGVsbG8');
     expect(resolveMediaUrl('data:image/png;base64,abc!@#')).toBe('');
     expect(resolveMediaUrl('data:image/png;base64,<script>')).toBe('');
     expect(resolveMediaUrl('javascript:alert(1)')).toBe('');

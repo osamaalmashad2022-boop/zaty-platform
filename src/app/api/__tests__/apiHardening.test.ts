@@ -122,6 +122,60 @@ describe('API route hardening: rate limits, payload bounds, telemetry courseId &
     );
     expect(otherIpRes.status).toBe(401);
 
+    // Verify true sliding-window expiry (1 request at t=0, 14 at t=50s, at t=61s only the t=0 entry expired -> 1 succeeds then 1 blocks)
+    vi.setSystemTime(new Date('2026-11-25T10:05:00Z'));
+    const firstSliding = await loginRoute(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'cf-connecting-ip': '203.0.113.55',
+        },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'wrong' }),
+      }),
+    );
+    expect(firstSliding.status).toBe(401);
+
+    vi.advanceTimersByTime(50_000);
+    for (let i = 0; i < 14; i += 1) {
+      const r = await loginRoute(
+        new Request('http://localhost/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'cf-connecting-ip': '203.0.113.55',
+          },
+          body: JSON.stringify({ email: 'nobody@example.com', password: 'wrong' }),
+        }),
+      );
+      expect(r.status).toBe(401);
+    }
+
+    vi.advanceTimersByTime(11_000); // t=61s: initial request expired, 14 still active
+    const slidingAllowed = await loginRoute(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'cf-connecting-ip': '203.0.113.55',
+        },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'wrong' }),
+      }),
+    );
+    expect(slidingAllowed.status).toBe(401);
+
+    const slidingBlocked = await loginRoute(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'cf-connecting-ip': '203.0.113.55',
+        },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'wrong' }),
+      }),
+    );
+    expect(slidingBlocked.status).toBe(429);
+
     // Advance past 60s window -> first IP recovers
     vi.advanceTimersByTime(61_000);
     const recovered = await loginRoute(

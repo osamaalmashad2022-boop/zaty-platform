@@ -17,6 +17,22 @@ const ALLOWED_DATA_MEDIA_MIMES = new Set([
   'audio/flac',
 ]);
 
+function isValidBase64Payload(payload: string): boolean {
+  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(payload)) {
+    return false;
+  }
+  const padMatch = /=+$/.exec(payload);
+  const padLen = padMatch ? padMatch[0].length : 0;
+  const dataLen = payload.length - padLen;
+  if (dataLen === 0 || dataLen % 4 === 1) {
+    return false;
+  }
+  if (padLen > 0 && payload.length % 4 !== 0) {
+    return false;
+  }
+  return true;
+}
+
 function isSafeDataMediaUrl(url: string): boolean {
   if (!/^data:/i.test(url)) return false;
   const commaIdx = url.indexOf(',');
@@ -50,7 +66,7 @@ function isSafeDataMediaUrl(url: string): boolean {
     }
   }
 
-  if (isBase64 && !/^[A-Za-z0-9+/_-]+={0,2}$/.test(payload)) {
+  if (isBase64 && !isValidBase64Payload(payload)) {
     return false;
   }
 

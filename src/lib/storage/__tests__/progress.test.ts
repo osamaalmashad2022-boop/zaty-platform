@@ -81,6 +81,7 @@ describe('storage/progress event-sourced layer', () => {
 
   afterEach(async () => {
     await db.delete();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -515,7 +516,6 @@ describe('storage/progress event-sourced layer', () => {
     const term2Stats = await getLearnerStats(db, { courseId: 'prep3-term2' });
     expect(term2Stats.completedLessonIds).toEqual(['10.1']);
     expect(term2Stats.stationProgress['station-12']?.earlyChallengeUnlocked).toBe(true);
-    vi.unstubAllGlobals();
   });
 
   it('derives Term 2 badges (9 Unit 3 lessons / 18 Term 2 lessons) and merges legacy prep3-term2 with prep3-term2-ict', async () => {
@@ -525,15 +525,48 @@ describe('storage/progress event-sourced layer', () => {
     for (const stationId of PREP3_TERM2_TOPOLOGY.allStations) {
       for (const lessonId of PREP3_TERM2_TOPOLOGY.stationLessons[stationId]) {
         offset += 1000;
-        // Mix legacy 'prep3-term2' and canonical 'prep3-term2-ict'
-        const mixedCourseId =
-          stationId === 'station-10' ? 'prep3-term2' : 'prep3-term2-ict';
-        await recordLessonCompleted(lessonId, stationId, {}, db, offset, mixedCourseId);
+        if (lessonId === '10.1') {
+          // Bypass recordLessonCompleted canonicalization to verify legacy stored 'prep3-term2' rows merge accurately
+          await db.learningEvents.add({
+            eventId: 'legacy-term2-10-1',
+            courseId: 'prep3-term2',
+            type: 'lesson_completed',
+            lessonId,
+            stationId,
+            payloadJson: JSON.stringify({ xpAwarded: 30 }),
+            cairoDate: getCairoDate(offset),
+            createdAt: offset,
+          });
+        } else {
+          await recordLessonCompleted(lessonId, stationId, {}, db, offset, 'prep3-term2-ict');
+        }
       }
     }
 
     const stats = await getLearnerStats(db, { courseId: 'prep3-term2-ict' });
     expect(stats.totalCompletedLessons).toBe(18);
+
+    // Ensure quiz_submitted scores above MAX_IMPORTED_METRIC_VALUE are not falsely treated as perfect when score < total
+    const nearPerfect = deriveLearnerStats(
+      [
+        {
+          eventId: 'quiz-cap-edge',
+          courseId: 'prep3-term1',
+          type: 'quiz_submitted',
+          lessonId: 'exam-1',
+          payloadJson: JSON.stringify({
+            quizId: 'exam-1',
+            score: 1_000_000,
+            total: 1_000_001,
+            percentage: 99,
+          }),
+          cairoDate: '2026-11-15',
+          createdAt: baseTs,
+        },
+      ],
+      [],
+    );
+    expect(nearPerfect.badges.find((b) => b.id === 'perfect_quiz')?.unlocked).toBe(false);
 
     const unitHero = stats.badges.find((b) => b.id === 'unit_1_hero');
     const termComplete = stats.badges.find((b) => b.id === 'term_1_complete');

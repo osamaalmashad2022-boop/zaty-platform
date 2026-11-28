@@ -1404,8 +1404,15 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
       );
 
       await ensureSchema(legacyClient);
-      // Run a second time to verify idempotency
-      await ensureSchema(legacyClient);
+      // Reopen a fresh Client for the same SQLite file to verify idempotent re-initialization
+      const reopenedClient = createDbClient({
+        url: `file:${legacyPath.replace(/\\/g, '/')}`,
+      });
+      try {
+        await ensureSchema(reopenedClient);
+      } finally {
+        reopenedClient.close();
+      }
 
       const getPkCols = async (table: string) => {
         const res = await legacyClient.execute(`PRAGMA table_info(${table})`);
@@ -2011,6 +2018,131 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         }),
       );
       expect(invalidSkipRes.status).toBe(400);
+
+      // 6. Server rejects invalid-course learning event and excludes it from ledger & distinct flashcard reviews accumulate across chunks
+      const regC = await registerWithEmail({
+        email: 'distinct-fc-count@example.com',
+        password: 'password123',
+        guardianConsent: true,
+      });
+      expect(regC.ok).toBe(true);
+      const userCId = regC.user!.id;
+
+      const badCourseRes = await syncUserProgress(
+        userCId,
+        {
+          learningEvents: [
+            {
+              eventId: 'bad-course-evt',
+              courseId: 'unknown-course',
+              type: 'card_viewed',
+              lessonId: '1.1',
+              stationId: 'station-1',
+              payloadJson: JSON.stringify({ cardId: 'c1' }),
+              cairoDate: '2026-11-01',
+              createdAt: baseTs + 100,
+            },
+          ],
+        },
+        client,
+      );
+      expect(badCourseRes.ok).toBe(true);
+      if (badCourseRes.ok) {
+        expect(badCourseRes.rejectedLearningIds).toEqual(['bad-course-evt']);
+      }
+
+      const chunk1Fc = await syncUserProgress(
+        userCId,
+        {
+          learningEvents: [
+            {
+              eventId: 'fc-chunk-1',
+              courseId: 'prep3-term1',
+              type: 'flashcard_reviewed',
+              lessonId: '1.1',
+              stationId: 'station-1',
+              payloadJson: JSON.stringify({ cardId: 'fc-split', result: 'review_again' }),
+              cairoDate: '2026-11-01',
+              createdAt: baseTs + 200,
+            },
+          ],
+        },
+        client,
+      );
+      expect(chunk1Fc.ok).toBe(true);
+
+      const chunk2Fc = await syncUserProgress(
+        userCId,
+        {
+          learningEvents: [
+            {
+              eventId: 'fc-chunk-2',
+              courseId: 'prep3-term1',
+              type: 'flashcard_reviewed',
+              lessonId: '1.1',
+              stationId: 'station-1',
+              payloadJson: JSON.stringify({ cardId: 'fc-split', result: 'known' }),
+              cairoDate: '2026-11-01',
+              createdAt: baseTs + 300,
+            },
+          ],
+        },
+        client,
+      );
+      expect(chunk2Fc.ok).toBe(true);
+      if (chunk2Fc.ok) {
+        expect(chunk2Fc.flashcardStates.find((f) => f.cardId === 'fc-split')?.reviewCount).toBe(2);
+      }
+      // Replay of chunk 2 does not inflate distinct review count
+      const replayFc = await syncUserProgress(
+        userCId,
+        {
+          learningEvents: [
+            {
+              eventId: 'fc-chunk-2',
+              courseId: 'prep3-term1',
+              type: 'flashcard_reviewed',
+              lessonId: '1.1',
+              stationId: 'station-1',
+              payloadJson: JSON.stringify({ cardId: 'fc-split', result: 'known' }),
+              cairoDate: '2026-11-01',
+              createdAt: baseTs + 300,
+            },
+          ],
+        },
+        client,
+      );
+      expect(replayFc.ok).toBe(true);
+      if (replayFc.ok) {
+        expect(replayFc.flashcardStates.find((f) => f.cardId === 'fc-split')?.reviewCount).toBe(2);
+      }
+
+      // Older timestamp explicit flashcardState with higher reviewCount updates count while preserving newer status
+      const higherCountOlder = await syncUserProgress(
+        userCId,
+        {
+          flashcardStates: [
+            {
+              cardId: 'fc-split',
+              courseId: 'prep3-term1',
+              status: 'review_again',
+              box: 1,
+              reviewCount: 5,
+              updatedAt: baseTs + 150,
+            },
+          ],
+        },
+        client,
+      );
+      expect(higherCountOlder.ok).toBe(true);
+      if (higherCountOlder.ok) {
+        expect(higherCountOlder.flashcardStates.find((f) => f.cardId === 'fc-split')).toMatchObject({
+          status: 'known',
+          box: 2,
+          reviewCount: 5,
+          updatedAt: baseTs + 300,
+        });
+      }
     } finally {
       await dexieDb.delete();
     }

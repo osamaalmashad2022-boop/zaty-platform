@@ -254,6 +254,17 @@ describe('python/skulptRunner helpers', () => {
     expect(ioFnfErr.errorType).toBe('FileNotFoundError');
     expect(ioFnfErr.line).toBe(3);
 
+    const ioNotDirErr = formatPythonErrorAr(
+      "IOError: [Errno 20] Not a directory: 'foo.txt/bar' on line 2",
+    );
+    expect(ioNotDirErr.errorType).toBe('RuntimeError');
+    expect(ioNotDirErr.line).toBe(2);
+
+    const multiLineContinuationErr = formatPythonErrorAr(
+      'Traceback (most recent call last):\n  File "<stdin>", line 1\nValueError: invalid input\nTypeError: expected an integer',
+    );
+    expect(multiLineContinuationErr.errorType).toBe('ValueError');
+
     const extFnfErr = formatPythonErrorAr(
       "ExternalError: Error: File not found: 'missing.txt' on line 1",
     );
@@ -582,7 +593,13 @@ describe('python/skulptRunner helpers', () => {
 
   it('serializes concurrent SkulptWorkerRunner.run() calls, aborts queued runs without killing active worker, and settles on terminate()', async () => {
     const createdWorkers: ControlledMockWorker[] = [];
-    const postedRuns: Array<{ workerIndex: number; runId: string; code: string }> = [];
+    const postedRuns: Array<{
+      workerIndex: number;
+      runId: string;
+      code: string;
+      stdinQueue?: string[];
+      files?: Record<string, string>;
+    }> = [];
 
     class ControlledMockWorker {
       private listeners = new Map<string, Set<(ev: unknown) => void>>();
@@ -609,12 +626,20 @@ describe('python/skulptRunner helpers', () => {
         }
       }
 
-      postMessage(msg: { type: string; runId: string; code?: string }) {
+      postMessage(msg: {
+        type: string;
+        runId: string;
+        code?: string;
+        stdinQueue?: string[];
+        files?: Record<string, string>;
+      }) {
         if (msg.type === 'run') {
           postedRuns.push({
             workerIndex: this.index,
             runId: msg.runId,
             code: msg.code ?? '',
+            stdinQueue: msg.stdinQueue,
+            files: msg.files,
           });
         }
       }
@@ -733,6 +758,41 @@ describe('python/skulptRunner helpers', () => {
     const followUpRes = await pFollowUp;
     expect(followUpRes.ok).toBe(true);
     expect(followUpRes.stdout).toBe('follow-up\n');
+
+    // Queued run must snapshot stdinQueue and files at submission time
+    const queuedStdin = ['10', '20'];
+    const queuedFiles: Record<string, string> = { 'data.txt': 'orig' };
+    const q1 = runner.run('print("hold")');
+    const q2 = runner.run('print("snap")', {
+      stdinQueue: queuedStdin,
+      files: queuedFiles,
+    });
+    queuedStdin[0] = '999';
+    queuedFiles['data.txt'] = 'mutated';
+
+    createdWorkers[2].emit('message', {
+      type: 'result',
+      runId: postedRuns[6].runId,
+      ok: true,
+      stdout: 'hold\n',
+      durationMs: 1,
+    });
+    await q1;
+
+    await vi.waitFor(() => {
+      expect(postedRuns).toHaveLength(8);
+    });
+    expect(postedRuns[7].stdinQueue).toEqual(['10', '20']);
+    expect(postedRuns[7].files).toEqual({ 'data.txt': 'orig' });
+
+    createdWorkers[2].emit('message', {
+      type: 'result',
+      runId: postedRuns[7].runId,
+      ok: true,
+      stdout: 'snap\n',
+      durationMs: 1,
+    });
+    await q2;
   });
 
   it('formats dynamic seconds in watchdog TimeLimitError when execLimitMs differs from default', async () => {

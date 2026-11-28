@@ -460,12 +460,18 @@ describe('public/sw.js PWA Media Cache, R2 Cross-Origin & Bounded Eviction', () 
     expect(byteStore.entries.has('https://r2.seraj.example/big3.mp4')).toBe(true);
   });
 
-  it('never intercepts /api/ routes or third-party analytics/fonts hosts', async () => {
-    const harness = createSwHarness();
+  it('never intercepts /api/ routes or third-party analytics/fonts hosts even on .mp4 paths', async () => {
+    const harness = createSwHarness({
+      fetchImpl: async () =>
+        new Response('control-video', {
+          status: 200,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': '13' },
+        }),
+    });
     const skippedUrls = [
       'https://zaty.example/api/sync',
       'https://app.posthog.com/e/?ip=1',
-      'https://o123.ingest.sentry.io/api/1/envelope/',
+      'https://o123.ingest.sentry.io/media/video-1-1.mp4',
       'https://bam.nr-data.net/1/abc',
       'https://fonts.googleapis.com/css2?family=Cairo',
       'https://fonts.gstatic.com/s/cairo/v1.woff2',
@@ -476,6 +482,10 @@ describe('public/sw.js PWA Media Cache, R2 Cross-Origin & Bounded Eviction', () 
       expect(res.intercepted).toBe(false);
     }
     expect(harness.fetchMock).not.toHaveBeenCalled();
+
+    const controlRes = await harness.dispatchFetch('https://zaty.example/media/video-1-1.mp4');
+    expect(controlRes.intercepted).toBe(true);
+    expect(controlRes.response?.status).toBe(200);
   });
 
   it('skips duplicate network fetches in CACHE_STATION_MEDIA when URLs are already in MEDIA_CACHE', async () => {
@@ -729,5 +739,29 @@ describe('public/sw.js PWA Media Cache, R2 Cross-Origin & Bounded Eviction', () 
     const failedRes = await failingOnlineHarness.dispatchFetch(externalImg);
     expect(failedRes.intercepted).toBe(true);
     expect(failedRes.response?.status).toBe(503);
+  });
+
+  it('never returns cached HTML pathname fallback for offline RSC flight requests', async () => {
+    const harness = createSwHarness({
+      onLine: false,
+      initialCaches: {
+        'ict-prep3-pages-v3': {
+          '/lesson/1.1': new Response('<html>Cached HTML</html>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+      },
+    });
+
+    const rscMiss = await harness.dispatchFetch('https://zaty.example/lesson/1.1?_rsc=abc', {
+      headers: { RSC: '1' },
+    });
+    expect(rscMiss.intercepted).toBe(true);
+    expect(rscMiss.response?.status).toBe(503);
+
+    const htmlHit = await harness.dispatchFetch('https://zaty.example/lesson/1.1?_rsc=abc');
+    expect(htmlHit.intercepted).toBe(true);
+    expect(htmlHit.response?.status).toBe(200);
   });
 });
