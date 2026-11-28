@@ -1019,6 +1019,20 @@ export async function getLearnerStats(
 
 export async function clearAllProgress(dbOverride?: IctDatabase): Promise<void> {
   const db = resolveDb(dbOverride);
+  if (db.preferences) {
+    await db.transaction(
+      'rw',
+      db.learningEvents,
+      db.frictionEvents,
+      db.preferences,
+      async () => {
+        await db.learningEvents.clear();
+        await db.frictionEvents.clear();
+        await db.preferences.where('key').startsWith('cloud_sync_').delete();
+      },
+    );
+    return;
+  }
   await db.transaction('rw', db.learningEvents, db.frictionEvents, async () => {
     await db.learningEvents.clear();
     await db.frictionEvents.clear();

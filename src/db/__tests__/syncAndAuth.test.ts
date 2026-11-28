@@ -22,7 +22,13 @@ import {
   sendAnonymousFriction,
   syncProgressWithCloud,
 } from '@/lib/sync/cloudSync';
-import { resetRateLimiter, SYNC_MAX_PAYLOAD_JSON_BYTES } from '@/lib/api/security';
+import {
+  resetRateLimiter,
+  SYNC_MAX_BODY_BYTES,
+  SYNC_MAX_FRICTION_EVENTS,
+  SYNC_MAX_LEARNING_EVENTS,
+  SYNC_MAX_PAYLOAD_JSON_BYTES,
+} from '@/lib/api/security';
 import {
   MAX_PASSWORD_LENGTH,
   hashPassword,
@@ -1829,5 +1835,184 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
       args: [u1.id, u2.id],
     });
     expect(tiersRes.rows.map((r) => String(r.tier))).toEqual(['free', 'premium']);
+  });
+
+  it('chunks large local histories and UTF-8 Arabic payloads within server bounds, then syncs incrementally and handles user switches', async () => {
+    const dexieDb = new IctDatabase(`cloud_sync_chunk_${Math.random().toString(36).slice(2)}`);
+    let sessionCookieHeader = '';
+    const syncBodies: Array<{
+      learningEvents?: unknown[];
+      frictionEvents?: unknown[];
+      flashcardStates?: unknown[];
+      skipSnapshot?: boolean;
+      byteLength: number;
+    }> = [];
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const urlStr = typeof input === 'string' ? input : input.toString();
+      const pathname = new URL(urlStr, 'http://localhost').pathname;
+      const headers = new Headers(init?.headers);
+      if (sessionCookieHeader) {
+        headers.set('Cookie', sessionCookieHeader);
+      }
+      if (pathname === '/api/sync' && typeof init?.body === 'string') {
+        const parsed = JSON.parse(init.body) as {
+          learningEvents?: unknown[];
+          frictionEvents?: unknown[];
+          flashcardStates?: unknown[];
+          skipSnapshot?: boolean;
+        };
+        syncBodies.push({
+          ...parsed,
+          byteLength: new TextEncoder().encode(init.body).length,
+        });
+      }
+      const req = new Request(`http://localhost${pathname}`, {
+        method: init?.method ?? 'GET',
+        headers,
+        body: init?.body,
+      });
+
+      let res: Response;
+      if (pathname === '/api/auth/register') res = await registerRoute(req);
+      else if (pathname === '/api/auth/login') res = await loginRoute(req);
+      else if (pathname === '/api/sync') res = await syncRoute(req);
+      else res = new Response('Not found', { status: 404 });
+
+      const setCookie = res.headers.get('set-cookie');
+      if (setCookie) {
+        const val = extractCookieValue(setCookie, 'sl_session');
+        sessionCookieHeader = val ? `sl_session=${val}` : '';
+      }
+      return res;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const regA = await registerWithEmail({
+        email: 'chunk-user-a@example.com',
+        password: 'password123',
+        guardianConsent: true,
+      });
+      expect(regA.ok).toBe(true);
+
+      // Seed > SYNC_MAX_LEARNING_EVENTS (2300) and > SYNC_MAX_FRICTION_EVENTS (2100)
+      const baseTs = Date.UTC(2026, 10, 1, 10, 0, 0);
+      const events = Array.from({ length: SYNC_MAX_LEARNING_EVENTS + 300 }, (_, i) => ({
+        eventId: `bulk-evt-${i}`,
+        courseId: 'prep3-term1',
+        type: 'card_viewed' as const,
+        lessonId: '1.1',
+        stationId: 'station-1',
+        payloadJson: JSON.stringify({ cardId: `c-${i % 15}` }),
+        cairoDate: '2026-11-01',
+        createdAt: baseTs + i,
+      }));
+      const friction = Array.from({ length: SYNC_MAX_FRICTION_EVENTS + 100 }, (_, i) => ({
+        eventId: `bulk-fric-${i}`,
+        courseId: 'prep3-term1',
+        lessonId: '1.1',
+        stationId: 'station-1',
+        blockId: `q-${i % 10}`,
+        blockType: 'quizQuestion' as const,
+        attemptCount: 1,
+        isCorrect: true,
+        cairoDate: '2026-11-01',
+        createdAt: baseTs + i,
+      }));
+      await dexieDb.learningEvents.bulkAdd(events);
+      await dexieDb.frictionEvents.bulkAdd(friction);
+
+      // 1. Initial sync uploads across multiple bounded chunks without hitting 400 or 413
+      const firstSync = await syncProgressWithCloud(dexieDb);
+      expect(firstSync.ok).toBe(true);
+      expect(firstSync.serverEventCount).toBe(events.length);
+      expect(syncBodies.length).toBeGreaterThanOrEqual(2);
+      for (let i = 0; i < syncBodies.length; i += 1) {
+        const b = syncBodies[i]!;
+        expect(b.learningEvents?.length ?? 0).toBeLessThanOrEqual(SYNC_MAX_LEARNING_EVENTS);
+        expect(b.frictionEvents?.length ?? 0).toBeLessThanOrEqual(SYNC_MAX_FRICTION_EVENTS);
+        expect(b.byteLength).toBeLessThan(SYNC_MAX_BODY_BYTES);
+        if (i < syncBodies.length - 1) {
+          expect(b.skipSnapshot).toBe(true);
+        } else {
+          expect(b.skipSnapshot).toBeUndefined();
+        }
+      }
+
+      // 2. Subsequent sync sends incremental delta (0 unsent events initially, then only 1 newly added event)
+      syncBodies.length = 0;
+      const idleSync = await syncProgressWithCloud(dexieDb);
+      expect(idleSync.ok).toBe(true);
+      expect(idleSync.serverEventCount).toBe(events.length);
+      expect(syncBodies).toHaveLength(1);
+      expect(syncBodies[0]?.learningEvents).toEqual([]);
+      expect(syncBodies[0]?.frictionEvents).toEqual([]);
+      expect(syncBodies[0]?.flashcardStates).toEqual([]);
+
+      await recordLessonCompleted('1.1', 'station-1', { xpAwarded: 50 }, dexieDb);
+      syncBodies.length = 0;
+      const deltaSync = await syncProgressWithCloud(dexieDb);
+      expect(deltaSync.ok).toBe(true);
+      expect(deltaSync.serverEventCount).toBe(events.length + 1);
+      expect(syncBodies).toHaveLength(1);
+      expect(syncBodies[0]?.learningEvents).toHaveLength(1);
+
+      // 3. Heavy multi-byte UTF-8 Arabic payloads below 16 KiB each still split cleanly below 1 MiB request limit
+      const arabicPad = 'نص عربي طويل لاختبار حجم UTF-8 '.repeat(140); // ~7.7 KiB UTF-8
+      expect(new TextEncoder().encode(arabicPad).length).toBeLessThan(SYNC_MAX_PAYLOAD_JSON_BYTES);
+      const utf8Events = Array.from({ length: 140 }, (_, i) => ({
+        eventId: `utf8-evt-${i}`,
+        courseId: 'prep3-term1',
+        type: 'activity_attempt' as const,
+        lessonId: '1.2',
+        stationId: 'station-1',
+        payloadJson: JSON.stringify({
+          blockId: `utf8-${i}`,
+          blockType: 'codeLab',
+          isCorrect: true,
+          attemptNumber: 1,
+          errorKind: arabicPad,
+        }),
+        cairoDate: '2026-11-02',
+        createdAt: baseTs + 50_000 + i,
+      }));
+      await dexieDb.learningEvents.bulkAdd(utf8Events);
+      syncBodies.length = 0;
+      const utf8Sync = await syncProgressWithCloud(dexieDb);
+      expect(utf8Sync.ok).toBe(true);
+      expect(syncBodies.length).toBeGreaterThanOrEqual(2);
+      for (const b of syncBodies) {
+        expect(b.byteLength).toBeLessThan(SYNC_MAX_BODY_BYTES);
+      }
+
+      // 4. Switching accounts on the same Dexie instance reconciles and uploads local events for User B
+      const regB = await registerWithEmail({
+        email: 'chunk-user-b@example.com',
+        password: 'password123',
+        guardianConsent: true,
+      });
+      expect(regB.ok).toBe(true);
+      syncBodies.length = 0;
+      const userBSync = await syncProgressWithCloud(dexieDb);
+      expect(userBSync.ok).toBe(true);
+      expect(userBSync.user?.email).toBe('chunk-user-b@example.com');
+      expect(userBSync.serverEventCount).toBe(events.length + 1 + utf8Events.length);
+
+      // 5. Direct API validation rejects non-boolean skipSnapshot
+      const invalidSkipRes = await syncRoute(
+        new Request('http://localhost/api/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Cookie: sessionCookieHeader,
+          },
+          body: JSON.stringify({ skipSnapshot: 'yes' }),
+        }),
+      );
+      expect(invalidSkipRes.status).toBe(400);
+    } finally {
+      await dexieDb.delete();
+    }
   });
 });

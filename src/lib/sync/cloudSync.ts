@@ -11,6 +11,12 @@ import {
   inferCourseIdFromIds,
   resolveCourseIdForLesson,
 } from '@/lib/storage/progress';
+import {
+  SYNC_MAX_BODY_BYTES,
+  SYNC_MAX_FLASHCARD_STATES,
+  SYNC_MAX_FRICTION_EVENTS,
+  SYNC_MAX_LEARNING_EVENTS,
+} from '@/lib/sync/limits';
 import type {
   BlockType,
   FlashcardReviewedPayload,
@@ -343,6 +349,7 @@ export async function logoutUser(): Promise<{ ok: boolean; error?: string }> {
         error: data?.error ?? 'تعذّر تسجيل الخروج حاليًا.',
       };
     }
+    await clearActiveSyncUserPreference();
     return { ok: true };
   } catch {
     return { ok: false, error: NETWORK_ERROR_AR };
@@ -390,12 +397,298 @@ export async function deleteUserAccount(options?: {
   }
 }
 
+const SYNC_ACTIVE_USER_PREF_KEY = 'cloud_sync_active_user_v1';
+const SYNC_STATE_PREF_PREFIX = 'cloud_sync_state_v1:';
+const TARGET_SYNC_CHUNK_BYTES = Math.floor(SYNC_MAX_BODY_BYTES * 0.75);
+const HARD_MAX_SYNC_CHUNK_BYTES = SYNC_MAX_BODY_BYTES - 2048;
+const CHUNK_ENVELOPE_BYTES = 128;
+
+const sharedUtf8Encoder =
+  typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+
+function getUtf8ByteLength(value: string): number {
+  if (sharedUtf8Encoder) {
+    return sharedUtf8Encoder.encode(value).length;
+  }
+  let bytes = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff) {
+      bytes += 4;
+      i += 1;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
+interface OutgoingFrictionPayload extends FrictionEvent {
+  attemptsBeforePass: number;
+  wrongCount: number;
+}
+
+interface OutgoingFlashcardPayload {
+  cardId: string;
+  courseId: string;
+  box: number;
+  status: 'known' | 'review_again';
+  reviewCount: number;
+  stationId?: string;
+  updatedAt: number;
+}
+
+interface SyncBatchChunk {
+  learningEvents: LearningEvent[];
+  frictionEvents: OutgoingFrictionPayload[];
+  flashcardStates: OutgoingFlashcardPayload[];
+}
+
+interface CloudSyncLedger {
+  learningIds: Set<string>;
+  frictionIds: Set<string>;
+  flashcardUpdatedAt: Map<string, number>;
+}
+
+function createEmptyLedger(): CloudSyncLedger {
+  return {
+    learningIds: new Set<string>(),
+    frictionIds: new Set<string>(),
+    flashcardUpdatedAt: new Map<string, number>(),
+  };
+}
+
+function hasPreferencesStore(db: IctDatabase | undefined): db is IctDatabase {
+  return Boolean(
+    db &&
+      db.preferences &&
+      typeof db.preferences.get === 'function' &&
+      typeof db.preferences.put === 'function',
+  );
+}
+
+async function clearActiveSyncUserPreference(): Promise<void> {
+  if (!isIndexedDbAvailable()) return;
+  try {
+    const db = getDb();
+    if (db.preferences && typeof db.preferences.delete === 'function') {
+      await db.preferences.delete(SYNC_ACTIVE_USER_PREF_KEY);
+    }
+  } catch {
+    // Ignore local cursor cleanup failures on logout
+  }
+}
+
+async function readActiveSyncUserId(
+  db: IctDatabase | undefined,
+): Promise<string | null> {
+  if (!hasPreferencesStore(db)) return null;
+  try {
+    const record = await db.preferences.get(SYNC_ACTIVE_USER_PREF_KEY);
+    const val = typeof record?.value === 'string' ? record.value.trim() : '';
+    return val || null;
+  } catch {
+    return null;
+  }
+}
+
+async function readSyncLedger(
+  db: IctDatabase | undefined,
+  userId: string,
+): Promise<CloudSyncLedger> {
+  const ledger = createEmptyLedger();
+  if (!hasPreferencesStore(db)) return ledger;
+  try {
+    const record = await db.preferences.get(`${SYNC_STATE_PREF_PREFIX}${userId}`);
+    if (!record?.value) return ledger;
+    const parsed = JSON.parse(record.value) as {
+      l?: unknown;
+      f?: unknown;
+      fc?: unknown;
+    };
+    if (Array.isArray(parsed.l)) {
+      for (const id of parsed.l) {
+        if (typeof id === 'string' && id) ledger.learningIds.add(id);
+      }
+    }
+    if (Array.isArray(parsed.f)) {
+      for (const id of parsed.f) {
+        if (typeof id === 'string' && id) ledger.frictionIds.add(id);
+      }
+    }
+    if (parsed.fc && typeof parsed.fc === 'object' && !Array.isArray(parsed.fc)) {
+      for (const [scopeKey, ts] of Object.entries(parsed.fc)) {
+        if (typeof ts === 'number' && Number.isFinite(ts)) {
+          ledger.flashcardUpdatedAt.set(scopeKey, ts);
+        }
+      }
+    }
+  } catch {
+    // Corrupted local cursor self-heals via idempotent server merge
+  }
+  return ledger;
+}
+
+async function writeSyncLedger(
+  db: IctDatabase | undefined,
+  userId: string,
+  ledger: CloudSyncLedger,
+): Promise<void> {
+  if (!hasPreferencesStore(db)) return;
+  try {
+    const now = Date.now();
+    const serialized = JSON.stringify({
+      l: Array.from(ledger.learningIds),
+      f: Array.from(ledger.frictionIds),
+      fc: Object.fromEntries(ledger.flashcardUpdatedAt),
+    });
+    await db.preferences.bulkPut([
+      {
+        key: SYNC_ACTIVE_USER_PREF_KEY,
+        value: userId,
+        updatedAt: now,
+      },
+      {
+        key: `${SYNC_STATE_PREF_PREFIX}${userId}`,
+        value: serialized,
+        updatedAt: now,
+      },
+    ]);
+  } catch {
+    // Non-fatal: next sync will still be idempotent server-side
+  }
+}
+
+function getFlashcardScopeKey(
+  courseId: string | undefined,
+  cardId: string,
+): string {
+  const resolved = courseId?.trim()
+    ? canonicalCourseId(courseId)
+    : DEFAULT_COURSE_ID;
+  return `${resolved}::${cardId}`;
+}
+
+function filterPendingSyncItems(
+  learningEvents: LearningEvent[],
+  frictionEvents: OutgoingFrictionPayload[],
+  flashcardStates: OutgoingFlashcardPayload[],
+  ledger: CloudSyncLedger,
+  alreadySentLearningIds?: Set<string>,
+  alreadySentFrictionIds?: Set<string>,
+  alreadySentFlashcards?: Map<string, number>,
+): {
+  learningEvents: LearningEvent[];
+  frictionEvents: OutgoingFrictionPayload[];
+  flashcardStates: OutgoingFlashcardPayload[];
+} {
+  return {
+    learningEvents: learningEvents.filter(
+      (evt) =>
+        (!evt.eventId || !ledger.learningIds.has(evt.eventId)) &&
+        (!evt.eventId || !alreadySentLearningIds?.has(evt.eventId)),
+    ),
+    frictionEvents: frictionEvents.filter(
+      (fe) =>
+        (!fe.eventId || !ledger.frictionIds.has(fe.eventId)) &&
+        (!fe.eventId || !alreadySentFrictionIds?.has(fe.eventId)),
+    ),
+    flashcardStates: flashcardStates.filter((fc) => {
+      const scopeKey = getFlashcardScopeKey(fc.courseId, fc.cardId);
+      const ledgerTs = ledger.flashcardUpdatedAt.get(scopeKey);
+      const sentTs = alreadySentFlashcards?.get(scopeKey);
+      const maxKnownTs = Math.max(ledgerTs ?? -1, sentTs ?? -1);
+      return fc.updatedAt > maxKnownTs;
+    }),
+  };
+}
+
+function buildSyncChunks(
+  learningEvents: LearningEvent[],
+  frictionEvents: OutgoingFrictionPayload[],
+  flashcardStates: OutgoingFlashcardPayload[],
+): SyncBatchChunk[] {
+  if (
+    learningEvents.length === 0 &&
+    frictionEvents.length === 0 &&
+    flashcardStates.length === 0
+  ) {
+    return [{ learningEvents: [], frictionEvents: [], flashcardStates: [] }];
+  }
+
+  const chunks: SyncBatchChunk[] = [];
+  let current: SyncBatchChunk = {
+    learningEvents: [],
+    frictionEvents: [],
+    flashcardStates: [],
+  };
+  let currentBytes = CHUNK_ENVELOPE_BYTES;
+
+  const hasItems = (chunk: SyncBatchChunk): boolean =>
+    chunk.learningEvents.length > 0 ||
+    chunk.frictionEvents.length > 0 ||
+    chunk.flashcardStates.length > 0;
+
+  const flushCurrent = () => {
+    if (hasItems(current)) {
+      chunks.push(current);
+      current = { learningEvents: [], frictionEvents: [], flashcardStates: [] };
+      currentBytes = CHUNK_ENVELOPE_BYTES;
+    }
+  };
+
+  const pushTypedItems = <K extends keyof SyncBatchChunk>(
+    key: K,
+    items: SyncBatchChunk[K],
+    maxCount: number,
+  ) => {
+    for (const item of items) {
+      const itemBytes = getUtf8ByteLength(JSON.stringify(item)) + 1;
+      if (
+        current[key].length >= maxCount ||
+        (hasItems(current) && currentBytes + itemBytes > TARGET_SYNC_CHUNK_BYTES)
+      ) {
+        flushCurrent();
+      }
+      (current[key] as Array<(typeof items)[number]>).push(item);
+      currentBytes += itemBytes;
+    }
+  };
+
+  pushTypedItems('learningEvents', learningEvents, SYNC_MAX_LEARNING_EVENTS);
+  pushTypedItems('frictionEvents', frictionEvents, SYNC_MAX_FRICTION_EVENTS);
+  pushTypedItems('flashcardStates', flashcardStates, SYNC_MAX_FLASHCARD_STATES);
+  flushCurrent();
+
+  return chunks;
+}
+
+function recordChunkInLedger(
+  ledger: CloudSyncLedger,
+  chunk: SyncBatchChunk,
+): void {
+  for (const evt of chunk.learningEvents) {
+    if (evt.eventId) ledger.learningIds.add(evt.eventId);
+  }
+  for (const fe of chunk.frictionEvents) {
+    if (fe.eventId) ledger.frictionIds.add(fe.eventId);
+  }
+  for (const fc of chunk.flashcardStates) {
+    const scopeKey = getFlashcardScopeKey(fc.courseId, fc.cardId);
+    const prev = ledger.flashcardUpdatedAt.get(scopeKey);
+    if (prev === undefined || fc.updatedAt > prev) {
+      ledger.flashcardUpdatedAt.set(scopeKey, fc.updatedAt);
+    }
+  }
+}
+
 export async function syncProgressWithCloud(
   dbOverride?: IctDatabase,
 ): Promise<SyncResult> {
   let stage: 'storage' | 'network' = 'storage';
   try {
     const hasLocalDb = Boolean(dbOverride) || isIndexedDbAvailable();
+    const localDb = hasLocalDb ? (dbOverride ?? getDb()) : undefined;
     const rawEvents = hasLocalDb ? await getAllLearningEvents(dbOverride) : [];
     const rawFriction = hasLocalDb ? await getAllFrictionEvents(dbOverride) : [];
 
@@ -407,27 +700,18 @@ export async function syncProgressWithCloud(
           : inferCourseIdFromIds(rest.stationId, rest.lessonId) ?? DEFAULT_COURSE_ID,
       }),
     );
-    const frictionEventsPayload = rawFriction.map(({ id: _id, ...rest }) => ({
-      ...rest,
-      courseId: rest.courseId?.trim()
-        ? canonicalCourseId(rest.courseId)
-        : inferCourseIdFromIds(rest.stationId, rest.lessonId) ?? DEFAULT_COURSE_ID,
-      attemptsBeforePass: rest.attemptCount,
-      wrongCount: rest.isCorrect ? 0 : 1,
-    }));
+    const frictionEventsPayload: OutgoingFrictionPayload[] = rawFriction.map(
+      ({ id: _id, ...rest }) => ({
+        ...rest,
+        courseId: rest.courseId?.trim()
+          ? canonicalCourseId(rest.courseId)
+          : inferCourseIdFromIds(rest.stationId, rest.lessonId) ?? DEFAULT_COURSE_ID,
+        attemptsBeforePass: rest.attemptCount,
+        wrongCount: rest.isCorrect ? 0 : 1,
+      }),
+    );
 
-    const flashcardMap = new Map<
-      string,
-      {
-        cardId: string;
-        courseId: string;
-        box: number;
-        status: 'known' | 'review_again';
-        reviewCount: number;
-        stationId?: string;
-        updatedAt: number;
-      }
-    >();
+    const flashcardMap = new Map<string, OutgoingFlashcardPayload>();
     const orderedFlashcardEvents = [...learningEventsPayload]
       .filter((evt) => evt.type === 'flashcard_reviewed')
       .sort((a, b) => a.createdAt - b.createdAt);
@@ -456,49 +740,218 @@ export async function syncProgressWithCloud(
     }
     const flashcardStatesPayload = Array.from(flashcardMap.values());
 
-    stage = 'network';
-    const response = await fetchWithTimeoutAndRetry(
-      '/api/sync',
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          learningEvents: learningEventsPayload,
-          frictionEvents: frictionEventsPayload,
-          flashcardStates: flashcardStatesPayload,
-        }),
-      },
-      { maxRetries: DEFAULT_MAX_RETRIES },
+    const assumedUserId = await readActiveSyncUserId(localDb);
+    const assumedLedger = assumedUserId
+      ? await readSyncLedger(localDb, assumedUserId)
+      : createEmptyLedger();
+
+    const initialPending = filterPendingSyncItems(
+      learningEventsPayload,
+      frictionEventsPayload,
+      flashcardStatesPayload,
+      assumedLedger,
+    );
+    const chunks = buildSyncChunks(
+      initialPending.learningEvents,
+      initialPending.frictionEvents,
+      initialPending.flashcardStates,
     );
 
-    const data = await safeParseJson<SyncApiResponse>(response);
-    if (!response.ok || !data?.ok || !data.user) {
+    stage = 'network';
+    let finalData: SyncApiResponse | null = null;
+    let activeUserId: string | null = null;
+    let activeLedger: CloudSyncLedger | null = null;
+    let reconciledUserMismatch = false;
+    const uploadedLearningIds = new Set<string>();
+    const uploadedFrictionIds = new Set<string>();
+    const uploadedFlashcards = new Map<string, number>();
+
+    for (let i = 0; i < chunks.length; i += 1) {
+      const chunk = chunks[i]!;
+      const isLastChunk = i === chunks.length - 1;
+      const bodyObj: {
+        learningEvents: LearningEvent[];
+        frictionEvents: OutgoingFrictionPayload[];
+        flashcardStates: OutgoingFlashcardPayload[];
+        skipSnapshot?: boolean;
+      } = {
+        learningEvents: chunk.learningEvents,
+        frictionEvents: chunk.frictionEvents,
+        flashcardStates: chunk.flashcardStates,
+      };
+      if (!isLastChunk) {
+        bodyObj.skipSnapshot = true;
+      }
+
+      let serializedBody = JSON.stringify(bodyObj);
+      if (getUtf8ByteLength(serializedBody) > HARD_MAX_SYNC_CHUNK_BYTES) {
+        const overflowLearning: LearningEvent[] = [];
+        const overflowFriction: OutgoingFrictionPayload[] = [];
+        const overflowFlashcards: OutgoingFlashcardPayload[] = [];
+
+        while (getUtf8ByteLength(serializedBody) > HARD_MAX_SYNC_CHUNK_BYTES) {
+          if (chunk.flashcardStates.length > 0) {
+            overflowFlashcards.unshift(chunk.flashcardStates.pop()!);
+          } else if (chunk.frictionEvents.length > 0) {
+            overflowFriction.unshift(chunk.frictionEvents.pop()!);
+          } else if (chunk.learningEvents.length > 0) {
+            overflowLearning.unshift(chunk.learningEvents.pop()!);
+          } else {
+            break;
+          }
+          if (
+            chunk.learningEvents.length +
+              chunk.frictionEvents.length +
+              chunk.flashcardStates.length ===
+            0
+          ) {
+            return {
+              ok: false,
+              user: null,
+              error: 'يوجد سجل محلي يتجاوز الحد الأقصى لحجم طلب المزامنة.',
+            };
+          }
+          bodyObj.skipSnapshot = true;
+          serializedBody = JSON.stringify(bodyObj);
+        }
+
+        const overflowChunks = buildSyncChunks(
+          overflowLearning,
+          overflowFriction,
+          overflowFlashcards,
+        );
+        if (
+          overflowChunks.some(
+            (oc) =>
+              oc.learningEvents.length > 0 ||
+              oc.frictionEvents.length > 0 ||
+              oc.flashcardStates.length > 0,
+          )
+        ) {
+          chunks.splice(i + 1, 0, ...overflowChunks);
+        }
+      }
+
+      const response = await fetchWithTimeoutAndRetry(
+        '/api/sync',
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: serializedBody,
+        },
+        { maxRetries: DEFAULT_MAX_RETRIES },
+      );
+
+      const data = await safeParseJson<SyncApiResponse>(response);
+      if (!response.ok || !data?.ok || !data.user) {
+        if (activeUserId && activeLedger && localDb) {
+          await writeSyncLedger(localDb, activeUserId, activeLedger);
+        }
+        return {
+          ok: false,
+          user: null,
+          error:
+            data?.error ??
+            'تعذّر مزامنة التقدم. تأكد من تسجيل الدخول والاتصال بالإنترنت.',
+        };
+      }
+
+      if (!activeUserId) {
+        activeUserId = data.user.id;
+        if (assumedUserId && assumedUserId !== activeUserId) {
+          activeLedger = await readSyncLedger(localDb, activeUserId);
+          reconciledUserMismatch = true;
+        } else if (assumedUserId === activeUserId) {
+          activeLedger = assumedLedger;
+        } else {
+          activeLedger = await readSyncLedger(localDb, activeUserId);
+        }
+      }
+
+      recordChunkInLedger(activeLedger!, chunk);
+      for (const evt of chunk.learningEvents) {
+        if (evt.eventId) uploadedLearningIds.add(evt.eventId);
+      }
+      for (const fe of chunk.frictionEvents) {
+        if (fe.eventId) uploadedFrictionIds.add(fe.eventId);
+      }
+      for (const fc of chunk.flashcardStates) {
+        const scopeKey = getFlashcardScopeKey(fc.courseId, fc.cardId);
+        const prev = uploadedFlashcards.get(scopeKey);
+        if (prev === undefined || fc.updatedAt > prev) {
+          uploadedFlashcards.set(scopeKey, fc.updatedAt);
+        }
+      }
+
+      if (i === 0 && reconciledUserMismatch && activeLedger) {
+        const remainingPending = filterPendingSyncItems(
+          learningEventsPayload,
+          frictionEventsPayload,
+          flashcardStatesPayload,
+          activeLedger,
+          uploadedLearningIds,
+          uploadedFrictionIds,
+          uploadedFlashcards,
+        );
+        if (
+          remainingPending.learningEvents.length > 0 ||
+          remainingPending.frictionEvents.length > 0 ||
+          remainingPending.flashcardStates.length > 0
+        ) {
+          const remainingChunks = buildSyncChunks(
+            remainingPending.learningEvents,
+            remainingPending.frictionEvents,
+            remainingPending.flashcardStates,
+          );
+          chunks.splice(i + 1, chunks.length - (i + 1), ...remainingChunks);
+          reconciledUserMismatch = false;
+        }
+      }
+
+      finalData = data;
+    }
+
+    if (!finalData?.user || !activeUserId) {
       return {
         ok: false,
         user: null,
-        error:
-          data?.error ??
-          'تعذّر مزامنة التقدم. تأكد من تسجيل الدخول والاتصال بالإنترنت.',
+        error: 'تعذّر مزامنة التقدم. تأكد من تسجيل الدخول والاتصال بالإنترنت.',
       };
     }
 
-    const serverEvents = Array.isArray(data.learningEvents)
-      ? data.learningEvents
+    const serverEvents = Array.isArray(finalData.learningEvents)
+      ? finalData.learningEvents
       : [];
-    const serverFriction = Array.isArray(data.frictionEvents)
-      ? data.frictionEvents
+    const serverFriction = Array.isArray(finalData.frictionEvents)
+      ? finalData.frictionEvents
       : [];
-    const serverFlashcards = Array.isArray(data.flashcardStates)
-      ? data.flashcardStates
+    const serverFlashcards = Array.isArray(finalData.flashcardStates)
+      ? finalData.flashcardStates
       : [];
+
+    if (activeLedger) {
+      for (const evt of serverEvents) {
+        if (evt?.eventId) activeLedger.learningIds.add(evt.eventId);
+      }
+      for (const fe of serverFriction) {
+        if (fe?.eventId) activeLedger.frictionIds.add(fe.eventId);
+      }
+      for (const fc of serverFlashcards) {
+        const scopeKey = getFlashcardScopeKey(fc.courseId, fc.cardId);
+        const prev = activeLedger.flashcardUpdatedAt.get(scopeKey);
+        if (prev === undefined || fc.updatedAt > prev) {
+          activeLedger.flashcardUpdatedAt.set(scopeKey, fc.updatedAt);
+        }
+      }
+    }
 
     let importedEvents = 0;
     let importedFriction = 0;
 
     if (hasLocalDb) {
       stage = 'storage';
-      const db = dbOverride ?? getDb();
+      const db = localDb ?? getDb();
 
       await db.transaction(
         'rw',
@@ -625,11 +1078,15 @@ export async function syncProgressWithCloud(
         },
       );
 
+      if (activeLedger) {
+        await writeSyncLedger(db, activeUserId, activeLedger);
+      }
+
       const stats = await getLearnerStats(dbOverride);
       return {
         ok: true,
-        user: data.user,
-        syncedAt: data.syncedAt ?? Date.now(),
+        user: finalData.user,
+        syncedAt: finalData.syncedAt ?? Date.now(),
         stats,
         importedEvents,
         importedFriction,
@@ -640,8 +1097,8 @@ export async function syncProgressWithCloud(
     const stats = deriveLearnerStats(serverEvents, serverFriction);
     return {
       ok: true,
-      user: data.user,
-      syncedAt: data.syncedAt ?? Date.now(),
+      user: finalData.user,
+      syncedAt: finalData.syncedAt ?? Date.now(),
       stats,
       importedEvents: serverEvents.length,
       importedFriction: serverFriction.length,

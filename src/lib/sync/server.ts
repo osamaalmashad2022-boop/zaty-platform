@@ -69,6 +69,7 @@ export interface SyncRequestPayload {
   learningEvents?: LearningEvent[];
   frictionEvents?: IncomingFrictionRecord[];
   flashcardStates?: IncomingFlashcardState[];
+  skipSnapshot?: boolean;
 }
 
 export interface ServerFrictionDTO extends FrictionEvent {
@@ -594,6 +595,21 @@ export async function syncUserProgress(
 
   if (statements.length > 0) {
     await client.batch(statements, 'write');
+  }
+
+  if (payload.skipSnapshot === true) {
+    const user = await getUserById(userId, client);
+    if (!user) {
+      throw new Error('Authenticated user was not found during sync.');
+    }
+    return {
+      ok: true,
+      user,
+      syncedAt: Date.now(),
+      learningEvents: [],
+      frictionEvents: [],
+      flashcardStates: [],
+    };
   }
 
   const [eventsRes, frictionRes, flashcardsRes, user] = await Promise.all([

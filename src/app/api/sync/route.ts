@@ -83,9 +83,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await syncUserProgress(
-    auth.user.id,
-    body as SyncRequestPayload,
-  );
-  return NextResponse.json(result, { status: result.ok ? 200 : result.status });
+  if (
+    body.skipSnapshot !== undefined &&
+    typeof body.skipSnapshot !== 'boolean'
+  ) {
+    return NextResponse.json(
+      { ok: false, user: null, error: 'خيار المزامنة الجزئية غير صالح.' },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await syncUserProgress(
+      auth.user.id,
+      body as SyncRequestPayload,
+    );
+    return NextResponse.json(result, { status: result.ok ? 200 : result.status });
+  } catch {
+    return NextResponse.json(
+      { ok: false, user: null, error: 'تعذّر إتمام المزامنة السحابية حاليًا.' },
+      { status: 500 },
+    );
+  }
 }
