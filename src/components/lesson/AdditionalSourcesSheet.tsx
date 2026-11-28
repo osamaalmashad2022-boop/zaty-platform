@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   FileText,
@@ -142,6 +142,10 @@ export function AdditionalSourcesSheet({
   const [internalId, setInternalId] = useState<string>(
     activeSourceId || initialSourceId || sources[0]?.id || ''
   );
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasVisibleRef = useRef(false);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (activeSourceId) {
@@ -154,13 +158,58 @@ export function AdditionalSourcesSheet({
   }, [activeSourceId, initialSourceId, sources, internalId]);
 
   useEffect(() => {
-    if (!visible) return;
+    const isActuallyOpen = visible && sources.length > 0;
+    if (isActuallyOpen && !wasVisibleRef.current) {
+      wasVisibleRef.current = true;
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      (closeButtonRef.current ?? panelRef.current)?.focus();
+    } else if (!isActuallyOpen && wasVisibleRef.current) {
+      wasVisibleRef.current = false;
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+    }
+  }, [visible, sources.length]);
+
+  useEffect(() => {
+    if (!visible || sources.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const focusables = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getAttribute('aria-hidden') !== 'true');
+      if (focusables.length === 0) {
+        e.preventDefault();
+        panelRef.current.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (!active || !panelRef.current.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [visible, onClose]);
+  }, [visible, sources.length, onClose]);
 
   if (!visible || sources.length === 0) return null;
 
@@ -183,6 +232,8 @@ export function AdditionalSourcesSheet({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[#E2ECE9] bg-[#FFFFFF] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -196,6 +247,7 @@ export function AdditionalSourcesSheet({
           </div>
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="إغلاق المصادر الإضافية"
@@ -206,7 +258,11 @@ export function AdditionalSourcesSheet({
         </div>
 
         {/* Source tabs */}
-        <div className="flex gap-2 overflow-x-auto border-b border-[#E2ECE9] bg-white px-5 py-3">
+        <div
+          role="group"
+          aria-label="اختيار المصدر الإضافي"
+          className="flex gap-2 overflow-x-auto border-b border-[#E2ECE9] bg-white px-5 py-3"
+        >
           {sources.map((src) => {
             const meta = SOURCE_TYPE_META[src.type];
             const Icon = meta.Icon;
@@ -215,6 +271,7 @@ export function AdditionalSourcesSheet({
               <button
                 key={src.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => handleSelectTab(src.id)}
                 className={`inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-lg border px-3.5 text-sm font-bold transition-colors ${
                   isActive
@@ -286,6 +343,7 @@ export function AdditionalSourcesSheet({
           {activeSource.type === 'audio' && (
             <div className="space-y-4">
               <MediaPlayerBlock
+                key={activeSource.id}
                 data={{
                   kind: 'audio',
                   title: activeSource.title,

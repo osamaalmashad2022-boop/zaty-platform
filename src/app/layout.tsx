@@ -81,9 +81,11 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/brand/zaty-icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/brand/zaty-icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
       { url: '/brand/zaty-icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
   },
@@ -151,8 +153,13 @@ export default function RootLayout({
         hasPart: [
           {
             '@type': 'Course',
-            name: 'أساسيات البرمجة بلغة بايثون والذكاء الاصطناعي',
+            name: 'أساسيات البرمجة بلغة بايثون والذكاء الاصطناعي — الترم الأول',
             courseCode: 'PREP3-COMP-T1',
+          },
+          {
+            '@type': 'Course',
+            name: 'البرمجة كائنية التوجه وهياكل البيانات والذكاء الاصطناعي — الترم الثاني',
+            courseCode: 'PREP3-COMP-T2',
           },
         ],
       },

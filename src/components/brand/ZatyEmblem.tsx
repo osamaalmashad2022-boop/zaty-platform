@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 
 export interface ZatyEmblemProps extends React.SVGProps<SVGSVGElement> {
   size?: number | string;
@@ -22,6 +22,13 @@ export function ZatyEmblem({
   className = '',
   ...props
 }: ZatyEmblemProps) {
+  const uid = useId().replace(/:/g, '');
+  const tealId = `emblem-teal-${uid}`;
+  const sheenId = `emblem-sheen-${uid}`;
+  const sparkGradId = `spark-gold-coral-${uid}`;
+  const shadowId = `emblem-shadow-${uid}`;
+  const sparkGlowId = `spark-glow-${uid}`;
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -37,7 +44,7 @@ export function ZatyEmblem({
       <defs>
         {/* Primary Emerald/Mint Brand Gradient */}
         <linearGradient
-          id="emblem-teal-react"
+          id={tealId}
           x1="120"
           y1="40"
           x2="40"
@@ -52,7 +59,7 @@ export function ZatyEmblem({
 
         {/* Top Surface Luster Sheen */}
         <linearGradient
-          id="emblem-sheen-react"
+          id={sheenId}
           x1="112"
           y1="56"
           x2="148"
@@ -66,7 +73,7 @@ export function ZatyEmblem({
 
         {/* AI Spark Warm Energy Gradient */}
         <linearGradient
-          id="spark-gold-coral-react"
+          id={sparkGradId}
           x1="0%"
           y1="0%"
           x2="100%"
@@ -79,7 +86,7 @@ export function ZatyEmblem({
 
         {/* Soft Depth Filter */}
         <filter
-          id="emblem-shadow-react"
+          id={shadowId}
           x="-20%"
           y="-20%"
           width="140%"
@@ -95,7 +102,7 @@ export function ZatyEmblem({
         </filter>
 
         <filter
-          id="spark-glow-react"
+          id={sparkGlowId}
           x="-40%"
           y="-40%"
           width="180%"
@@ -116,7 +123,7 @@ export function ZatyEmblem({
       <circle cx="102" cy="106" r="50" fill="#006E5A" fillOpacity="0.05" />
 
       {/* Arabic 'ذ' Calligraphic Tech Body (Pure Single Unified Ribbon - ZERO Duplicate 'ذ') */}
-      <g filter="url(#emblem-shadow-react)">
+      <g filter={`url(#${shadowId})`}>
         {/* Base ribbon & back spine forming 'ذ' with open book & growth curve */}
         <path
           d="M 112 56
@@ -130,13 +137,13 @@ export function ZatyEmblem({
              C 124 117 125 115 124 112
              L 106 72
              C 103 64 106 56 112 56 Z"
-          fill="url(#emblem-teal-react)"
+          fill={`url(#${tealId})`}
         />
 
         {/* Subtle elegant edge highlight along the outer crest */}
         <path
           d="M 112 58 C 122 60 130 68 133 76 C 139 96 146 116 148 126"
-          stroke="url(#emblem-sheen-react)"
+          stroke={`url(#${sheenId})`}
           strokeWidth="2.5"
           strokeLinecap="round"
         />
@@ -145,7 +152,7 @@ export function ZatyEmblem({
       {/* The AI Spark / Dot of 'ذ' (نجمة الشغف والذكاء الاصطناعي) */}
       <g
         transform="translate(114, 32)"
-        filter="url(#spark-glow-react)"
+        filter={`url(#${sparkGlowId})`}
         className={withSparkAnimation ? 'motion-safe:animate-pulse' : ''}
       >
         <path
@@ -154,7 +161,7 @@ export function ZatyEmblem({
              C 7 1.5 1.5 7 0 22
              C -1.5 7 -7 1.5 -22 0
              C -7 -1.5 -1.5 -7 0 -22 Z"
-          fill="url(#spark-gold-coral-react)"
+          fill={`url(#${sparkGradId})`}
         />
         <circle cx="0" cy="0" r="4.5" fill="#FFFFFF" />
       </g>

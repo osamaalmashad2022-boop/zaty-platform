@@ -45,15 +45,35 @@ import type {
   UnitPack,
 } from '@/types/curriculum';
 
+export type HomeLessonSummary = Pick<LessonPack, 'id' | 'title' | 'durationMin'>;
+
+export type HomeStationSummary = Pick<
+  StationPack,
+  'id' | 'number' | 'title' | 'description' | 'access' | 'status'
+> & {
+  lessons: HomeLessonSummary[];
+  quizCount?: number;
+  flashcardsCount?: number;
+  quizBank?: Pick<StationPack['quizBank'], 'length'>;
+  flashcards?: Pick<StationPack['flashcards'], 'length'>;
+};
+
+export type HomeUnitSummary = Pick<
+  UnitPack,
+  'id' | 'number' | 'title' | 'description' | 'textbookPages'
+> & {
+  stations: HomeStationSummary[];
+};
+
 export interface HomeClientProps {
-  units: UnitPack[];
-  unitsByCourse?: Record<string, UnitPack[]>;
+  units?: HomeUnitSummary[];
+  unitsByCourse?: Record<string, HomeUnitSummary[]>;
 }
 
 function findResumeTarget(
-  units: UnitPack[],
+  units: HomeUnitSummary[],
   stats: LearnerStats,
-): { lesson: LessonPack; isNewLearner: boolean } | null {
+): { lesson: HomeLessonSummary; isNewLearner: boolean } | null {
   const allLessons = units.flatMap((u) => u.stations.flatMap((s) => s.lessons));
   if (allLessons.length === 0) return null;
 
@@ -90,7 +110,7 @@ function findResumeTarget(
 }
 
 function getStationStatusMeta(
-  station: StationPack,
+  station: Pick<HomeStationSummary, 'access'>,
   completedCount: number,
   totalCount: number,
   userTier?: UserTier,
@@ -110,7 +130,7 @@ function getStationStatusMeta(
   if (station.access === 'premium' && userTier !== 'premium') {
     return {
       label: 'متاح بالنسخة الكاملة',
-      badgeClass: 'bg-[#FBEAEC] text-[#B91C3C] border-[#E14B63]/30',
+      badgeClass: 'bg-[#FBEAEC] text-[#B91C3C] border-[#B91C3C]/30',
     };
   }
   return {
@@ -125,7 +145,7 @@ function getContentStageLabel(status: StationPack['status']): string | null {
   return 'بانتظار الحزمة';
 }
 
-export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
+export function HomeClient({ units = [], unitsByCourse }: HomeClientProps) {
   const [stats, setStats] = useState<LearnerStats>(() =>
     deriveLearnerStats([], []),
   );
@@ -223,7 +243,11 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
     () =>
       currentUnits.reduce(
         (sum, u) =>
-          sum + u.stations.reduce((sSum, st) => sSum + st.flashcards.length, 0),
+          sum +
+          u.stations.reduce(
+            (sSum, st) => sSum + (st.flashcardsCount ?? st.flashcards?.length ?? 0),
+            0,
+          ),
         0,
       ),
     [currentUnits],
@@ -321,7 +345,7 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
             className="flex items-center gap-2.5 flex-wrap"
           >
             <div className="flex items-center gap-2 rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] px-3.5 py-2 min-w-[122px] min-h-[60px]">
-              <Flame className="w-5 h-5 text-[#E14B63] shrink-0" />
+              <Flame className="w-5 h-5 text-[#B91C3C] shrink-0" />
               <div className="leading-tight">
                 <div className="text-xs text-[#3B5A58]">سلسلة الأيام</div>
                 <div className="h-6 flex items-center text-base font-bold text-[#163A3A] tabular-nums">
@@ -631,7 +655,7 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
                                   <span>{totalCount} دروس مصغّرة</span>
                                   <span>·</span>
                                   <span>
-                                    {station.quizBank.length} سؤال في البنك
+                                    {station.quizCount ?? station.quizBank?.length ?? 0} سؤال في البنك
                                   </span>
                                 </div>
                               </div>
@@ -718,6 +742,7 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
               <div className="flex flex-wrap gap-2" role="group" aria-label="تصفية حسب الصف">
                 <button
                   type="button"
+                  aria-pressed={filterGrade === 'all'}
                   onClick={() => setFilterGrade('all')}
                   className={`min-h-[48px] rounded-full px-3.5 py-1 text-xs font-bold border transition-colors ${
                     filterGrade === 'all'
@@ -733,6 +758,7 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
                     <button
                       key={grade.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setFilterGrade(grade.id)}
                       className={`min-h-[48px] rounded-full px-3.5 py-1 text-xs font-bold border transition-colors ${
                         active
@@ -752,6 +778,7 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
               <span className="text-xs font-bold text-[#163A3A] ml-1">الفصل الدراسي:</span>
               <button
                 type="button"
+                aria-pressed={filterTerm === 'all'}
                 onClick={() => setFilterTerm('all')}
                 className={`min-h-[48px] rounded-full px-3.5 py-1 text-xs font-bold border transition-colors ${
                   filterTerm === 'all'
@@ -767,6 +794,7 @@ export function HomeClient({ units, unitsByCourse }: HomeClientProps) {
                   <button
                     key={term.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setFilterTerm(term.id)}
                     className={`min-h-[48px] rounded-full px-3.5 py-1 text-xs font-bold border transition-colors ${
                       active

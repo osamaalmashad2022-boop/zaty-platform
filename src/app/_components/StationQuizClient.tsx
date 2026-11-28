@@ -11,13 +11,20 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { recordQuizSubmitted } from '@/lib/storage/progress';
+import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
+import {
+  TERM2_COURSE_ID,
+  canonicalCourseId,
+  recordQuizSubmitted,
+  resolveCourseIdForStation,
+} from '@/lib/storage/progress';
 import type { QuizItem } from '@/types/curriculum';
 
 export interface StationQuizClientProps {
   stationId: string;
   stationTitle: string;
   items: QuizItem[];
+  courseId?: string;
 }
 
 function selectBalancedQuickItems(items: QuizItem[], count = 10): QuizItem[] {
@@ -65,7 +72,13 @@ export function StationQuizClient({
   stationId,
   stationTitle,
   items,
+  courseId,
 }: StationQuizClientProps) {
+  const resolvedCourseId = courseId
+    ? canonicalCourseId(courseId)
+    : resolveCourseIdForStation(stationId);
+  const isTerm2 = resolvedCourseId === TERM2_COURSE_ID;
+
   const hasQuickOption = items.length > 10;
   const [mode, setMode] = useState<'quick' | 'full'>(
     hasQuickOption ? 'quick' : 'full',
@@ -80,6 +93,19 @@ export function StationQuizClient({
     }
     return items;
   }, [items, mode, hasQuickOption]);
+
+  const shuffledOptionsByItemId = useMemo(() => {
+    const map = new Map<string, QuizItem['options']>();
+    for (const item of activeItems) {
+      map.set(
+        item.id,
+        item.kind === 'trueFalse'
+          ? item.options
+          : shuffleOptionsDeterministically(item.id, item.options),
+      );
+    }
+    return map;
+  }, [activeItems]);
 
   const handleModeSwitch = (nextMode: 'quick' | 'full') => {
     if (nextMode === mode) return;
@@ -149,15 +175,22 @@ export function StationQuizClient({
     const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
 
     try {
-      await recordQuizSubmitted(stationId, stationId, {
-        mode: 'station',
+      await recordQuizSubmitted(
         stationId,
-        score,
-        total,
-        percentage,
-        wrongQuestionIds,
-        wrongMicroLessonIds: Array.from(wrongMicroLessonSet),
-      });
+        stationId,
+        {
+          mode: 'station',
+          stationId,
+          score,
+          total,
+          percentage,
+          wrongQuestionIds,
+          wrongMicroLessonIds: Array.from(wrongMicroLessonSet),
+        },
+        undefined,
+        undefined,
+        resolvedCourseId,
+      );
     } catch {
       // Allow UI to display results even if storage is unavailable
     } finally {
@@ -199,7 +232,11 @@ export function StationQuizClient({
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F1EE] px-3 py-1 text-xs font-bold text-[#006E5A]">
               <ListChecks className="w-3.5 h-3.5" />
-              <span>اختبار المحطة · أسئلة الكتاب الرسمية</span>
+              <span>
+                {isTerm2
+                  ? 'اختبار المحطة · بنك الأسئلة التدريبية'
+                  : 'اختبار المحطة · أسئلة الكتاب الرسمية'}
+              </span>
             </span>
             <h1 className="text-xl sm:text-2xl font-bold text-[#163A3A]">
               اختبار {stationTitle}
@@ -212,9 +249,10 @@ export function StationQuizClient({
         </div>
 
         {hasQuickOption && (
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2.5" role="group" aria-label="وضع الاختبار">
             <button
               type="button"
+              aria-pressed={mode === 'quick'}
               onClick={() => handleModeSwitch('quick')}
               className={`min-h-[48px] px-4 rounded-xl border text-sm font-bold transition-colors ${
                 mode === 'quick'
@@ -226,6 +264,7 @@ export function StationQuizClient({
             </button>
             <button
               type="button"
+              aria-pressed={mode === 'full'}
               onClick={() => handleModeSwitch('full')}
               className={`min-h-[48px] px-4 rounded-xl border text-sm font-bold transition-colors ${
                 mode === 'full'
@@ -233,7 +272,9 @@ export function StationQuizClient({
                   : 'bg-[#F6FAF9] text-[#163A3A] border-[#E2ECE9] hover:border-[#006E5A]'
               }`}
             >
-              جولة كاملة لكل أسئلة الكتاب ({items.length} سؤالًا)
+              {isTerm2
+                ? `جولة كاملة لكل أسئلة المحطة (${items.length} سؤالًا)`
+                : `جولة كاملة لكل أسئلة الكتاب (${items.length} سؤالًا)`}
             </button>
           </div>
         )}
@@ -295,7 +336,7 @@ export function StationQuizClient({
                       className="rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-4 space-y-3"
                     >
                       <div className="flex items-start gap-2.5">
-                        <XCircle className="w-5 h-5 text-[#E14B63] shrink-0 mt-0.5" />
+                        <XCircle className="w-5 h-5 text-[#B91C3C] shrink-0 mt-0.5" />
                         <div className="space-y-2 min-w-0 flex-1">
                           <p className="font-bold text-[#163A3A]">
                             {item.question}
@@ -313,7 +354,7 @@ export function StationQuizClient({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
                         <div className="rounded-lg bg-[#FBEAEC] text-[#163A3A] px-3 py-2">
-                          <span className="font-bold text-[#E14B63]">إجابتك: </span>
+                          <span className="font-bold text-[#B91C3C]">إجابتك: </span>
                           <span>
                             {chosenTexts.length > 0
                               ? chosenTexts.join('، ')
@@ -401,7 +442,7 @@ export function StationQuizClient({
                 )}
 
                 <div className="space-y-2.5">
-                  {item.options.map((opt) => {
+                  {(shuffledOptionsByItemId.get(item.id) ?? item.options).map((opt) => {
                     const isSelected = selected.includes(opt.id);
                     return (
                       <button

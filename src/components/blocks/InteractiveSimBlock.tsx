@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Gamepad2,
   Newspaper,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sliders,
@@ -60,6 +61,8 @@ function LinearModelSim({
     initW,
     initB,
     targetY: data.targetChallenge?.targetY ?? null,
+    expectedW: data.targetChallenge?.expectedW ?? null,
+    expectedB: data.targetChallenge?.expectedB ?? null,
   });
 
   useEffect(() => {
@@ -104,14 +107,25 @@ function LinearModelSim({
   const handleCheckTarget = () => {
     if (!data.targetChallenge) return;
     const tolerance = data.targetChallenge.tolerance ?? 0;
-    const passed = Math.abs(predictedY - data.targetChallenge.targetY) <= tolerance;
+    const expectedW = data.targetChallenge.expectedW;
+    const expectedB = data.targetChallenge.expectedB;
+    const yMatches = Math.abs(predictedY - data.targetChallenge.targetY) <= tolerance;
+    const wMatches = expectedW === undefined || w === expectedW;
+    const bMatches = expectedB === undefined || b === expectedB;
+    const passed = yMatches && wMatches && bMatches;
     const nextAttempt = attemptCount + 1;
     setAttemptCount(nextAttempt);
 
-    const diffMsg =
-      predictedY < data.targetChallenge.targetY
-        ? `الناتج الحالي (${predictedY}) لسه أقل من الهدف (${data.targetChallenge.targetY}) — زوّد الوزن w أو الانحياز b!`
-        : `الناتج الحالي (${predictedY}) أعلى من الهدف (${data.targetChallenge.targetY}) — قلّل القيم شوية!`;
+    let diffMsg: string;
+    if (!yMatches) {
+      diffMsg =
+        predictedY < data.targetChallenge.targetY
+          ? `الناتج الحالي (${predictedY}) لسه أقل من الهدف (${data.targetChallenge.targetY}) — زوّد الوزن w أو الانحياز b!`
+          : `الناتج الحالي (${predictedY}) أعلى من الهدف (${data.targetChallenge.targetY}) — قلّل القيم شوية!`;
+    } else {
+      diffMsg =
+        'الناتج y وصل للهدف، لكن قيمتي الوزن w والانحياز b لا تطابقان معطيات التحدي المطلوبة — راجع القيم وجرّب تاني!';
+    }
 
     setCheckedStatus({
       passed,
@@ -180,16 +194,27 @@ function LinearModelSim({
         </div>
 
         {/* Visual Progress Bar Gauge with optional Target marker */}
-        <div className="relative h-5 w-full overflow-hidden rounded-full bg-[#E2ECE9]">
+        <div
+          role="progressbar"
+          aria-valuenow={predictedY}
+          aria-valuemin={0}
+          aria-valuemax={maxY}
+          aria-label={
+            targetY !== undefined
+              ? `${data.yLabel || 'الدرجة المتوقعة (y)'} (الهدف ${targetY})`
+              : data.yLabel || 'الدرجة المتوقعة (y)'
+          }
+          className="relative h-5 w-full overflow-hidden rounded-full bg-[#E2ECE9]"
+        >
           <div
             className="h-full rounded-full bg-[#006E5A] transition-all duration-150"
             style={{ width: `${fillPct}%` }}
           />
           {targetPct !== null && (
             <div
-              aria-label={`مؤشر الهدف ${targetY}`}
-              className="absolute inset-y-0 w-1 bg-[#E14B63]"
-              style={{ right: `${targetPct}%` }}
+              aria-hidden="true"
+              className="absolute inset-y-0 w-1 bg-[#B91C3C]"
+              style={{ right: `calc(${targetPct}% - ${(targetPct / 100) * 4}px)` }}
             />
           )}
         </div>
@@ -219,12 +244,12 @@ function LinearModelSim({
                 y1={toSvgY(targetY)}
                 x2="224"
                 y2={toSvgY(targetY)}
-                stroke="#E14B63"
+                stroke="#B91C3C"
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
               />
             )}
-            <circle cx={currentSvgX} cy={currentSvgY} r="5" fill="#E14B63" />
+            <circle cx={currentSvgX} cy={currentSvgY} r="5" fill="#B91C3C" />
           </svg>
         </div>
       </div>
@@ -277,7 +302,7 @@ function LinearModelSim({
             <p className="text-sm sm:text-base font-bold text-[#163A3A]">
               <InlineFormatted text={data.targetChallenge.prompt} />
             </p>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#E14B63] border border-[#E14B63]/30 tabular-nums">
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#B91C3C] border border-[#B91C3C]/30 tabular-nums">
               الهدف: {data.targetChallenge.targetY}
             </span>
           </div>
@@ -293,10 +318,11 @@ function LinearModelSim({
           {checkedStatus && (
             <div
               role="status"
+              aria-live="polite"
               className={`flex items-start gap-2 rounded-lg border p-3 text-sm font-bold ${
                 checkedStatus.passed
                   ? 'border-[#006E5A]/40 bg-white text-[#006E5A]'
-                  : 'border-[#E14B63]/40 bg-[#FBEAEC] text-[#B91C3C]'
+                  : 'border-[#B91C3C]/40 bg-[#FBEAEC] text-[#B91C3C]'
               }`}
             >
               {checkedStatus.passed ? (
@@ -400,7 +426,7 @@ const SCENE_META: Record<
   privacyAlert: {
     badge: 'إشعار صلاحيات وتطبيق',
     Icon: ShieldAlert,
-    frameClass: 'border-[#E14B63]/30 bg-[#FBEAEC]/30',
+    frameClass: 'border-[#B91C3C]/30 bg-[#FBEAEC]/30',
   },
 };
 
@@ -533,7 +559,7 @@ function TrapDetectorSim({
               'border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#006E5A]';
             if (wasInspected) {
               classes = item.isTrap
-                ? 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]'
+                ? 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]'
                 : 'border-[#006E5A]/40 bg-[#E5F1EE]/60 text-[#163A3A]';
             }
 
@@ -560,7 +586,7 @@ function TrapDetectorSim({
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       item.isTrap
-                        ? 'bg-[#E14B63] text-white'
+                        ? 'bg-[#B91C3C] text-white'
                         : 'bg-[#006E5A] text-white'
                     }`}
                   >
@@ -576,6 +602,7 @@ function TrapDetectorSim({
       {lastClue && (
         <div
           role="status"
+          aria-live="polite"
           className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-sm ${
             lastClue.isTrap
               ? 'border-[#006E5A]/40 bg-[#E5F1EE] text-[#163A3A]'
@@ -599,7 +626,11 @@ function TrapDetectorSim({
       )}
 
       {allTrapsFound && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#006E5A] bg-[#E5F1EE] p-4 text-sm sm:text-base font-bold text-[#163A3A]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2 rounded-xl border border-[#006E5A] bg-[#E5F1EE] p-4 text-sm sm:text-base font-bold text-[#163A3A]"
+        >
           <Sparkles className="h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
           <span>
             {data.completionNote ||
@@ -625,6 +656,7 @@ function GansArenaSim({
   const [roundIdx, setRoundIdx] = useState(0);
   const [pickedFooled, setPickedFooled] = useState<boolean | null>(null);
   const [attemptCount, setAttemptCount] = useState(0);
+  const [roundResults, setRoundResults] = useState<boolean[]>([]);
   const [finished, setFinished] = useState(false);
 
   const rounds = data.rounds;
@@ -637,6 +669,7 @@ function GansArenaSim({
     setRoundIdx(0);
     setPickedFooled(null);
     setAttemptCount(0);
+    setRoundResults([]);
     setFinished(false);
   }, [sig]);
 
@@ -645,14 +678,21 @@ function GansArenaSim({
   const currentRound = rounds[Math.min(roundIdx, rounds.length - 1)];
   const isChoiceCorrect =
     pickedFooled !== null && pickedFooled === currentRound.fooledDiscriminator;
+  const correctRoundsCount = roundResults.filter(Boolean).length;
+  const allRoundsCorrect =
+    finished &&
+    roundResults.length === rounds.length &&
+    roundResults.every(Boolean);
 
   const handleVote = (fooled: boolean) => {
     if (pickedFooled !== null || finished) return;
     const isCorrect = fooled === currentRound.fooledDiscriminator;
     const nextAttempt = attemptCount + 1;
+    const nextResults = [...roundResults, isCorrect];
 
     setPickedFooled(fooled);
     setAttemptCount(nextAttempt);
+    setRoundResults(nextResults);
 
     onInteract?.();
     onAttempt?.({
@@ -662,7 +702,7 @@ function GansArenaSim({
 
     if (roundIdx === rounds.length - 1) {
       setFinished(true);
-      onComplete?.(true);
+      onComplete?.(nextResults.every(Boolean));
     }
   };
 
@@ -671,6 +711,13 @@ function GansArenaSim({
       setRoundIdx((i) => i + 1);
       setPickedFooled(null);
     }
+  };
+
+  const handleReset = () => {
+    setRoundIdx(0);
+    setPickedFooled(null);
+    setRoundResults([]);
+    setFinished(false);
   };
 
   return (
@@ -703,7 +750,7 @@ function GansArenaSim({
             {data.generatorLabel || 'المولّد (Generator)'}
           </span>
           <span className="text-[#163A3A]">VS</span>
-          <span className="text-[#E14B63]">
+          <span className="text-[#B91C3C]">
             {data.discriminatorLabel || 'المحقّق (Discriminator)'}
           </span>
         </div>
@@ -732,7 +779,7 @@ function GansArenaSim({
         <p className="text-base font-bold leading-relaxed text-[#163A3A]">
           <InlineFormatted text={currentRound.generatorOutput} />
         </p>
-        {currentRound.visualHint && (
+        {pickedFooled !== null && currentRound.visualHint && (
           <p className="rounded-lg bg-[#F6FAF9] px-3 py-2 text-xs sm:text-sm text-[#3B5A58]">
             <InlineFormatted text={currentRound.visualHint} />
           </p>
@@ -749,7 +796,7 @@ function GansArenaSim({
             pickedFooled === false
               ? !currentRound.fooledDiscriminator
                 ? 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A]'
-                : 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]'
+                : 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]'
               : 'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A] hover:border-[#006E5A]'
           }`}
         >
@@ -764,7 +811,7 @@ function GansArenaSim({
             pickedFooled === true
               ? currentRound.fooledDiscriminator
                 ? 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A]'
-                : 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]'
+                : 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]'
               : 'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A] hover:border-[#006E5A]'
           }`}
         >
@@ -775,17 +822,18 @@ function GansArenaSim({
       {pickedFooled !== null && (
         <div
           role="status"
+          aria-live="polite"
           className={`rounded-xl border p-4 space-y-2.5 ${
             isChoiceCorrect
               ? 'border-[#006E5A]/40 bg-[#E5F1EE]'
-              : 'border-[#E14B63]/40 bg-[#FBEAEC]'
+              : 'border-[#B91C3C]/40 bg-[#FBEAEC]'
           }`}
         >
           <div className="flex items-start gap-2">
             {isChoiceCorrect ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
             ) : (
-              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
             )}
             <div className="space-y-1">
               <p className="text-sm sm:text-base font-bold text-[#163A3A]">
@@ -809,10 +857,24 @@ function GansArenaSim({
             >
               الجولة التالية
             </button>
-          ) : (
+          ) : allRoundsCorrect ? (
             <div className="rounded-lg bg-white/80 border border-[#006E5A]/30 px-3.5 py-2.5 text-sm font-bold text-[#006E5A]">
               {data.completionNote ||
                 'اكتملت الجولات! شايف إزاي المنافسة بين المولّد والمحقّق وصلت النتيجة للواقعية؟'}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="rounded-lg bg-white/85 border border-[#B91C3C]/30 px-3.5 py-2.5 text-sm font-bold text-[#B91C3C]">
+                حققت {correctRoundsCount} من {rounds.length} — راجع الملاحظات وأعد المحاولة لتقييم كل الجولات بدقة!
+              </div>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#B91C3C] px-4 text-sm sm:text-base font-bold text-white hover:bg-[#9F1239]"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <span>إعادة المحاولة</span>
+              </button>
             </div>
           )}
         </div>

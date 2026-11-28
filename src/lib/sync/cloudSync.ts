@@ -1,15 +1,19 @@
 import { DEFAULT_COURSE_ID } from '@/content/catalog';
 import { getDb, isIndexedDbAvailable, type IctDatabase } from '@/lib/storage/db';
 import {
+  canonicalCourseId,
   clearAllProgress,
   deriveLearnerStats,
   getAllFrictionEvents,
   getAllLearningEvents,
   getCairoDate,
   getLearnerStats,
+  inferCourseIdFromIds,
+  resolveCourseIdForLesson,
 } from '@/lib/storage/progress';
 import type {
   BlockType,
+  FlashcardReviewedPayload,
   FrictionEvent,
   LearnerStats,
   LearningEvent,
@@ -107,6 +111,121 @@ interface SyncApiResponse {
 
 const NETWORK_ERROR_AR =
   'تعذّر الاتصال بالخادم حاليًا. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+const STORAGE_READ_ERROR_AR =
+  'تعذّر قراءة بيانات التقدم المحلية حاليًا. حاول مرة أخرى.';
+
+const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
+const DEFAULT_MAX_RETRIES = 2;
+const DEFAULT_RETRY_BASE_DELAY_MS = 200;
+const MAX_RETRY_AFTER_MS = 5_000;
+
+export interface FetchRetryOptions {
+  timeoutMs?: number;
+  maxRetries?: number;
+  baseDelayMs?: number;
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || (status >= 500 && status <= 599);
+}
+
+function parseRetryAfterMs(headerValue: string | null): number | null {
+  if (!headerValue) return null;
+  const trimmed = headerValue.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
+  const seconds = Number.parseFloat(trimmed);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  return Math.min(Math.round(seconds * 1000), MAX_RETRY_AFTER_MS);
+}
+
+function sleep(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+async function fetchWithAbortTimeout(
+  input: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  if (typeof AbortController === 'undefined') {
+    return fetch(input, init);
+  }
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
+export async function fetchWithTimeoutAndRetry(
+  input: string,
+  init: RequestInit = {},
+  options: FetchRetryOptions = {},
+): Promise<Response> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
+  const maxRetries = Math.max(0, options.maxRetries ?? DEFAULT_MAX_RETRIES);
+  const baseDelayMs = options.baseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      const response = await fetchWithAbortTimeout(input, init, timeoutMs);
+      if (
+        !isRetryableStatus(response.status) ||
+        attempt >= maxRetries ||
+        isBrowserOffline()
+      ) {
+        return response;
+      }
+
+      const retryAfterHeader =
+        typeof response.headers?.get === 'function'
+          ? response.headers.get('Retry-After')
+          : null;
+      const retryAfterMs = parseRetryAfterMs(retryAfterHeader);
+      const delayMs =
+        retryAfterMs !== null ? retryAfterMs : baseDelayMs * Math.pow(2, attempt);
+      void response.body?.cancel?.().catch(() => undefined);
+      await sleep(delayMs);
+    } catch (error) {
+      const isInvalidUrlError =
+        error instanceof TypeError &&
+        /parse URL|Invalid URL/i.test(error.message);
+      if (
+        isInvalidUrlError ||
+        init.signal?.aborted ||
+        attempt >= maxRetries ||
+        isBrowserOffline()
+      ) {
+        throw error;
+      }
+      await sleep(baseDelayMs * Math.pow(2, attempt));
+    }
+  }
+
+  throw new Error('Retry attempts exhausted');
+}
 
 async function safeParseJson<T>(response: Response): Promise<T | null> {
   try {
@@ -118,11 +237,15 @@ async function safeParseJson<T>(response: Response): Promise<T | null> {
 
 export async function fetchCurrentUser(): Promise<CloudUser | null> {
   try {
-    const response = await fetch('/api/auth/me', {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    });
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/auth/me',
+      {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+      },
+      { maxRetries: DEFAULT_MAX_RETRIES },
+    );
     if (!response.ok) {
       return null;
     }
@@ -139,12 +262,16 @@ export async function registerWithEmail(
   input: RegisterInput,
 ): Promise<AuthResult> {
   try {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/auth/register',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      },
+      { maxRetries: 0 },
+    );
     const data = await safeParseJson<{
       ok?: boolean;
       user?: CloudUser | null;
@@ -167,12 +294,16 @@ export async function registerWithEmail(
 
 export async function loginWithEmail(input: LoginInput): Promise<AuthResult> {
   try {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/auth/login',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      },
+      { maxRetries: 0 },
+    );
     const data = await safeParseJson<{
       ok?: boolean;
       user?: CloudUser | null;
@@ -195,12 +326,22 @@ export async function loginWithEmail(input: LoginInput): Promise<AuthResult> {
 
 export async function logoutUser(): Promise<{ ok: boolean; error?: string }> {
   try {
-    const response = await fetch('/api/auth/logout', {
-      method: 'POST',
-      credentials: 'include',
-    });
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/auth/logout',
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+      { maxRetries: 0 },
+    );
     if (!response.ok) {
-      return { ok: false, error: 'تعذّر تسجيل الخروج حاليًا.' };
+      const data = await safeParseJson<{ ok?: boolean; error?: string }>(
+        response,
+      );
+      return {
+        ok: false,
+        error: data?.error ?? 'تعذّر تسجيل الخروج حاليًا.',
+      };
     }
     return { ok: true };
   } catch {
@@ -213,10 +354,14 @@ export async function deleteUserAccount(options?: {
   dbOverride?: IctDatabase;
 }): Promise<{ ok: boolean; message?: string; error?: string }> {
   try {
-    const response = await fetch('/api/auth/delete-account', {
-      method: 'DELETE',
-      credentials: 'include',
-    });
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/auth/delete-account',
+      {
+        method: 'DELETE',
+        credentials: 'include',
+      },
+      { maxRetries: 0 },
+    );
     const data = await safeParseJson<{
       ok?: boolean;
       message?: string;
@@ -248,41 +393,84 @@ export async function deleteUserAccount(options?: {
 export async function syncProgressWithCloud(
   dbOverride?: IctDatabase,
 ): Promise<SyncResult> {
-  const hasLocalDb = Boolean(dbOverride) || isIndexedDbAvailable();
-  const rawEvents = hasLocalDb ? await getAllLearningEvents(dbOverride) : [];
-  const rawFriction = hasLocalDb ? await getAllFrictionEvents(dbOverride) : [];
-
-  const learningEventsPayload: LearningEvent[] = rawEvents.map(
-    ({ id: _id, ...rest }) => rest,
-  );
-  const frictionEventsPayload = rawFriction.map(({ id: _id, ...rest }) => ({
-    ...rest,
-    attemptsBeforePass: rest.attemptCount,
-    wrongCount: rest.isCorrect ? 0 : 1,
-  }));
-
-  const localStats = deriveLearnerStats(learningEventsPayload, rawFriction);
-  const flashcardStatesPayload = Object.values(localStats.flashcardStates).map(
-    (fc) => ({
-      cardId: fc.cardId,
-      box: fc.status === 'known' ? 2 : 1,
-      status: fc.status,
-      reviewCount: fc.reviewCount,
-      updatedAt: fc.lastReviewedAt,
-    }),
-  );
-
+  let stage: 'storage' | 'network' = 'storage';
   try {
-    const response = await fetch('/api/sync', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        learningEvents: learningEventsPayload,
-        frictionEvents: frictionEventsPayload,
-        flashcardStates: flashcardStatesPayload,
+    const hasLocalDb = Boolean(dbOverride) || isIndexedDbAvailable();
+    const rawEvents = hasLocalDb ? await getAllLearningEvents(dbOverride) : [];
+    const rawFriction = hasLocalDb ? await getAllFrictionEvents(dbOverride) : [];
+
+    const learningEventsPayload: LearningEvent[] = rawEvents.map(
+      ({ id: _id, ...rest }) => ({
+        ...rest,
+        courseId: rest.courseId?.trim()
+          ? canonicalCourseId(rest.courseId)
+          : inferCourseIdFromIds(rest.stationId, rest.lessonId) ?? DEFAULT_COURSE_ID,
       }),
-    });
+    );
+    const frictionEventsPayload = rawFriction.map(({ id: _id, ...rest }) => ({
+      ...rest,
+      courseId: rest.courseId?.trim()
+        ? canonicalCourseId(rest.courseId)
+        : inferCourseIdFromIds(rest.stationId, rest.lessonId) ?? DEFAULT_COURSE_ID,
+      attemptsBeforePass: rest.attemptCount,
+      wrongCount: rest.isCorrect ? 0 : 1,
+    }));
+
+    const flashcardMap = new Map<
+      string,
+      {
+        cardId: string;
+        courseId: string;
+        box: number;
+        status: 'known' | 'review_again';
+        reviewCount: number;
+        stationId?: string;
+        updatedAt: number;
+      }
+    >();
+    const orderedFlashcardEvents = [...learningEventsPayload]
+      .filter((evt) => evt.type === 'flashcard_reviewed')
+      .sort((a, b) => a.createdAt - b.createdAt);
+
+    for (const evt of orderedFlashcardEvents) {
+      try {
+        const parsed = JSON.parse(evt.payloadJson) as Partial<FlashcardReviewedPayload>;
+        if (!parsed.cardId) continue;
+        const resolvedCourseId = evt.courseId ?? DEFAULT_COURSE_ID;
+        const scopeKey = `${resolvedCourseId}::${parsed.cardId}`;
+        const status: 'known' | 'review_again' =
+          parsed.result === 'known' ? 'known' : 'review_again';
+        const prev = flashcardMap.get(scopeKey);
+        flashcardMap.set(scopeKey, {
+          cardId: parsed.cardId,
+          courseId: resolvedCourseId,
+          box: status === 'known' ? 2 : 1,
+          status,
+          reviewCount: (prev?.reviewCount ?? 0) + 1,
+          stationId: parsed.stationId ?? evt.stationId ?? prev?.stationId,
+          updatedAt: Math.max(prev?.updatedAt ?? 0, evt.createdAt),
+        });
+      } catch {
+        // Ignore malformed flashcard payloadJson
+      }
+    }
+    const flashcardStatesPayload = Array.from(flashcardMap.values());
+
+    stage = 'network';
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/sync',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          learningEvents: learningEventsPayload,
+          frictionEvents: frictionEventsPayload,
+          flashcardStates: flashcardStatesPayload,
+        }),
+      },
+      { maxRetries: DEFAULT_MAX_RETRIES },
+    );
 
     const data = await safeParseJson<SyncApiResponse>(response);
     if (!response.ok || !data?.ok || !data.user) {
@@ -309,6 +497,7 @@ export async function syncProgressWithCloud(
     let importedFriction = 0;
 
     if (hasLocalDb) {
+      stage = 'storage';
       const db = dbOverride ?? getDb();
 
       await db.transaction(
@@ -327,9 +516,12 @@ export async function syncProgressWithCloud(
           for (const evt of serverEvents) {
             if (evt?.eventId && !existingEventIds.has(evt.eventId)) {
               existingEventIds.add(evt.eventId);
+              const resolvedCourseId = evt.courseId?.trim()
+                ? canonicalCourseId(evt.courseId)
+                : inferCourseIdFromIds(evt.stationId, evt.lessonId) ?? DEFAULT_COURSE_ID;
               toInsertEvents.push({
                 eventId: evt.eventId,
-                courseId: evt.courseId ?? DEFAULT_COURSE_ID,
+                courseId: resolvedCourseId,
                 type: evt.type,
                 lessonId: evt.lessonId,
                 stationId: evt.stationId,
@@ -340,18 +532,41 @@ export async function syncProgressWithCloud(
             }
           }
 
-          // Reconcile any server-only flashcard states that lack a local flashcard_reviewed event
+          // Reconcile any server-only flashcard states that lack a local flashcard_reviewed event (scoped by courseId + cardId)
           const mergedEventSnapshot = [...rawEvents, ...toInsertEvents];
-          const derivedAfterEvents = deriveLearnerStats(mergedEventSnapshot, []);
+          const latestFlashcardReviewByScope = new Map<string, number>();
+          for (const evt of mergedEventSnapshot) {
+            if (evt.type !== 'flashcard_reviewed') continue;
+            try {
+              const parsed = JSON.parse(evt.payloadJson) as Partial<FlashcardReviewedPayload>;
+              if (!parsed.cardId) continue;
+              const evtCourseId = evt.courseId?.trim()
+                ? canonicalCourseId(evt.courseId)
+                : inferCourseIdFromIds(evt.stationId, evt.lessonId) ?? DEFAULT_COURSE_ID;
+              const scopeKey = `${evtCourseId}::${parsed.cardId}`;
+              const prevTs = latestFlashcardReviewByScope.get(scopeKey);
+              if (prevTs === undefined || evt.createdAt > prevTs) {
+                latestFlashcardReviewByScope.set(scopeKey, evt.createdAt);
+              }
+            } catch {
+              // Ignore malformed flashcard payloadJson
+            }
+          }
+
           for (const fc of serverFlashcards) {
-            const localState = derivedAfterEvents.flashcardStates[fc.cardId];
-            if (!localState || fc.updatedAt > localState.lastReviewedAt) {
-              const syntheticEventId = `sync_fc_${fc.cardId}_${fc.updatedAt}`;
+            const fcCourseId = fc.courseId?.trim()
+              ? canonicalCourseId(fc.courseId)
+              : inferCourseIdFromIds(fc.stationId, fc.stationId) ?? DEFAULT_COURSE_ID;
+            const scopeKey = `${fcCourseId}::${fc.cardId}`;
+            const localUpdatedAt = latestFlashcardReviewByScope.get(scopeKey);
+            if (localUpdatedAt === undefined || fc.updatedAt > localUpdatedAt) {
+              const syntheticEventId = `sync_fc_${fcCourseId}_${fc.cardId}_${fc.updatedAt}`;
               if (!existingEventIds.has(syntheticEventId)) {
                 existingEventIds.add(syntheticEventId);
+                latestFlashcardReviewByScope.set(scopeKey, fc.updatedAt);
                 toInsertEvents.push({
                   eventId: syntheticEventId,
-                  courseId: fc.courseId ?? DEFAULT_COURSE_ID,
+                  courseId: fcCourseId,
                   type: 'flashcard_reviewed',
                   lessonId: fc.stationId ?? 'review',
                   stationId: fc.stationId,
@@ -372,9 +587,12 @@ export async function syncProgressWithCloud(
             const eventId = fe?.eventId;
             if (eventId && !existingFrictionIds.has(eventId)) {
               existingFrictionIds.add(eventId);
+              const resolvedCourseId = fe.courseId?.trim()
+                ? canonicalCourseId(fe.courseId)
+                : inferCourseIdFromIds(fe.stationId, fe.lessonId) ?? DEFAULT_COURSE_ID;
               toInsertFriction.push({
                 eventId,
-                courseId: fe.courseId ?? DEFAULT_COURSE_ID,
+                courseId: resolvedCourseId,
                 lessonId: fe.lessonId,
                 stationId: fe.stationId,
                 blockId: fe.blockId,
@@ -430,7 +648,11 @@ export async function syncProgressWithCloud(
       serverEventCount: serverEvents.length,
     };
   } catch {
-    return { ok: false, user: null, error: NETWORK_ERROR_AR };
+    return {
+      ok: false,
+      user: null,
+      error: stage === 'storage' ? STORAGE_READ_ERROR_AR : NETWORK_ERROR_AR,
+    };
   }
 }
 
@@ -438,12 +660,16 @@ export async function redeemActivationCode(
   code: string,
 ): Promise<ActivateResult> {
   try {
-    const response = await fetch('/api/activate', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
-    });
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/activate',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      },
+      { maxRetries: 0 },
+    );
 
     const data = await safeParseJson<{
       ok?: boolean;
@@ -478,19 +704,26 @@ export async function sendAnonymousFriction(
   input: AnonymousFrictionInput,
 ): Promise<boolean> {
   try {
-    const response = await fetch('/api/telemetry/friction', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        courseId: input.courseId ?? DEFAULT_COURSE_ID,
-        lessonId: input.lessonId,
-        blockId: input.blockId,
-        blockType: input.blockType,
-        isCorrect: input.isCorrect,
-        attempts: input.attempts,
-        wrongCount: input.wrongCount,
-      }),
-    });
+    const resolvedCourseId = input.courseId?.trim()
+      ? canonicalCourseId(input.courseId)
+      : resolveCourseIdForLesson(input.lessonId);
+    const response = await fetchWithTimeoutAndRetry(
+      '/api/telemetry/friction',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: resolvedCourseId,
+          lessonId: input.lessonId,
+          blockId: input.blockId,
+          blockType: input.blockType,
+          isCorrect: input.isCorrect,
+          attempts: input.attempts,
+          wrongCount: input.wrongCount,
+        }),
+      },
+      { maxRetries: 0 },
+    );
     return response.ok;
   } catch {
     return false;
@@ -501,11 +734,15 @@ export async function requestOAuthLogin(
   provider: 'google' | 'facebook',
 ): Promise<OAuthResult> {
   try {
-    const response = await fetch(`/api/auth/oauth/${provider}`, {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    });
+    const response = await fetchWithTimeoutAndRetry(
+      `/api/auth/oauth/${provider}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+      },
+      { maxRetries: DEFAULT_MAX_RETRIES },
+    );
     const data = await safeParseJson<{
       ok?: boolean;
       configured?: boolean;

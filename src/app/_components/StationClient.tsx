@@ -16,27 +16,79 @@ import {
 } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/storage/media';
 import {
+  TERM2_COURSE_ID,
+  canonicalCourseId,
   deriveLearnerStats,
   getLearnerStats,
   recordStationUnlocked,
+  resolveCourseIdForStation,
 } from '@/lib/storage/progress';
 import type { LearnerStats, LessonPack, StationPack } from '@/types/curriculum';
 
-const MEDIA_CACHE_NAME = 'ict-prep3-media-v1';
+const MEDIA_CACHE_NAME = 'ict-prep3-media-v2';
+
+export type StationLessonSummary = Pick<
+  LessonPack,
+  'id' | 'title' | 'subtitle' | 'durationMin' | 'status'
+>;
+
+export type StationSummary = Omit<
+  StationPack,
+  'lessons' | 'quizBank' | 'flashcards'
+> & {
+  lessons: StationLessonSummary[];
+  quizBank?: StationPack['quizBank'];
+  flashcards?: StationPack['flashcards'];
+};
 
 export interface StationClientProps {
-  station: StationPack;
+  station: StationSummary | StationPack;
   unitTitle?: string;
+  courseId?: string;
+  quizCount?: number;
+  mediaUrls?: string[];
 }
 
-function collectStationMediaUrls(station: StationPack): string[] {
+function getMediaCacheKey(url: string): string {
+  if (typeof window === 'undefined') return url;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.origin === window.location.origin ? parsed.pathname : parsed.href;
+  } catch {
+    return url;
+  }
+}
+
+async function postMessageToServiceWorker(message: unknown): Promise<void> {
+  if (typeof window === 'undefined' || !('serviceWorker' in window.navigator)) {
+    return;
+  }
+  try {
+    const sw = window.navigator.serviceWorker;
+    if (sw.controller && typeof sw.controller.postMessage === 'function') {
+      sw.controller.postMessage(message);
+      return;
+    }
+    if (sw.ready && typeof sw.ready.then === 'function') {
+      const reg = await sw.ready;
+      if (reg?.active && typeof reg.active.postMessage === 'function') {
+        reg.active.postMessage(message);
+      }
+    }
+  } catch {
+    // Ignore when SW is unavailable
+  }
+}
+
+function collectStationMediaUrls(station: StationSummary | StationPack): string[] {
   const urls = new Set<string>();
   for (const asset of station.mediaAssets ?? []) {
     const resolved = resolveMediaUrl(asset);
     if (resolved) urls.add(resolved);
   }
   for (const lesson of station.lessons) {
-    for (const card of lesson.cards) {
+    const fullLesson = lesson as Partial<LessonPack>;
+    for (const card of fullLesson.cards ?? []) {
       for (const block of card.blocks) {
         if (block.type === 'mediaPlayer') {
           if (block.data.src) urls.add(resolveMediaUrl(block.data.src));
@@ -60,7 +112,7 @@ function collectStationMediaUrls(station: StationPack): string[] {
         }
       }
     }
-    for (const extra of lesson.additionalSources) {
+    for (const extra of fullLesson.additionalSources ?? []) {
       if (extra.type === 'audio' && extra.src) {
         urls.add(resolveMediaUrl(extra.src));
       }
@@ -75,8 +127,20 @@ function getContentStageLabel(status: StationPack['status']): string | null {
   return 'بانتظار الحزمة';
 }
 
-export function StationClient({ station, unitTitle }: StationClientProps) {
+export function StationClient({
+  station,
+  unitTitle,
+  courseId,
+  quizCount,
+  mediaUrls: propMediaUrls,
+}: StationClientProps) {
   const stationStageLabel = getContentStageLabel(station.status);
+  const resolvedCourseId = courseId
+    ? canonicalCourseId(courseId)
+    : resolveCourseIdForStation(station.id);
+  const isTerm2 = resolvedCourseId === TERM2_COURSE_ID;
+  const resolvedQuizCount = quizCount ?? station.quizBank?.length ?? 0;
+
   const [stats, setStats] = useState<LearnerStats>(() =>
     deriveLearnerStats([], []),
   );
@@ -86,13 +150,32 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
   const [downloadMessage, setDownloadMessage] = useState<string>('');
   const [unlocking, setUnlocking] = useState(false);
 
-  const mediaUrls = useMemo(() => collectStationMediaUrls(station), [station]);
+  const mediaUrls = useMemo(
+    () => propMediaUrls ?? collectStationMediaUrls(station),
+    [propMediaUrls, station],
+  );
 
   useEffect(() => {
     let cancelled = false;
-    getLearnerStats().then((nextStats) => {
+    getLearnerStats(undefined, { courseId: resolvedCourseId }).then((nextStats) => {
       if (!cancelled) setStats(nextStats);
     });
+
+    if (typeof window !== 'undefined' && mediaUrls.length > 0) {
+      for (const url of mediaUrls) {
+        try {
+          const parsed = new URL(url, window.location.origin);
+          if (parsed.origin !== window.location.origin) {
+            void postMessageToServiceWorker({
+              type: 'REGISTER_MEDIA_ORIGIN',
+              url: parsed.href,
+            });
+          }
+        } catch {
+          // Ignore invalid URL
+        }
+      }
+    }
 
     if (
       typeof window !== 'undefined' &&
@@ -103,7 +186,7 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
         .open(MEDIA_CACHE_NAME)
         .then(async (cache) => {
           const checks = await Promise.all(
-            mediaUrls.map((url) => cache.match(url)),
+            mediaUrls.map((url) => cache.match(getMediaCacheKey(url))),
           );
           if (!cancelled && checks.every(Boolean)) {
             setDownloadState('done');
@@ -116,7 +199,7 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
     return () => {
       cancelled = true;
     };
-  }, [mediaUrls]);
+  }, [mediaUrls, resolvedCourseId]);
 
   const stationSummary = stats.stationProgress[station.id];
   const completedIds = useMemo(
@@ -158,16 +241,63 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
     try {
       const cache = await window.caches.open(MEDIA_CACHE_NAME);
       let savedCount = 0;
+      let failedCount = 0;
+      const cachedUrls: string[] = [];
+
       for (const url of mediaUrls) {
-        const res = await fetch(new Request(url));
-        if (res.ok && res.status === 200) {
-          await cache.put(url, res);
-          savedCount += 1;
-          setDownloadMessage(
-            `تم حفظ ${savedCount} من ${mediaUrls.length} ملفات...`,
-          );
+        const cacheKey = getMediaCacheKey(url);
+        try {
+          const existing =
+            typeof cache.match === 'function'
+              ? await cache.match(cacheKey)
+              : undefined;
+          if (existing) {
+            savedCount += 1;
+            cachedUrls.push(url);
+            setDownloadMessage(
+              `تم حفظ ${savedCount} من ${mediaUrls.length} ملفات...`,
+            );
+            continue;
+          }
+
+          const requestUrl = new URL(url, window.location.origin).href;
+          const res = await fetch(new Request(requestUrl));
+          if (res.ok && res.status === 200) {
+            await cache.put(cacheKey, res);
+            savedCount += 1;
+            cachedUrls.push(url);
+            setDownloadMessage(
+              `تم حفظ ${savedCount} من ${mediaUrls.length} ملفات...`,
+            );
+          } else {
+            failedCount += 1;
+          }
+        } catch {
+          failedCount += 1;
         }
       }
+
+      if (savedCount === 0) {
+        setDownloadState('error');
+        setDownloadMessage(
+          'تعذّر تنزيل الوسائط حاليًا — تأكد من الاتصال بالإنترنت أو Wi-Fi وحاول تاني.',
+        );
+        return;
+      }
+
+      await postMessageToServiceWorker({
+        type: 'CACHE_STATION_MEDIA',
+        urls: cachedUrls,
+      });
+
+      if (failedCount > 0) {
+        setDownloadState('error');
+        setDownloadMessage(
+          `تم حفظ ${savedCount} من ${mediaUrls.length} ملفات، وتعذّر تنزيل ${failedCount} ملفات — تأكد من الاتصال وحاول تاني.`,
+        );
+        return;
+      }
+
       setDownloadState('done');
       setDownloadMessage(
         `تم تنزيل وسائط المحطة (${savedCount} ملفات) للمذاكرة بدون نت ✓`,
@@ -184,15 +314,25 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
     if (unlocking) return;
     setUnlocking(true);
     try {
-      await recordStationUnlocked(station.id);
-      const updated = await getLearnerStats();
+      await recordStationUnlocked(
+        station.id,
+        undefined,
+        undefined,
+        resolvedCourseId,
+      );
+      const updated = await getLearnerStats(undefined, {
+        courseId: resolvedCourseId,
+      });
       setStats(updated);
     } finally {
       setUnlocking(false);
     }
   };
 
-  const isLessonUnlocked = (lesson: LessonPack, index: number): boolean => {
+  const isLessonUnlocked = (
+    lesson: Pick<LessonPack, 'id'>,
+    index: number,
+  ): boolean => {
     if (index === 0) return true;
     if (earlyUnlocked) return true;
     if (completedIds.has(lesson.id)) return true;
@@ -307,6 +447,7 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
           {downloadMessage ? (
             <p
               role="status"
+              aria-live="polite"
               className={`text-xs sm:text-sm font-medium ${
                 downloadState === 'error'
                   ? 'text-[#B91C3C]'
@@ -399,12 +540,12 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
                     <ArrowLeft className="w-5 h-5 text-[#006E5A] shrink-0" />
                   </Link>
                 ) : (
-                  <div
-                    aria-disabled="true"
-                    className="rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-4 sm:p-5 flex items-center justify-between gap-4 opacity-80 min-h-[84px]"
-                  >
+                  <div className="rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-4 sm:p-5 flex items-center justify-between gap-4 opacity-80 min-h-[84px]">
                     <div className="flex items-start gap-3.5 min-w-0">
-                      <span className="w-11 h-11 rounded-xl bg-white border border-[#E2ECE9] text-[#3B5A58] flex items-center justify-center shrink-0">
+                      <span
+                        aria-hidden="true"
+                        className="w-11 h-11 rounded-xl bg-white border border-[#E2ECE9] text-[#3B5A58] flex items-center justify-center shrink-0"
+                      >
                         <Lock className="w-5 h-5" />
                       </span>
 
@@ -453,11 +594,14 @@ export function StationClient({ station, unitTitle }: StationClientProps) {
           </span>
           <div className="space-y-1">
             <h2 className="text-lg sm:text-xl font-bold text-[#163A3A]">
-              اختبار نهاية المحطة ({station.quizBank.length} سؤالًا رسميًا)
+              اختبار نهاية المحطة ({resolvedQuizCount}{' '}
+              {isTerm2 ? 'سؤالًا تدريبيًا' : 'سؤالًا رسميًا'})
             </h2>
             <p className="text-sm text-[#3B5A58]">
               {quizUnlocked
-                ? 'الاختبار مفتوح الآن! تقدر تختار جولة سريعة (١٠ أسئلة) أو تحل بنك أسئلة الكتاب كاملًا.'
+                ? isTerm2
+                  ? 'الاختبار مفتوح الآن! تقدر تختار جولة سريعة (١٠ أسئلة) أو تحل بنك أسئلة المحطة كاملًا.'
+                  : 'الاختبار مفتوح الآن! تقدر تختار جولة سريعة (١٠ أسئلة) أو تحل بنك أسئلة الكتاب كاملًا.'
                 : 'يُفتح الاختبار تلقائيًا بعد إكمال دروس المحطة، أو يمكنك فتحه مبكرًا إذا كنت جاهزًا للمراجعة السريعة.'}
             </p>
           </div>

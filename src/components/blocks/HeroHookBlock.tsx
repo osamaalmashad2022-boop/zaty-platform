@@ -45,6 +45,7 @@ export function HeroHookBlock({
   }, [challengeSignature]);
 
   const starterChallenge = data.starterChallenge;
+  const resolvedImage = data.image ? resolveMediaSrc(data.image).trim() : '';
   const selectedOption = starterChallenge?.options.find(
     (o) => o.id === selectedOptionId,
   );
@@ -93,10 +94,10 @@ export function HeroHookBlock({
         {data.title}
       </h2>
 
-      {data.image && !imgError && (
+      {resolvedImage && !imgError && (
         <div className="overflow-hidden rounded-xl border border-[#E2ECE9] bg-[#F6FAF9]">
           <img
-            src={resolveMediaSrc(data.image)}
+            src={resolvedImage}
             alt={data.title}
             onError={() => setImgError(true)}
             className="mx-auto max-h-60 w-full object-contain p-2"
@@ -184,7 +185,8 @@ export function HeroHookBlock({
                 <button
                   key={option.id}
                   type="button"
-                  aria-pressed={isSelected}
+                  role="radio"
+                  aria-checked={isSelected}
                   onClick={() => handleSelectStarterOption(option.id)}
                   className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-right text-[15px] sm:text-base font-medium transition-colors ${optionClasses}`}
                 >
@@ -199,6 +201,7 @@ export function HeroHookBlock({
           {selectedOption && (
             <div
               role="status"
+              aria-live="polite"
               className={`rounded-xl border-2 p-4 space-y-2.5 ${
                 selectedOption.isCorrect
                   ? 'border-[#006E5A]/40 bg-[#E5F1EE]'

@@ -39,15 +39,20 @@ export function PredictOutputBlock({
 
   const abortRef = useRef<AbortController | null>(null);
   const pendingInputRef = useRef<PendingPythonInput | null>(null);
+  const runGenerationRef = useRef(0);
 
   const dataSignature = JSON.stringify({
     prompt: data.prompt,
     code: data.code ?? '',
+    hiddenPrefix: data.hiddenPrefix ?? null,
+    files: data.files ?? null,
     options: data.options.map((o) => o.id),
   });
 
   useEffect(() => {
+    runGenerationRef.current += 1;
     abortRef.current?.abort();
+    abortRef.current = null;
     pendingInputRef.current?.reject(new Error('Reset'));
     pendingInputRef.current = null;
     setSelectedId(null);
@@ -62,6 +67,7 @@ export function PredictOutputBlock({
 
   useEffect(() => {
     return () => {
+      runGenerationRef.current += 1;
       abortRef.current?.abort();
       pendingInputRef.current?.reject(new Error('Unmounted'));
     };
@@ -88,6 +94,7 @@ export function PredictOutputBlock({
     if (!selectedOption || isRunning) return;
 
     if (canRunLive && data.code) {
+      const runGeneration = runGenerationRef.current;
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -99,17 +106,30 @@ export function PredictOutputBlock({
 
       try {
         const res = await runPython(data.code, {
+          hiddenPrefix: data.hiddenPrefix,
+          files: data.files,
           stdinQueue: data.stdin,
           signal: controller.signal,
-          onStdout: (_chunk, fullStdout) => setStdout(fullStdout),
+          onStdout: (_chunk, fullStdout) => {
+            if (runGenerationRef.current === runGeneration && abortRef.current === controller) {
+              setStdout(fullStdout);
+            }
+          },
           onInputRequest: (prompt) =>
             new Promise<string>((resolve, reject) => {
+              if (runGenerationRef.current !== runGeneration || abortRef.current !== controller) {
+                reject(new Error('Cancelled'));
+                return;
+              }
               const entry: PendingPythonInput = { prompt, resolve, reject };
               pendingInputRef.current = entry;
               setPendingInput(entry);
             }),
         });
 
+        if (runGenerationRef.current !== runGeneration || abortRef.current !== controller) {
+          return;
+        }
         setStdout(res.stdout);
         if (!res.ok && res.error) {
           if (
@@ -122,11 +142,16 @@ export function PredictOutputBlock({
           }
         }
       } catch {
+        if (runGenerationRef.current !== runGeneration || abortRef.current !== controller) {
+          return;
+        }
         setHasRunLive(false);
       } finally {
-        pendingInputRef.current = null;
-        setPendingInput(null);
-        setIsRunning(false);
+        if (runGenerationRef.current === runGeneration && abortRef.current === controller) {
+          pendingInputRef.current = null;
+          setPendingInput(null);
+          setIsRunning(false);
+        }
       }
     }
 
@@ -210,7 +235,7 @@ export function PredictOutputBlock({
             if (option.isCorrect) {
               classes = 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A]';
             } else if (isSelected && !option.isCorrect) {
-              classes = 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]';
+              classes = 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]';
             }
           } else if (isSelected) {
             classes =
@@ -221,8 +246,9 @@ export function PredictOutputBlock({
             <button
               key={option.id}
               type="button"
+              role="radio"
+              aria-checked={isSelected}
               disabled={revealed || isRunning}
-              aria-pressed={isSelected}
               onClick={() => handleSelectPrediction(option.id)}
               className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-right transition-colors ${classes}`}
             >
@@ -237,7 +263,7 @@ export function PredictOutputBlock({
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
               )}
               {revealed && isSelected && !option.isCorrect && (
-                <XCircle className="h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+                <XCircle className="h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
               )}
             </button>
           );
@@ -252,7 +278,7 @@ export function PredictOutputBlock({
           disabled={!selectedId && !isRunning}
           className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg px-5 text-base font-bold text-white transition-colors ${
             isRunning
-              ? 'bg-[#E14B63] hover:bg-[#c93d54]'
+              ? 'bg-[#B91C3C] hover:bg-[#9F1239]'
               : 'bg-[#006E5A] hover:bg-[#007a66]'
           } disabled:cursor-not-allowed disabled:opacity-45`}
         >
@@ -316,17 +342,18 @@ export function PredictOutputBlock({
       {revealed && selectedOption && (
         <div
           role="status"
+          aria-live="polite"
           className={`rounded-xl border p-4 space-y-2 ${
             isPredictionCorrect
               ? 'border-[#006E5A]/40 bg-[#E5F1EE]'
-              : 'border-[#E14B63]/40 bg-[#FBEAEC]'
+              : 'border-[#B91C3C]/40 bg-[#FBEAEC]'
           }`}
         >
           <div className="flex items-center gap-2">
             {isPredictionCorrect ? (
               <CheckCircle2 className="h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
             ) : (
-              <XCircle className="h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+              <XCircle className="h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
             )}
             <p className="text-sm sm:text-base font-bold text-[#163A3A]">
               {isPredictionCorrect
