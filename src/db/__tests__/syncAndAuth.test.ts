@@ -22,6 +22,14 @@ import {
   sendAnonymousFriction,
   syncProgressWithCloud,
 } from '@/lib/sync/cloudSync';
+import { resetRateLimiter, SYNC_MAX_PAYLOAD_JSON_BYTES } from '@/lib/api/security';
+import {
+  MAX_PASSWORD_LENGTH,
+  hashPassword,
+  verifyPassword,
+} from '@/lib/auth/server';
+import { MAX_TIMESTAMP_MS } from '@/lib/storage/progress';
+import { redeemUserActivationCode, syncUserProgress } from '@/lib/sync/server';
 import { createDbClient, resetDbClient, setDbClientOverride } from '../client';
 import { ensureSchema } from '../schema';
 import { DELETE as deleteAccountRoute } from '@/app/api/auth/delete-account/route';
@@ -58,6 +66,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
   let client: Client;
 
   beforeEach(async () => {
+    resetRateLimiter();
     resetDbClient();
     dbFilePath = path.join(
       os.tmpdir(),
@@ -151,6 +160,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     expect(regRes.status).toBe(201);
     const regBody = await regRes.json();
     expect(regBody.ok).toBe(true);
+    expect(regBody.token).toBeUndefined();
     expect(regBody.user.email).toBe('learner@example.com');
     expect(regBody.user.tier).toBe('free');
     expect(regBody.user.guardianConsentAt).toBeGreaterThan(0);
@@ -197,7 +207,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     );
     expect(badLoginRes.status).toBe(401);
 
-    // Valid login sets cookie and returns Bearer token
+    // Valid login sets httpOnly cookie and omits token from JSON body
     const loginRes = await loginRoute(
       new Request('http://localhost/api/auth/login', {
         method: 'POST',
@@ -211,9 +221,15 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     expect(loginRes.status).toBe(200);
     const loginBody = await loginRes.json();
     expect(loginBody.ok).toBe(true);
-    expect(loginBody.token).toBeTruthy();
+    expect(loginBody.token).toBeUndefined();
 
-    // GET /api/auth/me works via Cookie and via Bearer token
+    const loginCookie = extractCookieValue(
+      loginRes.headers.get('set-cookie'),
+      'sl_session',
+    );
+    expect(loginCookie).toBeTruthy();
+
+    // GET /api/auth/me works via Cookie
     const meCookieRes = await meRoute(
       new Request('http://localhost/api/auth/me', {
         headers: { Cookie: `sl_session=${regCookie}` },
@@ -223,26 +239,26 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     expect(meCookieBody.authenticated).toBe(true);
     expect(meCookieBody.user.id).toBe(regBody.user.id);
 
-    const meBearerRes = await meRoute(
+    const meLoginCookieRes = await meRoute(
       new Request('http://localhost/api/auth/me', {
-        headers: { Authorization: `Bearer ${loginBody.token}` },
+        headers: { Cookie: `sl_session=${loginCookie}` },
       }),
     );
-    const meBearerBody = await meBearerRes.json();
-    expect(meBearerBody.authenticated).toBe(true);
+    const meLoginCookieBody = await meLoginCookieRes.json();
+    expect(meLoginCookieBody.authenticated).toBe(true);
 
-    // Logout revokes token
+    // Logout revokes session
     const logoutRes = await logoutRoute(
       new Request('http://localhost/api/auth/logout', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${loginBody.token}` },
+        headers: { Cookie: `sl_session=${loginCookie}` },
       }),
     );
     expect(logoutRes.status).toBe(200);
 
     const afterLogoutMe = await meRoute(
       new Request('http://localhost/api/auth/me', {
-        headers: { Authorization: `Bearer ${loginBody.token}` },
+        headers: { Cookie: `sl_session=${loginCookie}` },
       }),
     );
     const afterLogoutBody = await afterLogoutMe.json();
@@ -262,7 +278,13 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         }),
       }),
     );
-    const { token } = await regRes.json();
+    const regJson = await regRes.json();
+    expect(regJson.token).toBeUndefined();
+    const sessionCookie = extractCookieValue(
+      regRes.headers.get('set-cookie'),
+      'sl_session',
+    );
+    expect(sessionCookie).toBeTruthy();
 
     // Unauthenticated sync rejected
     const unauthSync = await syncRoute(
@@ -318,7 +340,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Cookie: `sl_session=${sessionCookie}`,
         },
         body: JSON.stringify(payloadA),
       }),
@@ -336,7 +358,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Cookie: `sl_session=${sessionCookie}`,
         },
         body: JSON.stringify({
           learningEvents: [
@@ -386,7 +408,12 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         }),
       }),
     );
-    const { token, user } = await regRes.json();
+    const { user } = await regRes.json();
+    const session1 = extractCookieValue(
+      regRes.headers.get('set-cookie'),
+      'sl_session',
+    );
+    expect(session1).toBeTruthy();
     expect(user.tier).toBe('free');
 
     // Invalid code rejected
@@ -395,7 +422,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Cookie: `sl_session=${session1}`,
         },
         body: JSON.stringify({ code: 'INVALID-CODE' }),
       }),
@@ -408,7 +435,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Cookie: `sl_session=${session1}`,
         },
         body: JSON.stringify({ code: ' ict-2027-pro ' }),
       }),
@@ -440,13 +467,17 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         }),
       }),
     );
-    const { token: token2 } = await reg2.json();
+    const session2 = extractCookieValue(
+      reg2.headers.get('set-cookie'),
+      'sl_session',
+    );
+    expect(session2).toBeTruthy();
     const exhaustedRes = await activateRoute(
       new Request('http://localhost/api/activate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token2}`,
+          Cookie: `sl_session=${session2}`,
         },
         body: JSON.stringify({ code: 'EXHAUSTED-1' }),
       }),
@@ -459,7 +490,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Cookie: `sl_session=${session1}`,
         },
         body: JSON.stringify({ code: 'ICT-2027-PRO' }),
       }),
@@ -483,7 +514,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token2}`,
+          Cookie: `sl_session=${session2}`,
         },
         body: JSON.stringify({ code: 'EXPIRED-1' }),
       }),
@@ -503,7 +534,12 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         }),
       }),
     );
-    const { token, user } = await regRes.json();
+    const { user } = await regRes.json();
+    const sessionCookie = extractCookieValue(
+      regRes.headers.get('set-cookie'),
+      'sl_session',
+    );
+    expect(sessionCookie).toBeTruthy();
 
     // Populate learning events, friction events, flashcard state, and anonymous telemetry
     await syncRoute(
@@ -511,7 +547,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Cookie: `sl_session=${sessionCookie}`,
         },
         body: JSON.stringify({
           learningEvents: [
@@ -561,7 +597,7 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     const delRes = await deleteAccountRoute(
       new Request('http://localhost/api/auth/delete-account', {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Cookie: `sl_session=${sessionCookie}` },
       }),
     );
     expect(delRes.status).toBe(200);
@@ -988,5 +1024,810 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     } finally {
       await dexieDb.delete();
     }
+  });
+
+  it('isolates learning_events, friction_events, and flashcard_state across users sharing identical IDs', async () => {
+    const regA = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'user-a@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const cookieA = extractCookieValue(regA.headers.get('set-cookie'), 'sl_session');
+    expect(cookieA).toBeTruthy();
+
+    const regB = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'user-b@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const cookieB = extractCookieValue(regB.headers.get('set-cookie'), 'sl_session');
+    expect(cookieB).toBeTruthy();
+
+    const now = Date.UTC(2026, 10, 20, 12, 0, 0);
+    const syncA = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${cookieA}`,
+        },
+        body: JSON.stringify({
+          learningEvents: [
+            {
+              eventId: 'shared_evt_1',
+              courseId: 'prep3-term1',
+              type: 'lesson_completed',
+              lessonId: '1.1',
+              stationId: 'station-1',
+              payloadJson: JSON.stringify({ xpAwarded: 50 }),
+              cairoDate: '2026-11-20',
+              createdAt: now,
+            },
+          ],
+          frictionEvents: [
+            {
+              eventId: 'shared_fric_1',
+              courseId: 'prep3-term1',
+              lessonId: '1.1',
+              stationId: 'station-1',
+              blockId: 'b1',
+              blockType: 'codeLab',
+              attemptsBeforePass: 3,
+              wrongCount: 2,
+              isCorrect: false,
+              createdAt: now + 100,
+            },
+          ],
+          flashcardStates: [
+            {
+              cardId: 'shared_fc_1',
+              courseId: 'prep3-term1',
+              box: 2,
+              status: 'known',
+              reviewCount: 2,
+              stationId: 'station-1',
+              updatedAt: now + 200,
+            },
+          ],
+        }),
+      }),
+    );
+    expect(syncA.status).toBe(200);
+
+    // User B syncs with the EXACT SAME IDs and different data
+    const syncB = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${cookieB}`,
+        },
+        body: JSON.stringify({
+          learningEvents: [
+            {
+              eventId: 'shared_evt_1',
+              courseId: 'prep3-term2',
+              type: 'lesson_completed',
+              lessonId: '10.1',
+              stationId: 'station-10',
+              payloadJson: JSON.stringify({ xpAwarded: 99 }),
+              cairoDate: '2026-11-20',
+              createdAt: now + 500,
+            },
+          ],
+          frictionEvents: [
+            {
+              eventId: 'shared_fric_1',
+              courseId: 'prep3-term2',
+              lessonId: '10.1',
+              stationId: 'station-10',
+              blockId: 'b9',
+              blockType: 'quizQuestion',
+              attemptsBeforePass: 1,
+              wrongCount: 0,
+              isCorrect: true,
+              createdAt: now + 600,
+            },
+          ],
+          flashcardStates: [
+            {
+              cardId: 'shared_fc_1',
+              courseId: 'prep3-term1',
+              box: 1,
+              status: 'review_again',
+              reviewCount: 1,
+              stationId: 'station-1',
+              updatedAt: now + 700,
+            },
+          ],
+        }),
+      }),
+    );
+    expect(syncB.status).toBe(200);
+    const bodyB = await syncB.json();
+    expect(bodyB.learningEvents).toHaveLength(1);
+    expect(bodyB.learningEvents[0].lessonId).toBe('10.1');
+    expect(bodyB.learningEvents[0].courseId).toBe('prep3-term2-ict');
+    expect(bodyB.frictionEvents).toHaveLength(1);
+    expect(bodyB.frictionEvents[0].lessonId).toBe('10.1');
+    expect(bodyB.flashcardStates).toHaveLength(1);
+    expect(bodyB.flashcardStates[0].status).toBe('review_again');
+
+    // Re-sync User A and verify zero overwrite or collision
+    const checkA = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${cookieA}`,
+        },
+        body: JSON.stringify({}),
+      }),
+    );
+    const bodyA = await checkA.json();
+    expect(bodyA.learningEvents).toHaveLength(1);
+    expect(bodyA.learningEvents[0].lessonId).toBe('1.1');
+    expect(bodyA.learningEvents[0].courseId).toBe('prep3-term1');
+    expect(bodyA.frictionEvents).toHaveLength(1);
+    expect(bodyA.frictionEvents[0].lessonId).toBe('1.1');
+    expect(bodyA.flashcardStates).toHaveLength(1);
+    expect(bodyA.flashcardStates[0].status).toBe('known');
+  });
+
+  it('isolates flashcard_state across courses and canonicalizes prep3-term2 to prep3-term2-ict', async () => {
+    const reg = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'multi-course@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const cookie = extractCookieValue(reg.headers.get('set-cookie'), 'sl_session');
+    const now = Date.UTC(2026, 10, 21, 9, 0, 0);
+
+    const res = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${cookie}`,
+        },
+        body: JSON.stringify({
+          learningEvents: [
+            {
+              eventId: 'evt_fc_t1',
+              courseId: 'prep3-term1',
+              type: 'flashcard_reviewed',
+              lessonId: '1.1',
+              stationId: 'station-1',
+              payloadJson: JSON.stringify({
+                cardId: 'fc-overlap',
+                stationId: 'station-1',
+                result: 'known',
+              }),
+              createdAt: now,
+            },
+            {
+              eventId: 'evt_fc_t2',
+              courseId: 'prep3-term2',
+              type: 'flashcard_reviewed',
+              lessonId: '10.1',
+              stationId: 'station-10',
+              payloadJson: JSON.stringify({
+                cardId: 'fc-overlap',
+                stationId: 'station-10',
+                result: 'review_again',
+              }),
+              createdAt: now + 100,
+            },
+          ],
+          flashcardStates: [
+            {
+              cardId: 'fc-explicit',
+              courseId: 'prep3-term1',
+              box: 2,
+              status: 'known',
+              reviewCount: 2,
+              stationId: 'station-1',
+              updatedAt: now + 200,
+            },
+            {
+              cardId: 'fc-explicit',
+              courseId: 'prep3-term2',
+              box: 1,
+              status: 'review_again',
+              reviewCount: 1,
+              stationId: 'station-10',
+              updatedAt: now + 300,
+            },
+          ],
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.flashcardStates).toHaveLength(4);
+
+    const overlapT1 = body.flashcardStates.find(
+      (f: { cardId: string; courseId: string }) =>
+        f.cardId === 'fc-overlap' && f.courseId === 'prep3-term1',
+    );
+    const overlapT2 = body.flashcardStates.find(
+      (f: { cardId: string; courseId: string }) =>
+        f.cardId === 'fc-overlap' && f.courseId === 'prep3-term2-ict',
+    );
+    expect(overlapT1?.status).toBe('known');
+    expect(overlapT2?.status).toBe('review_again');
+
+    const explicitT1 = body.flashcardStates.find(
+      (f: { cardId: string; courseId: string }) =>
+        f.cardId === 'fc-explicit' && f.courseId === 'prep3-term1',
+    );
+    const explicitT2 = body.flashcardStates.find(
+      (f: { cardId: string; courseId: string }) =>
+        f.cardId === 'fc-explicit' && f.courseId === 'prep3-term2-ict',
+    );
+    expect(explicitT1?.status).toBe('known');
+    expect(explicitT2?.status).toBe('review_again');
+  });
+
+  it('rebuilds legacy single-PK SQLite tables to composite PKs without data loss and idempotently', async () => {
+    const legacyPath = path.join(
+      os.tmpdir(),
+      `sl-legacy-${Date.now()}-${Math.random().toString(36).slice(2)}.db`,
+    );
+    const legacyClient = createDbClient({
+      url: `file:${legacyPath.replace(/\\/g, '/')}`,
+    });
+
+    try {
+      // Create legacy single-column PK schema (including one table missing course_id)
+      await legacyClient.batch(
+        [
+          `CREATE TABLE users (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            password_hash TEXT,
+            guardian_consent_at INTEGER NOT NULL,
+            tier TEXT NOT NULL DEFAULT 'free',
+            created_at INTEGER NOT NULL
+          )`,
+          `CREATE TABLE learning_events (
+            event_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            type TEXT NOT NULL,
+            lesson_id TEXT NOT NULL,
+            station_id TEXT,
+            payload_json TEXT NOT NULL,
+            cairo_date TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+          )`,
+          `CREATE TABLE friction_events (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            course_id TEXT,
+            lesson_id TEXT NOT NULL,
+            station_id TEXT,
+            block_id TEXT NOT NULL,
+            block_type TEXT NOT NULL,
+            attempts_before_pass INTEGER NOT NULL DEFAULT 1,
+            wrong_count INTEGER NOT NULL DEFAULT 0,
+            is_correct INTEGER NOT NULL DEFAULT 1,
+            error_kind TEXT,
+            cairo_date TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+          )`,
+          `CREATE TABLE flashcard_state (
+            user_id TEXT NOT NULL,
+            card_id TEXT NOT NULL,
+            course_id TEXT NOT NULL DEFAULT 'prep3-term1',
+            box INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'review_again',
+            review_count INTEGER NOT NULL DEFAULT 0,
+            station_id TEXT,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (user_id, card_id)
+          )`,
+          `CREATE TABLE anonymous_friction_stats (
+            course_id TEXT NOT NULL DEFAULT 'prep3-term1',
+            lesson_id TEXT NOT NULL,
+            block_id TEXT NOT NULL,
+            block_type TEXT NOT NULL,
+            total_attempts INTEGER NOT NULL DEFAULT 0,
+            total_wrong INTEGER NOT NULL DEFAULT 0,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (lesson_id, block_id)
+          )`,
+        ],
+        'write',
+      );
+
+      const now = Date.UTC(2026, 10, 15, 10, 0, 0);
+      await legacyClient.batch(
+        [
+          {
+            sql: `INSERT INTO users (id, email, name, password_hash, guardian_consent_at, tier, created_at)
+                  VALUES ('u_leg_1', 'leg1@example.com', 'Legacy 1', 'scrypt$a$b', ?, 'free', ?)`,
+            args: [now, now],
+          },
+          {
+            sql: `INSERT INTO learning_events (event_id, user_id, type, lesson_id, station_id, payload_json, cairo_date, created_at)
+                  VALUES ('evt_leg_1', 'u_leg_1', 'lesson_completed', '1.1', 'station-1', '{}', '2026-11-15', ?)`,
+            args: [now],
+          },
+          // Orphaned row referencing non-existent user must not fail migration
+          {
+            sql: `INSERT INTO learning_events (event_id, user_id, type, lesson_id, station_id, payload_json, cairo_date, created_at)
+                  VALUES ('evt_orphan', 'u_missing', 'lesson_completed', '1.1', 'station-1', '{}', '2026-11-15', ?)`,
+            args: [now],
+          },
+          {
+            sql: `INSERT INTO friction_events (id, user_id, course_id, lesson_id, station_id, block_id, block_type, attempts_before_pass, wrong_count, is_correct, cairo_date, created_at)
+                  VALUES ('fric_leg_1', 'u_leg_1', 'prep3-term2', '10.1', 'station-10', 'b1', 'codeLab', 2, 1, 0, '2026-11-15', ?)`,
+            args: [now],
+          },
+          {
+            sql: `INSERT INTO flashcard_state (user_id, card_id, course_id, box, status, review_count, station_id, updated_at)
+                  VALUES ('u_leg_1', 'fc_leg_1', '', 2, 'known', 3, 'station-1', ?)`,
+            args: [now],
+          },
+          {
+            sql: `INSERT INTO anonymous_friction_stats (course_id, lesson_id, block_id, block_type, total_attempts, total_wrong, updated_at)
+                  VALUES ('prep3-term2', '10.1', 'b1', 'codeLab', 4, 2, ?)`,
+            args: [now],
+          },
+        ],
+        'write',
+      );
+
+      await ensureSchema(legacyClient);
+      // Run a second time to verify idempotency
+      await ensureSchema(legacyClient);
+
+      const getPkCols = async (table: string) => {
+        const res = await legacyClient.execute(`PRAGMA table_info(${table})`);
+        return res.rows
+          .filter((r) => Number(r.pk ?? 0) > 0)
+          .sort((a, b) => Number(a.pk) - Number(b.pk))
+          .map((r) => String(r.name));
+      };
+
+      expect(await getPkCols('learning_events')).toEqual(['user_id', 'event_id']);
+      expect(await getPkCols('friction_events')).toEqual(['user_id', 'id']);
+      expect(await getPkCols('flashcard_state')).toEqual([
+        'user_id',
+        'course_id',
+        'card_id',
+      ]);
+      expect(await getPkCols('anonymous_friction_stats')).toEqual([
+        'course_id',
+        'lesson_id',
+        'block_id',
+      ]);
+
+      const leRes = await legacyClient.execute(
+        `SELECT event_id, user_id, course_id FROM learning_events`,
+      );
+      expect(leRes.rows).toHaveLength(1);
+      expect(leRes.rows[0]?.event_id).toBe('evt_leg_1');
+      expect(leRes.rows[0]?.course_id).toBe('prep3-term1');
+
+      const fricRes = await legacyClient.execute(
+        `SELECT id, course_id FROM friction_events`,
+      );
+      expect(fricRes.rows[0]?.course_id).toBe('prep3-term2-ict');
+
+      const fcRes = await legacyClient.execute(
+        `SELECT card_id, course_id FROM flashcard_state`,
+      );
+      expect(fcRes.rows[0]?.course_id).toBe('prep3-term1');
+
+      const anonRes = await legacyClient.execute(
+        `SELECT course_id, total_attempts, total_wrong FROM anonymous_friction_stats`,
+      );
+      expect(anonRes.rows[0]?.course_id).toBe('prep3-term2-ict');
+      expect(Number(anonRes.rows[0]?.total_attempts)).toBe(4);
+      expect(Number(anonRes.rows[0]?.total_wrong)).toBe(2);
+    } finally {
+      legacyClient.close();
+      for (const suffix of ['', '-wal', '-shm', '-journal']) {
+        try {
+          fs.rmSync(`${legacyPath}${suffix}`, { force: true });
+        } catch {
+          // Ignore Windows handle release timing
+        }
+      }
+    }
+  });
+
+  it('enforces MAX_PASSWORD_LENGTH (128) on register, login, hashPassword, and verifyPassword', async () => {
+    expect(MAX_PASSWORD_LENGTH).toBe(128);
+    const validMaxPassword = 'p'.repeat(128);
+    const overMaxPassword = 'p'.repeat(129);
+
+    expect(() => hashPassword(overMaxPassword)).toThrow(RangeError);
+    const validHash = hashPassword(validMaxPassword);
+    expect(verifyPassword(validMaxPassword, validHash)).toBe(true);
+    expect(verifyPassword(overMaxPassword, validHash)).toBe(false);
+
+    const rejectReg = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'maxpass@example.com',
+          password: overMaxPassword,
+          guardianConsent: true,
+        }),
+      }),
+    );
+    expect(rejectReg.status).toBe(400);
+
+    const okReg = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'maxpass@example.com',
+          password: validMaxPassword,
+          guardianConsent: true,
+        }),
+      }),
+    );
+    expect(okReg.status).toBe(201);
+
+    const rejectLogin = await loginRoute(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'maxpass@example.com',
+          password: overMaxPassword,
+        }),
+      }),
+    );
+    expect(rejectLogin.status).toBe(400);
+
+    const okLogin = await loginRoute(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'maxpass@example.com',
+          password: validMaxPassword,
+        }),
+      }),
+    );
+    expect(okLogin.status).toBe(200);
+  });
+
+  it('bounds timestamps, validates sync fields/UTF-8 payloadJson, sanitizes errorKind, and resists corrupt DB rows', async () => {
+    const reg = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'sync-bounds@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const { user } = await reg.json();
+    const cookie = extractCookieValue(reg.headers.get('set-cookie'), 'sl_session')!;
+
+    // 1. Out-of-bounds timestamps (1e20, -5, MAX_TIMESTAMP_MS + 1) must not crash with RangeError or poison flashcard_state
+    const hugeTsRes = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${cookie}`,
+        },
+        body: JSON.stringify({
+          learningEvents: [
+            {
+              eventId: 'evt_huge_ts',
+              type: 'lesson_completed',
+              lessonId: '1.1',
+              payloadJson: '{}',
+              createdAt: 1e20,
+            },
+            {
+              eventId: 'evt_neg_ts',
+              type: 'lesson_completed',
+              lessonId: '1.1',
+              payloadJson: '{}',
+              createdAt: -5,
+            },
+            {
+              eventId: 'evt_bad_date',
+              type: 'lesson_completed',
+              lessonId: '1.1',
+              payloadJson: '{}',
+              cairoDate: '2026-02-31',
+              createdAt: Date.UTC(2026, 10, 20),
+            },
+            {
+              eventId: 'evt_bad_json',
+              type: 'lesson_completed',
+              lessonId: '1.1',
+              payloadJson: '{not-valid-json',
+              createdAt: Date.UTC(2026, 10, 20),
+            },
+            {
+              eventId: 'evt_bad_lesson',
+              type: 'lesson_completed',
+              lessonId: '../etc/passwd',
+              payloadJson: '{}',
+              createdAt: Date.UTC(2026, 10, 20),
+            },
+          ],
+          frictionEvents: [
+            {
+              eventId: 'fric_huge_ts',
+              lessonId: '1.1',
+              blockId: 'b1',
+              blockType: 'codeLab',
+              createdAt: 1e20,
+            },
+            {
+              eventId: 'fric_valid_xss',
+              lessonId: '1.1',
+              blockId: 'b2',
+              blockType: 'codeLab',
+              isCorrect: false,
+              errorKind: '\u0000<SyntaxError>\n',
+              createdAt: Date.UTC(2026, 10, 20),
+            },
+          ],
+          flashcardStates: [
+            {
+              cardId: 'fc-poison',
+              box: 1,
+              status: 'review_again',
+              reviewCount: 1,
+              updatedAt: MAX_TIMESTAMP_MS + 1,
+            },
+            {
+              cardId: 'fc-poison',
+              box: 2,
+              status: 'known',
+              reviewCount: 2,
+              updatedAt: Date.UTC(2026, 10, 20),
+            },
+          ],
+        }),
+      }),
+    );
+    expect(hugeTsRes.status).toBe(200);
+    const hugeTsBody = await hugeTsRes.json();
+    expect(hugeTsBody.learningEvents).toHaveLength(0);
+    expect(hugeTsBody.frictionEvents).toHaveLength(1);
+    expect(hugeTsBody.frictionEvents[0].errorKind).toBe('SyntaxError');
+    expect(hugeTsBody.flashcardStates).toHaveLength(1);
+    expect(hugeTsBody.flashcardStates[0].status).toBe('known');
+    expect(hugeTsBody.flashcardStates[0].updatedAt).toBe(Date.UTC(2026, 10, 20));
+
+    // 2. Multi-byte UTF-8 payloadJson exceeding SYNC_MAX_PAYLOAD_JSON_BYTES (even when .length <= limit) returns 400
+    const arabicCharCount = Math.floor(SYNC_MAX_PAYLOAD_JSON_BYTES / 2) + 100; // ~8292 chars, ~16584 UTF-8 bytes
+    expect(arabicCharCount).toBeLessThan(SYNC_MAX_PAYLOAD_JSON_BYTES);
+    const utf8OverRes = await syncUserProgress(
+      user.id,
+      {
+        learningEvents: [
+          {
+            eventId: 'evt_utf8_over',
+            type: 'lesson_completed',
+            lessonId: '1.1',
+            payloadJson: JSON.stringify({ note: 'أ'.repeat(arabicCharCount) }),
+            cairoDate: '2026-11-20',
+            createdAt: Date.UTC(2026, 10, 20),
+          },
+        ],
+      },
+      client,
+    );
+    expect(utf8OverRes.ok).toBe(false);
+    if (!utf8OverRes.ok) {
+      expect(utf8OverRes.status).toBe(400);
+    }
+
+    // 3. Pre-existing DB row with out-of-range created_at and null cairo_date does not crash syncUserProgress,
+    // and MAX_TIMESTAMP_MS derived fallback date stays within 4-digit YYYY-MM-DD format
+    await client.execute({
+      sql: `INSERT INTO friction_events (
+              id, user_id, course_id, lesson_id, block_id, block_type,
+              attempts_before_pass, wrong_count, is_correct, cairo_date, created_at
+            ) VALUES ('fric_corrupt_row', ?, 'prep3-term1', '1.1', 'b9', 'codeLab', 1, 0, 1, '', ?)`,
+      args: [user.id, 1e20],
+    });
+    const maxTsSync = await syncUserProgress(
+      user.id,
+      {
+        learningEvents: [
+          {
+            eventId: 'evt_max_ts_valid',
+            type: 'lesson_completed',
+            lessonId: '1.2',
+            payloadJson: '{}',
+            cairoDate: '',
+            createdAt: MAX_TIMESTAMP_MS,
+          },
+        ],
+      },
+      client,
+    );
+    expect(maxTsSync.ok).toBe(true);
+    if (maxTsSync.ok) {
+      const corruptRow = maxTsSync.frictionEvents.find(
+        (f) => f.eventId === 'fric_corrupt_row',
+      );
+      expect(corruptRow?.cairoDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const maxTsEvt = maxTsSync.learningEvents.find(
+        (e) => e.eventId === 'evt_max_ts_valid',
+      );
+      expect(maxTsEvt?.cairoDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('accumulates reviewCount for out-of-order flashcard_reviewed events while keeping latest status', async () => {
+    const reg = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'ooo-fc@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const { user } = await reg.json();
+
+    const tOlder = Date.UTC(2026, 10, 20, 10, 0, 0);
+    const tNewer = Date.UTC(2026, 10, 20, 12, 0, 0);
+
+    const res = await syncUserProgress(
+      user.id,
+      {
+        learningEvents: [
+          {
+            eventId: 'fc_evt_newer',
+            courseId: 'prep3-term1',
+            type: 'flashcard_reviewed',
+            lessonId: '1.1',
+            stationId: 'station-1',
+            payloadJson: JSON.stringify({
+              cardId: 'fc-ooo',
+              stationId: 'station-1',
+              result: 'known',
+            }),
+            cairoDate: '2026-11-20',
+            createdAt: tNewer,
+          },
+          {
+            eventId: 'fc_evt_older',
+            courseId: 'prep3-term1',
+            type: 'flashcard_reviewed',
+            lessonId: '1.1',
+            stationId: 'station-1',
+            payloadJson: JSON.stringify({
+              cardId: 'fc-ooo',
+              stationId: 'station-1',
+              result: 'review_again',
+            }),
+            cairoDate: '2026-11-20',
+            createdAt: tOlder,
+          },
+        ],
+      },
+      client,
+    );
+
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.flashcardStates).toHaveLength(1);
+      expect(res.flashcardStates[0]).toMatchObject({
+        cardId: 'fc-ooo',
+        status: 'known',
+        box: 2,
+        reviewCount: 2,
+        updatedAt: tNewer,
+      });
+    }
+  });
+
+  it('guards concurrent redeemUserActivationCode calls so a multi-use code is consumed at most once per user', async () => {
+    const reg = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'race-activate@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const { user } = await reg.json();
+
+    const [r1, r2] = await Promise.all([
+      redeemUserActivationCode(user.id, 'ICT-2027-PRO', client),
+      redeemUserActivationCode(user.id, 'ICT-2027-PRO', client),
+    ]);
+
+    expect(r1.ok).toBe(true);
+    expect(r2.ok).toBe(true);
+
+    const codeRow = await client.execute({
+      sql: `SELECT used_count FROM activation_codes WHERE code = 'ICT-2027-PRO'`,
+    });
+    expect(Number(codeRow.rows[0]?.used_count)).toBe(1);
+    expect([r1.alreadyActive === true, r2.alreadyActive === true].filter(Boolean)).toHaveLength(1);
+
+    // Concurrent race between TWO distinct users on a single-use code: only 1 succeeds, other rolls back to free
+    await client.execute({
+      sql: `INSERT INTO activation_codes (code, plan, max_uses, used_count, expires_at)
+            VALUES ('SINGLE-RACE', 'premium', 1, 0, NULL)`,
+    });
+    const regU1 = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'race-u1@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const regU2 = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'race-u2@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    const { user: u1 } = await regU1.json();
+    const { user: u2 } = await regU2.json();
+
+    const [ru1, ru2] = await Promise.all([
+      redeemUserActivationCode(u1.id, 'SINGLE-RACE', client),
+      redeemUserActivationCode(u2.id, 'SINGLE-RACE', client),
+    ]);
+    expect([ru1.ok, ru2.ok].filter(Boolean)).toHaveLength(1);
+    expect([ru1.status, ru2.status].sort()).toEqual([200, 400]);
+
+    const singleCodeRow = await client.execute({
+      sql: `SELECT used_count FROM activation_codes WHERE code = 'SINGLE-RACE'`,
+    });
+    expect(Number(singleCodeRow.rows[0]?.used_count)).toBe(1);
+    const tiersRes = await client.execute({
+      sql: `SELECT tier FROM users WHERE id IN (?, ?) ORDER BY tier ASC`,
+      args: [u1.id, u2.id],
+    });
+    expect(tiersRes.rows.map((r) => String(r.tier))).toEqual(['free', 'premium']);
   });
 });

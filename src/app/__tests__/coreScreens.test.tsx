@@ -103,6 +103,7 @@ const SAMPLE_UNITS: UnitPack[] = [
 
 describe('Core learner journey screens', () => {
   beforeEach(async () => {
+    window.localStorage.clear();
     await db.delete();
     await db.open();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
@@ -110,6 +111,7 @@ describe('Core learner journey screens', () => {
 
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -168,22 +170,43 @@ describe('Core learner journey screens', () => {
     const nextBtn = await screen.findByRole('button', { name: /التالي/ });
     expect(nextBtn).toBeDisabled();
 
-    // Open SourcesDrawer
-    fireEvent.click(screen.getByRole('button', { name: /المصادر/ }));
+    // Open SourcesDrawer -> focus moves inside dialog, Escape restores focus to trigger
+    const sourcesTrigger = screen.getByRole('button', { name: /المصادر/ });
+    sourcesTrigger.focus();
+    fireEvent.click(sourcesTrigger);
+    expect(screen.getByRole('dialog', { name: /المصادر والمراجع/ })).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /إغلاق لوحة المصادر/ }),
+    );
     expect(screen.getByText(/كتاب الوزارة/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /إغلاق لوحة المصادر/ }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /المصادر والمراجع/ })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(sourcesTrigger);
 
     // Attempt quiz question -> Next unlocks
-    fireEvent.click(screen.getByRole('button', { name: 'هدف وعائق' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'هدف وعائق' }));
     expect(nextBtn).toBeEnabled();
 
     fireEvent.click(nextBtn);
     expect(screen.getByText(/البطاقة 2 من 2/)).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'الختام' }));
 
-    // Open NotebookLM AdditionalSourcesSheet on last card
-    fireEvent.click(screen.getByRole('button', { name: /ملخص سريع/ }));
+    // Open NotebookLM AdditionalSourcesSheet on last card -> focus enters & restores on Escape
+    const extraTrigger = screen.getByRole('button', { name: /ملخص سريع/ });
+    extraTrigger.focus();
+    fireEvent.click(extraTrigger);
+    expect(
+      screen.getByRole('dialog', { name: /مصادر إضافية من NotebookLM/ }),
+    ).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /إغلاق المصادر الإضافية/ }),
+    );
     expect(screen.getByText(/خلاصة الدرس من NotebookLM/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /إغلاق المصادر الإضافية/ }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(
+      screen.queryByRole('dialog', { name: /مصادر إضافية من NotebookLM/ }),
+    ).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(extraTrigger);
 
     // Finish lesson -> +50 XP & nextStep CTA
     fireEvent.click(screen.getByRole('button', { name: /إنهاء الدرس/ }));
@@ -296,13 +319,19 @@ describe('Core learner journey screens', () => {
       screen.getByTestId('catalog-course-prep3-term1-science'),
     ).toHaveTextContent('قريبًا في ذاتي');
 
-    fireEvent.click(screen.getByRole('button', { name: 'أولى إعدادي' }));
+    const prep1Btn = screen.getByRole('button', { name: 'أولى إعدادي' });
+    expect(prep1Btn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(prep1Btn);
+    expect(prep1Btn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('catalog-course-prep1-term1-ict')).toBeInTheDocument();
     expect(
       screen.queryByTestId('catalog-course-prep3-term1-science'),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'أولى ثانوي' }));
+    const sec1Btn = screen.getByRole('button', { name: 'أولى ثانوي' });
+    fireEvent.click(sec1Btn);
+    expect(sec1Btn).toHaveAttribute('aria-pressed', 'true');
+    expect(prep1Btn).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByTestId('catalog-course-sec1-term1-ict')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/(?:ال)?طالب/);
 
@@ -379,7 +408,7 @@ describe('Core learner journey screens', () => {
     const nextBtn = await screen.findByRole('button', { name: /التالي/ });
     expect(nextBtn).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'خيار صحيح' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'خيار صحيح' }));
     expect(nextBtn).toBeEnabled();
 
     fireEvent.click(nextBtn);
@@ -645,5 +674,354 @@ describe('Core learner journey screens', () => {
     });
     expect(screen.queryByText('الترم الأول - الوحدة 1')).not.toBeInTheDocument();
     expect(screen.getByText(/المسار المرئي للترم الثاني/)).toBeInTheDocument();
+  });
+
+  it('keeps codeLab requireInteraction card locked when checks fail and unlocks only when allPassed is true', async () => {
+    const checksSpy = vi
+      .spyOn(skulptRunner, 'runCodeLabChecks')
+      .mockResolvedValueOnce({
+        allPassed: false,
+        passedCount: 0,
+        totalCount: 1,
+        results: [{ checkId: 'c1', passed: false, stdout: '5\n' }],
+      })
+      .mockResolvedValueOnce({
+        allPassed: true,
+        passedCount: 1,
+        totalCount: 1,
+        results: [{ checkId: 'c1', passed: true, stdout: '10\n' }],
+      });
+
+    const codeLesson: LessonPack = {
+      ...SAMPLE_LESSON,
+      id: '1.7',
+      cards: [
+        {
+          id: 'code-fail-pass',
+          title: 'تحدي الكود',
+          requireInteraction: true,
+          blocks: [
+            {
+              id: 'cl-strict',
+              type: 'codeLab',
+              data: {
+                mode: 'fillLine',
+                prompt: 'اطبع 10',
+                starterCode: 'print(5)',
+                solutionCode: 'print(10)',
+                checks: [{ id: 'c1', stdin: [], contains: '10' }],
+                hint: 'اكتب 10',
+              },
+            },
+          ],
+        },
+        {
+          id: 'code-end',
+          title: 'الختام',
+          role: 'summary',
+          blocks: [{ id: 'end-r', type: 'richText', data: { body: 'نهاية.' } }],
+        },
+      ],
+    };
+
+    render(
+      <LessonPlayerClient
+        lesson={codeLesson}
+        stationTitle="المحطة 1: التفكير الحاسوبي"
+      />,
+    );
+
+    const nextBtn = await screen.findByRole('button', { name: /التالي/ });
+    expect(nextBtn).toBeDisabled();
+
+    // First check fails -> card must stay locked
+    fireEvent.click(screen.getByRole('button', { name: /تحقق من الحل/ }));
+    await waitFor(() => expect(checksSpy).toHaveBeenCalledTimes(1));
+    expect(nextBtn).toBeDisabled();
+
+    // Second check passes -> card unlocks
+    fireEvent.click(screen.getByRole('button', { name: /تحقق من الحل/ }));
+    await waitFor(() => expect(nextBtn).toBeEnabled());
+  });
+
+  it('supports heroHook requireInteraction without deadlocking heroHook-only or wrong predictOutput cards', async () => {
+    const mixedLesson: LessonPack = {
+      ...SAMPLE_LESSON,
+      id: '1.8',
+      cards: [
+        {
+          id: 'hero-no-challenge',
+          title: 'مقدمة بدون سؤال',
+          requireInteraction: true,
+          blocks: [
+            {
+              id: 'h-plain',
+              type: 'heroHook',
+              data: {
+                title: 'مقدمة',
+                durationMin: 4,
+                goal: 'هدف',
+                hook: 'تمهيد سريع',
+              },
+            },
+          ],
+        },
+        {
+          id: 'hero-with-challenge',
+          title: 'تحدي البداية',
+          requireInteraction: true,
+          blocks: [
+            {
+              id: 'h-chall',
+              type: 'heroHook',
+              data: {
+                title: 'تحدي',
+                durationMin: 5,
+                goal: 'هدف',
+                hook: 'موقف',
+                starterChallenge: {
+                  prompt: 'ما توقعك؟',
+                  options: [
+                    { id: 'o1', text: 'توقع صحيح', isCorrect: true, feedback: 'ممتاز' },
+                    { id: 'o2', text: 'توقع آخر', isCorrect: false, feedback: 'ملاحظة' },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+        {
+          id: 'predict-card',
+          title: 'توقع المخرجات',
+          requireInteraction: true,
+          blocks: [
+            {
+              id: 'po-1',
+              type: 'predictOutput',
+              data: {
+                prompt: 'ماذا يطبع الكود؟',
+                code: 'print(2 + 2)',
+                runnable: false,
+                options: [
+                  { id: 'po-a', text: '4', isCorrect: true, feedback: 'صحيح' },
+                  { id: 'po-b', text: '5', isCorrect: false, feedback: 'الناتج 4' },
+                ],
+                explanation: '2 + 2 = 4',
+              },
+            },
+          ],
+        },
+        {
+          id: 'end-c',
+          title: 'النهاية',
+          role: 'summary',
+          blocks: [{ id: 'end-b', type: 'richText', data: { body: 'تم.' } }],
+        },
+      ],
+    };
+
+    render(
+      <LessonPlayerClient
+        lesson={mixedLesson}
+        stationTitle="المحطة 1: التفكير الحاسوبي"
+      />,
+    );
+
+    // Card 1: heroHook without starterChallenge must NOT deadlock requireInteraction
+    const card1Next = await screen.findByRole('button', { name: /التالي/ });
+    expect(card1Next).toBeEnabled();
+    fireEvent.click(card1Next);
+
+    // Card 2: heroHook with starterChallenge starts disabled and unlocks on click
+    const card2Next = await screen.findByRole('button', { name: /التالي/ });
+    expect(card2Next).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'توقع صحيح' }));
+    expect(card2Next).toBeEnabled();
+    fireEvent.click(card2Next);
+
+    // Card 3: predictOutput starts disabled, unlocks even on wrong prediction (no deadlock)
+    const card3Next = await screen.findByRole('button', { name: /التالي/ });
+    expect(card3Next).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: '5' }));
+    fireEvent.click(screen.getByRole('button', { name: /اكشف الإجابة والتفسير/ }));
+    await waitFor(() => expect(card3Next).toBeEnabled());
+  });
+
+  it('scopes Term 2 StationClient, uses ict-prep3-media-v2 + SW media messaging, and removes Term 1 book copy', async () => {
+    const cachePutSpy = vi.fn().mockResolvedValue(undefined);
+    const cacheMatchSpy = vi.fn().mockResolvedValue(undefined);
+    const cachesOpenSpy = vi.fn().mockResolvedValue({
+      match: cacheMatchSpy,
+      put: cachePutSpy,
+    });
+    const originalCaches = window.caches;
+    Object.defineProperty(window, 'caches', {
+      configurable: true,
+      value: { open: cachesOpenSpy },
+    });
+
+    const postMessageSpy = vi.fn();
+    const originalServiceWorker = window.navigator.serviceWorker;
+    Object.defineProperty(window.navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        controller: { postMessage: postMessageSpy },
+      },
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () => new Response('ok', { status: 200 }),
+    );
+
+    const mediaUrls = [
+      '/media/infographic-10-1.png',
+      'https://cdn.example.com/media/video-10-1.mp4',
+    ];
+
+    const term2Station10: StationPack = {
+      ...SAMPLE_STATION,
+      id: 'station-10',
+      unitId: 'unit-3',
+      number: 10,
+      title: 'البرمجة النصية وقواعد البيانات',
+      textbookPages: '',
+      lessons: [
+        {
+          ...SAMPLE_LESSON,
+          id: '10.1',
+          stationId: 'station-10',
+          unitId: 'unit-3',
+          title: 'بناء الكلاسات في بايثون',
+          cards: [],
+          additionalSources: [],
+          sources: [],
+        },
+        {
+          ...SAMPLE_LESSON_2,
+          id: '10.2',
+          stationId: 'station-10',
+          unitId: 'unit-3',
+          title: 'تهيئة الكائنات',
+          cards: [],
+          additionalSources: [],
+          sources: [],
+        },
+      ],
+      quizBank: [],
+      flashcards: [],
+      mediaAssets: [],
+    };
+
+    try {
+      const { container } = render(
+        <StationClient
+          station={term2Station10}
+          unitTitle="الوحدة الثالثة"
+          courseId="prep3-term2-ict"
+          quizCount={16}
+          mediaUrls={mediaUrls}
+        />,
+      );
+
+      await waitFor(() =>
+        expect(cachesOpenSpy).toHaveBeenCalledWith('ict-prep3-media-v2'),
+      );
+      expect(cachesOpenSpy).not.toHaveBeenCalledWith('ict-prep3-media-v1');
+      expect(postMessageSpy).toHaveBeenCalledWith({
+        type: 'REGISTER_MEDIA_ORIGIN',
+        url: 'https://cdn.example.com/media/video-10-1.mp4',
+      });
+
+      expect(screen.getByText(/16 سؤالًا تدريبيًا/)).toBeInTheDocument();
+      expect(container.textContent).not.toMatch(/أسئلة الكتاب|رسميًا/);
+
+      // Early challenge records station_unlocked under prep3-term2-ict and shows Term 2 quiz description
+      fireEvent.click(
+        screen.getByRole('button', { name: /تحدَّ المحطة للفتح المبكر/ }),
+      );
+      await waitFor(() =>
+        expect(screen.getByText(/بنك أسئلة المحطة كاملًا/)).toBeInTheDocument(),
+      );
+      const events = await db.learningEvents.toArray();
+      expect(
+        events.some(
+          (e) =>
+            e.type === 'station_unlocked' &&
+            e.stationId === 'station-10' &&
+            e.courseId === 'prep3-term2-ict',
+        ),
+      ).toBe(true);
+
+      // Download station media -> uses ict-prep3-media-v2, matching SW keys, and posts CACHE_STATION_MEDIA
+      fireEvent.click(
+        screen.getByRole('button', { name: /تنزيل وسائط المحطة للمذاكرة بدون نت/ }),
+      );
+      await waitFor(() =>
+        expect(screen.getByText(/تم تنزيل وسائط المحطة/)).toBeInTheDocument(),
+      );
+      expect(cachePutSpy).toHaveBeenCalledWith(
+        '/media/infographic-10-1.png',
+        expect.any(Response),
+      );
+      expect(cachePutSpy).toHaveBeenCalledWith(
+        'https://cdn.example.com/media/video-10-1.mp4',
+        expect.any(Response),
+      );
+      expect(postMessageSpy).toHaveBeenCalledWith({
+        type: 'CACHE_STATION_MEDIA',
+        urls: mediaUrls,
+      });
+    } finally {
+      Object.defineProperty(window, 'caches', {
+        configurable: true,
+        value: originalCaches,
+      });
+      Object.defineProperty(window.navigator, 'serviceWorker', {
+        configurable: true,
+        value: originalServiceWorker,
+      });
+    }
+  });
+
+  it('records Term 2 LessonPlayerClient events under prep3-term2-ict even when localStorage active course is prep3-term1', async () => {
+    window.localStorage.setItem('zaty_active_course_id', 'prep3-term1');
+
+    const term2Lesson: LessonPack = {
+      ...SAMPLE_LESSON,
+      id: '10.1',
+      stationId: 'station-10',
+      unitId: 'unit-3',
+      title: 'مقدمة الكائنات',
+      cards: [
+        {
+          id: 't2-only',
+          title: 'ملخص',
+          role: 'summary',
+          blocks: [{ id: 't2-r', type: 'richText', data: { body: 'درس ترم 2.' } }],
+        },
+      ],
+      nextStep: { kind: 'lesson', targetId: '10.2', label: 'الدرس التالي' },
+    };
+
+    render(
+      <LessonPlayerClient
+        lesson={term2Lesson}
+        stationTitle="المحطة 10: OOP"
+      />,
+    );
+
+    const finishBtn = await screen.findByRole('button', { name: /إنهاء الدرس/ });
+    fireEvent.click(finishBtn);
+    await waitFor(() => expect(screen.getByText(/\+50 XP/)).toBeInTheDocument());
+
+    const events = await db.learningEvents.toArray();
+    expect(
+      events.some(
+        (e) =>
+          e.type === 'lesson_completed' &&
+          e.lessonId === '10.1' &&
+          e.courseId === 'prep3-term2-ict',
+      ),
+    ).toBe(true);
   });
 });
