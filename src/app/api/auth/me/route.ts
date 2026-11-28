@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/api/security';
+import {
   clearSessionCookie,
   extractSessionTokenFromRequest,
   getAuthenticatedUserFromRequest,
@@ -8,6 +13,15 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`rl:${ip}:auth-me`, {
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec, rl.limit);
+  }
+
   const auth = await getAuthenticatedUserFromRequest(request);
   if (!auth) {
     const response = NextResponse.json(

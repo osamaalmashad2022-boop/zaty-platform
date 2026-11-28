@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/api/security';
+import {
   clearOAuthStateCookie,
   exchangeOAuthCodeForProfile,
   extractOAuthStateFromRequest,
@@ -28,6 +33,15 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ provider: string }> },
 ) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`rl:${ip}:oauth-callback`, {
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec, rl.limit);
+  }
+
   const { provider: rawProvider } = await context.params;
   const provider = rawProvider.trim().toLowerCase();
 

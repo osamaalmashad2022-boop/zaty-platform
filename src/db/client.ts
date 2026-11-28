@@ -24,14 +24,27 @@ function getGlobalDbState(): GlobalDbState {
   return globalForDb.__slDbState;
 }
 
+function isCloudflareWorkersRuntime(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    navigator.userAgent === 'Cloudflare-Workers'
+  );
+}
+
 export function resolveDbConfig(config?: DbClientConfig): {
   url: string;
   authToken?: string;
 } {
-  const url =
-    config?.url?.trim() ||
-    process.env.TURSO_DATABASE_URL?.trim() ||
-    'file:./local.db';
+  const configuredUrl =
+    config?.url?.trim() || process.env.TURSO_DATABASE_URL?.trim();
+
+  if (!configuredUrl && isCloudflareWorkersRuntime()) {
+    throw new Error(
+      'TURSO_DATABASE_URL is required when running on Cloudflare Workers (local file:./local.db SQLite is unavailable).',
+    );
+  }
+
+  const url = configuredUrl || 'file:./local.db';
   const authToken =
     config?.authToken?.trim() || process.env.TURSO_AUTH_TOKEN?.trim() || undefined;
 

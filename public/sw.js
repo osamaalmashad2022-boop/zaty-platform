@@ -1,13 +1,17 @@
-// Service Worker for ICT Prep 3 Term 1 PWA (Orchid RTL)
+// Service Worker for ICT Prep 3 Term 1 & Term 2 PWA (Orchid RTL)
 // Strategy:
 // 1. Precache core app shell, offline Skulpt Python engine, and robot illustrations.
-// 2. Cache-on-demand for heavy media (/media/*.mp4, *.mp3, *.vtt) — NO auto-download on install.
-// 3. RFC 7233 HTTP Range Request (206 Partial Content) support from Cache Storage for Safari iOS & Chrome video/audio seeking,
-//    with graceful fallback to network streaming if range slicing fails.
+// 2. Cache-on-demand for heavy media (/media/*.mp4, *.mp3, *.vtt, and cross-origin R2 media URLs)
+//    with bounded LRU + byte-cap eviction — NO auto-download on install.
+// 3. RFC 7233 HTTP Range Request (206 Partial Content) support from Cache Storage using
+//    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
 const SHELL_CACHE = 'ict-prep3-shell-v2';
 const PAGES_CACHE = 'ict-prep3-pages-v3';
 const MEDIA_CACHE = 'ict-prep3-media-v2';
+
+const MAX_MEDIA_CACHE_ENTRIES = 24;
+const MAX_MEDIA_CACHE_BYTES = 120 * 1024 * 1024;
 
 const PRECACHE_URLS = [
   '/',
@@ -24,7 +28,256 @@ const PRECACHE_URLS = [
   '/media/robot-shield.png',
 ];
 
-const inFlightMediaCaches = new Set();
+const MEDIA_ORIGINS_META_KEY = '/__seraj_media_origins__';
+
+const inFlightMediaCaches = new Map();
+const allowedMediaOrigins = new Set();
+let originsLoaded = false;
+let originsLoadPromise = null;
+const mediaAccessOrder = new Map();
+const mediaStorageKeys = new Map();
+let mediaOrderSeeded = false;
+let mediaSeedPromise = null;
+
+function isAnalyticsOrThirdPartyHost(hostname) {
+  return /(?:^|\.)(?:posthog\.com|sentry\.io|newrelic\.com|nr-data\.net|googleapis\.com|gstatic\.com)$/i.test(
+    hostname || ''
+  );
+}
+
+function isMediaAsset(pathname) {
+  return /\.(mp4|webm|mp3|wav|ogg|m4a|vtt)$/i.test(pathname);
+}
+
+function isMediaOrStaticImage(pathname) {
+  return isMediaAsset(pathname) || /\.(png|jpg|jpeg|webp|gif|svg)$/i.test(pathname);
+}
+
+function isStaticAsset(pathname) {
+  return (
+    pathname.startsWith('/_next/static/') ||
+    pathname.startsWith('/vendor/') ||
+    pathname.startsWith('/workers/') ||
+    pathname.startsWith('/media/') ||
+    /\.(woff2|woff|ttf|png|jpg|jpeg|svg|webp|ico|css|js)$/i.test(pathname)
+  );
+}
+
+function getMediaCacheKey(url) {
+  return url.origin === self.location.origin ? url.pathname : url.href;
+}
+
+function registerMediaOrigin(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return { parsed: null, added: false };
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    let added = false;
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.origin !== self.location.origin &&
+      !isAnalyticsOrThirdPartyHost(parsed.hostname) &&
+      !allowedMediaOrigins.has(parsed.origin)
+    ) {
+      allowedMediaOrigins.add(parsed.origin);
+      added = true;
+    }
+    return { parsed, added };
+  } catch {
+    return { parsed: null, added: false };
+  }
+}
+
+async function ensureAllowedMediaOriginsLoaded() {
+  if (originsLoaded) return;
+  if (originsLoadPromise) {
+    await originsLoadPromise;
+    return;
+  }
+  originsLoadPromise = (async () => {
+    try {
+      const shellCache = await caches.open(SHELL_CACHE);
+      const metaRes = await shellCache.match(MEDIA_ORIGINS_META_KEY);
+      if (metaRes) {
+        const saved = await metaRes.json();
+        if (Array.isArray(saved)) {
+          for (const origin of saved) {
+            registerMediaOrigin(origin);
+          }
+        }
+      }
+    } catch {
+      // Ignore cache read failures when restoring media origins
+    } finally {
+      originsLoaded = true;
+      originsLoadPromise = null;
+    }
+  })();
+  await originsLoadPromise;
+}
+
+async function persistAllowedMediaOrigins() {
+  await ensureAllowedMediaOriginsLoaded();
+  if (allowedMediaOrigins.size === 0) return;
+  try {
+    const shellCache = await caches.open(SHELL_CACHE);
+    await shellCache.put(
+      MEDIA_ORIGINS_META_KEY,
+      new Response(JSON.stringify(Array.from(allowedMediaOrigins)), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+  } catch {
+    // Ignore cache write failures when persisting media origins
+  }
+}
+
+function getResponseByteSize(response) {
+  if (!response || !response.headers || typeof response.headers.get !== 'function') {
+    return 0;
+  }
+  const rawLen = response.headers.get('Content-Length');
+  if (!rawLen) return 0;
+  const parsed = Number.parseInt(rawLen, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+async function measureResponseByteSize(response) {
+  const known = getResponseByteSize(response);
+  if (known > 0) return known;
+  if (
+    !response ||
+    !response.body ||
+    typeof response.clone !== 'function' ||
+    typeof response.body.getReader !== 'function'
+  ) {
+    return 0;
+  }
+  let cloned;
+  let reader = null;
+  try {
+    cloned = response.clone();
+    reader = cloned.body.getReader();
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength || 0;
+        if (total > MAX_MEDIA_CACHE_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          return total;
+        }
+      }
+    }
+    return total;
+  } catch {
+    if (reader && typeof reader.cancel === 'function') {
+      await reader.cancel().catch(() => undefined);
+    }
+    return MAX_MEDIA_CACHE_BYTES + 1;
+  }
+}
+
+async function ensureMediaAccessOrderSeeded(mediaCache) {
+  if (mediaOrderSeeded) return;
+  if (mediaSeedPromise) {
+    await mediaSeedPromise;
+    return;
+  }
+  mediaSeedPromise = (async () => {
+    try {
+      let originsAdded = false;
+      if (typeof mediaCache.keys === 'function') {
+        const keys = await mediaCache.keys();
+        for (const entry of keys) {
+          const rawKey = typeof entry === 'string' ? entry : entry && entry.url ? entry.url : '';
+          if (!rawKey) continue;
+          const { parsed, added } = registerMediaOrigin(rawKey);
+          if (added) originsAdded = true;
+          const normalizedKey = parsed ? getMediaCacheKey(parsed) : rawKey;
+          let size = 0;
+          if (typeof mediaCache.match === 'function') {
+            const matched = await mediaCache.match(entry).catch(() => null);
+            size = getResponseByteSize(matched);
+          }
+          if (!mediaAccessOrder.has(normalizedKey)) {
+            mediaAccessOrder.set(normalizedKey, size);
+            mediaStorageKeys.set(normalizedKey, rawKey);
+          }
+        }
+      }
+      if (originsAdded) {
+        await persistAllowedMediaOrigins();
+      }
+      mediaOrderSeeded = true;
+    } catch {
+      mediaOrderSeeded = true;
+    } finally {
+      mediaSeedPromise = null;
+    }
+  })();
+  await mediaSeedPromise;
+}
+
+async function touchMediaAccess(mediaCache, cacheKey, response) {
+  await ensureMediaAccessOrderSeeded(mediaCache);
+  const existingSize = mediaAccessOrder.get(cacheKey);
+  const existingStorageKey = mediaStorageKeys.get(cacheKey) || cacheKey;
+  const byteSize =
+    typeof existingSize === 'number' && existingSize > 0
+      ? existingSize
+      : getResponseByteSize(response);
+  mediaAccessOrder.delete(cacheKey);
+  mediaAccessOrder.set(cacheKey, byteSize);
+  mediaStorageKeys.set(cacheKey, existingStorageKey);
+}
+
+function getCurrentMediaBytes() {
+  let total = 0;
+  for (const size of mediaAccessOrder.values()) {
+    total += size;
+  }
+  return total;
+}
+
+async function putInMediaCache(mediaCache, cacheKey, response) {
+  await ensureMediaAccessOrderSeeded(mediaCache);
+  const byteSize = await measureResponseByteSize(response);
+  if (byteSize > MAX_MEDIA_CACHE_BYTES) {
+    if (response && response.body && typeof response.body.cancel === 'function') {
+      await response.body.cancel().catch(() => undefined);
+    }
+    return;
+  }
+
+  await mediaCache.put(cacheKey, response);
+  mediaAccessOrder.delete(cacheKey);
+  mediaAccessOrder.set(cacheKey, byteSize);
+  mediaStorageKeys.set(cacheKey, cacheKey);
+
+  while (
+    mediaAccessOrder.size > 1 &&
+    (mediaAccessOrder.size > MAX_MEDIA_CACHE_ENTRIES || getCurrentMediaBytes() > MAX_MEDIA_CACHE_BYTES)
+  ) {
+    const oldestKey = mediaAccessOrder.keys().next().value;
+    if (!oldestKey || oldestKey === cacheKey) break;
+    const storageKey = mediaStorageKeys.get(oldestKey) || oldestKey;
+    if (typeof mediaCache.delete === 'function') {
+      let deleted = true;
+      try {
+        await mediaCache.delete(storageKey);
+      } catch {
+        deleted = false;
+      }
+      if (!deleted) {
+        break;
+      }
+    }
+    mediaAccessOrder.delete(oldestKey);
+    mediaStorageKeys.delete(oldestKey);
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -51,7 +304,10 @@ self.addEventListener('activate', (event) => {
           return Promise.resolve(false);
         })
       )
-    ).then(() => self.clients.claim())
+    )
+      .then(() => ensureAllowedMediaOriginsLoaded())
+      .then(() => caches.open(MEDIA_CACHE).then((c) => ensureMediaAccessOrderSeeded(c)).catch(() => undefined))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -61,36 +317,75 @@ self.addEventListener('message', (event) => {
     self.skipWaiting();
     return;
   }
+  if (event.data.type === 'REGISTER_MEDIA_ORIGIN') {
+    let added = false;
+    if (typeof event.data.origin === 'string') {
+      added = registerMediaOrigin(event.data.origin).added || added;
+    }
+    if (typeof event.data.url === 'string') {
+      added = registerMediaOrigin(event.data.url).added || added;
+    }
+    if (added) {
+      const persistPromise = persistAllowedMediaOrigins();
+      if (typeof event.waitUntil === 'function') {
+        event.waitUntil(persistPromise);
+      } else {
+        void persistPromise;
+      }
+    }
+    return;
+  }
   if (event.data.type === 'CACHE_STATION_MEDIA' && Array.isArray(event.data.urls)) {
     const urls = event.data.urls;
-    event.waitUntil(
-      caches.open(MEDIA_CACHE).then(async (cache) => {
-        await Promise.allSettled(
-          urls.map(async (url) => {
-            const res = await fetch(new Request(url));
-            if (res.ok && res.status === 200) {
-              await cache.put(url, res);
+    const cacheWork = caches.open(MEDIA_CACHE).then(async (cache) => {
+      let originsAdded = false;
+      const uniqueTasks = new Map();
+      for (const rawUrl of urls) {
+        const { parsed, added } = registerMediaOrigin(rawUrl);
+        if (added) originsAdded = true;
+        if (!parsed) continue;
+        const cacheKey = getMediaCacheKey(parsed);
+        if (!uniqueTasks.has(cacheKey)) {
+          uniqueTasks.set(cacheKey, { parsed, cacheKey });
+        }
+      }
+      if (originsAdded) {
+        await persistAllowedMediaOrigins();
+      }
+
+      await Promise.allSettled(
+        Array.from(uniqueTasks.values()).map(async ({ parsed, cacheKey }) => {
+          const already = await cache.match(cacheKey);
+          if (already) {
+            await touchMediaAccess(cache, cacheKey, already);
+            return;
+          }
+          if (inFlightMediaCaches.has(parsed.href)) {
+            await inFlightMediaCaches.get(parsed.href);
+            return;
+          }
+          const taskPromise = (async () => {
+            try {
+              const res = await fetch(new Request(parsed.href));
+              if (res.ok && res.status === 200) {
+                await putInMediaCache(cache, cacheKey, res);
+              }
+            } finally {
+              inFlightMediaCaches.delete(parsed.href);
             }
-          })
-        );
-      })
-    );
+          })();
+          inFlightMediaCaches.set(parsed.href, taskPromise);
+          await taskPromise;
+        })
+      );
+    });
+    if (typeof event.waitUntil === 'function') {
+      event.waitUntil(cacheWork);
+    } else {
+      void cacheWork;
+    }
   }
 });
-
-function isMediaAsset(pathname) {
-  return /\.(mp4|webm|mp3|wav|ogg|m4a|vtt)$/i.test(pathname);
-}
-
-function isStaticAsset(pathname) {
-  return (
-    pathname.startsWith('/_next/static/') ||
-    pathname.startsWith('/vendor/') ||
-    pathname.startsWith('/workers/') ||
-    pathname.startsWith('/media/') ||
-    /\.(woff2|woff|ttf|png|jpg|jpeg|svg|webp|ico|css|js)$/i.test(pathname)
-  );
-}
 
 function guessContentType(pathname) {
   if (/\.mp4$/i.test(pathname)) return 'video/mp4';
@@ -100,81 +395,205 @@ function guessContentType(pathname) {
   if (/\.m4a$/i.test(pathname)) return 'audio/mp4';
   if (/\.wav$/i.test(pathname)) return 'audio/wav';
   if (/\.vtt$/i.test(pathname)) return 'text/vtt; charset=utf-8';
+  if (/\.png$/i.test(pathname)) return 'image/png';
+  if (/\.webp$/i.test(pathname)) return 'image/webp';
+  if (/\.(jpg|jpeg)$/i.test(pathname)) return 'image/jpeg';
   return 'application/octet-stream';
+}
+
+function buildRangeNotSatisfiableResponse(totalLength) {
+  return new Response(null, {
+    status: 416,
+    statusText: 'Range Not Satisfiable',
+    headers: {
+      'Content-Range': `bytes */${totalLength}`,
+    },
+  });
+}
+
+function parseBoundedRange(rawStart, rawEnd, totalLength) {
+  if (totalLength === 0 || (!rawStart && !rawEnd)) {
+    return null;
+  }
+
+  let start = rawStart ? parseInt(rawStart, 10) : 0;
+  let end = rawEnd ? parseInt(rawEnd, 10) : totalLength - 1;
+
+  if (!rawStart && rawEnd) {
+    // Suffix byte range: bytes=-500
+    const suffixLength = parseInt(rawEnd, 10);
+    if (Number.isNaN(suffixLength) || suffixLength <= 0) {
+      return null;
+    }
+    start = Math.max(0, totalLength - suffixLength);
+    end = totalLength - 1;
+  }
+
+  if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || start >= totalLength || start > end) {
+    return null;
+  }
+
+  end = Math.min(end, totalLength - 1);
+  return { start, end };
 }
 
 async function createRangeResponse(cachedResponse, rangeHeader, pathname) {
   try {
-    const match = /bytes=(\d*)-(\d*)/i.exec(String(rangeHeader || '').trim());
+    const match = /^bytes=(\d*)-(\d*)$/i.exec(String(rangeHeader || '').trim());
     if (!match) {
       return cachedResponse;
     }
 
-    const arrayBuffer = await cachedResponse.clone().arrayBuffer();
-    const totalLength = arrayBuffer.byteLength;
     const [, rawStart, rawEnd] = match;
+    const contentType = cachedResponse.headers.get('Content-Type') || guessContentType(pathname);
 
-    if (totalLength === 0 || (!rawStart && !rawEnd)) {
-      return new Response(null, {
-        status: 416,
-        statusText: 'Range Not Satisfiable',
-        headers: {
-          'Content-Range': `bytes */${totalLength}`,
-        },
-      });
-    }
-
-    let start = rawStart ? parseInt(rawStart, 10) : 0;
-    let end = rawEnd ? parseInt(rawEnd, 10) : totalLength - 1;
-
-    if (!rawStart && rawEnd) {
-      // Suffix byte range: bytes=-500
-      const suffixLength = parseInt(rawEnd, 10);
-      if (Number.isNaN(suffixLength) || suffixLength <= 0) {
-        return new Response(null, {
-          status: 416,
-          statusText: 'Range Not Satisfiable',
-          headers: {
-            'Content-Range': `bytes */${totalLength}`,
-          },
-        });
+    // Bounded-memory streaming path when Content-Length is known, body stream is available, and response is unencoded
+    const rawContentLength = cachedResponse.headers.get('Content-Length');
+    const knownLength = rawContentLength ? Number.parseInt(rawContentLength, 10) : NaN;
+    const contentEncoding = (cachedResponse.headers.get('Content-Encoding') || '').trim();
+    if (
+      rawStart &&
+      !contentEncoding &&
+      Number.isFinite(knownLength) &&
+      knownLength >= 0 &&
+      cachedResponse.body &&
+      typeof cachedResponse.body.getReader === 'function' &&
+      typeof ReadableStream === 'function'
+    ) {
+      const bounds = parseBoundedRange(rawStart, rawEnd, knownLength);
+      if (!bounds) {
+        if (typeof cachedResponse.body.cancel === 'function') {
+          cachedResponse.body.cancel().catch(() => undefined);
+        }
+        return buildRangeNotSatisfiableResponse(knownLength);
       }
-      start = Math.max(0, totalLength - suffixLength);
-      end = totalLength - 1;
-    }
 
-    if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || start >= totalLength || start > end) {
-      return new Response(null, {
-        status: 416,
-        statusText: 'Range Not Satisfiable',
-        headers: {
-          'Content-Range': `bytes */${totalLength}`,
+      const { start, end } = bounds;
+      const sliceLength = end - start + 1;
+      let offset = 0;
+      let reader = null;
+      let finished = false;
+
+      const stream = new ReadableStream({
+        start() {
+          reader = cachedResponse.body.getReader();
         },
+        async pull(controller) {
+          if (finished) return;
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) {
+                finished = true;
+                controller.close();
+                return;
+              }
+              const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+              const chunkStart = offset;
+              const chunkEnd = offset + chunk.byteLength - 1;
+              offset += chunk.byteLength;
+
+              if (chunkEnd < start) {
+                continue;
+              }
+              if (chunkStart > end) {
+                finished = true;
+                reader.cancel().catch(() => undefined);
+                controller.close();
+                return;
+              }
+
+              const sliceStart = Math.max(0, start - chunkStart);
+              const sliceEnd = Math.min(chunk.byteLength, end - chunkStart + 1);
+              if (sliceEnd > sliceStart) {
+                controller.enqueue(chunk.subarray(sliceStart, sliceEnd));
+              }
+
+              if (chunkEnd >= end) {
+                finished = true;
+                reader.cancel().catch(() => undefined);
+                controller.close();
+                return;
+              }
+              return;
+            }
+          } catch (err) {
+            finished = true;
+            controller.error(err);
+          }
+        },
+        cancel() {
+          finished = true;
+          if (reader) {
+            return reader.cancel().catch(() => undefined);
+          }
+          return undefined;
+        },
+      });
+
+      return new Response(stream, {
+        status: 206,
+        statusText: 'Partial Content',
+        headers: new Headers({
+          'Content-Type': contentType,
+          'Content-Range': `bytes ${start}-${end}/${knownLength}`,
+          'Content-Length': String(sliceLength),
+          'Accept-Ranges': 'bytes',
+        }),
       });
     }
 
-    end = Math.min(end, totalLength - 1);
-    const sliced = arrayBuffer.slice(start, end + 1);
-    const headers = new Headers({
-      'Content-Type': cachedResponse.headers.get('Content-Type') || guessContentType(pathname),
-      'Content-Range': `bytes ${start}-${end}/${totalLength}`,
-      'Content-Length': String(sliced.byteLength),
-      'Accept-Ranges': 'bytes',
-    });
+    // Fallback: Blob.slice() -> ArrayBuffer (materializes only the sliced range)
+    if (typeof cachedResponse.blob === 'function') {
+      const blob = await cachedResponse.blob();
+      const totalLength = blob.size;
+      const bounds = parseBoundedRange(rawStart, rawEnd, totalLength);
+      if (!bounds) {
+        return buildRangeNotSatisfiableResponse(totalLength);
+      }
+      const { start, end } = bounds;
+      const slicedBlob = blob.slice(start, end + 1);
+      const slicedBuffer = await slicedBlob.arrayBuffer();
+      return new Response(slicedBuffer, {
+        status: 206,
+        statusText: 'Partial Content',
+        headers: new Headers({
+          'Content-Type': contentType,
+          'Content-Range': `bytes ${start}-${end}/${totalLength}`,
+          'Content-Length': String(slicedBuffer.byteLength),
+          'Accept-Ranges': 'bytes',
+        }),
+      });
+    }
 
+    const arrayBuffer = await cachedResponse.arrayBuffer();
+    const totalLength = arrayBuffer.byteLength;
+    const bounds = parseBoundedRange(rawStart, rawEnd, totalLength);
+    if (!bounds) {
+      return buildRangeNotSatisfiableResponse(totalLength);
+    }
+    const { start, end } = bounds;
+    const sliced = arrayBuffer.slice(start, end + 1);
     return new Response(sliced, {
       status: 206,
       statusText: 'Partial Content',
-      headers,
+      headers: new Headers({
+        'Content-Type': contentType,
+        'Content-Range': `bytes ${start}-${end}/${totalLength}`,
+        'Content-Length': String(sliced.byteLength),
+        'Accept-Ranges': 'bytes',
+      }),
     });
   } catch {
     return null;
   }
 }
 
-async function serveFromMediaCache(mediaCache, request, pathname) {
-  const cached = await mediaCache.match(pathname);
+async function serveFromMediaCache(mediaCache, request, cacheKey, pathname) {
+  const cached = await mediaCache.match(cacheKey);
   if (!cached) return null;
+
+  await touchMediaAccess(mediaCache, cacheKey, cached);
 
   const rangeHeader = request.headers.get('range');
   if (rangeHeader) {
@@ -187,11 +606,14 @@ async function serveFromMediaCache(mediaCache, request, pathname) {
 
 async function handleMediaRequest(request, url, event) {
   const mediaCache = await caches.open(MEDIA_CACHE);
-  const isOnline = !self.navigator || self.navigator.onLine !== false;
+  const cacheKey = getMediaCacheKey(url);
+  const cachedHit = await serveFromMediaCache(mediaCache, request, cacheKey, url.pathname);
+  if (cachedHit) {
+    return cachedHit;
+  }
 
+  const isOnline = !self.navigator || self.navigator.onLine !== false;
   if (!isOnline) {
-    const cachedOffline = await serveFromMediaCache(mediaCache, request, url.pathname);
-    if (cachedOffline) return cachedOffline;
     return new Response('Media unavailable offline', {
       status: 503,
       statusText: 'Service Unavailable',
@@ -199,39 +621,38 @@ async function handleMediaRequest(request, url, event) {
     });
   }
 
-  // Online: stream from network first while warming MEDIA_CACHE cleanly in the background
+  // Not yet cached & online: stream from network while warming MEDIA_CACHE cleanly in the background
   try {
     const networkResponse = await fetch(request);
 
     if (networkResponse.ok) {
-      const existing = await mediaCache.match(url.pathname);
-      if (!existing) {
-        if (networkResponse.status === 200) {
-          event.waitUntil(mediaCache.put(url.pathname, networkResponse.clone()));
-        } else if (networkResponse.status === 206 && !inFlightMediaCaches.has(url.pathname)) {
-          // Cache API does not allow storing 206 responses directly.
-          // Fetch full 200 resource cleanly in the background so future offline plays succeed.
-          inFlightMediaCaches.add(url.pathname);
-          event.waitUntil(
-            fetch(new Request(url.pathname))
-              .then((fullRes) => {
-                if (fullRes.ok && fullRes.status === 200) {
-                  return mediaCache.put(url.pathname, fullRes);
-                }
-                return undefined;
-              })
-              .catch(() => undefined)
-              .finally(() => {
-                inFlightMediaCaches.delete(url.pathname);
-              })
-          );
-        }
+      if (networkResponse.status === 200) {
+        event.waitUntil(putInMediaCache(mediaCache, cacheKey, networkResponse.clone()));
+      } else if (networkResponse.status === 206 && !inFlightMediaCaches.has(url.href)) {
+        // Cache API does not allow storing 206 responses directly.
+        // Fetch full 200 resource cleanly in the background (preserving cross-origin URL) so future offline plays succeed.
+        const bgPromise = (async () => {
+          try {
+            const existing = await mediaCache.match(cacheKey);
+            if (existing) return;
+            const fullRes = await fetch(new Request(url.href));
+            if (fullRes.ok && fullRes.status === 200) {
+              await putInMediaCache(mediaCache, cacheKey, fullRes);
+            }
+          } catch {
+            // Ignore background cache warming failures
+          } finally {
+            inFlightMediaCaches.delete(url.href);
+          }
+        })();
+        inFlightMediaCaches.set(url.href, bgPromise);
+        event.waitUntil(bgPromise);
       }
     }
 
     return networkResponse;
   } catch {
-    const cachedFallback = await serveFromMediaCache(mediaCache, request, url.pathname);
+    const cachedFallback = await serveFromMediaCache(mediaCache, request, cacheKey, url.pathname);
     if (cachedFallback) return cachedFallback;
     // Offline & not cached: return 503 so MediaPlayerBlock switches cleanly to Arabic transcript fallback
     return new Response('Media unavailable offline', {
@@ -242,17 +663,86 @@ async function handleMediaRequest(request, url, event) {
   }
 }
 
+async function serveOfflineNavigationFallback(request, url) {
+  const pagesCache = await caches.open(PAGES_CACHE);
+  const cachedPage =
+    (await pagesCache.match(request)) || (await pagesCache.match(url.pathname));
+  if (cachedPage) return cachedPage;
+  const shellCache = await caches.open(SHELL_CACHE);
+  const cachedHome =
+    (await shellCache.match(request)) ||
+    (await shellCache.match(url.pathname)) ||
+    (await shellCache.match('/'));
+  if (cachedHome) return cachedHome;
+  return new Response(
+    '<html lang="ar" dir="rtl"><body style="font-family:sans-serif;background:#F6FAF9;color:#163A3A;padding:2rem;text-align:center;"><h1>أنت بدون إنترنت حاليًا</h1><p>ارجع للصفحة الرئيسية لمتابعة الدروس المحفوظة.</p></body></html>',
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Never intercept or cache API routes (auth/session/sync)
+  // Never intercept or cache API routes (auth/session/sync) or third-party analytics/fonts
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
+  if (isAnalyticsOrThirdPartyHost(url.hostname)) return;
 
-  // 1. Media files (.mp4, .mp3, .vtt) -> Cache-on-demand + Range Request support
+  const isOnline = !self.navigator || self.navigator.onLine !== false;
+
+  // Cross-origin requests: handle R2 / external media assets without dropping origin
+  if (url.origin !== self.location.origin) {
+    if (isMediaOrStaticImage(url.pathname)) {
+      event.respondWith(
+        (async () => {
+          await ensureAllowedMediaOriginsLoaded();
+          if (
+            isMediaAsset(url.pathname) ||
+            allowedMediaOrigins.has(url.origin)
+          ) {
+            return handleMediaRequest(request, url, event);
+          }
+
+          const mediaCache = await caches.open(MEDIA_CACHE);
+          const cacheKey = getMediaCacheKey(url);
+          const cached = await serveFromMediaCache(mediaCache, request, cacheKey, url.pathname);
+          if (cached) {
+            const { added } = registerMediaOrigin(url.origin);
+            if (added) {
+              event.waitUntil(persistAllowedMediaOrigins());
+            }
+            return cached;
+          }
+
+          if (!isOnline) {
+            return new Response('Media unavailable offline', {
+              status: 503,
+              statusText: 'Service Unavailable',
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            });
+          }
+
+          try {
+            return await fetch(request);
+          } catch {
+            const fallback = await serveFromMediaCache(mediaCache, request, cacheKey, url.pathname);
+            if (fallback) return fallback;
+            return new Response('Media unavailable offline', {
+              status: 503,
+              statusText: 'Service Unavailable',
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            });
+          }
+        })()
+      );
+    }
+    return;
+  }
+
+  // 1. Same-origin Media files (.mp4, .mp3, .vtt) -> Cache-on-demand + Range Request support
   if (isMediaAsset(url.pathname)) {
     event.respondWith(handleMediaRequest(request, url, event));
     return;
@@ -260,6 +750,10 @@ self.addEventListener('fetch', (event) => {
 
   // 2. Navigation / HTML routes -> Network-first, fall back to cached page or home shell
   if (request.mode === 'navigate') {
+    if (!isOnline) {
+      event.respondWith(serveOfflineNavigationFallback(request, url));
+      return;
+    }
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -271,53 +765,78 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(async () => {
-          const pagesCache = await caches.open(PAGES_CACHE);
-          const cachedPage = await pagesCache.match(request);
-          if (cachedPage) return cachedPage;
-          const shellCache = await caches.open(SHELL_CACHE);
-          const cachedHome = (await shellCache.match(url.pathname)) || (await shellCache.match('/'));
-          if (cachedHome) return cachedHome;
-          return new Response(
-            '<html lang="ar" dir="rtl"><body style="font-family:sans-serif;background:#F6FAF9;color:#163A3A;padding:2rem;text-align:center;"><h1>أنت بدون إنترنت حاليًا</h1><p>ارجع للصفحة الرئيسية لمتابعة الدروس المحفوظة.</p></body></html>',
-            { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-          );
-        })
+        .catch(() => serveOfflineNavigationFallback(request, url))
     );
     return;
   }
 
-  // 3. Static shell / scripts / fonts / images -> Cache-first with background refresh
+  // 3. Static shell / scripts / fonts / images -> MEDIA_CACHE (for station images) then SHELL_CACHE
   if (isStaticAsset(url.pathname)) {
     event.respondWith(
-      caches.open(SHELL_CACHE).then(async (cache) => {
-        const cached = await cache.match(request);
+      (async () => {
+        if (url.pathname.startsWith('/media/') || isMediaOrStaticImage(url.pathname)) {
+          const mediaCache = await caches.open(MEDIA_CACHE);
+          const mediaHit = await serveFromMediaCache(
+            mediaCache,
+            request,
+            getMediaCacheKey(url),
+            url.pathname
+          );
+          if (mediaHit) {
+            return mediaHit;
+          }
+        }
+
+        const shellCache = await caches.open(SHELL_CACHE);
+        const cached =
+          (await shellCache.match(request)) ||
+          (await shellCache.match(url.pathname));
         if (cached) {
           // Refresh non-immutable assets quietly in background when online
-          if (!url.pathname.startsWith('/_next/static/')) {
+          if (isOnline && !url.pathname.startsWith('/_next/static/')) {
             event.waitUntil(
               fetch(request)
-                .then((res) => (res.ok ? cache.put(request, res) : undefined))
+                .then((res) => (res.ok && res.status === 200 ? shellCache.put(request, res) : undefined))
                 .catch(() => undefined)
             );
           }
           return cached;
         }
+        if (!isOnline) {
+          return new Response('', { status: 504 });
+        }
         try {
           const networkResponse = await fetch(request);
-          if (networkResponse.ok) {
-            event.waitUntil(cache.put(request, networkResponse.clone()));
+          if (networkResponse.ok && networkResponse.status === 200) {
+            event.waitUntil(shellCache.put(request, networkResponse.clone()));
           }
           return networkResponse;
         } catch {
           return new Response('', { status: 504 });
         }
-      })
+      })()
     );
     return;
   }
 
   // 4. Default (e.g. RSC flight requests / JSON) -> Network-first with cache fallback
+  const hasRscHeader = Boolean(
+    request.headers &&
+    typeof request.headers.get === 'function' &&
+    request.headers.get('RSC')
+  );
+  if (!isOnline) {
+    event.respondWith(
+      caches.open(PAGES_CACHE).then(async (pagesCache) => {
+        const cached =
+          (await pagesCache.match(request)) ||
+          (!hasRscHeader ? await pagesCache.match(url.pathname) : null);
+        return cached || new Response('', { status: 503 });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -331,7 +850,9 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(async () => {
         const pagesCache = await caches.open(PAGES_CACHE);
-        const cached = await pagesCache.match(request);
+        const cached =
+          (await pagesCache.match(request)) ||
+          (!hasRscHeader ? await pagesCache.match(url.pathname) : null);
         return cached || new Response('', { status: 503 });
       })
   );
