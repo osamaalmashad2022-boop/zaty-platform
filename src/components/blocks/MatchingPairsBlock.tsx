@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Link2, RotateCcw, XCircle } from 'lucide-react';
+import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import type { MatchingPair, MatchingPairsData } from '@/types/curriculum';
 import { InlineFormatted } from './FormattedText';
 import type { BlockInteractionProps } from './types';
@@ -19,13 +20,9 @@ const PAIR_BADGE_COLORS = [
   'bg-[#7C3AED] text-white',
 ];
 
-function shufflePairs(pairs: MatchingPair[]): MatchingPair[] {
+function buildShuffledRightColumn(seed: string, pairs: MatchingPair[]): MatchingPair[] {
   if (pairs.length <= 1) return [...pairs];
-  const copy = [...pairs];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
+  const copy = shuffleOptionsDeterministically(seed, pairs);
   const sameOrder = copy.every((p, idx) => p.id === pairs[idx]?.id);
   if (sameOrder) {
     const first = copy.shift();
@@ -41,39 +38,46 @@ export function MatchingPairsBlock({
   onInteract,
   className = '',
 }: MatchingPairsBlockProps) {
-  const [rightColumn, setRightColumn] = useState<MatchingPair[]>(data.pairs);
+  const dataSignature = JSON.stringify({
+    prompt: data.prompt,
+    pairs: data.pairs.map((p) => p.id),
+  });
+
+  const [rightColumn, setRightColumn] = useState<MatchingPair[]>(() =>
+    buildShuffledRightColumn(dataSignature, data.pairs),
+  );
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
   // Maps left pairId -> matched right pairId
   const [matches, setMatches] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
   const [attemptCount, setAttemptCount] = useState(0);
-
-  const dataSignature = JSON.stringify({
-    prompt: data.prompt,
-    pairs: data.pairs.map((p) => p.id),
-  });
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   useEffect(() => {
-    setRightColumn(shufflePairs(data.pairs));
+    setRightColumn(buildShuffledRightColumn(dataSignature, data.pairs));
     setSelectedLeftId(null);
     setSelectedRightId(null);
     setMatches({});
     setChecked(false);
     setAttemptCount(0);
+    setLiveAnnouncement('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataSignature]);
 
   const unpairLeft = (leftId: string) => {
+    const pair = data.pairs.find((p) => p.id === leftId);
     setMatches((prev) => {
       const next = { ...prev };
       delete next[leftId];
       return next;
     });
     setChecked(false);
+    setLiveAnnouncement(pair ? `تم فك توصيل «${pair.left}».` : 'تم فك التوصيل.');
   };
 
   const unpairRight = (rightId: string) => {
+    const pair = data.pairs.find((p) => p.id === rightId);
     setMatches((prev) => {
       const next: Record<string, string> = {};
       for (const [k, v] of Object.entries(prev)) {
@@ -82,9 +86,14 @@ export function MatchingPairsBlock({
       return next;
     });
     setChecked(false);
+    setLiveAnnouncement(pair ? `تم فك توصيل «${pair.right}».` : 'تم فك التوصيل.');
   };
 
   const pairItems = (leftId: string, rightId: string) => {
+    const leftPair = data.pairs.find((p) => p.id === leftId);
+    const rightPair = data.pairs.find((p) => p.id === rightId);
+    const nextLength =
+      Object.entries(matches).filter(([k, v]) => k !== leftId && v !== rightId).length + 1;
     setMatches((prev) => {
       const next: Record<string, string> = {};
       for (const [k, v] of Object.entries(prev)) {
@@ -98,6 +107,11 @@ export function MatchingPairsBlock({
     setSelectedLeftId(null);
     setSelectedRightId(null);
     setChecked(false);
+    if (leftPair && rightPair) {
+      setLiveAnnouncement(
+        `تم توصيل «${leftPair.left}» مع «${rightPair.right}» (زوج ${nextLength}).`,
+      );
+    }
   };
 
   const handleLeftTap = (leftId: string) => {
@@ -109,7 +123,16 @@ export function MatchingPairsBlock({
       pairItems(leftId, selectedRightId);
       return;
     }
-    setSelectedLeftId((prev) => (prev === leftId ? null : leftId));
+    const pair = data.pairs.find((p) => p.id === leftId);
+    setSelectedLeftId((prev) => {
+      const next = prev === leftId ? null : leftId;
+      setLiveAnnouncement(
+        next && pair
+          ? `تم تحديد «${pair.left}»، اختر المقابل من العمود الآخر.`
+          : 'تم إلغاء التحديد.',
+      );
+      return next;
+    });
   };
 
   const handleRightTap = (rightId: string) => {
@@ -122,7 +145,16 @@ export function MatchingPairsBlock({
       pairItems(selectedLeftId, rightId);
       return;
     }
-    setSelectedRightId((prev) => (prev === rightId ? null : rightId));
+    const pair = data.pairs.find((p) => p.id === rightId);
+    setSelectedRightId((prev) => {
+      const next = prev === rightId ? null : rightId;
+      setLiveAnnouncement(
+        next && pair
+          ? `تم تحديد «${pair.right}»، اختر المقابل من العمود الآخر.`
+          : 'تم إلغاء التحديد.',
+      );
+      return next;
+    });
   };
 
   const allPaired =
@@ -147,6 +179,7 @@ export function MatchingPairsBlock({
     setSelectedLeftId(null);
     setSelectedRightId(null);
     setChecked(false);
+    setLiveAnnouncement('تمت إعادة تعيين التوصيلات.');
   };
 
   const pairedEntries = Object.entries(matches);
@@ -177,6 +210,9 @@ export function MatchingPairsBlock({
         <div className="space-y-2.5">
           {data.pairs.map((pair) => {
             const matchedRightId = matches[pair.id];
+            const matchedRightPair = matchedRightId
+              ? data.pairs.find((p) => p.id === matchedRightId)
+              : undefined;
             const pairNumber = matchedRightId
               ? pairedEntries.findIndex(([k]) => k === pair.id) + 1
               : 0;
@@ -188,7 +224,7 @@ export function MatchingPairsBlock({
             if (isRightMatch) {
               classes = 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A]';
             } else if (isWrongMatch) {
-              classes = 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]';
+              classes = 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]';
             } else if (isSelected) {
               classes = 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A] ring-2 ring-[#006E5A]/30';
             } else if (matchedRightId) {
@@ -199,6 +235,12 @@ export function MatchingPairsBlock({
               <button
                 key={pair.id}
                 type="button"
+                aria-pressed={isSelected}
+                aria-label={
+                  matchedRightPair
+                    ? `${pair.left} — موصّل مع: ${matchedRightPair.right} (زوج ${pairNumber})، اضغط لفك التوصيل`
+                    : undefined
+                }
                 onClick={() => handleLeftTap(pair.id)}
                 className={`flex min-h-[48px] w-full items-center justify-between gap-2 rounded-lg border-2 px-3.5 py-2.5 text-right text-[15px] sm:text-base font-medium transition-all ${classes}`}
               >
@@ -207,6 +249,7 @@ export function MatchingPairsBlock({
                 </span>
                 {pairNumber > 0 && (
                   <span
+                    aria-hidden="true"
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       PAIR_BADGE_COLORS[(pairNumber - 1) % PAIR_BADGE_COLORS.length]
                     }`}
@@ -224,6 +267,9 @@ export function MatchingPairsBlock({
           {rightColumn.map((pair) => {
             const matchedLeftEntry = pairedEntries.find(([, rightId]) => rightId === pair.id);
             const matchedLeftId = matchedLeftEntry?.[0];
+            const matchedLeftPair = matchedLeftId
+              ? data.pairs.find((p) => p.id === matchedLeftId)
+              : undefined;
             const pairNumber = matchedLeftId
               ? pairedEntries.findIndex(([k]) => k === matchedLeftId) + 1
               : 0;
@@ -235,7 +281,7 @@ export function MatchingPairsBlock({
             if (isRightMatch) {
               classes = 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A]';
             } else if (isWrongMatch) {
-              classes = 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]';
+              classes = 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]';
             } else if (isSelected) {
               classes = 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A] ring-2 ring-[#006E5A]/30';
             } else if (matchedLeftId) {
@@ -246,6 +292,12 @@ export function MatchingPairsBlock({
               <button
                 key={pair.id}
                 type="button"
+                aria-pressed={isSelected}
+                aria-label={
+                  matchedLeftPair
+                    ? `${pair.right} — موصّل مع: ${matchedLeftPair.left} (زوج ${pairNumber})، اضغط لفك التوصيل`
+                    : undefined
+                }
                 onClick={() => handleRightTap(pair.id)}
                 className={`flex min-h-[48px] w-full items-center justify-between gap-2 rounded-lg border-2 px-3.5 py-2.5 text-right text-[15px] sm:text-base font-medium transition-all ${classes}`}
               >
@@ -254,6 +306,7 @@ export function MatchingPairsBlock({
                 </span>
                 {pairNumber > 0 && (
                   <span
+                    aria-hidden="true"
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       PAIR_BADGE_COLORS[(pairNumber - 1) % PAIR_BADGE_COLORS.length]
                     }`}
@@ -266,6 +319,10 @@ export function MatchingPairsBlock({
           })}
         </div>
       </div>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {liveAnnouncement}
+      </p>
 
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -292,17 +349,18 @@ export function MatchingPairsBlock({
       {checked && (
         <div
           role="status"
+          aria-live="polite"
           className={`rounded-xl border p-4 ${
             isAllCorrect
               ? 'border-[#006E5A]/40 bg-[#E5F1EE]'
-              : 'border-[#E14B63]/40 bg-[#FBEAEC]'
+              : 'border-[#B91C3C]/40 bg-[#FBEAEC]'
           }`}
         >
           <div className="flex items-start gap-2.5">
             {isAllCorrect ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
             ) : (
-              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
             )}
             <div className="space-y-1">
               <p className="text-sm sm:text-base font-bold text-[#163A3A]">

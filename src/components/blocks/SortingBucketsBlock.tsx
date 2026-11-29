@@ -191,7 +191,7 @@ export function SortingBucketsBlock({
 
               <div className="flex-1 space-y-2">
                 {bucketItems.length === 0 ? (
-                  <p className="py-3 text-center text-xs text-[#3B5A58]/70">
+                  <p className="py-3 text-center text-xs font-medium text-[#3B5A58]">
                     {selectedItemId ? 'اضغط على عنوان الفئة للإضافة هنا' : 'لا توجد عناصر هنا بعد'}
                   </p>
                 ) : (
@@ -216,8 +216,8 @@ export function SortingBucketsBlock({
                           isItemCorrect
                             ? 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A]'
                             : isItemWrong
-                              ? 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]'
-                              : 'border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#E14B63]/60'
+                              ? 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]'
+                              : 'border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#B91C3C]/60'
                         }`}
                       >
                         <span className="flex-1">
@@ -227,7 +227,7 @@ export function SortingBucketsBlock({
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#006E5A]" aria-hidden="true" />
                         )}
                         {isItemWrong && (
-                          <XCircle className="h-4 w-4 shrink-0 text-[#E14B63]" aria-hidden="true" />
+                          <XCircle className="h-4 w-4 shrink-0 text-[#B91C3C]" aria-hidden="true" />
                         )}
                       </button>
                     );
@@ -265,17 +265,18 @@ export function SortingBucketsBlock({
       {checked && (
         <div
           role="status"
+          aria-live="polite"
           className={`rounded-xl border p-4 ${
             isAllCorrect
               ? 'border-[#006E5A]/40 bg-[#E5F1EE]'
-              : 'border-[#E14B63]/40 bg-[#FBEAEC]'
+              : 'border-[#B91C3C]/40 bg-[#FBEAEC]'
           }`}
         >
           <div className="flex items-start gap-2.5">
             {isAllCorrect ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
             ) : (
-              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
             )}
             <div className="space-y-1">
               <p className="text-sm sm:text-base font-bold text-[#163A3A]">

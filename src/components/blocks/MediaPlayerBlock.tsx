@@ -22,19 +22,45 @@ export interface MediaPlayerBlockProps {
 
 const SPEED_OPTIONS = [1, 1.25, 1.5] as const;
 
+const VTT_HEADER_LINE_REGEX = /^WEBVTT(?:\s|$|[-\u2013\u2014:])/i;
+const VTT_NON_CUE_BLOCK_REGEX = /^(?:NOTE|STYLE|REGION)(?:\s|$)/;
+const VTT_METADATA_LINE_REGEX = /^(?:Kind|Language|Author|Title):/i;
+const VTT_CUE_TIMING_REGEX = /^\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*-->/;
+
 function parseVttToPlainText(vtt: string): string {
-  return vtt
-    .replace(/\r\n/g, '\n')
-    .split('\n')
-    .filter((line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return false;
-      if (trimmed === 'WEBVTT') return false;
-      if (/^\d{2}:\d{2}/.test(trimmed) || trimmed.includes('-->')) return false;
-      if (/^\d+$/.test(trimmed)) return false;
-      return true;
-    })
-    .join('\n');
+  const normalized = vtt.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const blocks = normalized.split(/\n[ \t]*\n+/);
+  const linesOut: string[] = [];
+
+  for (let blockIdx = 0; blockIdx < blocks.length; blockIdx++) {
+    const blockLines = blocks[blockIdx]
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (blockLines.length === 0) continue;
+
+    const timingIdx = blockLines.findIndex((line) => VTT_CUE_TIMING_REGEX.test(line));
+    if (timingIdx !== -1) {
+      for (let i = timingIdx + 1; i < blockLines.length; i++) {
+        linesOut.push(blockLines[i]);
+      }
+      continue;
+    }
+
+    const firstLine = blockLines[0];
+    if (VTT_HEADER_LINE_REGEX.test(firstLine) || VTT_NON_CUE_BLOCK_REGEX.test(firstLine)) {
+      continue;
+    }
+
+    for (const line of blockLines) {
+      if (blockIdx === 0 && VTT_METADATA_LINE_REGEX.test(line)) continue;
+      if (/^(?:Kind|Language):/i.test(line)) continue;
+      if (/^\d+$/.test(line)) continue;
+      linesOut.push(line);
+    }
+  }
+
+  return linesOut.join('\n');
 }
 
 export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps) {
@@ -54,6 +80,69 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
   const resolvedSrc = resolveMediaSrc(data.src);
   const resolvedVtt = data.vttSrc ? resolveMediaSrc(data.vttSrc) : undefined;
   const resolvedPoster = data.poster ? resolveMediaSrc(data.poster) : undefined;
+
+  const [prevSource, setPrevSource] = useState({
+    src: resolvedSrc,
+    vtt: resolvedVtt,
+    kind: data.kind,
+    durationSec: data.durationSec,
+    aspect: data.aspect,
+  });
+
+  const sourceChanged =
+    prevSource.src !== resolvedSrc ||
+    prevSource.vtt !== resolvedVtt ||
+    prevSource.kind !== data.kind;
+
+  if (sourceChanged) {
+    setPrevSource({
+      src: resolvedSrc,
+      vtt: resolvedVtt,
+      kind: data.kind,
+      durationSec: data.durationSec,
+      aspect: data.aspect,
+    });
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(data.durationSec || 0);
+    setMediaError(false);
+    setOfflineUncached(false);
+    setShowTranscript(false);
+    setVttFallbackText(null);
+    setDetectedPortrait(data.aspect === 'portrait');
+  } else if (
+    prevSource.aspect !== data.aspect ||
+    prevSource.durationSec !== data.durationSec
+  ) {
+    const prevMetaDuration = prevSource.durationSec || 0;
+    const aspectChanged = prevSource.aspect !== data.aspect;
+    const durationMetaChanged = prevSource.durationSec !== data.durationSec;
+
+    setPrevSource({
+      src: resolvedSrc,
+      vtt: resolvedVtt,
+      kind: data.kind,
+      durationSec: data.durationSec,
+      aspect: data.aspect,
+    });
+    if (aspectChanged) {
+      setDetectedPortrait(data.aspect === 'portrait');
+    }
+    if (durationMetaChanged && (duration === 0 || duration === prevMetaDuration)) {
+      setDuration(data.durationSec || 0);
+    }
+  }
+
+  useEffect(() => {
+    const el = mediaRef.current;
+    if (!el) return;
+    try {
+      if (!el.paused) el.pause();
+      if (el.currentTime !== 0) el.currentTime = 0;
+    } catch {
+      // Ignore DOM media reset errors in jsdom or unloaded elements
+    }
+  }, [resolvedSrc, resolvedVtt, data.kind]);
 
   useEffect(() => {
     let active = true;
@@ -81,13 +170,16 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
     return () => {
       active = false;
     };
-  }, [resolvedSrc]);
+  }, [resolvedSrc, resolvedVtt, data.kind]);
+
+  const effectiveTranscript = data.transcript || vttFallbackText || '';
+  const fallbackActive = mediaError || offlineUncached;
 
   useEffect(() => {
     if (mediaRef.current) {
       mediaRef.current.playbackRate = playbackRate;
     }
-  }, [playbackRate]);
+  }, [playbackRate, resolvedSrc, fallbackActive, data.kind]);
 
   useEffect(() => {
     if (!showTranscript || data.transcript || !resolvedVtt || vttFallbackText !== null) {
@@ -148,9 +240,6 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
     setShowTranscript(true);
   };
 
-  const effectiveTranscript = data.transcript || vttFallbackText || '';
-  const fallbackActive = mediaError || offlineUncached;
-
   return (
     <section
       dir="rtl"
@@ -176,9 +265,10 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
       {fallbackActive && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-[#E14B63]/30 bg-[#FBEAEC] p-3.5 text-sm text-[#163A3A]"
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-xl border border-[#B91C3C]/30 bg-[#FBEAEC] p-3.5 text-sm text-[#163A3A]"
         >
-          <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+          <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
           <p className="leading-relaxed">
             الملف الصوتي أو المرئي غير متاح حاليًا بدون إنترنت أو تعذّر تشغيله — فتحنا لك{' '}
             <strong>التفريغ النصي الكامل</strong> تلقائيًا تحت علشان تكمل المذاكرة فورًا.
@@ -245,6 +335,7 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
                   <button
                     key={rate}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => handleSpeedChange(rate)}
                     className={`min-h-[48px] min-w-[48px] rounded-lg px-3 text-sm font-bold transition-colors ${
                       active
@@ -261,6 +352,7 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
             {effectiveTranscript && (
               <button
                 type="button"
+                aria-expanded={showTranscript}
                 onClick={() => setShowTranscript((prev) => !prev)}
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-4 text-sm font-semibold text-[#163A3A] hover:border-[#006E5A]"
               >
@@ -336,6 +428,7 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
                       <button
                         key={rate}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => handleSpeedChange(rate)}
                         className={`min-h-[48px] min-w-[48px] rounded-lg px-3 text-sm font-bold transition-colors ${
                           active
@@ -372,6 +465,7 @@ export function MediaPlayerBlock({ data, className = '' }: MediaPlayerBlockProps
           {effectiveTranscript && (
             <button
               type="button"
+              aria-expanded={showTranscript}
               onClick={() => setShowTranscript((prev) => !prev)}
               className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-[#E2ECE9] bg-white px-4 text-sm font-semibold text-[#163A3A] hover:border-[#006E5A]"
             >

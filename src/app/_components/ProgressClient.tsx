@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -49,7 +49,7 @@ import {
   syncProgressWithCloud,
   type CloudUser,
 } from '@/lib/sync/cloudSync';
-import type { BadgeId, LearnerStats } from '@/types/curriculum';
+import type { BadgeId, BlockType, LearnerStats } from '@/types/curriculum';
 
 export interface ProgressStationInfo {
   id: string;
@@ -82,14 +82,28 @@ const BADGE_ICONS: Record<
   term_1_complete: Crown,
 };
 
-const BLOCK_TYPE_LABELS: Record<string, string> = {
+const BLOCK_TYPE_LABELS: Record<BlockType | 'quiz', string> = {
+  heroHook: 'تحدي البداية',
+  richText: 'نص تعليمي',
+  listBlock: 'قائمة مراجعة',
+  imageBlock: 'صورة توضيحية',
+  mediaPlayer: 'فيديو / صوت',
+  codeView: 'عرض الكود',
+  processStepper: 'خطوات متسلسلة',
+  tableBlock: 'جدول مقارنة',
+  accordionBlock: 'أسئلة مطوية',
+  flipCards: 'بطاقات تفاعلية',
+  comparisonTabs: 'مقارنة تفاعلية',
+  calloutWarning: 'تنبيه مهم',
   quizQuestion: 'سؤال تحقق',
-  quiz: 'اختبار',
-  codeLab: 'مختبر بايثون',
   sortingBuckets: 'نشاط تصنيف',
   matchingPairs: 'نشاط توصيل',
   orderFlowBuilder: 'ترتيب / خريطة تدفق',
-  listBlock: 'قائمة مراجعة',
+  codeLab: 'مختبر بايثون',
+  predictOutput: 'توقع المخرجات',
+  spotBug: 'اكتشف الخطأ',
+  interactiveSim: 'محاكاة تفاعلية',
+  quiz: 'اختبار',
 };
 
 function notifyAuthChanged() {
@@ -143,6 +157,78 @@ export function ProgressClient({ stations }: ProgressClientProps) {
 
   // Active course tracking
   const [activeCourseId, setActiveCourseId] = useState<string>(DEFAULT_COURSE_ID);
+  const authTabsBaseId = useId().replace(/:/g, '');
+  const loginTabRef = useRef<HTMLButtonElement | null>(null);
+  const registerTabRef = useRef<HTMLButtonElement | null>(null);
+  const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const deleteDialogRef = useRef<HTMLDivElement | null>(null);
+  const deleteCancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const wasDeleteOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (deleteConfirmOpen && !wasDeleteOpenRef.current) {
+      wasDeleteOpenRef.current = true;
+      deleteCancelBtnRef.current?.focus();
+    } else if (!deleteConfirmOpen && wasDeleteOpenRef.current) {
+      wasDeleteOpenRef.current = false;
+      if (deleteTriggerRef.current && deleteTriggerRef.current.isConnected) {
+        deleteTriggerRef.current.focus();
+      }
+    }
+  }, [deleteConfirmOpen]);
+
+  useEffect(() => {
+    if (!deleteConfirmOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deleteBusy) {
+        e.preventDefault();
+        setDeleteConfirmOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab' || !deleteDialogRef.current) return;
+      const focusables = Array.from(
+        deleteDialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (!active || !deleteDialogRef.current.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [deleteConfirmOpen, deleteBusy]);
+
+  const handleAuthTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    current: 'login' | 'register',
+  ) => {
+    let next: 'login' | 'register' | null = null;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      next = current === 'login' ? 'register' : 'login';
+    } else if (e.key === 'Home') {
+      next = 'login';
+    } else if (e.key === 'End') {
+      next = 'register';
+    }
+    if (next) {
+      e.preventDefault();
+      setAuthTab(next);
+      setAccountFeedback(null);
+      (next === 'login' ? loginTabRef.current : registerTabRef.current)?.focus();
+    }
+  };
 
   const activeCourse = useMemo(
     () => getCourseManifest(activeCourseId),
@@ -218,8 +304,11 @@ export function ProgressClient({ stations }: ProgressClientProps) {
   }, []);
 
   const totalTermLessons = useMemo(
-    () => activeStations.reduce((sum, s) => sum + s.lessons.length, 0) || 29,
-    [activeStations],
+    () =>
+      activeStations.reduce((sum, s) => sum + s.lessons.length, 0) ||
+      activeCourse.lessonsCount ||
+      29,
+    [activeStations, activeCourse.lessonsCount],
   );
 
   const lessonTitleMap = useMemo(() => {
@@ -242,8 +331,12 @@ export function ProgressClient({ stations }: ProgressClientProps) {
         navigator.clipboard &&
         typeof navigator.clipboard.writeText === 'function'
       ) {
-        await navigator.clipboard.writeText(code).catch(() => undefined);
-        copied = true;
+        try {
+          await navigator.clipboard.writeText(code);
+          copied = true;
+        } catch {
+          copied = false;
+        }
       }
       setExportStatus(
         copied
@@ -266,7 +359,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
 
     try {
       const res = await importProgressBackup(importInput);
-      setStats(res.stats);
+      setStats(await getLearnerStats(undefined, { courseId: activeCourseId }));
       setImportStatus({
         kind: 'success',
         text: `تمت استعادة ${res.importedEvents} حدث تعليمي بنجاح ✓`,
@@ -344,7 +437,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
       const synced = await syncProgressWithCloud();
       if (synced.ok) {
         if (synced.user) setCloudUser(synced.user);
-        if (synced.stats) setStats(synced.stats);
+        setStats(await getLearnerStats(undefined, { courseId: activeCourseId }));
         setAccountFeedback({
           kind: 'success',
           text:
@@ -399,7 +492,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
         return;
       }
       if (res.user) setCloudUser(res.user);
-      setStats(res.stats ?? (await getLearnerStats()));
+      setStats(await getLearnerStats(undefined, { courseId: activeCourseId }));
       setAccountFeedback({
         kind: 'success',
         text: `تمت مزامنة التقدم مع السحابة بنجاح ✓ (${res.serverEventCount ?? 0} حدث محفوظ)`,
@@ -443,7 +536,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
       }
       setCloudUser(null);
       setDeleteConfirmOpen(false);
-      setStats(await getLearnerStats());
+      setStats(await getLearnerStats(undefined, { courseId: activeCourseId }));
       notifyAuthChanged();
       setAccountFeedback({
         kind: 'success',
@@ -519,7 +612,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
           <div className="rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-4 space-y-1">
             <span className="text-xs text-[#3B5A58]">السلسلة اليومية</span>
             <p className="text-xl sm:text-2xl font-bold text-[#B91C3C] tabular-nums flex items-center gap-1.5">
-              <Flame className="w-5 h-5 text-[#E14B63] shrink-0" />
+              <Flame className="w-5 h-5 text-[#B91C3C] shrink-0" />
               <span>{stats.streakDays} يوم</span>
             </p>
           </div>
@@ -618,20 +711,22 @@ export function ProgressClient({ stations }: ProgressClientProps) {
               </button>
 
               <button
+                ref={deleteTriggerRef}
                 type="button"
                 onClick={() => setDeleteConfirmOpen(true)}
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2 rounded-lg border border-[#E14B63]/40 bg-[#FBEAEC] text-[#B91C3C] text-sm font-bold hover:border-[#E14B63]"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2 rounded-lg border border-[#B91C3C]/40 bg-[#FBEAEC] text-[#B91C3C] text-sm font-bold hover:border-[#B91C3C]"
               >
-                <Trash2 className="w-4 h-4 shrink-0" />
+                <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>حذف الحساب وجميع بياناتي نهائيًا</span>
               </button>
             </div>
 
             {deleteConfirmOpen && (
               <div
+                ref={deleteDialogRef}
                 role="alertdialog"
                 aria-label="تأكيد حذف الحساب"
-                className="rounded-xl border border-[#E14B63] bg-[#FBEAEC] p-4 space-y-3"
+                className="rounded-xl border border-[#B91C3C] bg-[#FBEAEC] p-4 space-y-3"
               >
                 <p className="text-sm font-bold text-[#163A3A]">
                   هل أنت متأكد من حذف حسابك وجميع بياناتك نهائيًا؟
@@ -648,12 +743,13 @@ export function ProgressClient({ stations }: ProgressClientProps) {
                     disabled={deleteBusy}
                     className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-lg bg-[#B91C3C] text-white text-sm font-bold hover:bg-[#9F1239] disabled:opacity-50"
                   >
-                    <Trash2 className="w-4 h-4 shrink-0" />
+                    <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>
                       {deleteBusy ? 'جاري الحذف...' : 'تأكيد الحذف النهائي'}
                     </span>
                   </button>
                   <button
+                    ref={deleteCancelBtnRef}
                     type="button"
                     onClick={() => setDeleteConfirmOpen(false)}
                     disabled={deleteBusy}
@@ -679,9 +775,14 @@ export function ProgressClient({ stations }: ProgressClientProps) {
               className="grid grid-cols-2 gap-2 rounded-xl bg-[#F6FAF9] p-1.5 border border-[#E2ECE9]"
             >
               <button
+                ref={loginTabRef}
+                id={`${authTabsBaseId}-tab-login`}
                 type="button"
                 role="tab"
                 aria-selected={authTab === 'login'}
+                aria-controls={`${authTabsBaseId}-panel`}
+                tabIndex={authTab === 'login' ? 0 : -1}
+                onKeyDown={(e) => handleAuthTabKeyDown(e, 'login')}
                 onClick={() => {
                   setAuthTab('login');
                   setAccountFeedback(null);
@@ -692,13 +793,18 @@ export function ProgressClient({ stations }: ProgressClientProps) {
                     : 'text-[#163A3A] hover:bg-white'
                 }`}
               >
-                <LogIn className="w-4 h-4 shrink-0" />
+                <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>تسجيل الدخول</span>
               </button>
               <button
+                ref={registerTabRef}
+                id={`${authTabsBaseId}-tab-register`}
                 type="button"
                 role="tab"
                 aria-selected={authTab === 'register'}
+                aria-controls={`${authTabsBaseId}-panel`}
+                tabIndex={authTab === 'register' ? 0 : -1}
+                onKeyDown={(e) => handleAuthTabKeyDown(e, 'register')}
                 onClick={() => {
                   setAuthTab('register');
                   setAccountFeedback(null);
@@ -709,103 +815,115 @@ export function ProgressClient({ stations }: ProgressClientProps) {
                     : 'text-[#163A3A] hover:bg-white'
                 }`}
               >
-                <UserPlus className="w-4 h-4 shrink-0" />
+                <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>إنشاء حساب جديد</span>
               </button>
             </div>
 
-            <form onSubmit={handleAuthSubmit} noValidate className="space-y-3.5">
-              {authTab === 'register' && (
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="auth-name-input"
-                    className="block text-sm font-bold text-[#163A3A]"
-                  >
-                    اسم المتعلم (اختياري)
-                  </label>
-                  <input
-                    id="auth-name-input"
-                    type="text"
-                    value={authName}
-                    onChange={(e) => setAuthName(e.target.value)}
-                    placeholder="اكتب اسمك الأول"
-                    className="w-full min-h-[48px] rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2.5 text-sm text-[#163A3A]"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="auth-email-input"
-                    className="block text-sm font-bold text-[#163A3A]"
-                  >
-                    البريد الإلكتروني
-                  </label>
-                  <input
-                    id="auth-email-input"
-                    type="email"
-                    dir="ltr"
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="learner@example.com"
-                    className="w-full min-h-[48px] rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2.5 text-sm text-[#163A3A] text-left font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="auth-password-input"
-                    className="block text-sm font-bold text-[#163A3A]"
-                  >
-                    كلمة المرور
-                  </label>
-                  <input
-                    id="auth-password-input"
-                    type="password"
-                    dir="ltr"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full min-h-[48px] rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2.5 text-sm text-[#163A3A] text-left font-mono"
-                  />
-                </div>
-              </div>
-
-              {authTab === 'register' && (
-                <label className="flex items-start gap-3 rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-3.5 min-h-[48px] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={guardianConsent}
-                    onChange={(e) => setGuardianConsent(e.target.checked)}
-                    className="mt-1 w-5 h-5 accent-[#006E5A] shrink-0"
-                  />
-                  <span className="text-xs sm:text-sm font-medium text-[#163A3A] leading-relaxed">
-                    أقر بموافقة ولي الأمر على إنشاء الحساب وحفظ تقدمي التعليمي
-                    وفق قانون حماية البيانات الشخصية 151 لسنة 2020
-                  </span>
-                </label>
-              )}
-
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="orchid-btn-primary w-full sm:w-auto"
-              >
-                {authTab === 'register' ? (
-                  <UserPlus className="w-4 h-4 shrink-0" />
-                ) : (
-                  <LogIn className="w-4 h-4 shrink-0" />
+            <div
+              id={`${authTabsBaseId}-panel`}
+              role="tabpanel"
+              aria-labelledby={`${authTabsBaseId}-tab-${authTab}`}
+              tabIndex={0}
+            >
+              <form onSubmit={handleAuthSubmit} noValidate className="space-y-3.5">
+                {authTab === 'register' && (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="auth-name-input"
+                      className="block text-sm font-bold text-[#163A3A]"
+                    >
+                      اسم المتعلم (اختياري)
+                    </label>
+                    <input
+                      id="auth-name-input"
+                      type="text"
+                      autoComplete="name"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder="اكتب اسمك الأول"
+                      className="w-full min-h-[48px] rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2.5 text-sm text-[#163A3A]"
+                    />
+                  </div>
                 )}
-                <span>
-                  {authBusy
-                    ? 'جاري التنفيذ...'
-                    : authTab === 'register'
-                      ? 'إنشاء حساب جديد'
-                      : 'تسجيل الدخول'}
-                </span>
-              </button>
-            </form>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="auth-email-input"
+                      className="block text-sm font-bold text-[#163A3A]"
+                    >
+                      البريد الإلكتروني
+                    </label>
+                    <input
+                      id="auth-email-input"
+                      type="email"
+                      autoComplete="email"
+                      dir="ltr"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="learner@example.com"
+                      className="w-full min-h-[48px] rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2.5 text-sm text-[#163A3A] text-left font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="auth-password-input"
+                      className="block text-sm font-bold text-[#163A3A]"
+                    >
+                      كلمة المرور
+                    </label>
+                    <input
+                      id="auth-password-input"
+                      type="password"
+                      autoComplete={
+                        authTab === 'register' ? 'new-password' : 'current-password'
+                      }
+                      dir="ltr"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full min-h-[48px] rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2.5 text-sm text-[#163A3A] text-left font-mono"
+                    />
+                  </div>
+                </div>
+
+                {authTab === 'register' && (
+                  <label className="flex items-start gap-3 rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-3.5 min-h-[48px] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={guardianConsent}
+                      onChange={(e) => setGuardianConsent(e.target.checked)}
+                      className="mt-1 w-5 h-5 accent-[#006E5A] shrink-0"
+                    />
+                    <span className="text-xs sm:text-sm font-medium text-[#163A3A] leading-relaxed">
+                      أقر بموافقة ولي الأمر على إنشاء الحساب وحفظ تقدمي التعليمي
+                      وفق قانون حماية البيانات الشخصية 151 لسنة 2020
+                    </span>
+                  </label>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="orchid-btn-primary w-full sm:w-auto"
+                >
+                  {authTab === 'register' ? (
+                    <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {authBusy
+                      ? 'جاري التنفيذ...'
+                      : authTab === 'register'
+                        ? 'إنشاء حساب جديد'
+                        : 'تسجيل الدخول'}
+                  </span>
+                </button>
+              </form>
+            </div>
 
             {/* Quick OAuth Login */}
             <div className="border-t border-[#E2ECE9] pt-4 space-y-2.5">
@@ -845,9 +963,10 @@ export function ProgressClient({ stations }: ProgressClientProps) {
         {accountFeedback && (
           <p
             role="status"
+            aria-live="polite"
             className={`rounded-xl border p-3.5 text-sm font-bold ${
               accountFeedback.kind === 'error'
-                ? 'border-[#E14B63]/40 bg-[#FBEAEC] text-[#B91C3C]'
+                ? 'border-[#B91C3C]/40 bg-[#FBEAEC] text-[#B91C3C]'
                 : accountFeedback.kind === 'success'
                   ? 'border-[#006E5A]/30 bg-[#E5F1EE] text-[#006E5A]'
                   : 'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A]'
@@ -925,9 +1044,10 @@ export function ProgressClient({ stations }: ProgressClientProps) {
         {activationFeedback && (
           <p
             role="status"
+            aria-live="polite"
             className={`rounded-xl border p-3.5 text-sm font-bold ${
               activationFeedback.kind === 'error'
-                ? 'border-[#E14B63]/40 bg-[#FBEAEC] text-[#B91C3C]'
+                ? 'border-[#B91C3C]/40 bg-[#FBEAEC] text-[#B91C3C]'
                 : 'border-[#006E5A]/30 bg-[#E5F1EE] text-[#006E5A]'
             }`}
           >
@@ -1037,7 +1157,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
       {/* Friction Weak Spots */}
       <section className="orchid-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-[#E14B63]" />
+          <AlertTriangle className="w-5 h-5 text-[#B91C3C]" />
           <h2 className="text-lg sm:text-xl font-bold text-[#163A3A]">
             نقاط تحتاج لمراجعة سريعة
           </h2>
@@ -1101,7 +1221,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
           </button>
 
           {exportStatus && (
-            <p role="status" className="text-sm font-bold text-[#006E5A]">
+            <p role="status" aria-live="polite" className="text-sm font-bold text-[#006E5A]">
               {exportStatus}
             </p>
           )}
@@ -1146,6 +1266,7 @@ export function ProgressClient({ stations }: ProgressClientProps) {
           {importStatus && (
             <p
               role="status"
+              aria-live="polite"
               className={`text-sm font-bold ${
                 importStatus.kind === 'success'
                   ? 'text-[#006E5A]'
