@@ -151,6 +151,8 @@ export const LESSON_6_2: LessonPack = {
             targetChallenge: {
               prompt: 'حدّد قيم w و b الصحيحة من الجدول علشان توصل للدرجة 40 عند x = 2:',
               targetY: 40,
+              expectedW: 5,
+              expectedB: 30,
               lockX: 2,
               tolerance: 0,
               successFeedback:
@@ -276,14 +278,13 @@ export const LESSON_6_2: LessonPack = {
       id: '6.2-c7',
       title: 'خلّي بالك!',
       role: 'warning',
-      requireInteraction: true,
       blocks: [
         {
           id: '6.2-podcast',
           type: 'mediaPlayer',
           data: {
             kind: 'audio',
-            title: 'بودكاست سريع (٩٨ ثانية): دليفري الطلبات وفك شفرة معادلة y = w * x + b',
+            title: 'بودكاست سريع (٩٩ ثانية): دليفري الطلبات وفك شفرة معادلة y = w * x + b',
             src: '/media/podcast-6-2.mp3',
             vttSrc: '/media/caption-6-2.vtt',
             durationSec: 99,

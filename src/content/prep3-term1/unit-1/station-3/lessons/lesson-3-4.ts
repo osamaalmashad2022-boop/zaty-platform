@@ -12,9 +12,9 @@ export const LESSON_3_4: LessonPack = {
   access: 'free',
   status: 'ready',
   objectives: [
-    'تفهم خطوات مشروع فحص قوة كلمة المرور وتحويل النص لقائمة حروف chars = list(password).',
-    'تفسّر دور break في إيقاف الحلقة فور تحقق الشرط لمنع تضخم score.',
-    'تكتب برنامج فلترة أسماء تبدأ بحرف "A" وبرنامج فحص شروط كلمة المرور.',
+    'تفهم خطوات مشروع فحص قوة كلمة المرور وفق السؤال ١٩ بكتاب الوزارة (الطول والرموز الخاصة).',
+    'تفسّر دور break في إيقاف الحلقة فور تحقق الشرط لمنع تكرار الاحتساب.',
+    'تكتب برنامج فحص كلمة المرور وبرنامج فلترة الأسماء وتستكشف تحدي التوسعة الإثرائي (isdigit و isupper).',
   ],
   cards: [
     {
@@ -44,15 +44,15 @@ export const LESSON_3_4: LessonPack = {
                 },
                 {
                   id: 'sc-b',
-                  text: 'نقطتين — نقطة على @ ونقطة إضافية على #',
-                  isCorrect: true,
-                  feedback: 'نظرة مبرمج! بدون break يتكرر الجمع لكل رمز مطابق، وده السبب إننا بنحط break للخروج فور أول رمز.',
-                },
-                {
-                  id: 'sc-c',
                   text: 'صفر — لأن الحلقة تتوقف لو لم تجد break',
                   isCorrect: false,
                   feedback: 'الحلقة تعمل طبيعيًا بدون break، لكن وظيفة break هي كسرها عند أول تطابق لمنع احتساب الشرط أكثر من مرة.',
+                },
+                {
+                  id: 'sc-c',
+                  text: 'نقطتين — نقطة على @ ونقطة إضافية على #',
+                  isCorrect: true,
+                  feedback: 'نظرة مبرمج! بدون break يتكرر الجمع لكل رمز مطابق، وده السبب إننا بنحط break للخروج فور أول رمز.',
                 },
               ],
               revealNote: 'أمر break هنا بيضمن العدل والدقة: لكل شرط نقطة واحدة مهما تكررت الرموز أو الأرقام.',
@@ -70,31 +70,31 @@ export const LESSON_3_4: LessonPack = {
           id: '3.4-steps',
           type: 'processStepper',
           data: {
-            heading: 'الأدوات الأربع قبل قراءة الكود الكامل',
+            heading: 'شروط فحص كلمة المرور الرسمية والتحدي الإثرائي',
             steps: [
               {
                 id: 'st-1',
-                title: '١. فحص الطول >= 8',
-                detail: 'نحوّل كلمة السر لقائمة حروف `list(password)` ثم نفحص طولها بـ `len(chars) >= 8`.',
-                code: 'if len(chars) >= 8:\n    score += 1',
+                title: '١. فحص الطول >= 6 (كتاب الوزارة ص ٤١)',
+                detail: 'نفحص طول كلمة المرور بواسطة دالة `len(password) >= 6`؛ إذا تحقق الشرط نزيد نقطة لدرجة الأمان `score`.',
+                code: 'if len(password) >= 6:\n    score += 1',
               },
               {
                 id: 'st-2',
-                title: '٢. وجود رقم: isdigit()',
-                detail: 'نمر على الحروف؛ دالة `ch.isdigit()` ترجع `True` لو الحرف رقم، وبعدها `break` فورًا.',
-                code: 'if ch.isdigit():\n    score += 1\n    break',
+                title: '٢. وجود رمز خاص: in symbols',
+                detail: 'نمر على حروف الكلمة ونفحص هل الحرف موجود في قائمة الرموز `"@#$%&"` باستخدام المعامل `in`.',
+                code: 'symbols = "@#$%&"\nfor ch in password:\n    if ch in symbols:\n        score += 1\n        break',
               },
               {
                 id: 'st-3',
-                title: '٣. وجود حرف كبير: isupper()',
-                detail: 'دالة `ch.isupper()` تفحص هل الحرف Capital من A إلى Z، ومع أول حرف نوقف بـ `break`.',
-                code: 'if ch.isupper():\n    score += 1\n    break',
+                title: '٣. كسر الحلقة بأمر break فورًا',
+                detail: 'نضع `break` فور إيجاد أول رمز خاص حتى نوقف الحلقة ونمنع احتساب درجات متكررة لنفس الشرط.',
+                code: 'score += 1\nbreak',
               },
               {
                 id: 'st-4',
-                title: '٤. وجود رمز خاص: in symbols',
-                detail: 'نبحث عن وجود الحرف داخل `"@#$%&"` ونخرج بـ `break` عند أول رمز نلاقيه.',
-                code: 'if ch in "@#$%&":\n    score += 1\n    break',
+                title: '٤. تحدي إثرائي اختياري (Bonus): isdigit و isupper',
+                detail: 'توسعة للمتفوقين: يمكن فحص الأرقام بـ `ch.isdigit()` والحروف الكبيرة بـ `ch.isupper()` كشروط أمان إضافية.',
+                code: '# تحدي إثرائي اختياري\nif ch.isdigit():\n    score += 1\n    break',
               },
             ],
           },
@@ -103,6 +103,23 @@ export const LESSON_3_4: LessonPack = {
     },
     {
       id: '3.4-c3',
+      title: 'مشروع الكتاب: فاحص قوة كلمة المرور الكامل',
+      role: 'example',
+      blocks: [
+        {
+          id: '3.4-pwd-code',
+          type: 'codeView',
+          data: {
+            title: 'مشروع كتاب الوزارة الرسمي (سؤال ١٩ ص ٤١–٤٢): فاحص كلمة المرور',
+            code: 'password = input("Enter password: ")\nsymbols = "@#$%&"\nscore = 0\n\n# ١. فحص الطول (٦ حروف على الأقل)\nif len(password) >= 6:\n    score += 1\n\n# ٢. فحص وجود رمز خاص مع break\nfor ch in password:\n    if ch in symbols:\n        score += 1\n        break\n\n# تقييم النتيجة\nif score == 2:\n    print("Strong")\nelif score == 1:\n    print("Medium")\nelse:\n    print("Weak")',
+            caption: 'كود السؤال ١٩ الرسمي من كتاب الوزارة (ص ٤١–٤٢): يعتمد على الطول >= 6 والرموز الخاصة مع break، ودوال isdigit و isupper متاحة كتحدٍ إثرائي إضافي.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '3.4-c4',
       title: 'توقّع قبل التشغيل: ماذا يحدث عند نسيان break؟',
       role: 'example',
       requireInteraction: true,
@@ -142,23 +159,6 @@ export const LESSON_3_4: LessonPack = {
               },
             ],
             explanation: 'نسيان break يسمح للحلقة بالاستمرار وإضافة نقطة لكل رمز متكرر؛ ولهذا نضع break للخروج فور أول تطابق.',
-          },
-        },
-      ],
-    },
-    {
-      id: '3.4-c4',
-      title: 'مشروع الكتاب: فاحص قوة كلمة المرور الكامل',
-      role: 'example',
-      blocks: [
-        {
-          id: '3.4-pwd-code',
-          type: 'codeView',
-          data: {
-            title: 'تطبيق عملي ١ (ص ٣٥–٣٦): فحص قوة كلمة المرور',
-            code: 'password = input("Enter password: ")\nchars = list(password)\nscore = 0\nif len(chars) >= 8:\n    score += 1\nfor ch in chars:\n    if ch.isdigit():\n        score += 1\n        break\nfor ch in chars:\n    if ch.isupper():\n        score += 1\n        break\nsymbols = "@#$%&"\nfor ch in chars:\n    if ch in symbols:\n        score += 1\n        break\nif score == 4:\n    print("Very Strong")\nelif score == 3:\n    print("Strong")\nelif score == 2:\n    print("Medium")\nelse:\n    print("Weak")',
-            caption: 'لاحظ استخدام break فور تحقق الشرط عشان ما يتحسبش الشرط مرتين ونوقف الفحص الزائد.',
-            runnable: true,
           },
         },
       ],
@@ -250,15 +250,15 @@ export const LESSON_3_4: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'التوقف عند أول تحقق للشرط وتجنب الفحص والاحتساب الزائد',
-                isCorrect: true,
-                feedback: 'إجابة صحيحة! بمجرد وجود أول رقم أو رمز، نخرج فورًا حتى لا يزداد score أكثر من مرة.',
-              },
-              {
-                id: 'c',
                 text: 'حذف العنصر من القائمة',
                 isCorrect: false,
                 feedback: 'الحذف من القائمة يتم بدالة remove() وليس بأمر break.',
+              },
+              {
+                id: 'c',
+                text: 'التوقف عند أول تحقق للشرط وتجنب الفحص والاحتساب الزائد',
+                isCorrect: true,
+                feedback: 'إجابة صحيحة! بمجرد وجود أول رقم أو رمز، نخرج فورًا حتى لا يزداد score أكثر من مرة.',
               },
               {
                 id: 'd',
@@ -268,6 +268,68 @@ export const LESSON_3_4: LessonPack = {
               },
             ],
             explanation: 'break تنهي الحلقة فور تحقق الشرط لمنع الحساب المتكرر والفحص الزائد لبقية الحروف.',
+          },
+        },
+      ],
+    },
+    {
+      id: '3.4-c7b',
+      title: 'أكمل كسر الحلقة في فاحص الرموز',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.4-fill-break',
+          type: 'codeLab',
+          data: {
+            mode: 'fillLine',
+            title: 'أوقف الحلقة فور إيجاد أول رمز خاص',
+            prompt: 'استبدل `___` بالكلمة المفتاحية التي توقف الحلقة فورًا بعد احتساب نقطة الرمز الخاص الأول حتى تطبع `1` بدل `3`:',
+            starterCode:
+              'symbols = "@#$%&"\nscore = 0\nfor ch in "Hi@#$":\n    if ch in symbols:\n        score += 1\n        ___\nprint(score)',
+            solutionCode:
+              'symbols = "@#$%&"\nscore = 0\nfor ch in "Hi@#$":\n    if ch in symbols:\n        score += 1\n        break\nprint(score)',
+            quickChips: ['break', 'else:', 'len', 'append'],
+            checks: [
+              { id: 'brk-1', label: 'التوقف عند أول رمز -> النتيجة 1', stdin: [], expectedOutputRegex: '^1$' },
+            ],
+            hint: 'نحتاج الأمر البرمجي الذي يخرج من الحلقة فورًا بمجرد زيادة score للمرة الأولى.',
+            hints: [
+              'الهدف: منع الحلقة من زيادة score مرة ثانية وثالثة عند المرور على الرمزين # و $.',
+              'المبدأ: وضع كلمة إيقاف الحلقة أسفل score += 1 بنفس المسافة البادئة (8 مسافات).',
+              'الخطوة: استبدل ___ بكلمة break.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '3.4-c7s',
+      title: 'تجميع جزئي · رتّب هيكل فاحص كلمة المرور',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.4-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة المختبر الكامل، رتّب السطور بالترتيب: قراءة كلمة المرور `pwd`، ثم تصفير `score`، ثم فحص الطول >= 6، ثم حلقة البحث عن رمز خاص، وأخيرًا طباعة النتيجة:',
+            items: [
+              { id: 's1', label: '`pwd = input("Password: ")`' },
+              { id: 's2', label: '`score = 0`' },
+              { id: 's3', label: '`if len(pwd) >= 6:`' },
+              { id: 's4', label: '`    score += 1`' },
+              { id: 's5', label: '`for ch in pwd:`' },
+              { id: 's6', label: '`    if ch in "@#$%&": score += 1; break`' },
+              { id: 's7', label: '`print(score)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'بناء منطقي رائع! أصبحت خطوات فاحص كلمة المرور من الإدخال حتى الطباعة واضحة للتنفيذ الحر.',
+              incorrect: 'ابدأ بقراءة `pwd` وتصفير `score`، ثم شرط `len(pwd) >= 6` والمسافة البادئة، ثم حلقة `for`، وأخيرًا `print(score)`.',
+            },
           },
         },
       ],
@@ -283,30 +345,32 @@ export const LESSON_3_4: LessonPack = {
           type: 'codeLab',
           data: {
             mode: 'freeRun',
-            title: 'مختبر مشروع كلمة المرور المختصر',
+            title: 'مختبر مشروع كلمة المرور (السؤال ١٩)',
             prompt:
               'اكتب برنامجًا يفحص كلمة سر `pwd = input()` ويحسب `score`: نقطة لو `len(pwd) >= 6`، ونقطة واحدة فقط لو لقى رمزًا من `"@#$%&"` جوه حلقة مع `break`، وفي الآخر اطبع قيمة `score` لوحدها بـ `print(score)`.',
             starterCode: 'pwd = input("Password: ")\nsymbols = "@#$%&"\nscore = 0\n',
             solutionCode:
               'pwd = input("Password: ")\nsymbols = "@#$%&"\nscore = 0\nif len(pwd) >= 6:\n    score += 1\nfor ch in pwd:\n    if ch in symbols:\n        score += 1\n        break\nprint(score)',
             quickChips: [
-              'if len(pwd) >= 6:',
-              '    score += 1',
-              'for ch in pwd:',
               '    if ch in symbols:',
-              '        score += 1',
-              '        break',
+              'if len(pwd) > 6:',
               'print(score)',
+              '        break',
+              'for ch in pwd:',
+              'if len(pwd) >= 6:',
+              '        score += 1',
+              '    score += 1',
             ],
             checks: [
               { id: 'pwd-1', label: 'كلمة Hello1 -> النتيجة 1', stdin: ['Hello1'], expectedOutputRegex: '^1$' },
               { id: 'pwd-2', label: 'كلمة Hello@1 -> النتيجة 2', stdin: ['Hello@1'], expectedOutputRegex: '^2$' },
               { id: 'pwd-3', label: 'كلمة Hi@#$ -> النتيجة 1 (تتطلب break)', stdin: ['Hi@#$'], expectedOutputRegex: '^1$' },
+              { id: 'pwd-4', label: 'كلمة abc -> النتيجة 0 (قصيرة وبدون رموز)', stdin: ['abc'], expectedOutputRegex: '^0$' },
             ],
-            hint: 'افحص الطول أولًا بـ if len(pwd) >= 6:، ثم في حلقة for ch in pwd: ضع break بعد score += 1.',
+            hint: 'افحص شرط الطول (٦ حروف فأكثر) أولًا، ثم مرّ على حروف الكلمة لاكتشاف أي رمز داخل symbols وأوقف الحلقة فور أول تطابق.',
             hints: [
-              'الهدف: منح نقطة لشرط الطول (>= 6) ونقطة واحدة فقط عند العثور على أي رمز خاص داخل symbols ثم طباعة score.',
-              'نستخدم len(pwd) >= 6 لشرط الطول، وحلقة for ch in pwd: مع ch in symbols وبداخلها break حتى لا تُحسب الرموز المتعددة مرتين.',
+              'الهدف: منح نقطة لشرط الطول (٦ حروف فأكثر) ونقطة واحدة فقط عند العثور على أي رمز خاص داخل symbols ثم طباعة score.',
+              'المبدأ: استخدم دالة الطول مع المقارنة الشاملة (>= 6)، ثم حلقة تمر على كل حرف للتحقق من وجوده في symbols مع كسر الحلقة فور أول تطابق.',
               'اكتب: if len(pwd) >= 6: ثم score += 1، ثم for ch in pwd: وبداخلها if ch in symbols: ثم score += 1 و break، وأخيرًا print(score).',
             ],
           },
@@ -336,21 +400,21 @@ export const LESSON_3_4: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'هل الحرف الأول من الاسم هو "A"',
-                isCorrect: true,
-                feedback: 'صح! name[0] تقرأ أول حرف في كل اسم داخل الحلقة وتقارنه بالحرف "A".',
-              },
-              {
-                id: 'c',
                 text: 'هل الحرف الأخير من الاسم هو "A"',
                 isCorrect: false,
                 feedback: 'الحرف الأخير نفحصه بالفهرس السالب name[-1] وليس name[0].',
               },
               {
-                id: 'd',
+                id: 'c',
                 text: 'هل القائمة كلها اسمها "A"',
                 isCorrect: false,
                 feedback: 'name متغير حلقة يمثل عنصرًا نصيًا واحدًا في كل دورة، و[0] تأخذ أول حرف منه فقط.',
+              },
+              {
+                id: 'd',
+                text: 'هل الحرف الأول من الاسم هو "A"',
+                isCorrect: true,
+                feedback: 'صح! name[0] تقرأ أول حرف في كل اسم داخل الحلقة وتقارنه بالحرف "A".',
               },
             ],
             explanation: 'الفهرس [0] يشير دائمًا للحرف الأول من السلسلة النصية، لذلك name[0] == "A" تفحص بداية كل اسم.',
@@ -375,7 +439,7 @@ export const LESSON_3_4: LessonPack = {
       ],
     },
   ],
-  summary: 'مشروع فحص قوة كلمة المرور وفلترة الأسماء باستخدام list() و for و break.',
+  summary: 'مشروع فحص قوة كلمة المرور وفق كتاب الوزارة (الطول >= 6 والرموز الخاصة مع break) وفلترة الأسماء.',
   additionalSources: [
     {
       id: 'nb-3-4-summary',
@@ -383,9 +447,9 @@ export const LESSON_3_4: LessonPack = {
       title: 'ملخص سريع (NotebookLM)',
       content: 'الربط العملي بين Strings و Lists في مشروع أمني وتطبيق فلترة أسماء من الكتاب.',
       bullets: [
-        'chars = list(password) تفك كلمة السر لقائمة حروف.',
-        'isdigit() تفحص وجود رقم و isupper() تفحص وجود حرف كبير.',
-        'break تخرج من الحلقة فور تحقق الشرط لمنع التكرار.',
+        'السؤال ١٩ (ص ٤١–٤٢): التحقق من طول الكلمة len(password) >= 6 ووجود رمز خاص.',
+        'break تخرج من حلقة فحص الرموز فور أول تطابق لمنع الحساب المكرر.',
+        'تحدي إثرائي (Bonus): دوال isdigit() و isupper() لفحص الأرقام والحروف الكبيرة.',
         'name[0] == "A" تفحص أول حرف في كل اسم داخل القائمة.',
       ],
     },
@@ -430,7 +494,7 @@ export const LESSON_3_4: LessonPack = {
             id: 'mm-3-4-pwd',
             label: 'فاحص كلمة المرور',
             children: [
-              { id: 'mm-3-4-p1', label: 'الطول >= 8 + رقم + حرف كبير + رمز' },
+              { id: 'mm-3-4-p1', label: 'الطول >= 6 + الرموز الخاصة (وتحدي إثرائي للأرقام والكبير)' },
               { id: 'mm-3-4-p2', label: 'استخدام break عند أول تطابق' },
             ],
           },
@@ -448,13 +512,13 @@ export const LESSON_3_4: LessonPack = {
       title: 'أهم المصطلحات',
       terms: [
         { id: 'g34-1', termAr: 'كسر الحلقة', termEn: 'break', definition: 'أمر برمجي يخرج من الحلقة التكرارية فورًا عند تحقق شرط معين.' },
-        { id: 'g34-2', termAr: 'فحص الرقم', termEn: 'isdigit()', definition: 'دالة نصية ترجع True إذا كان الحرف رقمًا من 0 إلى 9.' },
-        { id: 'g34-3', termAr: 'فحص الحرف الكبير', termEn: 'isupper()', definition: 'دالة نصية ترجع True إذا كان الحرف كبيرًا (Capital).' },
+        { id: 'g34-2', termAr: 'فحص الرقم', termEn: 'isdigit()', definition: 'دالة نصية ترجع True إذا كان الحرف رقمًا من 0 إلى 9 (تحدٍ إثرائي للمتفوقين).' },
+        { id: 'g34-3', termAr: 'فحص الحرف الكبير', termEn: 'isupper()', definition: 'دالة نصية ترجع True إذا كان الحرف كبيرًا Capital (تحدٍ إثرائي للمتفوقين).' },
       ],
     },
   ],
   sources: [
-    { id: 's34-tb', kind: 'textbook', label: 'كتاب الوزارة — ICT الصف الثالث الإعدادي', detail: 'مشروع فحص كلمة المرور وفلترة الأسماء', pages: 'ص 35–37' },
+    { id: 's34-tb', kind: 'textbook', label: 'كتاب الوزارة — ICT الصف الثالث الإعدادي', detail: 'مشروع فحص كلمة المرور وفلترة الأسماء', pages: 'ص 36–37، 41–42' },
     { id: 's34-nb', kind: 'notebooklm', label: 'مصادر NotebookLM للدرس ٣.٤', detail: 'تحليل كود كلمة المرور ودور break' },
   ],
   nextStep: {
