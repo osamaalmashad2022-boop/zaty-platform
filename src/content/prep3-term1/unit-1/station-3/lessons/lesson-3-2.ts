@@ -278,6 +278,34 @@ export const LESSON_3_2: LessonPack = {
       ],
     },
     {
+      id: '3.2-c7s',
+      title: 'تجميع جزئي · رتّب كتل تعديل القائمة',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة الكود من الصفر، رتّب السطور بالترتيب: إنشاء القائمة، ثم إضافة `95` بـ `.append()`، ثم طباعة العنصر الرابع `scores[3]`، وأخيرًا طباعة القائمة كلها:',
+            items: [
+              { id: 's1', label: '`scores = [60, 75, 85]`' },
+              { id: 's2', label: '`scores.append(95)`' },
+              { id: 's3', label: '`print("Fourth:", scores[3])`' },
+              { id: 's4', label: '`print("All:", scores)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ممتاز! العنصر الرابع [3] لا يُطبع إلا بعد إضافته بـ append(95).',
+              incorrect: 'أنشئ القائمة أولًا، ثم أضف `95` لتصبح من 4 عناصر، بعدها اطبع `scores[3]` ثم القائمة كلها.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '3.2-c8',
       title: 'المرحلة ٣ · تحدي قائمة الدرجات',
       role: 'tryIt',

@@ -335,6 +335,37 @@ export const LESSON_5_2: LessonPack = {
       ],
     },
     {
+      id: '5.2-c5s',
+      title: 'تجميع جزئي · رتّب معالجة خطأين محددين',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة حماية قاسم الـ 100 بنفسك، رتّب السطور بالترتيب: كتلة `try` لقراءة العدد وقسمة `50 / n`، ثم معالج `ValueError` أولًا، ثم معالج `ZeroDivisionError`:',
+            items: [
+              { id: 's1', label: '`try:`' },
+              { id: 's2', label: '`    n = int(input("Num: "))`' },
+              { id: 's3', label: '`    print(50 / n)`' },
+              { id: 's4', label: '`except ValueError:`' },
+              { id: 's5', label: '`    print("Invalid number")`' },
+              { id: 's6', label: '`except ZeroDivisionError:`' },
+              { id: 's7', label: '`    print("Cannot divide by zero")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'رائع! هكذا يميّز البرنامج بين إدخال نص غير رقمي والقسمة على صفر.',
+              incorrect: 'ابدأ بكتلة `try` (قراءة `n` ثم قسمة `50 / n`)، ثم فرع `ValueError`، وأخيرًا فرع `ZeroDivisionError`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '5.2-c6',
       title: 'جرّب بنفسك: حماية قاسم الـ 100',
       role: 'tryIt',

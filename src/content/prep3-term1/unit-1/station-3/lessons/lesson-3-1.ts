@@ -297,6 +297,34 @@ export const LESSON_3_1: LessonPack = {
       ],
     },
     {
+      id: '3.1-c7s',
+      title: 'تجميع جزئي · رتّب سطور بطاقة النص',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل التحدي المستقل، رتّب سطور Python التالية بالترتيب: تخزين `"Cairo"` في `city`، ثم طباعة الطول، ثم الحرف الأول، ثم الحرف الأخير:',
+            items: [
+              { id: 's1', label: '`city = "Cairo"`' },
+              { id: 's2', label: '`print("Length:", len(city))`' },
+              { id: 's3', label: '`print("First:", city[0])`' },
+              { id: 's4', label: '`print("Last:", city[-1])`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب متقن! عرّفت النص ثم استخدمت len و [0] و [-1] بالتسلسل الصحيح.',
+              incorrect: 'ابدأ بتعريف المتغير `city` أولًا، ثم طباعة `len(city)`، فالحرف الأول `[0]`، وأخيرًا الحرف الأخير `[-1]`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '3.1-c8',
       title: 'المرحلة ٣ · تحدي بطاقة الاسم "Sara"',
       role: 'tryIt',

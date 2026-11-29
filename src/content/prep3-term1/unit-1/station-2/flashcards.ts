@@ -155,7 +155,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
 
   // الدرس 2.3: مقدمة تعلم الآلة والتعلم العميق والشبكات العصبية
   {
-    id: 'fc-2-18',
+    id: 'fc-2-23',
     stationId: 'station-2',
     microLessonId: '2.3',
     termAr: 'تعلم الآلة (ML)',
@@ -164,7 +164,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     example: 'تدريب نموذج على آلاف الرسائل المصنّفة لاكتشاف البريد المزعج (Spam) تلقائيًا.',
   },
   {
-    id: 'fc-2-19',
+    id: 'fc-2-24',
     stationId: 'station-2',
     microLessonId: '2.3',
     termAr: 'التعلم العميق (DL)',
@@ -173,7 +173,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     example: 'التعرف على الوجه لفتح الهاتف وتمييز الأوامر الصوتية وفهم النصوص.',
   },
   {
-    id: 'fc-2-20',
+    id: 'fc-2-25',
     stationId: 'station-2',
     microLessonId: '2.3',
     termAr: 'الشبكات العصبية',
@@ -200,7 +200,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
 
   // الدرس 2.4: خوارزميات الذكاء الاصطناعي والمقارنة بالبرمجة التقليدية
   {
-    id: 'fc-2-23',
+    id: 'fc-2-18',
     stationId: 'station-2',
     microLessonId: '2.4',
     termAr: 'خوارزميات الذكاء الاصطناعي',
@@ -208,7 +208,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     definition: 'أنظمة تتعلم الأنماط من البيانات والأمثلة وتتطور بالتدريب بدل كتابة المبرمج لكل خطوة وشرط يدويًا.',
   },
   {
-    id: 'fc-2-24',
+    id: 'fc-2-19',
     stationId: 'station-2',
     microLessonId: '2.4',
     termAr: 'فخ كود if والذكاء الاصطناعي',
@@ -216,7 +216,7 @@ export const STATION_2_FLASHCARDS: FlashcardItem[] = [
     definition: 'كود if score >= 50 أو if "free" in msg هو برمجة تقليدية لأن المبرمج وضع القاعدة بيده، بينما الذكاء الاصطناعي يستنتج الأوزان ذاتيًا من البيانات.',
   },
   {
-    id: 'fc-2-25',
+    id: 'fc-2-20',
     stationId: 'station-2',
     microLessonId: '2.4',
     termAr: 'فخ ترتيب elif التنازلي',

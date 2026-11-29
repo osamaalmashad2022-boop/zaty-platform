@@ -295,6 +295,35 @@ export const LESSON_4_3: LessonPack = {
       ],
     },
     {
+      id: '4.3-c6s',
+      title: 'تجميع جزئي · رتّب كتل دالة حساب المساحة بـ return',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تطوير دالتك بنفسك، رتّب سطور Python التالية لحساب مساحة الدائرة وإرجاعها ثم طباعة الناتج:',
+            items: [
+              { id: 's1', label: '`def circle_area(r):`' },
+              { id: 's2', label: '`    pi = 3.14`' },
+              { id: 's3', label: '`    area = pi * r * r`' },
+              { id: 's4', label: '`    return area`' },
+              { id: 's5', label: '`print(circle_area(3))`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'ترتيب سليم! عرّفت `pi` ثم حسبت `area` وأعدتها بـ `return` قبل استدعاء الدالة.',
+              incorrect: 'تذكّر التسلسل: تعريف الدالة، ثم `pi`، ثم حساب `area`، ثم `return area`، وأخيرًا استدعاء الدالة داخل `print`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '4.3-c7',
       title: 'المرحلة ٢ · طوّر الدالة لتستخدم return',
       role: 'tryIt',

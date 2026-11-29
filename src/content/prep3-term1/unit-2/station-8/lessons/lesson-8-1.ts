@@ -557,6 +557,6 @@ export const LESSON_8_1: LessonPack = {
     targetId: '8.2',
     label: 'الدرس الجاي: ضوابط الوقت والرقابة الأبوية',
     description:
-      'اعرف القواعد العالمية لتنظيم اللعب وأدوات Family Link و Screen Time.',
+      'اعرف الضوابط التنظيمية الواردة في الكتاب لتنظيم اللعب وأدوات Family Link و Screen Time.',
   },
 };

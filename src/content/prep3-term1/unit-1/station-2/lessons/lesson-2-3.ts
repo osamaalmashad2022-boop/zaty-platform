@@ -304,6 +304,35 @@ export const LESSON_2_3: LessonPack = {
       ],
     },
     {
+      id: '2.3-c7s',
+      title: 'تجميع جزئي · رتّب كتل مصنّف الرسائل',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'رتّب الكتل البرمجية لبناء مصنّف يبحث عن الكلمة `"win"` داخل نص الرسالة `msg`:',
+            items: [
+              { id: 's1', label: '`msg = input("Enter message: ")`' },
+              { id: 's2', label: '`if "win" in msg:`' },
+              { id: 's3', label: '`    print("Spam")`' },
+              { id: 's4', label: '`else:`' },
+              { id: 's5', label: '`    print("NotSpam")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'ممتاز! وضعت الكلمة المبحوث عنها قبل `in` في المكان السليم — انطلق للبرمجة الحرة.',
+              incorrect: 'تذكّر: اقرأ msg أولًا، ثم افحص `"win" in msg` ثم `print("Spam")` ثم `else:` مع `NotSpam`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '2.3-c7b',
       title: 'تحدي مستقل: فلتر رسائل لكلمة "win"',
       role: 'tryIt',

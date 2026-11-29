@@ -329,6 +329,34 @@ export const LESSON_3_3: LessonPack = {
       ],
     },
     {
+      id: '3.3-c8s',
+      title: 'تجميع جزئي · رتّب خطوات تعديل النص عبر list()',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل التحدي المستقل، رتّب خطوات تحويل النص `"hat"` إلى قائمة حروف ثم استبدال أول حرف بـ `"m"` وطباعة النتيجة:',
+            items: [
+              { id: 's1', label: '`word = "hat"`' },
+              { id: 's2', label: '`letters = list(word)`' },
+              { id: 's3', label: '`letters[0] = "m"`' },
+              { id: 's4', label: '`print(letters)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'أحسنت! حوّلت النص غير القابل للتعديل إلى قائمة `list` ثم عدّلت `letters[0]` قبل الطباعة.',
+              incorrect: 'تذكّر التسلسل السببي: عرّف `word`، ثم حوّله بقائمة `list(word)`، ثم عدّل `letters[0]`، وأخيرًا اطبع.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '3.3-c8b',
       title: 'تحدي مستقل: تعديل حرف داخل نص عبر list()',
       role: 'tryIt',

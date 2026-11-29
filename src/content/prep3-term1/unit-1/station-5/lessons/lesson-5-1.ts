@@ -292,6 +292,35 @@ export const LESSON_5_1: LessonPack = {
       ],
     },
     {
+      id: '5.1-c6s',
+      title: 'تجميع جزئي · رتّب كتل الحماية بـ try / except',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة محوّل السعر من الصفر، رتّب سطور Python التالية لحماية قراءة العمر وطباعة رسالة خطأ عند فشل التحويل:',
+            items: [
+              { id: 's1', label: '`try:`' },
+              { id: 's2', label: '`    age = int(input("Age: "))`' },
+              { id: 's3', label: '`    print("Next year:", age + 1)`' },
+              { id: 's4', label: '`except:`' },
+              { id: 's5', label: '`    print("Numbers only!")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'بناء آمن ومرتب! هكذا يحمي `try` كود الإدخال والحساب ويتدخل `except` عند الخطأ.',
+              incorrect: 'ضع `try:` أولًا ثم الإدخال والطباعة المزاحين بـ 4 مسافات، وبعدها `except:` ورسالة الخطأ.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '5.1-c6b',
       title: 'تحدي مستقل: محوّل السعر المحمي بـ try / except',
       role: 'tryIt',

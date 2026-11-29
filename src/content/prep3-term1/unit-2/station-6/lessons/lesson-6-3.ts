@@ -296,6 +296,35 @@ export const LESSON_6_3: LessonPack = {
       ],
     },
     {
+      id: '6.3-c6s',
+      title: 'تجميع جزئي · رتّب كتل دالة التنبؤ الخطي التفاعلية',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '6.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل بناء متنبئ الدرجات بنفسك، رتّب السطور بالترتيب: تعريف الدالة `predict_score(hours)` (حساب الوزن ثم إضافة الإزاحة بـ `return`)، ثم قراءة الساعات من المستخدم، وأخيرًا طباعة التوقع:',
+            items: [
+              { id: 's1', label: '`def predict_score(hours):`' },
+              { id: 's2', label: '`    base = 8 * hours`' },
+              { id: 's3', label: '`    return base + 25`' },
+              { id: 's4', label: '`hrs = int(input("Study hours: "))`' },
+              { id: 's5', label: '`print(predict_score(hrs))`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'ممتاز! طبّقت المعادلة الخطية `w * x + b` داخل دالة واستدعيتها بقيمة حقيقية من `input()`.',
+              incorrect: 'عرّف `predict_score(hours)` أولًا واحسب `base` ثم `return base + 25`، وبعدها اقرأ `hrs` واطبع النتيجة.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '6.3-c7',
       title: 'المرحلة ٣ · جرّب لوحدك: متنبئ درجات تفاعلي بـ input()',
       role: 'tryIt',

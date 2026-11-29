@@ -367,6 +367,35 @@ export const LESSON_2_1: LessonPack = {
       ],
     },
     {
+      id: '2.1-c8s',
+      title: 'تجميع جزئي · رتّب كتل الخوارزمية الشرطية',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة التحدي المستقل، رتّب سطور Python التالية لبناء برنامج يقرأ `score` ويطبع `"Pass"` أو `"Fail"`:',
+            items: [
+              { id: 's1', label: '`score = int(input("Enter score: "))`' },
+              { id: 's2', label: '`if score >= 50:`' },
+              { id: 's3', label: '`    print("Pass")`' },
+              { id: 's4', label: '`else:`' },
+              { id: 's5', label: '`    print("Fail")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'تجميع ممتاز! أصبح الهيكل الشرطي من الإدخال حتى else جاهزًا للتطبيق الحر.',
+              incorrect: 'ابدأ بقراءة الدرجة score، ثم شرط if والمسافة البادئة للطباعة، وبعدها else وفرع Fail.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '2.1-c8b',
       title: 'تحدي مستقل: خوارزمية النجاح الشرطية',
       role: 'tryIt',

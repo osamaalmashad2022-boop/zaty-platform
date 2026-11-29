@@ -334,6 +334,34 @@ export const LESSON_4_1: LessonPack = {
       ],
     },
     {
+      id: '4.1-c7s',
+      title: 'تجميع جزئي · رتّب كتل تعريف الدالة واستدعائها',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة دالة الضرب بنفسك، رتّب سطور Python التالية لتعريف دالة `add_nums(a, b)` تطبع المجموع ثم استدعائها:',
+            items: [
+              { id: 's1', label: '`def add_nums(a, b):`' },
+              { id: 's2', label: '`    total = a + b`' },
+              { id: 's3', label: '`    print(total)`' },
+              { id: 's4', label: '`add_nums(3, 5)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ممتاز! الدالة تُعرَّف أولًا بكلمة def وجسمها المزاح بمسافات بادئة، ثم تُستدعى خارجها.',
+              incorrect: 'ابدأ بسطر `def add_nums(a, b):`، ثم السطرين المزاحين لحساب وطباعة `total`، وأخيرًا استدعاء الدالة.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '4.1-c8',
       title: 'المرحلة ٢ · اكتب دالة ضرب رقمين بنفسك',
       role: 'tryIt',

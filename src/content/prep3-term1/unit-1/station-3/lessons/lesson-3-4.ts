@@ -304,6 +304,37 @@ export const LESSON_3_4: LessonPack = {
       ],
     },
     {
+      id: '3.4-c7s',
+      title: 'تجميع جزئي · رتّب هيكل فاحص كلمة المرور',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.4-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة المختبر الكامل، رتّب السطور بالترتيب: قراءة كلمة المرور `pwd`، ثم تصفير `score`، ثم فحص الطول >= 6، ثم حلقة البحث عن رمز خاص، وأخيرًا طباعة النتيجة:',
+            items: [
+              { id: 's1', label: '`pwd = input("Password: ")`' },
+              { id: 's2', label: '`score = 0`' },
+              { id: 's3', label: '`if len(pwd) >= 6:`' },
+              { id: 's4', label: '`    score += 1`' },
+              { id: 's5', label: '`for ch in pwd:`' },
+              { id: 's6', label: '`    if ch in "@#$%&": score += 1; break`' },
+              { id: 's7', label: '`print(score)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'بناء منطقي رائع! أصبحت خطوات فاحص كلمة المرور من الإدخال حتى الطباعة واضحة للتنفيذ الحر.',
+              incorrect: 'ابدأ بقراءة `pwd` وتصفير `score`، ثم شرط `len(pwd) >= 6` والمسافة البادئة، ثم حلقة `for`، وأخيرًا `print(score)`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '3.4-c8',
       title: 'مختبر المشروع: اكتب فاحص كلمة مرور مختصر',
       role: 'tryIt',

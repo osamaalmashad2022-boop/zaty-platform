@@ -76,10 +76,10 @@ export const STATION_3_FLASHCARDS: FlashcardItem[] = [
   {
     id: 'fc-3-9',
     stationId: 'station-3',
-    microLessonId: '3.2',
+    microLessonId: '3.3',
     termAr: 'تنوع بيانات القائمة وتعديلها بالفهرس',
     termEn: 'Mixed Types & Item Assignment',
-    definition: 'تستطيع القائمة جمع أرقام ونصوص وقيم منطقية في متغير واحد، كما تسمح بتغيير قيمة أي عنصر باستخدام فهرسه.',
+    definition: 'تستطيع القائمة جمع أرقام ونصوص وقيم منطقية في متغير واحد، كما تسمح بتغيير قيمة أي عنصر باستخدام فهرسه (كما ندرسه في الدرس 3.3).',
     code: 'items = [1, "two", True]\nitems[0] = 99',
   },
   {

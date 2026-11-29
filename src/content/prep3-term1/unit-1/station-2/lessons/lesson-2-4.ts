@@ -306,9 +306,9 @@ export const LESSON_2_4: LessonPack = {
               'score = int(input("Enter score: "))\nif score >= 90:\n    print("Top")\nelif score >= 70:\n    print("Pass")\nelse:\n    print("Retry")',
             quickChips: ['elif', 'if', 'else', 'for'],
             checks: [
-              { id: 'f24-1', label: 'الدرجة 95 -> Top', stdin: ['95'], expectedOutputRegex: '^Top' },
-              { id: 'f24-2', label: 'الدرجة 75 -> Pass', stdin: ['75'], expectedOutputRegex: '^Pass' },
-              { id: 'f24-3', label: 'الدرجة 50 -> Retry', stdin: ['50'], expectedOutputRegex: '^Retry' },
+              { id: 'f24-1', label: 'الدرجة 95 -> Top فقط', stdin: ['95'], expectedOutputRegex: '^Top(?![\\s\\S]*\\S)' },
+              { id: 'f24-2', label: 'الدرجة 75 -> Pass فقط', stdin: ['75'], expectedOutputRegex: '^Pass(?![\\s\\S]*\\S)' },
+              { id: 'f24-3', label: 'الدرجة 50 -> Retry فقط', stdin: ['50'], expectedOutputRegex: '^Retry(?![\\s\\S]*\\S)' },
             ],
             hint: 'نحتاج الكلمة المفتاحية التي تختبر شرطًا إضافيًا بعد if وقبل else.',
             hints: [
@@ -316,6 +316,34 @@ export const LESSON_2_4: LessonPack = {
               'المبدأ: استخدام if ثانية سيجعلها سلسلة مستقلة؛ نحتاج اختصار else if في Python.',
               'الخطوة: استبدل ___ بالكلمة elif.',
             ],
+          },
+        },
+      ],
+    },
+    {
+      id: '2.4-c6s',
+      title: 'تجميع جزئي · رتّب سلسلة if / elif / else',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.4-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'رتّب الكتل التالية تنازليًا لبناء متدرج التقديرات (`Excellent` ثم `Good` ثم `Weak`):',
+            items: [
+              { id: 's1', label: '`score = int(input("Enter score: "))`' },
+              { id: 's2', label: '`if score >= 85:` ← `print("Excellent")`' },
+              { id: 's3', label: '`elif score >= 65:` ← `print("Good")`' },
+              { id: 's4', label: '`else:` ← `print("Weak")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب تنازلي مثالي! الآن اكتب التحدي بنفسك في البطاقة التالية.',
+              incorrect: 'القاعدة: الإدخال أولًا، ثم الشرط الأعلى بـ `if >= 85`، يليه `elif >= 65`، وأخيرًا `else`.',
+            },
           },
         },
       ],
@@ -346,9 +374,9 @@ export const LESSON_2_4: LessonPack = {
               'elif score >= 85:',
             ],
             checks: [
-              { id: 'g-ex', label: 'الدرجة 90 -> Excellent', stdin: ['90'], expectedOutputRegex: 'Excellent' },
-              { id: 'g-gd', label: 'الدرجة 70 -> Good', stdin: ['70'], expectedOutputRegex: 'Good' },
-              { id: 'g-wk', label: 'الدرجة 40 -> Weak', stdin: ['40'], expectedOutputRegex: 'Weak' },
+              { id: 'g-ex', label: 'الدرجة 90 -> Excellent فقط', stdin: ['90'], expectedOutputRegex: '^Excellent(?![\\s\\S]*\\S)' },
+              { id: 'g-gd', label: 'الدرجة 70 -> Good فقط', stdin: ['70'], expectedOutputRegex: '^Good(?![\\s\\S]*\\S)' },
+              { id: 'g-wk', label: 'الدرجة 40 -> Weak فقط', stdin: ['40'], expectedOutputRegex: '^Weak(?![\\s\\S]*\\S)' },
             ],
             hint: 'أضف فرعًا ثانيًا بـ elif لاختبار الحد الأدنى للتقدير Good (>= 65)، ثم اختم بـ else للحالات الأقل.',
             hints: [

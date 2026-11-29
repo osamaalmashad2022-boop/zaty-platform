@@ -315,6 +315,35 @@ export const LESSON_2_2: LessonPack = {
       ],
     },
     {
+      id: '2.2-c7s',
+      title: 'تجميع جزئي · رتّب خطوات مقارنة القيمتين',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'رتّب سطور البرنامج التالية لترتيب الرقمين `a` و `b` تصاعديًا قبل كتابته بنفسك:',
+            items: [
+              { id: 's1', label: '`a = int(input("First: "))` ثم `b = int(input("Second: "))`' },
+              { id: 's2', label: '`if a > b:`' },
+              { id: 's3', label: '`    print(b, a)`' },
+              { id: 's4', label: '`else:`' },
+              { id: 's5', label: '`    print(a, b)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'أحسنت! عندما يكون الأول أكبر تبدأ بطباعة الأصغر أولًا.',
+              incorrect: 'ابدأ بقراءة القيمتين، ثم اختبار هل a > b لطباعة b قبل a، وإلا اطبع a ثم b.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '2.2-c7b',
       title: 'تحدي مستقل: خوارزمية ترتيب رقمين تصاعديًا',
       role: 'tryIt',

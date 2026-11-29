@@ -295,6 +295,37 @@ export const LESSON_5_3: LessonPack = {
       ],
     },
     {
+      id: '5.3-c5s',
+      title: 'تجميع جزئي · رتّب حلقة التحقق الآمن مع break',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة التحدي المستقل، رتّب السطور المتداخلة لحلقة `while True` تحمي الإدخال بـ `try / except ValueError` وتخرج عند النجاح:',
+            items: [
+              { id: 's1', label: '`while True:`' },
+              { id: 's2', label: '`    try:`' },
+              { id: 's3', label: '`        num = int(input("Count: "))`' },
+              { id: 's4', label: '`        print("Saved:", num)`' },
+              { id: 's5', label: '`        break`' },
+              { id: 's6', label: '`    except ValueError:`' },
+              { id: 's7', label: '`        print("Digits only!")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'إتقان واضح للتداخل! لاحظ أن `break` تأتي بعد نجاح القراءة والطباعة حتى لا تتوقف الحلقة قبل أوانها.',
+              incorrect: 'تذكّر الإزاحة: `while True:` ثم `    try:` (قراءة ثم طباعة ثم `break`)، وبعدها `    except ValueError:` ورسالة التنبيه.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '5.3-c5b',
       title: 'تحدي مستقل: التحقق المتكرر من إدخال الدرجة',
       role: 'tryIt',

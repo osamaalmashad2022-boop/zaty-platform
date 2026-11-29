@@ -1001,7 +1001,8 @@ export const STATION_5_QUIZ_BANK: QuizItem[] = [
     stationId: 'station-5',
     microLessonId: '5.2',
     kind: 'mcq',
-    question: 'أي من الكود التالي يُعطي رسالة مختلفة لكل نوع خطأ؟',
+    question:
+      'أي من الكود التالي يُعطي رسالة مستقلة لخطأ إدخال غير رقمي (ValueError) وأخرى للقسمة على صفر (ZeroDivisionError)؟',
     options: [
       {
         id: 'a',

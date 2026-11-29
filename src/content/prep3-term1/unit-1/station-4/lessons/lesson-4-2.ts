@@ -348,6 +348,34 @@ export const LESSON_4_2: LessonPack = {
       ],
     },
     {
+      id: '4.2-c7s',
+      title: 'تجميع جزئي · رتّب كتل دالة تُرجِع قيمة بـ return',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة دالة `square(n)` بنفسك، رتّب سطور Python التالية لتعريف دالة تُرجِع ضعف الرقم ثم استخدام الناتج في الجمع:',
+            items: [
+              { id: 's1', label: '`def double(n):`' },
+              { id: 's2', label: '`    return n * 2`' },
+              { id: 's3', label: '`res = double(5)`' },
+              { id: 's4', label: '`print(res + 3)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ممتاز! `return` أعادت القيمة لتُخزَّن في `res` وتُستخدم في عملية حسابية لاحقة.',
+              incorrect: 'ابدأ بتعريف الدالة وكتلة `return` داخلها، ثم استدعِ الدالة وخزّن الناتج في `res` قبل الطباعة.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '4.2-c7b',
       title: 'تحدي مستقل: دالة square(n) وإعادة استخدام الناتج',
       role: 'tryIt',
@@ -365,7 +393,7 @@ export const LESSON_4_2: LessonPack = {
               '# ١. عرّف الدالة square(n) وأرجع n * n بـ return\n# ٢. خزّن ناتج square(6) في المتغير ans\n# ٣. اطبع قيمة ans + 4\n',
             solutionCode: 'def square(n):\n    return n * n\n\nans = square(6)\nprint(ans + 4)',
             checks: [
-              { id: 'sq-40', label: 'square(6) + 4 تطبع 40 باستخدام return', stdin: [], expectedOutputRegex: '^40$' },
+              { id: 'sq-40', label: 'المخرجات النهائية تطبع 40', stdin: [], expectedOutputRegex: '^40$' },
             ],
             quickChips: ['print(ans + 4)', '    return n * n', 'ans = square(6)', 'def square(n):', '    print(n * n)'],
             hint: 'استخدم return n * n داخل square(n) حتى لا يرجع None، ثم احفظ square(6) في ans واطبع ans + 4.',
