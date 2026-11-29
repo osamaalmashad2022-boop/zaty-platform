@@ -167,7 +167,7 @@ def build_preview_html():
     /* Concept Cards Grid */
     .concept-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
       gap: 2rem;
       margin-bottom: 3rem;
     }}
@@ -179,7 +179,7 @@ def build_preview_html():
       padding: 2rem;
       box-shadow: 0 12px 30px -10px rgba(0, 50, 40, 0.06);
       display: flex;
-      flex-col: column;
+      flex-direction: column;
       position: relative;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }}
@@ -259,7 +259,7 @@ def build_preview_html():
     /* Real-world Simulator Grid */
     .simulator-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
       gap: 2rem;
       margin-bottom: 3rem;
     }}

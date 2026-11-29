@@ -105,7 +105,7 @@ def render_original_design_pure():
         badge_text = "#00D2B2" if is_dark else "#006E5A"
         sub_color = "#A3D4CC" if is_dark else "#3B5A58"
 
-        return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" width="500" height="120" fill="none">
+        return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" width="500" height="120" fill="none" direction="ltr">
   <!-- Right/Leading Emblem in RTL (x: 380, y: 10, scale: 0.5) -->
   <g transform="translate(380, 10) scale(0.5)">
     {inner_emblem}
