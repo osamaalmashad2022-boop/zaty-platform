@@ -147,6 +147,7 @@ export function SpotBugBlock({
       {data.mode === 'code' ? (
         <div
           dir="ltr"
+          data-surface="dark"
           className="overflow-hidden rounded-xl border border-[#1E4745] bg-[#0F2929]"
           role="group"
           aria-label="أسطر الكود القابلة للفحص"
@@ -171,18 +172,18 @@ export function SpotBugBlock({
                   disabled={foundBug}
                   aria-label={`فحص السطر ${lineNumber}: ${line.trim() || 'سطر فارغ'}`}
                   onClick={() => handleTapCodeLine(lineNumber)}
-                  className={`flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left font-mono text-sm transition-colors ${
+                  className={`flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left font-mono text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#2EC4B6] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2EC4B6] ${
                     isFoundHere
-                      ? 'bg-[#E14B63]/25 ring-1 ring-inset ring-[#E14B63]'
+                      ? 'bg-[#B91C3C]/25 ring-1 ring-inset ring-[#B91C3C]'
                       : isCheckedClean
-                        ? 'bg-white/5 opacity-70'
+                        ? 'bg-[#123332]'
                         : 'hover:bg-[#1E4745]/60'
                   }`}
                 >
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
                       isFoundHere
-                        ? 'bg-[#E14B63] text-white'
+                        ? 'bg-[#B91C3C] text-white'
                         : isCheckedClean
                           ? 'bg-[#006E5A]/40 text-[#8CE9C8]'
                           : 'bg-[#0B2020] text-[#89A8A4]'
@@ -204,7 +205,7 @@ export function SpotBugBlock({
                   </code>
 
                   {isFoundHere && (
-                    <span dir="rtl" className="shrink-0 rounded-full bg-[#E14B63] px-2.5 py-0.5 text-[11px] font-sans font-bold text-white">
+                    <span dir="rtl" className="shrink-0 rounded-full bg-[#B91C3C] px-2.5 py-0.5 text-[11px] font-sans font-bold text-white">
                       الخطأ هنا!
                     </span>
                   )}
@@ -233,7 +234,7 @@ export function SpotBugBlock({
                   onClick={() => handleTapStepItem(item.id, item.wrongFeedback)}
                   className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-right transition-colors ${
                     isFoundHere
-                      ? 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]'
+                      ? 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]'
                       : isCheckedClean
                         ? 'border-[#006E5A]/30 bg-[#E5F1EE]/40 text-[#3B5A58]'
                         : 'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A] hover:border-[#006E5A]'
@@ -243,7 +244,7 @@ export function SpotBugBlock({
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                         isFoundHere
-                          ? 'bg-[#E14B63] text-white'
+                          ? 'bg-[#B91C3C] text-white'
                           : isCheckedClean
                             ? 'bg-[#006E5A] text-white'
                             : 'bg-white border border-[#E2ECE9] text-[#163A3A]'
@@ -257,7 +258,7 @@ export function SpotBugBlock({
                   </span>
 
                   {isFoundHere && (
-                    <span className="shrink-0 rounded-full bg-[#E14B63] px-2.5 py-0.5 text-xs font-bold text-white">
+                    <span className="shrink-0 rounded-full bg-[#B91C3C] px-2.5 py-0.5 text-xs font-bold text-white">
                       الخطأ هنا!
                     </span>
                   )}
@@ -277,9 +278,10 @@ export function SpotBugBlock({
       {diagnosticMsg && !foundBug && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-[#E14B63]/35 bg-[#FBEAEC] p-3.5 text-sm font-medium text-[#163A3A]"
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-xl border border-[#B91C3C]/35 bg-[#FBEAEC] p-3.5 text-sm font-medium text-[#163A3A]"
         >
-          <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+          <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
           <p className="leading-relaxed">
             <InlineFormatted text={diagnosticMsg} />
           </p>
@@ -290,6 +292,7 @@ export function SpotBugBlock({
       {foundBug && (
         <div
           role="status"
+          aria-live="polite"
           className="rounded-xl border border-[#006E5A]/40 bg-[#E5F1EE] p-4 sm:p-5 space-y-3"
         >
           <div className="flex items-center gap-2 text-[#006E5A]">

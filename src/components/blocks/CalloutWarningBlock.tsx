@@ -47,10 +47,10 @@ export function CalloutWarningBlock({ data, className = '' }: CalloutWarningBloc
     <section
       dir="rtl"
       role="note"
-      className={`rounded-xl border border-[#E14B63]/35 border-s-4 border-s-[#E14B63] bg-[#FBEAEC] p-5 shadow-[0_4px_6px_-1px_rgb(0_0_0/0.06)] ${className}`}
+      className={`rounded-xl border border-[#B91C3C]/35 border-s-4 border-s-[#B91C3C] bg-[#FBEAEC] p-5 shadow-[0_4px_6px_-1px_rgb(0_0_0/0.06)] ${className}`}
     >
       <div className="mb-2 flex items-center gap-2 text-[#163A3A]">
-        <AlertTriangle className="h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+        <AlertTriangle className="h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
         <h3 className="text-lg font-bold">{data.title}</h3>
       </div>
       <FormattedText text={data.body} />

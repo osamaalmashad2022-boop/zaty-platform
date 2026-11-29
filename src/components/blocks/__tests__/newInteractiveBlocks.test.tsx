@@ -6,10 +6,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as skulptRunner from '@/lib/python/skulptRunner';
 import { CodeLabBlock } from '../CodeLabBlock';
+import { CodeViewBlock } from '../CodeViewBlock';
 import { HeroHookBlock } from '../HeroHookBlock';
 import { InteractiveSimBlock } from '../InteractiveSimBlock';
+import { MediaPlayerBlock } from '../MediaPlayerBlock';
 import { PredictOutputBlock } from '../PredictOutputBlock';
+import { QuizQuestionBlock } from '../QuizQuestionBlock';
 import { SpotBugBlock } from '../SpotBugBlock';
+import { AdditionalSourcesSheet } from '@/components/lesson/AdditionalSourcesSheet';
 
 describe('New anti-boredom interactive blocks and upgrades', () => {
   afterEach(() => {
@@ -56,7 +60,11 @@ describe('New anti-boredom interactive blocks and upgrades', () => {
     );
 
     expect(screen.getByText(/تحدي البداية السريع/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '53' }));
+    const heroOpt53 = screen.getByRole('radio', { name: '53' });
+    expect(heroOpt53).toHaveAttribute('aria-checked', 'false');
+    expect(heroOpt53).not.toHaveAttribute('aria-pressed');
+    fireEvent.click(heroOpt53);
+    expect(heroOpt53).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText(/ممتاز! دمج النصوص بيلزقهم جنب بعض\./)).toBeInTheDocument();
     expect(screen.getByText(/علشان تجمع كأرقام لازم تحوّل بـ int\(\)\./)).toBeInTheDocument();
     expect(onAttempt).toHaveBeenCalledWith({ isCorrect: true, attemptNumber: 1, isUngraded: true });
@@ -95,7 +103,11 @@ describe('New anti-boredom interactive blocks and upgrades', () => {
     const runBtn = screen.getByRole('button', { name: /شغّل الكود واكتشف الحقيقة/ });
     expect(runBtn).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: '8' }));
+    const opt8 = screen.getByRole('radio', { name: '8' });
+    expect(opt8).toHaveAttribute('aria-checked', 'false');
+    expect(opt8).not.toHaveAttribute('aria-pressed');
+    fireEvent.click(opt8);
+    expect(opt8).toHaveAttribute('aria-checked', 'true');
     expect(runBtn).toBeEnabled();
     expect(onComplete).not.toHaveBeenCalled();
 
@@ -129,7 +141,7 @@ describe('New anti-boredom interactive blocks and upgrades', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'تقسيمها لأجزاء' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'تقسيمها لأجزاء' }));
     fireEvent.click(screen.getByRole('button', { name: /اكشف الإجابة والتفسير/ }));
     expect(screen.getByText('تقسيم المشكلة لـ 3 خطوات صغيرة')).toBeInTheDocument();
     expect(onComplete).toHaveBeenCalledWith(true);
@@ -161,7 +173,10 @@ describe('New anti-boredom interactive blocks and upgrades', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /فحص السطر 1/ }));
+    const line1Btn = screen.getByRole('button', { name: /فحص السطر 1/ });
+    expect(line1Btn.className).toContain('focus-visible:ring-[#2EC4B6]');
+    fireEvent.click(line1Btn);
+    expect(line1Btn.className).not.toContain('opacity-70');
     expect(screen.getByText('تعريف النص سليم 100%.')).toBeInTheDocument();
     expect(onAttempt).toHaveBeenCalledWith({
       isCorrect: false,
@@ -325,6 +340,91 @@ describe('New anti-boredom interactive blocks and upgrades', () => {
     expect(onGanComplete).toHaveBeenCalledWith(true);
   });
 
+  it('validates (w, b) in LinearModelSim when expectedW and expectedB are defined without leaking or calling onComplete on failure', () => {
+    const onComplete = vi.fn();
+    render(
+      <InteractiveSimBlock
+        onComplete={onComplete}
+        data={{
+          mode: 'linearModel',
+          prompt: 'اكتشف w و b من الجدول:',
+          initialX: 2,
+          initialW: 10,
+          initialB: 20,
+          stepW: 5,
+          stepB: 5,
+          targetChallenge: {
+            prompt: 'حقق الدرجة 40 بالوزن والانحياز الصحيحين',
+            targetY: 40,
+            lockX: 2,
+            expectedW: 5,
+            expectedB: 30,
+            tolerance: 0,
+            successFeedback: 'ممتاز! اكتشفت الوزن 5 والانحياز 30.',
+          },
+        }}
+      />,
+    );
+
+    // At w=10, b=20, x=2 -> y = 40 (matches targetY!) yet w != 5 and b != 30 -> must FAIL
+    fireEvent.click(screen.getByRole('button', { name: 'تحقق من النموذج' }));
+    expect(screen.getByText(/الناتج y وصل للهدف، لكن قيمتي الوزن w والانحياز b لا تطابقان/)).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+
+    // Adjust w from 10 -> 5 and b from 20 -> 30
+    fireEvent.click(screen.getByRole('button', { name: /تقليل الوزن/ }));
+    const incB = screen.getByRole('button', { name: /زيادة الانحياز/ });
+    fireEvent.click(incB);
+    fireEvent.click(incB);
+
+    fireEvent.click(screen.getByRole('button', { name: 'تحقق من النموذج' }));
+    expect(screen.getByText('ممتاز! اكتشفت الوزن 5 والانحياز 30.')).toBeInTheDocument();
+    expect(onComplete).toHaveBeenCalledWith(true);
+  });
+
+  it('hides GansArenaSim visualHint until vote submission, calls onComplete(false) on wrong round, and supports retry', () => {
+    const onComplete = vi.fn();
+    render(
+      <InteractiveSimBlock
+        onComplete={onComplete}
+        data={{
+          mode: 'gansArena',
+          prompt: 'اختبر واقعية المخرج:',
+          rounds: [
+            {
+              id: 'r1',
+              roundNumber: 1,
+              generatorOutput: 'صورة رقم ١',
+              visualHint: 'تلميح سري بعد التصويت فقط',
+              realismScore: 40,
+              fooledDiscriminator: false,
+              feedbackCorrect: 'إجابة صحيحة',
+              feedbackWrong: 'إجابة خاطئة',
+            },
+          ],
+        }}
+      />,
+    );
+
+    // visualHint must NOT appear before voting
+    expect(screen.queryByText('تلميح سري بعد التصويت فقط')).not.toBeInTheDocument();
+
+    // Vote wrong (fooled = true when fooledDiscriminator = false)
+    fireEvent.click(screen.getByRole('button', { name: /مقنع — خدع المحقّق!/ }));
+    expect(screen.getByText('تلميح سري بعد التصويت فقط')).toBeInTheDocument();
+    expect(screen.getByText('إجابة خاطئة')).toBeInTheDocument();
+    expect(onComplete).toHaveBeenCalledWith(false);
+
+    // Retry button resets round and lets learner succeed
+    const retryBtn = screen.getByRole('button', { name: /إعادة المحاولة/ });
+    fireEvent.click(retryBtn);
+    expect(screen.queryByText('تلميح سري بعد التصويت فقط')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /مكشوف — فيه عيب واضح/ }));
+    expect(screen.getByText('إجابة صحيحة')).toBeInTheDocument();
+    expect(onComplete).toHaveBeenLastCalledWith(true);
+  });
+
   it('upgrades CodeLabBlock with Arabic fill markers, cascading hints, and quickChips insertion', () => {
     render(
       <CodeLabBlock
@@ -436,5 +536,512 @@ describe('New anti-boredom interactive blocks and upgrades', () => {
       );
       expect(content, `Forbidden word found in ${file}`).not.toMatch(/(?:ال)?طالب/);
     }
+  });
+
+  it('strips WebVTT header metadata in MediaPlayerBlock transcript fallback and resets state when src/vttSrc changes', async () => {
+    const vttCaption21 = `\uFEFFWEBVTT\nKind: captions\nLanguage: ar\n\n1\n00:00:00.000 --> 00:00:06.240\nخريطة التدفق تبدأ بالشكل البيضاوي.\n\nNOTE تعليق داخلي لا يجب ظهوره\nسطر ملاحظة\n\n2\n00:00:06.750 --> 00:00:12.110\nثم ننتقل إلى المعين لاتخاذ القرار.`;
+    const vttCaption101 = `WEBVTT - Zaty Platform Station 10 Lesson 10.1 Python Dictionaries Key Value\n\n00:00:00.000 --> 00:00:07.025\nتخيل عندك درج مقسم ببطاقات مكتوب عليها الاسم.`;
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const body = url.includes('caption-10-1') ? vttCaption101 : vttCaption21;
+      return new Response(body, { status: 200 });
+    });
+
+    const { rerender } = render(
+      <MediaPlayerBlock
+        data={{
+          kind: 'video',
+          title: 'فيديو خرائط التدفق',
+          src: 'video-2-1.mp4',
+          vttSrc: 'caption-2-1.vtt',
+          durationSec: 45,
+          aspect: 'portrait',
+        }}
+      />,
+    );
+
+    const firstVideo = document.querySelector('video')!;
+    expect(firstVideo.className).toContain('aspect-[9/16]');
+    expect(screen.getByText('00:45')).toBeInTheDocument();
+
+    fireEvent.play(firstVideo);
+    Object.defineProperty(firstVideo, 'currentTime', { value: 18, writable: true, configurable: true });
+    fireEvent.timeUpdate(firstVideo);
+    fireEvent.error(firstVideo);
+
+    await waitFor(() => {
+      expect(screen.getByText(/خريطة التدفق تبدأ بالشكل البيضاوي\./)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/ثم ننتقل إلى المعين لاتخاذ القرار\./)).toBeInTheDocument();
+    expect(screen.queryByText(/WEBVTT/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Kind:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Language:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/تعليق داخلي/)).not.toBeInTheDocument();
+
+    // Switch to a second video source with different src, vttSrc, duration, and landscape aspect
+    rerender(
+      <MediaPlayerBlock
+        data={{
+          kind: 'video',
+          title: 'فيديو القواميس',
+          src: 'video-10-1.mp4',
+          vttSrc: 'caption-10-1.vtt',
+          durationSec: 80,
+        }}
+      />,
+    );
+
+    // Playback, error, portrait, duration, and transcript states must reset cleanly
+    const secondVideo = document.querySelector('video');
+    expect(secondVideo).toBeInTheDocument();
+    expect(secondVideo?.getAttribute('src')).toBe('/media/video-10-1.mp4');
+    expect(secondVideo?.className).toContain('aspect-video');
+    expect(screen.getByText('01:20')).toBeInTheDocument();
+    expect(screen.queryByText(/خريطة التدفق تبدأ بالشكل البيضاوي\./)).not.toBeInTheDocument();
+    expect(screen.queryByText(/الملف الصوتي أو المرئي غير متاح حاليًا/)).not.toBeInTheDocument();
+
+    fireEvent.error(secondVideo!);
+
+    await waitFor(() => {
+      expect(screen.getByText(/تخيل عندك درج مقسم ببطاقات مكتوب عليها الاسم\./)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/WEBVTT/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Zaty Platform/)).not.toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('resets MediaPlayerBlock state when switching audio sources inside AdditionalSourcesSheet', () => {
+    render(
+      <AdditionalSourcesSheet
+        open={true}
+        onClose={() => {}}
+        sources={[
+          {
+            id: 'aud-1',
+            type: 'audio',
+            title: 'ملخص صوتي ١',
+            src: 'audio-1.mp3',
+            durationSec: 65,
+            transcript: 'تفريغ الملخص الصوتي الأول',
+          },
+          {
+            id: 'aud-2',
+            type: 'audio',
+            title: 'ملخص صوتي ٢',
+            src: 'audio-2.mp3',
+            durationSec: 90,
+            transcript: 'تفريغ الملخص الصوتي الثاني',
+          },
+        ]}
+      />,
+    );
+
+    // Simulate playing + seeking, then trigger error on first audio source
+    const audioSpeed1x = screen.getByRole('button', { name: '1x' });
+    expect(audioSpeed1x).toHaveAttribute('aria-pressed', 'true');
+    const audioTranscriptBtn = screen.getByRole('button', { name: /عرض التفريغ النصي الكامل/ });
+    expect(audioTranscriptBtn).toHaveAttribute('aria-expanded', 'false');
+    const audio1 = document.querySelector('audio')!;
+    fireEvent.play(audio1);
+    Object.defineProperty(audio1, 'currentTime', { value: 35, writable: true, configurable: true });
+    fireEvent.timeUpdate(audio1);
+    expect(screen.getByText('00:35')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إيقاف مؤقت' })).toBeInTheDocument();
+
+    fireEvent.error(audio1);
+    expect(screen.getByText('تفريغ الملخص الصوتي الأول')).toBeInTheDocument();
+    expect(screen.getByText(/الملف الصوتي أو المرئي غير متاح حاليًا/)).toBeInTheDocument();
+
+    // Switch to second audio source tab
+    fireEvent.click(screen.getByRole('button', { name: 'ملخص صوتي ٢' }));
+    expect(document.querySelector('audio')?.getAttribute('src')).toBe('/media/audio-2.mp3');
+    expect(screen.getByRole('button', { name: 'تشغيل الصوت' })).toBeInTheDocument();
+    expect(screen.queryByText('00:35')).not.toBeInTheDocument();
+    expect(screen.getByText('00:00')).toBeInTheDocument();
+    expect(screen.getAllByText('01:30')).toHaveLength(2);
+    expect(screen.queryByText('تفريغ الملخص الصوتي الأول')).not.toBeInTheDocument();
+    expect(screen.queryByText('تفريغ الملخص الصوتي الثاني')).not.toBeInTheDocument();
+    expect(screen.queryByText(/الملف الصوتي أو المرئي غير متاح حاليًا/)).not.toBeInTheDocument();
+  });
+
+  it('forwards hiddenPrefix and files from CodeViewBlock to runPython and resets on data change', async () => {
+    const runSpy = vi.spyOn(skulptRunner, 'runPython').mockResolvedValueOnce({
+      ok: true,
+      stdout: 'Python Files\nRead Mode\n',
+      durationMs: 12,
+    });
+
+    const initialCode = 'f = open("notes.txt", "r")\nprint(f.read())\nf.close()';
+    const initialPrefix =
+      'with open("notes.txt", "w") as _seed:\n    _seed.write("Python Files\\nRead Mode")';
+    const initialFiles = { 'notes.txt': 'Python Files\nRead Mode' };
+
+    const { rerender } = render(
+      <CodeViewBlock
+        data={{
+          title: 'مثال قراءة ملف',
+          code: initialCode,
+          hiddenPrefix: initialPrefix,
+          files: initialFiles,
+          runnable: true,
+        }}
+      />,
+    );
+
+    expect(screen.queryByText(/_seed/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'جرّب تشغيل الكود' }));
+
+    await waitFor(() => expect(runSpy).toHaveBeenCalledTimes(1));
+    expect(runSpy).toHaveBeenCalledWith(
+      initialCode,
+      expect.objectContaining({
+        hiddenPrefix: initialPrefix,
+        files: initialFiles,
+      }),
+    );
+    expect(screen.getByText('مخرجات التشغيل')).toBeInTheDocument();
+    expect(document.querySelector('pre')).toHaveTextContent('Python Files');
+
+    rerender(
+      <CodeViewBlock
+        data={{
+          title: 'مثال قراءة ملف محدث',
+          code: initialCode,
+          hiddenPrefix: 'with open("notes.txt", "w") as _seed:\n    _seed.write("Updated")',
+          files: { 'notes.txt': 'Updated' },
+          runnable: true,
+        }}
+      />,
+    );
+
+    expect(screen.queryByText('مخرجات التشغيل')).not.toBeInTheDocument();
+  });
+
+  it('forwards hiddenPrefix and files from PredictOutputBlock to runPython and resets on data change', async () => {
+    const runSpy = vi.spyOn(skulptRunner, 'runPython').mockResolvedValueOnce({
+      ok: true,
+      stdout: 'Line 1\n',
+      durationMs: 10,
+    });
+
+    const initialCode = 'f = open("story.txt", "r")\nprint(f.readline())\nf.close()';
+    const initialPrefix =
+      'with open("story.txt", "w") as _seed:\n    _seed.write("Line 1\\nLine 2\\n")';
+    const initialFiles = { 'story.txt': 'Line 1\nLine 2\n' };
+    const options = [
+      {
+        id: 'p1',
+        text: 'Line 1 فقط',
+        isCorrect: true,
+        feedback: 'صحيح! دالة readline() تقرأ السطر الأول فقط.',
+      },
+      {
+        id: 'p2',
+        text: 'Line 1 ثم Line 2',
+        isCorrect: false,
+        feedback: 'قراءة كل الملف دفعة واحدة تتم عبر read() وليس readline().',
+      },
+    ];
+
+    const { rerender } = render(
+      <PredictOutputBlock
+        data={{
+          title: 'توقّع قراءة سطر',
+          prompt: 'ماذا سيطبع الكود؟',
+          code: initialCode,
+          hiddenPrefix: initialPrefix,
+          files: initialFiles,
+          runnable: true,
+          expectedOutput: 'Line 1',
+          options,
+          explanation: 'دالة readline() تقرأ سطرًا واحدًا فقط في كل استدعاء.',
+        }}
+      />,
+    );
+
+    expect(screen.queryByText(/_seed/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Line 1 فقط' }));
+    fireEvent.click(screen.getByRole('button', { name: /شغّل الكود واكتشف الحقيقة/ }));
+
+    await waitFor(() => expect(runSpy).toHaveBeenCalledTimes(1));
+    expect(runSpy).toHaveBeenCalledWith(
+      initialCode,
+      expect.objectContaining({
+        hiddenPrefix: initialPrefix,
+        files: initialFiles,
+      }),
+    );
+    expect(screen.getByText('النتيجة الفعلية من بايثون')).toBeInTheDocument();
+
+    rerender(
+      <PredictOutputBlock
+        data={{
+          title: 'توقّع قراءة سطر',
+          prompt: 'ماذا سيطبع الكود؟',
+          code: initialCode,
+          hiddenPrefix: 'with open("story.txt", "w") as _seed:\n    _seed.write("New Line\\n")',
+          files: { 'story.txt': 'New Line\n' },
+          runnable: true,
+          expectedOutput: 'New Line',
+          options,
+          explanation: 'دالة readline() تقرأ سطرًا واحدًا فقط في كل استدعاء.',
+        }}
+      />,
+    );
+
+    expect(screen.queryByText('النتيجة الفعلية من بايثون')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /شغّل الكود واكتشف الحقيقة/ })).toBeDisabled();
+  });
+
+  it('prevents LinearModelSim target marker clipping at 100% and avoids aria-label on role-less div', () => {
+    const { container } = render(
+      <InteractiveSimBlock
+        data={{
+          mode: 'linearModel',
+          prompt: 'هدف 100٪',
+          initialX: 1,
+          initialW: 50,
+          initialB: 0,
+          maxY: 100,
+          targetChallenge: {
+            prompt: 'الوصول للحد الأقصى',
+            targetY: 100,
+            lockX: 1,
+            successFeedback: 'تم الوصول',
+          },
+        }}
+      />,
+    );
+
+    const progress = screen.getByRole('progressbar');
+    expect(progress).toHaveAttribute('aria-valuemax', '100');
+    const targetMarker = progress.querySelector('div[aria-hidden="true"]') as HTMLElement | null;
+    expect(targetMarker).toBeTruthy();
+    expect(targetMarker?.getAttribute('aria-label')).toBeNull();
+    expect(targetMarker?.style.right).toContain('calc(100% - 4px)');
+    expect(container.querySelector('div[aria-label]:not([role])')).toBeNull();
+  });
+
+  it('guards CodeViewBlock against stale clipboard completions across code switches', async () => {
+    let resolveClipboard!: () => void;
+    const writeTextSpy = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveClipboard = resolve;
+        }),
+    );
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextSpy },
+    });
+
+    try {
+      const { rerender } = render(
+        <CodeViewBlock
+          data={{
+            title: 'مثال ١',
+            code: 'print("A")',
+          }}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /نسخ/ }));
+      expect(writeTextSpy).toHaveBeenCalledWith('print("A")');
+
+      // Switch example before the first clipboard write settles
+      rerender(
+        <CodeViewBlock
+          data={{
+            title: 'مثال ٢',
+            code: 'print("B")',
+          }}
+        />,
+      );
+
+      resolveClipboard();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(screen.queryByText('تم النسخ ✓')).not.toBeInTheDocument();
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      } else {
+        delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+      }
+    }
+  });
+
+  it('keeps MediaPlayerBlock playback state intact on metadata-only updates', () => {
+    const { rerender } = render(
+      <MediaPlayerBlock
+        data={{
+          kind: 'audio',
+          title: 'ملخص ١',
+          src: 'audio-meta.mp3',
+          durationSec: 60,
+          transcript: 'النص الأول',
+        }}
+      />,
+    );
+
+    const audioEl = document.querySelector('audio')!;
+    fireEvent.play(audioEl);
+    Object.defineProperty(audioEl, 'currentTime', {
+      value: 24,
+      writable: true,
+      configurable: true,
+    });
+    fireEvent.timeUpdate(audioEl);
+    expect(screen.getByRole('button', { name: 'إيقاف مؤقت' })).toBeInTheDocument();
+    expect(screen.getByText('00:24')).toBeInTheDocument();
+
+    // Update transcript & aspect without changing src/vtt/kind
+    rerender(
+      <MediaPlayerBlock
+        data={{
+          kind: 'audio',
+          title: 'ملخص ١ (محدّث)',
+          src: 'audio-meta.mp3',
+          durationSec: 60,
+          transcript: 'النص المحدث أثناء التشغيل',
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'إيقاف مؤقت' })).toBeInTheDocument();
+    expect(screen.getByText('00:24')).toBeInTheDocument();
+  });
+
+  it('clamps InteractiveSimBlock aria-valuenow to [0, maxY] while preserving aria-valuetext', () => {
+    render(
+      <InteractiveSimBlock
+        data={{
+          mode: 'linearModel',
+          prompt: 'اختبار حدود المؤشر',
+          initialX: 10,
+          initialW: 20,
+          initialB: 50,
+          minW: 0,
+          maxW: 20,
+          minB: -20,
+          maxB: 50,
+          maxY: 100,
+        }}
+      />,
+    );
+
+    const progress = screen.getByRole('progressbar');
+    expect(progress).toHaveAttribute('aria-valuenow', '100');
+    expect(progress).toHaveAttribute('aria-valuemax', '100');
+    expect(progress.getAttribute('aria-valuetext')).toContain('250');
+
+    const sliders = screen.getAllByRole('slider');
+    // w=0, b=-20 => predictedY = -20 (below 0)
+    fireEvent.change(sliders[1]!, { target: { value: '0' } });
+    fireEvent.change(sliders[2]!, { target: { value: '-20' } });
+    expect(progress).toHaveAttribute('aria-valuenow', '0');
+    expect(progress.getAttribute('aria-valuetext')).toContain('-20');
+  });
+
+  it('supports arrow-key navigation with single roving tabIndex on HeroHook, PredictOutput, and single-choice QuizQuestion radiogroups', () => {
+    const { unmount: unmountHero } = render(
+      <HeroHookBlock
+        data={{
+          title: 'تحدي البداية',
+          durationMin: 5,
+          goal: 'الهدف',
+          hook: 'المقدمة',
+          starterChallenge: {
+            prompt: 'اختر التوقع:',
+            options: [
+              { id: 'h1', text: 'خيار أول', isCorrect: false, feedback: 'فكر تاني' },
+              { id: 'h2', text: 'خيار ثاني', isCorrect: true, feedback: 'ممتاز' },
+            ],
+          },
+        }}
+      />,
+    );
+
+    const heroRadios = screen.getAllByRole('radio');
+    expect(heroRadios[0]).toHaveAttribute('tabindex', '0');
+    expect(heroRadios[1]).toHaveAttribute('tabindex', '-1');
+    heroRadios[0]!.focus();
+    fireEvent.keyDown(heroRadios[0]!, { key: 'ArrowDown' });
+    expect(heroRadios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(heroRadios[1]).toHaveAttribute('tabindex', '0');
+    expect(heroRadios[0]).toHaveAttribute('tabindex', '-1');
+    expect(document.activeElement).toBe(heroRadios[1]);
+    unmountHero();
+
+    const { unmount: unmountPredict } = render(
+      <PredictOutputBlock
+        data={{
+          prompt: 'ماذا يطبع؟',
+          code: 'print(1)',
+          runnable: false,
+          expectedOutput: '1',
+          options: [
+            { id: 'po1', text: '1', isCorrect: true, feedback: 'صحيح' },
+            { id: 'po2', text: '2', isCorrect: false, feedback: 'خطأ' },
+          ],
+          explanation: 'يطبع 1',
+        }}
+      />,
+    );
+    const predictRadios = screen.getAllByRole('radio');
+    expect(predictRadios[0]).toHaveAttribute('tabindex', '0');
+    expect(predictRadios[1]).toHaveAttribute('tabindex', '-1');
+    predictRadios[0]!.focus();
+    fireEvent.keyDown(predictRadios[0]!, { key: 'ArrowDown' });
+    expect(predictRadios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(predictRadios[1]).toHaveAttribute('tabindex', '0');
+    expect(document.activeElement).toBe(predictRadios[1]);
+    unmountPredict();
+
+    const { unmount: unmountSingleQuiz } = render(
+      <QuizQuestionBlock
+        blockId="quiz-roving"
+        data={{
+          question: 'سؤال أحادي:',
+          multiple: false,
+          randomizeOptions: false,
+          scored: false,
+          options: [
+            { id: 'q1', text: 'إجابة أ', isCorrect: true, feedback: 'صح' },
+            { id: 'q2', text: 'إجابة ب', isCorrect: false, feedback: 'خطأ' },
+          ],
+        }}
+      />,
+    );
+    const quizRadios = screen.getAllByRole('radio');
+    expect(quizRadios[0]).toHaveAttribute('tabindex', '0');
+    expect(quizRadios[1]).toHaveAttribute('tabindex', '-1');
+    quizRadios[0]!.focus();
+    fireEvent.keyDown(quizRadios[0]!, { key: 'ArrowDown' });
+    expect(quizRadios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(quizRadios[1]).toHaveAttribute('tabindex', '0');
+    expect(document.activeElement).toBe(quizRadios[1]);
+    unmountSingleQuiz();
+
+    render(
+      <QuizQuestionBlock
+        blockId="quiz-multi"
+        data={{
+          question: 'سؤال متعدد:',
+          multiple: true,
+          randomizeOptions: false,
+          scored: false,
+          options: [
+            { id: 'm1', text: 'اختيار 1', isCorrect: true, feedback: 'صح' },
+            { id: 'm2', text: 'اختيار 2', isCorrect: true, feedback: 'صح' },
+          ],
+        }}
+      />,
+    );
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'اختيار 1' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

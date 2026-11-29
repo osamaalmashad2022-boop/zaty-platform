@@ -10,6 +10,7 @@ import {
   Workflow,
   XCircle,
 } from 'lucide-react';
+import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import type {
   FlowchartShape,
   OrderFlowBuilderData,
@@ -30,15 +31,12 @@ const SHAPE_LABELS: Record<FlowchartShape, string> = {
 };
 
 function shuffleAvoidingAnswer(
+  seed: string,
   items: OrderFlowItem[],
   correctOrder: string[]
 ): OrderFlowItem[] {
   if (items.length <= 1) return [...items];
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
+  const copy = shuffleOptionsDeterministically(seed, items);
   const matchesCorrect = copy.every((item, idx) => item.id === correctOrder[idx]);
   if (matchesCorrect) {
     const first = copy.shift();
@@ -60,7 +58,7 @@ function FlowchartNodeVisual({
     status === 'correct'
       ? '#006E5A'
       : status === 'wrong'
-        ? '#E14B63'
+        ? '#B91C3C'
         : status === 'selected'
           ? '#006E5A'
           : '#163A3A';
@@ -148,11 +146,6 @@ export function OrderFlowBuilderBlock({
   onInteract,
   className = '',
 }: OrderFlowBuilderBlockProps) {
-  const [orderedItems, setOrderedItems] = useState<OrderFlowItem[]>(data.items);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
-  const [attemptCount, setAttemptCount] = useState(0);
-
   const dataSignature = JSON.stringify({
     mode: data.mode,
     prompt: data.prompt,
@@ -160,11 +153,22 @@ export function OrderFlowBuilderBlock({
     correctOrder: data.correctOrder,
   });
 
+  const [orderedItems, setOrderedItems] = useState<OrderFlowItem[]>(() =>
+    shuffleAvoidingAnswer(dataSignature, data.items, data.correctOrder),
+  );
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [attemptCount, setAttemptCount] = useState(0);
+  const [shuffleCount, setShuffleCount] = useState(0);
+  const [moveAnnouncement, setMoveAnnouncement] = useState('');
+
   useEffect(() => {
-    setOrderedItems(shuffleAvoidingAnswer(data.items, data.correctOrder));
+    setOrderedItems(shuffleAvoidingAnswer(dataSignature, data.items, data.correctOrder));
     setSelectedIndex(null);
     setChecked(false);
     setAttemptCount(0);
+    setShuffleCount(0);
+    setMoveAnnouncement('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataSignature]);
 
@@ -178,6 +182,7 @@ export function OrderFlowBuilderBlock({
     ) {
       return;
     }
+    const movedLabel = orderedItems[indexA]?.label ?? `العنصر ${indexA + 1}`;
     setOrderedItems((prev) => {
       const next = [...prev];
       [next[indexA], next[indexB]] = [next[indexB], next[indexA]];
@@ -185,6 +190,9 @@ export function OrderFlowBuilderBlock({
     });
     setSelectedIndex(null);
     setChecked(false);
+    setMoveAnnouncement(
+      `تم نقل «${movedLabel}» إلى الموضع ${indexB + 1} من ${orderedItems.length}.`,
+    );
   };
 
   const handleRowTap = (idx: number) => {
@@ -216,9 +224,14 @@ export function OrderFlowBuilderBlock({
   };
 
   const handleReset = () => {
-    setOrderedItems(shuffleAvoidingAnswer(data.items, data.correctOrder));
+    const nextCount = shuffleCount + 1;
+    setShuffleCount(nextCount);
+    setOrderedItems(
+      shuffleAvoidingAnswer(`${dataSignature}:${nextCount}`, data.items, data.correctOrder),
+    );
     setSelectedIndex(null);
     setChecked(false);
+    setMoveAnnouncement('تمت إعادة خلط العناصر.');
   };
 
   const isAllCorrect =
@@ -277,7 +290,7 @@ export function OrderFlowBuilderBlock({
                   status === 'correct'
                     ? 'border-[#006E5A] bg-[#E5F1EE]/50'
                     : status === 'wrong'
-                      ? 'border-[#E14B63] bg-[#FBEAEC]/50'
+                      ? 'border-[#B91C3C] bg-[#FBEAEC]/50'
                       : status === 'selected'
                         ? 'border-[#006E5A] bg-[#E5F1EE]/60'
                         : 'border-[#E2ECE9] bg-[#F6FAF9]'
@@ -291,7 +304,7 @@ export function OrderFlowBuilderBlock({
                   type="button"
                   onClick={() => handleRowTap(idx)}
                   aria-pressed={isSelected}
-                  className="flex-1 text-right focus:outline-none"
+                  className="flex-1 rounded-lg text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2"
                 >
                   {data.mode === 'flowchart' ? (
                     <div className="space-y-1">
@@ -314,19 +327,19 @@ export function OrderFlowBuilderBlock({
                 <div className="flex shrink-0 flex-col gap-1">
                   <button
                     type="button"
-                    aria-label={`تحريك العنصر ${idx + 1} لأعلى`}
+                    aria-label={`تحريك «${item.label}» لأعلى من الموضع ${idx + 1} إلى ${idx}`}
                     disabled={idx === 0}
                     onClick={() => swapPositions(idx, idx - 1)}
-                    className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#006E5A] disabled:opacity-35"
+                    className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#006E5A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2 disabled:opacity-35"
                   >
                     <ArrowUp className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    aria-label={`تحريك العنصر ${idx + 1} لأسفل`}
+                    aria-label={`تحريك «${item.label}» لأسفل من الموضع ${idx + 1} إلى ${idx + 2}`}
                     disabled={idx === orderedItems.length - 1}
                     onClick={() => swapPositions(idx, idx + 1)}
-                    className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#006E5A] disabled:opacity-35"
+                    className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-[#163A3A] hover:border-[#006E5A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2 disabled:opacity-35"
                   >
                     <ArrowDown className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -343,11 +356,15 @@ export function OrderFlowBuilderBlock({
         })}
       </ol>
 
+      <p className="sr-only" role="status" aria-live="polite">
+        {moveAnnouncement}
+      </p>
+
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={handleCheck}
-          className="min-h-[48px] flex-1 rounded-lg bg-[#006E5A] px-5 text-base font-bold text-white hover:bg-[#007a66]"
+          className="min-h-[48px] flex-1 rounded-lg bg-[#006E5A] px-5 text-base font-bold text-white hover:bg-[#007a66] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2"
         >
           تحقق من الترتيب
         </button>
@@ -355,7 +372,7 @@ export function OrderFlowBuilderBlock({
         <button
           type="button"
           onClick={handleReset}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-4 text-sm font-bold text-[#163A3A]"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-4 text-sm font-bold text-[#163A3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           <span>خلط تاني</span>
@@ -365,17 +382,18 @@ export function OrderFlowBuilderBlock({
       {checked && (
         <div
           role="status"
+          aria-live="polite"
           className={`rounded-xl border p-4 ${
             isAllCorrect
               ? 'border-[#006E5A]/40 bg-[#E5F1EE]'
-              : 'border-[#E14B63]/40 bg-[#FBEAEC]'
+              : 'border-[#B91C3C]/40 bg-[#FBEAEC]'
           }`}
         >
           <div className="flex items-start gap-2.5">
             {isAllCorrect ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
             ) : (
-              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#E14B63]" aria-hidden="true" />
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C3C]" aria-hidden="true" />
             )}
             <div className="space-y-1">
               <p className="text-sm sm:text-base font-bold text-[#163A3A]">

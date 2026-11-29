@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as skulptRunner from '@/lib/python/skulptRunner';
 import { CodeLabBlock } from '../CodeLabBlock';
+import { CodeViewBlock } from '../CodeViewBlock';
 import { ComparisonTabsBlock } from '../ComparisonTabsBlock';
 import { FlipCardsBlock } from '../FlipCardsBlock';
 import { MatchingPairsBlock } from '../MatchingPairsBlock';
@@ -70,15 +72,30 @@ describe('Interactive blocks and Skulpt CodeLab', () => {
       />
     );
 
+    const radiogroup = container.querySelector('[role="radiogroup"]');
+    expect(radiogroup).toBeTruthy();
+    const headingId = container.querySelector('h3')?.id;
+    expect(headingId).toBeTruthy();
+    expect(radiogroup?.getAttribute('aria-labelledby')).toBe(headingId);
+
+    const wrongRadio = findButton('شاشة فاضية');
+    const rightRadio = findButton('هدف وعائق');
+    expect(wrongRadio).toHaveAttribute('role', 'radio');
+    expect(wrongRadio).toHaveAttribute('aria-checked', 'false');
+    expect(wrongRadio).not.toHaveAttribute('aria-pressed');
+
     act(() => {
-      findButton('شاشة فاضية').click();
+      wrongRadio.click();
     });
+    expect(wrongRadio).toHaveAttribute('aria-checked', 'true');
     expect(container.textContent).toContain('افتكر: لازم هدف وعائق.');
     expect(onAttempt).toHaveBeenCalledWith({ isCorrect: false, attemptNumber: 1 });
 
     act(() => {
-      findButton('هدف وعائق').click();
+      rightRadio.click();
     });
+    expect(rightRadio).toHaveAttribute('aria-checked', 'true');
+    expect(wrongRadio).toHaveAttribute('aria-checked', 'false');
     expect(container.textContent).toContain('بالظبط يا مبرمج!');
     expect(onAttempt).toHaveBeenCalledWith({ isCorrect: true, attemptNumber: 2 });
     expect(onComplete).toHaveBeenCalledWith(true);
@@ -116,6 +133,9 @@ describe('Interactive blocks and Skulpt CodeLab', () => {
     act(() => {
       findButton(/من غير مشكلة/).click();
     });
+    // Empty bucket hint maintains >=4.5:1 contrast (no /70 opacity on text-[#3B5A58])
+    const emptyHint = container.querySelector('p.text-center.text-xs');
+    expect(emptyHint?.className ?? '').not.toContain('text-[#3B5A58]/70');
     act(() => {
       findButton('تحقق من التصنيف').click();
     });
@@ -140,12 +160,22 @@ describe('Interactive blocks and Skulpt CodeLab', () => {
       />
     );
 
+    const leftBtn1 = findButton('التفكيك');
+    const rightBtn1 = findButton('تقسيم المشكلة');
+    expect(leftBtn1).toHaveAttribute('aria-pressed', 'false');
+
     act(() => {
-      findButton('التفكيك').click();
+      leftBtn1.click();
     });
+    expect(leftBtn1).toHaveAttribute('aria-pressed', 'true');
     act(() => {
-      findButton('تقسيم المشكلة').click();
+      rightBtn1.click();
     });
+    expect(leftBtn1).toHaveAttribute('aria-pressed', 'false');
+    expect(leftBtn1.getAttribute('aria-label')).toContain('تقسيم المشكلة');
+    expect(container.querySelector('[role="status"][aria-live="polite"]')?.textContent).toContain(
+      'تقسيم المشكلة',
+    );
     act(() => {
       findButton('التجريد').click();
     });
@@ -225,6 +255,12 @@ describe('Interactive blocks and Skulpt CodeLab', () => {
     expect(container.textContent).toContain('اسمك؟');
     const inlineInput = container.querySelector<HTMLInputElement>('input[type="text"]')!;
     expect(inlineInput).toBeTruthy();
+    expect(inlineInput.id).toBeTruthy();
+    const promptLabel = Array.from(container.querySelectorAll('label')).find((l) =>
+      l.textContent?.includes('اسمك؟'),
+    );
+    expect(promptLabel).toHaveAttribute('for', inlineInput.id);
+    expect(findButton('إرسال').className).toContain('focus-visible:ring-[#2EC4B6]');
 
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -368,5 +404,425 @@ describe('Interactive blocks and Skulpt CodeLab', () => {
     expect(container.textContent).toContain('استكشفت 2 من 2');
     expect(container.textContent).toContain('لا تجمع نص مع رقم.');
     expect(onComplete).toHaveBeenCalledWith(true);
+  });
+
+  it('wires ComparisonTabsBlock ARIA tab/tabpanel attributes, aria-live counter, and RTL keyboard arrow navigation', () => {
+    renderNode(
+      <ComparisonTabsBlock
+        blockId="ct-a11y"
+        data={{
+          heading: 'مقارنة طرق الترتيب',
+          tabs: [
+            { id: 't1', label: 'الأول', body: 'محتوى الأول' },
+            { id: 't2', label: 'الثاني', body: 'محتوى الثاني' },
+            { id: 't3', label: 'الثالث', body: 'محتوى الثالث' },
+          ],
+        }}
+      />,
+    );
+
+    const liveCounter = container.querySelector('[aria-live="polite"]');
+    expect(liveCounter?.textContent).toContain('استكشفت 1 من 3');
+
+    const tabs = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    expect(tabs).toHaveLength(3);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(tabs[0]).toHaveAttribute('tabindex', '0');
+    expect(tabs[1]).toHaveAttribute('tabindex', '-1');
+    expect(tabs[2]).toHaveAttribute('tabindex', '-1');
+
+    const initialPanel = container.querySelector('[role="tabpanel"]');
+    expect(initialPanel).toHaveAttribute('tabindex', '0');
+    expect(tabs[0].getAttribute('aria-controls')).toBe(initialPanel?.getAttribute('id'));
+    expect(initialPanel?.getAttribute('aria-labelledby')).toBe(tabs[0].getAttribute('id'));
+
+    // RTL: ArrowLeft advances to next tab (t1 -> t2 -> t3 -> wraps to t1)
+    act(() => {
+      tabs[0].focus();
+      tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+    expect(container.textContent).toContain('محتوى الثاني');
+
+    act(() => {
+      tabs[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(tabs[2]);
+    expect(tabs[2]).toHaveAttribute('aria-selected', 'true');
+    expect(container.textContent).toContain('محتوى الثالث');
+
+    act(() => {
+      tabs[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+
+    // RTL: ArrowRight moves to previous tab (t1 -> wraps to t3)
+    act(() => {
+      tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(tabs[2]);
+    expect(tabs[2]).toHaveAttribute('aria-selected', 'true');
+
+    act(() => {
+      tabs[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('adds visible focus-visible rings on OrderFlowBuilderBlock and CodeLabBlock and aria-live="polite" on live outputs', async () => {
+    renderNode(
+      <OrderFlowBuilderBlock
+        data={{
+          mode: 'steps',
+          prompt: 'رتب الخطوات',
+          items: [
+            { id: 's1', label: 'خطوة ١' },
+            { id: 's2', label: 'خطوة ٢' },
+          ],
+          correctOrder: ['s1', 's2'],
+          feedback: { correct: 'صحيح', incorrect: 'جرّب تاني' },
+        }}
+      />,
+    );
+
+    const rowBtn = findButton('خطوة ١');
+    expect(rowBtn.className).toContain('focus-visible:ring-2');
+    expect(rowBtn.className).not.toContain('focus:outline-none');
+
+    const moveButtons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('button[aria-label*="تحريك"]'),
+    );
+    expect(moveButtons.some((btn) => btn.getAttribute('aria-label')?.includes('خطوة'))).toBe(true);
+    const enabledMoveBtn = moveButtons.find((btn) => !btn.disabled)!;
+    act(() => {
+      enabledMoveBtn.click();
+    });
+    expect(container.querySelector('p.sr-only[aria-live="polite"]')?.textContent).toContain(
+      'تم نقل',
+    );
+
+    act(() => {
+      findButton('تحقق من الترتيب').click();
+    });
+    const orderStatus = container.querySelector('[role="status"]');
+    expect(orderStatus).toHaveAttribute('aria-live', 'polite');
+
+    vi.spyOn(skulptRunner, 'runPython').mockResolvedValueOnce({
+      ok: true,
+      stdout: 'hello\n',
+      durationMs: 5,
+    });
+    renderNode(
+      <CodeLabBlock
+        blockId="cl-a11y"
+        data={{
+          mode: 'freeRun',
+          prompt: 'اطبع رسالة',
+          starterCode: 'print("hello")',
+          solutionCode: 'print("hello")',
+          checks: [],
+          hint: 'تلميح',
+        }}
+      />,
+    );
+
+    const textarea = container.querySelector('textarea')!;
+    expect(textarea.className).toContain('focus-visible:ring-2');
+    expect(textarea.className).not.toContain('focus:outline-none');
+
+    await act(async () => {
+      findButton('شغّل الكود').click();
+      await Promise.resolve();
+    });
+    const pre = container.querySelector('pre');
+    expect(pre).toHaveAttribute('aria-live', 'polite');
+    expect(pre?.textContent).toContain('hello');
+  });
+
+  it('shuffles QuizQuestionBlock options deterministically without hydration mismatch and respects randomizeOptions: false', () => {
+    const fourOptions = [
+      { id: 'a', text: 'الخيار الأول', isCorrect: true, feedback: 'صح' },
+      { id: 'b', text: 'الخيار الثاني', isCorrect: false, feedback: 'خطأ' },
+      { id: 'c', text: 'الخيار الثالث', isCorrect: false, feedback: 'خطأ' },
+      { id: 'd', text: 'الخيار الرابع', isCorrect: false, feedback: 'خطأ' },
+    ];
+
+    renderNode(
+      <QuizQuestionBlock
+        blockId="qq-det-1"
+        data={{
+          question: 'اختر الإجابة:',
+          multiple: false,
+          scored: true,
+          options: fourOptions,
+        }}
+      />,
+    );
+    const firstOrder = Array.from(
+      container.querySelectorAll('[role="radiogroup"] button'),
+    ).map((b) => b.textContent?.trim());
+
+    renderNode(
+      <QuizQuestionBlock
+        blockId="qq-det-1"
+        data={{
+          question: 'اختر الإجابة:',
+          multiple: false,
+          scored: true,
+          options: fourOptions,
+        }}
+      />,
+    );
+    const secondOrder = Array.from(
+      container.querySelectorAll('[role="radiogroup"] button'),
+    ).map((b) => b.textContent?.trim());
+
+    expect(secondOrder).toEqual(firstOrder);
+    expect(firstOrder).not.toEqual(fourOptions.map((o) => o.text));
+
+    // Preserves order when randomizeOptions: false
+    renderNode(
+      <QuizQuestionBlock
+        blockId="qq-fixed"
+        data={{
+          question: 'سؤال ثابت:',
+          multiple: false,
+          scored: false,
+          randomizeOptions: false,
+          options: fourOptions,
+        }}
+      />,
+    );
+    const fixedOrder = Array.from(
+      container.querySelectorAll('[role="radiogroup"] button'),
+    ).map((b) => b.textContent?.trim());
+    expect(fixedOrder).toEqual(fourOptions.map((o) => o.text));
+  });
+
+  it('forwards CodeLabBlock data.files to runPython and runCodeLabChecks even without hiddenPrefix, and cancels pending runs on card switch', async () => {
+    const runSpy = vi.spyOn(skulptRunner, 'runPython').mockResolvedValueOnce({
+      ok: true,
+      stdout: 'hello from vfs\n',
+      durationMs: 5,
+    });
+    const checkSpy = vi.spyOn(skulptRunner, 'runCodeLabChecks').mockResolvedValueOnce({
+      allPassed: true,
+      passedCount: 1,
+      totalCount: 1,
+      results: [{ checkId: 'c1', label: 'قراءة الملف', passed: true, stdout: 'hello from vfs\n' }],
+    });
+
+    const vfsFiles = { 'notes.txt': 'hello from vfs' };
+    renderNode(
+      <CodeLabBlock
+        blockId="cl-vfs"
+        data={{
+          mode: 'freeRun',
+          prompt: 'اقرأ الملف notes.txt واطبع محتواه',
+          starterCode: 'with open("notes.txt") as f:\n    print(f.read())',
+          solutionCode: 'with open("notes.txt") as f:\n    print(f.read())',
+          files: vfsFiles,
+          checks: [{ id: 'c1', label: 'قراءة الملف', stdin: [], contains: 'hello from vfs' }],
+          hint: 'استخدم open()',
+        }}
+      />,
+    );
+
+    await act(async () => {
+      findButton('شغّل الكود').click();
+      await Promise.resolve();
+    });
+
+    expect(runSpy).toHaveBeenCalledWith(
+      'with open("notes.txt") as f:\n    print(f.read())',
+      expect.objectContaining({
+        hiddenPrefix: undefined,
+        files: vfsFiles,
+      }),
+    );
+
+    await act(async () => {
+      findButton('تحقق من الحل').click();
+      await Promise.resolve();
+    });
+
+    expect(checkSpy).toHaveBeenCalledWith(
+      'with open("notes.txt") as f:\n    print(f.read())',
+      [{ id: 'c1', label: 'قراءة الملف', stdin: [], contains: 'hello from vfs' }],
+      undefined,
+      undefined,
+      vfsFiles,
+    );
+
+    // Pending input() + AbortController cleanup on data switch
+    let capturedAbortSignal: AbortSignal | undefined;
+    let rejectFromInput = false;
+    runSpy.mockImplementationOnce(async (_code, options) => {
+      capturedAbortSignal = options?.signal;
+      try {
+        await options?.onInputRequest?.('أدخل اسم الملف:');
+      } catch {
+        rejectFromInput = true;
+      }
+      return { ok: false, stdout: '', durationMs: 0 };
+    });
+
+    await act(async () => {
+      findButton('شغّل الكود').click();
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain('أدخل اسم الملف:');
+    expect(container.querySelector('input[type="text"]')).toBeTruthy();
+
+    await act(async () => {
+      renderNode(
+        <CodeLabBlock
+          blockId="cl-next"
+          data={{
+            mode: 'freeRun',
+            prompt: 'بطاقة جديدة',
+            starterCode: 'print("card 2")',
+            solutionCode: 'print("card 2")',
+            checks: [],
+            hint: 'اطبع card 2',
+          }}
+        />,
+      );
+      await Promise.resolve();
+    });
+
+    expect(capturedAbortSignal?.aborted).toBe(true);
+    expect(rejectFromInput).toBe(true);
+    expect(container.querySelector('input[type="text"]')).toBeNull();
+    expect(container.textContent).not.toContain('أدخل اسم الملف:');
+    expect(findButton('شغّل الكود')).toBeTruthy();
+  });
+
+  it('recovers CodeViewBlock isRunning state and renders Arabic error fallback if runPython rejects', async () => {
+    vi.spyOn(skulptRunner, 'runPython').mockRejectedValueOnce(new Error('Worker crashed'));
+
+    renderNode(
+      <CodeViewBlock
+        data={{
+          title: 'مثال قابل للتشغيل',
+          code: 'print("مرحبًا")',
+          runnable: true,
+        }}
+      />,
+    );
+
+    await act(async () => {
+      findButton('جرّب تشغيل الكود').click();
+      await Promise.resolve();
+    });
+
+    // isRunning must recover to false (button label returns from إيقاف to جرّب تشغيل الكود)
+    const runBtnAfter = findButton('جرّب تشغيل الكود');
+    expect(runBtnAfter).toBeTruthy();
+    expect(runBtnAfter.className).toContain('focus-visible:ring-[#2EC4B6]');
+    expect(findButton('نسخ').className).toContain('focus-visible:ring-[#2EC4B6]');
+    expect(container.textContent).toContain('حدث خطأ غير متوقع أثناء تشغيل الكود');
+    expect(container.textContent).toContain('Worker crashed');
+  });
+
+  it('clears isChecking and ignores stale evaluation when Reset is clicked during runCodeLabChecks', async () => {
+    let resolveCheck!: (value: skulptRunner.CodeLabEvaluationResult) => void;
+    vi.spyOn(skulptRunner, 'runCodeLabChecks').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve;
+        }),
+    );
+
+    renderNode(
+      <CodeLabBlock
+        blockId="cl-reset-check"
+        data={{
+          mode: 'freeRun',
+          prompt: 'اختبار إعادة الضبط أثناء الفحص',
+          starterCode: 'print(1)',
+          solutionCode: 'print(1)',
+          checks: [{ id: 'c1', label: 'اختبار ١', stdin: [], contains: '1' }],
+          hint: 'اطبع 1',
+        }}
+      />,
+    );
+
+    await act(async () => {
+      findButton('تحقق من الحل').click();
+      await Promise.resolve();
+    });
+    expect(findButton('جاري الفحص...')).toBeDisabled();
+    expect(findButton('شغّل الكود')).toBeDisabled();
+
+    act(() => {
+      findButton('إعادة الكود الأصلي').click();
+    });
+
+    // isChecking must clear immediately on Reset so buttons recover
+    expect(findButton('تحقق من الحل')).toBeEnabled();
+    expect(findButton('شغّل الكود')).toBeEnabled();
+
+    await act(async () => {
+      resolveCheck({
+        allPassed: true,
+        passedCount: 1,
+        totalCount: 1,
+        results: [{ checkId: 'c1', label: 'اختبار ١', passed: true, stdout: '1\n' }],
+      });
+      await Promise.resolve();
+    });
+
+    expect(findButton('تحقق من الحل')).toBeEnabled();
+    expect(container.textContent).not.toContain('ممتاز يا مبرمج! كل الاختبارات نجحت.');
+  });
+
+  it('clears CodeViewBlock copy timeout on unmount without stale state updates', async () => {
+    vi.useFakeTimers();
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      renderNode(
+        <CodeViewBlock
+          data={{
+            title: 'نسخ آمن',
+            code: 'x = 1',
+          }}
+        />,
+      );
+
+      await act(async () => {
+        findButton('نسخ').click();
+        await Promise.resolve();
+      });
+      expect(writeText).toHaveBeenCalledWith('x = 1');
+      expect(findButton('تم النسخ')).toBeTruthy();
+
+      act(() => {
+        root.unmount();
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(errorSpy).not.toHaveBeenCalled();
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      } else {
+        delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+      }
+      vi.useRealTimers();
+      // Re-create root cleanly for afterEach unmount
+      root = createRoot(container);
+    }
   });
 });
