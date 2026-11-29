@@ -348,6 +348,12 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
               block.data.hiddenPrefix,
             );
             for (const check of block.data.checks) {
+              if (check.expectedOutputRegex) {
+                expect(
+                  check.expectedOutputRegex,
+                  `${lesson.id}/${block.id}/${check.id} must avoid regex lookbehind for Safari <16.4 compatibility`,
+                ).not.toMatch(/\(\?</);
+              }
               const stdout = await runCodeInLocalSkulpt(
                 fullCode,
                 check.stdin,

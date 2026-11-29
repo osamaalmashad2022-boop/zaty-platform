@@ -332,7 +332,7 @@ export const LESSON_13_1: LessonPack = {
                 id: 'chk-cmd-tok',
                 label: 'طباعة الكلمة الأولى open ثم العدد 4',
                 stdin: [],
-                expectedOutputRegex: '^(?<![\\s\\S])open\\n4\\s*(?![\\s\\S]*\\S)',
+                expectedOutputRegex: '^open\\n4\\s*(?![\\s\\S]*\\S)',
               },
             ],
             hint: 'فكّر في خطوتين: أولاً حوّل النص إلى قائمة كلمات، ثم اقرأ أول عنصر منها واحسب طولها.',

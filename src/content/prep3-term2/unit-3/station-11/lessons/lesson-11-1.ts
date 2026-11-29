@@ -346,7 +346,7 @@ export const LESSON_11_1: LessonPack = {
                 id: 'chk-first-line',
                 label: 'طباعة السطر الأول Math: 95 فقط',
                 stdin: [],
-                expectedOutputRegex: '^(?<![\\s\\S])Math: 95\\s*(?![\\s\\S]*\\S)',
+                expectedOutputRegex: '^Math: 95\\s*(?![\\s\\S]*\\S)',
               },
             ],
             hint: 'افتح الملف أولاً في متغير، ثم استدعِ دالة قراءة السطر الواحد عليه، ولا تنسَ الطباعة وإغلاق الملف.',

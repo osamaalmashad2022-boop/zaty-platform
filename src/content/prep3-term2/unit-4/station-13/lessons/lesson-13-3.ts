@@ -346,7 +346,7 @@ export const LESSON_13_3: LessonPack = {
                 id: 'chk-classify',
                 label: 'تصنيف التعليق إلى Positive بنجاح',
                 stdin: [],
-                expectedOutputRegex: '^(?<![\\s\\S])Positive\\s*(?![\\s\\S]*\\S)',
+                expectedOutputRegex: '^Positive\\s*(?![\\s\\S]*\\S)',
               },
             ],
             hint: 'ادمج ما تعلمته في الدروس الثلاثة: توحيد وتقطيع النص، ثم حساب الرصيد، ثم التصنيف الشرطي.',

@@ -334,7 +334,7 @@ export const LESSON_15_2: LessonPack = {
                 id: 'chk-free-gb',
                 label: 'طباعة المساحة المتبقية Free: 7 GB',
                 stdin: [],
-                expectedOutputRegex: '^(?<![\\s\\S])Free: 7 GB\\s*(?![\\s\\S]*\\S)',
+                expectedOutputRegex: '^Free: 7 GB\\s*(?![\\s\\S]*\\S)',
               },
             ],
             hint: 'اطرح المساحة المستهلكة من الإجمالية أولاً، ثم حوّل الناتج إلى نص قبل دمجه مع الكلمتين.',
