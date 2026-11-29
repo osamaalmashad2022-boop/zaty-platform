@@ -299,6 +299,35 @@ export const LESSON_11_3: LessonPack = {
       ],
     },
     {
+      id: '11.3-c6s',
+      title: 'تجميع جزئي · رتّب كتل نسخ ملف بـ with open',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '11.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل مشروع التقرير الكامل، رتّب سطور قراءة ملف `"in.txt"` بـ `with open` ثم كتابة العنوان `"Copy:\\n"` متبوعًا بالمحتوى في `"out.txt"`:',
+            items: [
+              { id: 's1', label: '`with open("in.txt", "r") as f_in:`' },
+              { id: 's2', label: '`    text = f_in.read()`' },
+              { id: 's3', label: '`with open("out.txt", "w") as f_out:`' },
+              { id: 's4', label: '`    f_out.write("Copy:\\n")`' },
+              { id: 's5', label: '`    f_out.write(text)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'تجميع رائع! `with open` تغلق كل ملف تلقائيًا بمجرد انتهاء الكتلة المزاحة.',
+              incorrect: 'اقرأ `text` داخل كتلة `f_in` أولًا، ثم افتح `out.txt` بوضع `"w"` واكتب العنوان `"Copy:\\n"` قبل `text`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '11.3-c6b',
       title: 'جرّب بنفسك · مشروع تقرير الملفات بـ with open',
       role: 'tryIt',

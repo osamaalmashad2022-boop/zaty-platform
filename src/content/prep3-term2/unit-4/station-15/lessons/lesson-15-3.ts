@@ -286,6 +286,36 @@ export const LESSON_15_3: LessonPack = {
       ],
     },
     {
+      id: '15.3-c6s',
+      title: 'تجميع جزئي · رتّب كتل دالة تمييز المهارات بـ or',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '15.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل التحدي المستقل الأخير، رتّب سطور دالة `check_task(task)` التي تتحقق من مهارتين بشريتين باستخدام `or`:',
+            items: [
+              { id: 's1', label: '`def check_task(task):`' },
+              { id: 's2', label: '`    if task == "design" or task == "mentor":`' },
+              { id: 's3', label: '`        return "Human Lead"`' },
+              { id: 's4', label: '`    else:`' },
+              { id: 's5', label: '`        return "Automated"`' },
+              { id: 's6', label: '`print("Role:", check_task("design"))`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6'],
+            feedback: {
+              correct: 'ترتيب ممتاز! شرط `== ... or ... ==` مهيأ الآن تمامًا للتطبيق الحر في `skill_check`.',
+              incorrect: 'ابدأ بتعريف `check_task(task)`، ثم شرط `if` مع `or` وإرجاعه، يليه `else:` وإرجاعه، وأخيرًا `print`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '15.3-c6b',
       title: 'جرّب بنفسك · تصنيف المهارات البشرية والأدوات الرقمية',
       role: 'tryIt',

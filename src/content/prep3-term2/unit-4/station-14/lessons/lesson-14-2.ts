@@ -297,6 +297,34 @@ export const LESSON_14_2: LessonPack = {
       ],
     },
     {
+      id: '14.2-c6s',
+      title: 'تجميع جزئي · رتّب كتل فحص الإحداثي داخل مستطيل الإحاطة',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '14.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تحدي المحور الرأسي Y المستقل، رتّب سطور دالة تفحص وجود الإحداثي `x` بين `x_min` و `x_max` باستخدام `and` ثم تطبع النتيجة:',
+            items: [
+              { id: 's1', label: '`def is_inside_x(x, x_min, x_max):`' },
+              { id: 's2', label: '`    in_x = x >= x_min and x <= x_max`' },
+              { id: 's3', label: '`    return in_x`' },
+              { id: 's4', label: '`print("Inside X:", is_inside_x(55, 20, 100))`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب سليم! ربطت طرفي النطاق بمعامل `and` وأرجعت القيمة المنطقية قبل طباعتها.',
+              incorrect: 'ابدأ بتعريف الدالة، ثم حساب `in_x` بشرطي `>=` و `<=` مع `and`، ثم `return in_x`، وأخيرًا استدعاؤها في `print`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '14.2-c6b',
       title: 'جرّب بنفسك · فحص المحور الرأسي Y لمستطيل الإحاطة',
       role: 'tryIt',

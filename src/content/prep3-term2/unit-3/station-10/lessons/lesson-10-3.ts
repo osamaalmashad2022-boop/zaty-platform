@@ -290,6 +290,36 @@ export const LESSON_10_3: LessonPack = {
       ],
     },
     {
+      id: '10.3-c6s',
+      title: 'تجميع جزئي · رتّب مراحل تقرير القاموس والمعدل',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة المشروع بنفسك، رتّب سطور تقرير الدرجات: تعريف القاموس، ثم حلقة `items()` وطباعة كل زوج، فحساب المتوسط `avg`، وأخيرًا شرط التقدير:',
+            items: [
+              { id: 's1', label: '`marks = {"Tech": 90, "Science": 80}`' },
+              { id: 's2', label: '`for subj, val in marks.items():`' },
+              { id: 's3', label: '`    print(subj, ":", val)`' },
+              { id: 's4', label: '`avg = sum(marks.values()) / len(marks)`' },
+              { id: 's5', label: '`if avg >= 85:`' },
+              { id: 's6', label: '`    print("Status: Excellent")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6'],
+            feedback: {
+              correct: 'بناء متكامل سليم! أصبحت خطوات المرور على `.items()` ثم حساب `.values()` واضحًة للتطبيق الحر.',
+              incorrect: 'ابدأ بالقاموس، ثم حلقة `items()` والطباعة المزاحة، ثم حساب `avg` من `values()`، وأخيرًا جملة `if avg >= 85:`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '10.3-c6b',
       title: 'مشروع السجل الرقمي · طبّق بنفسك',
       role: 'tryIt',
@@ -310,6 +340,18 @@ export const LESSON_10_3: LessonPack = {
                 label: 'طباعة مادة Math ودرجتها 90 بصيغة Math : 90',
                 stdin: [],
                 expectedOutputRegex: 'Math\\s*:\\s*90',
+              },
+              {
+                id: 'chk-sci',
+                label: 'طباعة مادة Science ودرجتها 80 بصيغة Science : 80',
+                stdin: [],
+                expectedOutputRegex: 'Science\\s*:\\s*80',
+              },
+              {
+                id: 'chk-arabic',
+                label: 'طباعة مادة Arabic ودرجتها 100 بصيغة Arabic : 100',
+                stdin: [],
+                expectedOutputRegex: 'Arabic\\s*:\\s*100',
               },
               {
                 id: 'chk-proj-avg',

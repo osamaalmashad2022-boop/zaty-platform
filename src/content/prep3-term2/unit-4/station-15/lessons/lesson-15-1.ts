@@ -318,6 +318,36 @@ export const LESSON_15_1: LessonPack = {
       ],
     },
     {
+      id: '15.1-c6s',
+      title: 'تجميع جزئي · رتّب كتل دالة التحكم في جهاز IoT',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '15.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل برمجة عمود الإنارة الذكي، رتّب سطور دالة `smart_fan(temp)` التي تشغّل المروحة عند تجاوز 30 درجة ثم استدعاؤها:',
+            items: [
+              { id: 's1', label: '`def smart_fan(temp):`' },
+              { id: 's2', label: '`    if temp > 30:`' },
+              { id: 's3', label: '`        return "FAN_ON"`' },
+              { id: 's4', label: '`    else:`' },
+              { id: 's5', label: '`        return "FAN_OFF"`' },
+              { id: 's6', label: '`print("Fan:", smart_fan(34))`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6'],
+            feedback: {
+              correct: 'ممتاز! أصبحت قاعدة IoT التلقائية (حساس -> شرط عتبة -> قرار تشغيل/إيقاف) جاهزة للتنفيذ الحر.',
+              incorrect: 'رتّب تعريف `smart_fan(temp)`، ثم كتلة `if temp > 30:` و`return`، ثم `else:` و`return`، وأخيرًا `print`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '15.1-c6b',
       title: 'جرّب بنفسك · عمود الإنارة الذكي في الشوارع',
       role: 'tryIt',

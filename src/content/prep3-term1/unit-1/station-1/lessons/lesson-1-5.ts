@@ -383,6 +383,36 @@ export const LESSON_1_5: LessonPack = {
       ],
     },
     {
+      id: '1.5-c10s',
+      title: 'تجميع جزئي · رتّب الحلقة التراكمية وحساب المتوسط خارجها',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '1.5-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل التحدي الختامي المستقل، رتّب السطور لتجميع ٤ درجات في `total`، ثم حساب المتوسط خارج الحلقة وتقييم النجاح:',
+            items: [
+              { id: 's1', label: '`total = 0`' },
+              { id: 's2', label: '`for i in range(4):`' },
+              { id: 's3', label: '`    total += float(input("Score: "))`' },
+              { id: 's4', label: '`avg = total / 4`' },
+              { id: 's5', label: '`if avg >= 50:`' },
+              { id: 's6', label: '`    print("Pass")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6'],
+            feedback: {
+              correct: 'بناء منطقي رائع! الحساب التراكمي داخل الحلقة بالمسافة البادئة، ثم حساب `avg` خارجها بعد انتهاء التكرار.',
+              incorrect: 'ابدأ بتصفير `total`، ثم حلقة `for` وبداخلها `total += ...`، وبعد انتهاء الحلقة احسب `avg = total / 4` ثم اختبر `if avg >= 50:`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '1.5-c11',
       title: 'تحدي ختام المحطة ١: برنامج حساب الدرجات والنجاح',
       role: 'tryIt',

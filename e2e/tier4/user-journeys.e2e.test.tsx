@@ -399,26 +399,26 @@ describe('Tier 4 — Real-World End-to-End User Journeys (5 Scenarios)', () => {
       const { unmount: unmountLesson } = render(l111El);
 
       // Card 1 (11.1-c1 heroHook): select radio option -> Next
-      expect(await screen.findByText(/البطاقة 1 من 10/)).toBeInTheDocument();
+      expect(await screen.findByText(/البطاقة 1 من 11/)).toBeInTheDocument();
       fireEvent.click(screen.getAllByRole('radio')[0]!);
       fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
 
       // Card 2 (11.1-c2 mediaPlayer + infographic): Next
-      expect(await screen.findByText(/البطاقة 2 من 10/)).toBeInTheDocument();
+      expect(await screen.findByText(/البطاقة 2 من 11/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
 
       // Card 3 (11.1-c2b comparisonTabs): visit second tab -> Next
-      expect(await screen.findByText(/البطاقة 3 من 10/)).toBeInTheDocument();
+      expect(await screen.findByText(/البطاقة 3 من 11/)).toBeInTheDocument();
       const tabs = screen.getAllByRole('tab');
       fireEvent.click(tabs[1]!);
       fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
 
       // Card 4 (11.1-c3 codeView): Next
-      expect(await screen.findByText(/البطاقة 4 من 10/)).toBeInTheDocument();
+      expect(await screen.findByText(/البطاقة 4 من 11/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
 
       // Card 5 (11.1-c4 predictOutput): choose prediction & run live Skulpt -> Next
-      expect(await screen.findByText(/البطاقة 5 من 10/)).toBeInTheDocument();
+      expect(await screen.findByText(/البطاقة 5 من 11/)).toBeInTheDocument();
       fireEvent.click(screen.getAllByRole('radio')[0]!);
       fireEvent.click(screen.getByRole('button', { name: /شغّل الكود واكتشف الحقيقة/ }));
       await waitFor(() => {
@@ -427,12 +427,12 @@ describe('Tier 4 — Real-World End-to-End User Journeys (5 Scenarios)', () => {
       fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
 
       // Card 6 (11.1-c5 spotBug): tap line 2 -> Next
-      expect(await screen.findByText(/البطاقة 6 من 10/)).toBeInTheDocument();
+      expect(await screen.findByText(/البطاقة 6 من 11/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /فحص السطر 2/ }));
       fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
 
       // Card 7 (11.1-c6 codeLab fillLine 11.1-fill): fail once (real friction) then pass via Skulpt VFS
-      expect(await screen.findByText(/البطاقة 7 من 10/)).toBeInTheDocument();
+      expect(await screen.findByText(/البطاقة 7 من 11/)).toBeInTheDocument();
       const nextCard7 = screen.getByRole('button', { name: /التالي/ });
       expect(nextCard7).toBeDisabled();
 
@@ -454,10 +454,15 @@ describe('Tier 4 — Real-World End-to-End User Journeys (5 Scenarios)', () => {
       expect(nextCard7).toBeEnabled();
       fireEvent.click(nextCard7);
 
-      // Card 8 (11.1-c6b codeLab freeRun 11.1-codelab): run code offline then verify solution via Skulpt VFS
-      expect(await screen.findByText(/البطاقة 8 من 10/)).toBeInTheDocument();
-      const nextCard8 = screen.getByRole('button', { name: /التالي/ });
-      expect(nextCard8).toBeDisabled();
+      // Card 8 (11.1-c6s orderFlowBuilder scaffolded 11.1-scaffold): verify order -> Next
+      expect(await screen.findByText(/البطاقة 8 من 11/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /تحقق من الترتيب/ }));
+      fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
+
+      // Card 9 (11.1-c6b codeLab freeRun 11.1-codelab): run code offline then verify solution via Skulpt VFS
+      expect(await screen.findByText(/البطاقة 9 من 11/)).toBeInTheDocument();
+      const nextCard9 = screen.getByRole('button', { name: /التالي/ });
+      expect(nextCard9).toBeDisabled();
 
       fireEvent.change(screen.getByLabelText('محرر كود Python'), {
         target: {
@@ -468,22 +473,22 @@ describe('Tier 4 — Real-World End-to-End User Journeys (5 Scenarios)', () => {
       await waitFor(() => {
         expect(screen.getByText(/Math: 95/)).toBeInTheDocument();
       });
-      expect(nextCard8).toBeDisabled();
+      expect(nextCard9).toBeDisabled();
 
       fireEvent.click(screen.getByRole('button', { name: /تحقق من الحل/ }));
       await waitFor(() => {
         expect(screen.getByText(/كل الاختبارات نجحت/)).toBeInTheDocument();
       });
-      expect(nextCard8).toBeEnabled();
-      fireEvent.click(nextCard8);
+      expect(nextCard9).toBeEnabled();
+      fireEvent.click(nextCard9);
 
-      // Card 9 (11.1-c7 quizQuestion): select answer -> Next
-      expect(await screen.findByText(/البطاقة 9 من 10/)).toBeInTheDocument();
+      // Card 10 (11.1-c7 quizQuestion): select answer -> Next
+      expect(await screen.findByText(/البطاقة 10 من 11/)).toBeInTheDocument();
       fireEvent.click(screen.getAllByRole('radio')[0]!);
       fireEvent.click(screen.getByRole('button', { name: /التالي/ }));
 
-      // Card 10 (11.1-c8 summary): finish lesson offline -> awards +50 XP & saves to Dexie
-      expect(await screen.findByText(/البطاقة 10 من 10/)).toBeInTheDocument();
+      // Card 11 (11.1-c8 summary): finish lesson offline -> awards +50 XP & saves to Dexie
+      expect(await screen.findByText(/البطاقة 11 من 11/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /إنهاء الدرس/ }));
       await waitFor(() => expect(screen.getByText(/\+50 XP/)).toBeInTheDocument());
       unmountLesson();

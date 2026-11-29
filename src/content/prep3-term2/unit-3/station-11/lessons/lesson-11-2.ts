@@ -287,6 +287,36 @@ export const LESSON_11_2: LessonPack = {
       ],
     },
     {
+      id: '11.2-c6s',
+      title: 'تجميع جزئي · رتّب دورة الإلحاق ثم إعادة الفتح للقراءة',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '11.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل العمل على `log.txt` بنفسك، رتّب خطوات إضافة سطر للملف `"notes.txt"` بوضع `"a"` وإغلاقه، ثم إعادة فتحه بـ `"r"` لقراءته:',
+            items: [
+              { id: 's1', label: '`f = open("notes.txt", "a")`' },
+              { id: 's2', label: '`f.write("\\nStep 2")`' },
+              { id: 's3', label: '`f.close()`' },
+              { id: 's4', label: '`r = open("notes.txt", "r")`' },
+              { id: 's5', label: '`print(r.read())`' },
+              { id: 's6', label: '`r.close()`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6'],
+            feedback: {
+              correct: 'ممتاز! إغلاق الملف بعد الكتابة يضمن حفظ السطر الجديد قبل إعادة فتحه بوضع `"r"` للتحقق.',
+              incorrect: 'ابدأ بفتح الملف `"a"` والكتابة ثم الإغلاق `f.close()`، وبعدها افتحه بـ `"r"` واقرأه ثم أغلقه `r.close()`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '11.2-c6b',
       title: 'جرّب بنفسك · إضافة سطر جديد لقائمة المهام',
       role: 'tryIt',

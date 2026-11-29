@@ -30,7 +30,6 @@ import {
 } from '../../../scripts/import-mindsmith.mjs';
 
 const INTERACTIVE_BLOCK_TYPES = new Set([
-  'heroHook',
   'quizQuestion',
   'sortingBuckets',
   'matchingPairs',
@@ -41,6 +40,20 @@ const INTERACTIVE_BLOCK_TYPES = new Set([
   'predictOutput',
   'spotBug',
   'interactiveSim',
+]);
+
+const EXPECTED_PYTHON_EXCEPTIONS = new Set([
+  'ValueError',
+  'ZeroDivisionError',
+  'NameError',
+  'TypeError',
+  'KeyError',
+  'IndexError',
+  'FileNotFoundError',
+  'IndentationError',
+  'SyntaxError',
+  'AttributeError',
+  'RuntimeError',
 ]);
 
 let cachedLocalSkulpt:
@@ -410,7 +423,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
               lesson.stationId === 'station-11' &&
               Boolean(block.data.files || block.data.hiddenPrefix);
             const normExpected = block.data.expectedOutput.replace(/\r\n/g, '\n').trim();
-            if (/Error$/.test(normExpected)) {
+            if (EXPECTED_PYTHON_EXCEPTIONS.has(normExpected)) {
               const runExpectingError = async (
                 filesArg: Record<string, string> | undefined,
                 runLabel: string,
@@ -457,7 +470,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
                 expect(
                   normStdout,
                   `PredictOutput ${lesson.id}/${block.id} expected ${JSON.stringify(normExpected)}`,
-                ).toContain(normExpected);
+                ).toBe(normExpected);
               }
               if (hasStation11Seed) {
                 const browserParityStdout = await runCodeInLocalSkulpt(
@@ -622,6 +635,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
         if (!card.requireInteraction) continue;
         const hasInteractive = card.blocks.some(
           (block) =>
+            (block.type === 'heroHook' && Boolean(block.data.starterChallenge?.options.length)) ||
             INTERACTIVE_BLOCK_TYPES.has(block.type) ||
             (block.type === 'listBlock' && block.data.mode === 'checkbox'),
         );
@@ -691,6 +705,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
             if (block.type === 'heroHook' && block.data.starterChallenge) {
               starterTotal += 1;
               const idx = block.data.starterChallenge.options.findIndex((o) => o.isCorrect);
+              expect(idx, `${lesson.id} starterChallenge must have a correct option`).toBeGreaterThanOrEqual(0);
               starterCounts[idx] += 1;
               for (const opt of block.data.starterChallenge.options) {
                 expect(
@@ -701,6 +716,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
             } else if (block.type === 'predictOutput') {
               predictTotal += 1;
               const idx = block.data.options.findIndex((o) => o.isCorrect);
+              expect(idx, `${lesson.id}/${block.id} predictOutput must have a correct option`).toBeGreaterThanOrEqual(0);
               predictCounts[idx] += 1;
               expect(
                 block.data.explanation.trim().length,
@@ -715,12 +731,14 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
             } else if (block.type === 'quizQuestion') {
               qqTotal += 1;
               const staticIdx = block.data.options.findIndex((o) => o.isCorrect);
+              expect(staticIdx, `${lesson.id}/${block.id} quizQuestion must have a correct option`).toBeGreaterThanOrEqual(0);
               qqStaticCounts[staticIdx] += 1;
               const shuffled = shuffleOptionsDeterministically(
                 block.id || block.data.question,
                 block.data.options,
               );
               const runtimeIdx = shuffled.findIndex((o) => o.isCorrect);
+              expect(runtimeIdx, `${lesson.id}/${block.id} shuffled quizQuestion must have a correct option`).toBeGreaterThanOrEqual(0);
               qqRuntimeCounts[runtimeIdx] += 1;
               expect(
                 (block.data.explanation ?? '').trim().length,

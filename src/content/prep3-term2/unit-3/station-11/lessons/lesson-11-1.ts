@@ -294,6 +294,34 @@ export const LESSON_11_1: LessonPack = {
       ],
     },
     {
+      id: '11.1-c6s',
+      title: 'تجميع جزئي · رتّب دورة فتح الملف وقراءة سطر واحد وإغلاقه',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '11.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تحدي `scores.txt` المستقل، رتّب خطوات دورة حياة قراءة السطر الأول من ملف ثم إغلاقه بأمان:',
+            items: [
+              { id: 's1', label: '`f = open("data.txt", "r")`' },
+              { id: 's2', label: '`line1 = f.readline()`' },
+              { id: 's3', label: '`print(line1)`' },
+              { id: 's4', label: '`f.close()`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب سليم! نفتح الملف بوضع `"r"` ثم نقرأ بـ `readline()` ونطبع، ولا نغلق الملف بـ `close()` إلا بعد انتهاء القراءة.',
+              incorrect: 'تذكّر الدورة الصحيحة: فتح بـ `open()`، قراءة بـ `readline()`، طباعة السطر، ثم `f.close()` في النهاية.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '11.1-c6b',
       title: 'جرّب بنفسك · قراءة السطر الأول فقط بـ readline()',
       role: 'tryIt',

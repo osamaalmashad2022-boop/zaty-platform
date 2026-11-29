@@ -393,6 +393,34 @@ export const LESSON_1_4: LessonPack = {
       ],
     },
     {
+      id: '1.4-c9s',
+      title: 'تجميع جزئي · رتّب كتل حساب المتوسط بأولويات الأقواس',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '1.4-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تحدي متوسط ٤ مواد، رتّب السطور بالترتيب: قراءة الدرجة الأولى `x` ثم الثانية `y` كأرقام عشرية، ثم حساب `(x + y) / 2`، وأخيرًا طباعة `avg`:',
+            items: [
+              { id: 's1', label: '`x = float(input("Grade 1: "))`' },
+              { id: 's2', label: '`y = float(input("Grade 2: "))`' },
+              { id: 's3', label: '`avg = (x + y) / 2`' },
+              { id: 's4', label: '`print("Average =", avg)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب متقن! وضعت الجمع بين قوسين `(x + y)` قبل القسمة على 2 وطبعت الناتج.',
+              incorrect: 'اقرأ `x` ثم `y` أولًا، بعدها احسب `avg = (x + y) / 2`، وأخيرًا اطبع `avg`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '1.4-c10',
       title: 'تحدي مستقل: متوسط ٤ مواد بدقة float',
       role: 'tryIt',

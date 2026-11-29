@@ -304,6 +304,37 @@ export const LESSON_14_1: LessonPack = {
       ],
     },
     {
+      id: '14.1-c6s',
+      title: 'تجميع جزئي · رتّب الحلقات المتداخلة لمصفوفة البكسلات',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '14.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل عدّ البكسلات الساطعة من الصفر، رتّب سطور المصفوفة الثنائية: تعريف `grid`، تصفير `count`، الحلقة الخارجية للصفوف ثم الداخلية للبكسلات، شرط السطوع، ثم الطباعة:',
+            items: [
+              { id: 's1', label: '`grid = [[30, 200], [220, 60]]`' },
+              { id: 's2', label: '`count = 0`' },
+              { id: 's3', label: '`for row in grid:`' },
+              { id: 's4', label: '`    for px in row:`' },
+              { id: 's5', label: '`        if px > 128:`' },
+              { id: 's6', label: '`            count += 1`' },
+              { id: 's7', label: '`print("Bright:", count)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'ممتاز! أتقنت إزاحة الحلقات المتداخلة لقراءة كل صف ثم كل بكسل ثم عدّه.',
+              incorrect: 'عرّف `grid` وصفر `count`، ثم `for row in grid:` وتحتها `for px in row:` ثم `if px > 128:` و`count += 1`، وأخيرًا `print`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '14.1-c6b',
       title: 'جرّب بنفسك · عدّ البكسلات الساطعة في مصفوفة 2D',
       role: 'tryIt',

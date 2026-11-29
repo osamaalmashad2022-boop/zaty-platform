@@ -316,24 +316,52 @@ export const LESSON_10_2: LessonPack = {
           data: {
             mode: 'fillLine',
             title: 'أكمل القراءة الآمنة قبل التعديل الحر',
-            prompt: 'استبدل `___` باسم الدالة الآمنة التي تمنع حدوث `KeyError` عند قراءة المفتاح المفقود `"phone"` مع القيمة البديلة `"No phone"`.',
-            starterCode: 'user = {"name": "Mona"}\nphone = user.___("phone", "No phone")\nuser["city"] = "Giza"\nprint(phone, user["city"])',
-            solutionCode: 'user = {"name": "Mona"}\nphone = user.get("phone", "No phone")\nuser["city"] = "Giza"\nprint(phone, user["city"])',
+            prompt: 'استبدل `___` باسم الدالة الآمنة لقراءة قيمة `"phone"` مع القيمة البديلة `"No phone"` دون حذف المفتاح من القاموس `user`.',
+            starterCode: 'user = {"name": "Mona", "phone": "010555"}\nphone = user.___("phone", "No phone")\nuser["city"] = "Giza"\nprint(phone, "phone" in user, user["city"])',
+            solutionCode: 'user = {"name": "Mona", "phone": "010555"}\nphone = user.get("phone", "No phone")\nuser["city"] = "Giza"\nprint(phone, "phone" in user, user["city"])',
             quickChips: ['get', 'pop', 'in', 'del'],
             checks: [
               {
                 id: 'chk-safe-fill',
-                label: 'No phone Giza',
+                label: '010555 True Giza (بقاء المفتاح phone في القاموس)',
                 stdin: [],
-                expectedOutputRegex: 'No phone Giza',
+                expectedOutputRegex: '010555 True Giza',
               },
             ],
-            hint: 'الهدف: استدعاء دالة في القاموس تقرأ المفتاح بأمان وتُرجع قيمة بديلة دون حذفه.',
+            hint: 'الهدف: استدعاء دالة في القاموس تقرأ المفتاح بأمان وتُرجع قيمة بديلة عند غيابه دون حذفه من القاموس.',
             hints: [
-              'الهدف: تجنب KeyError عند غياب المفتاح "phone" مع الاحتفاظ بمحتوى القاموس.',
+              'الهدف: قراءة قيمة "phone" بأمان دون حذفه من القاموس `user` (بعكس `pop()` التي تحذف المفتاح).',
               'الدالة المطلوبة تبدأ بحرف g وتستقبل المفتاح أولاً ثم القيمة البديلة ثانيًا.',
               'اكتب get مكان ___ ثم اضغط شغّل الكود وتحقق من الحل.',
             ],
+          },
+        },
+      ],
+    },
+    {
+      id: '10.2-c5s',
+      title: 'تجميع جزئي · رتّب كتل التعديل والإضافة في القاموس',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل التحدي المستقل، رتّب خطوات إدارة قاموس المخزون بالترتيب: إنشاء `stock`، ثم تعديل سعر `"pen"` إلى 12، ثم إضافة `"book"` بسعر 35، وأخيرًا طباعتهما:',
+            items: [
+              { id: 's1', label: '`stock = {"pen": 10, "bag": 80}`' },
+              { id: 's2', label: '`stock["pen"] = 12`' },
+              { id: 's3', label: '`stock["book"] = 35`' },
+              { id: 's4', label: '`print(stock["pen"], stock["book"])`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ممتاز! هكذا نعدّل مفتاحًا موجودًا ونضيف مفتاحًا جديدًا قبل قراءة القيمتين معًا.',
+              incorrect: 'ابدأ بتعريف `stock`، ثم تعديل `"pen"`، ثم إضافة `"book"`، وأخيرًا `print(...)`.',
+            },
           },
         },
       ],
@@ -443,7 +471,7 @@ export const LESSON_10_2: LessonPack = {
       bullets: [
         'dict.get(key, default): تقرأ بأمان وتمنع توقف البرنامج.',
         'dict[key] = value: تعدل القيمة إذا كان المفتاح موجودًا، وتضيفه إن كان جديدًا.',
-        'del dict[key] أو dict.pop(key, default): تحذف المفتاح وقيمته بأمان.',
+        'del dict[key] يحذف المفتاح مباشرة إذا كان موجودًا (ويلزمه تحقق بـ in عند احتمال غيابه لتجنب KeyError)، بينما dict.pop(key, default) تحذف وتتعامل مع المفتاح الغائب بأمان.',
       ],
     },
     {
@@ -459,7 +487,7 @@ export const LESSON_10_2: LessonPack = {
         {
           id: 'faq-10-2-2',
           question: 'ما الفرق بين del dict[key] و dict.pop(key, default)؟',
-          answer: 'كلاهما يحذف العنصر، لكن pop ترجع القيمة المحذوفة وتسمح بتمرير قيمة بديلة ثانية default لمنع KeyError عند غياب المفتاح، أما del فتحذف مباشرة.',
+          answer: 'كلاهما يحذف العنصر، لكن pop ترجع القيمة المحذوفة وتسمح بتمرير قيمة بديلة ثانية default لمنع KeyError عند غياب المفتاح، أما del فتحذف مباشرة وقد تُطلق KeyError إن لم يُفحص وجود المفتاح مسبقًا بـ in.',
         },
       ],
     },

@@ -388,6 +388,35 @@ export const LESSON_1_3: LessonPack = {
       ],
     },
     {
+      id: '1.3-c9s',
+      title: 'تجميع جزئي · رتّب كتل شرط باقي القسمة %',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '1.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تحدي القسمة على ٥، رتّب السطور لفحص هل العدد `n` يقبل القسمة على `3` (`n % 3 == 0`) وطباعة النتيجة:',
+            items: [
+              { id: 's1', label: '`n = int(input("Number: "))`' },
+              { id: 's2', label: '`if n % 3 == 0:`' },
+              { id: 's3', label: '`    print("Multiple of 3")`' },
+              { id: 's4', label: '`else:`' },
+              { id: 's5', label: '`    print("Not multiple")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'ممتاز! استخدمت `%` مع `== 0` وبنيت فرعي `if` و `else` بالمسافات البادئة الصحيحة.',
+              incorrect: 'ابدأ بقراءة `n`، ثم `if n % 3 == 0:` والطباعة المزاحة، ثم `else:` وطباعتها المزاحة.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '1.3-c10',
       title: 'بودكاست التوزيع + تحدّي القسمة على ٥',
       role: 'tryIt',

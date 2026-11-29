@@ -271,6 +271,37 @@ export const LESSON_13_2: LessonPack = {
       ],
     },
     {
+      id: '13.2-c6s',
+      title: 'تجميع جزئي · رتّب مراحل خط تنظيف النصوص',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '13.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة خط التجهيز من الصفر، رتّب الخطوات: تعريف النص، التوحيد والتقطيع بـ `lower().split()`، تهيئة `clean = []`، الفلترة بحلقة `for` والشرط، ثم الطباعة:',
+            items: [
+              { id: 's1', label: '`text = "Quick AND Smart App"`' },
+              { id: 's2', label: '`tokens = text.lower().split()`' },
+              { id: 's3', label: '`clean = []`' },
+              { id: 's4', label: '`for w in tokens:`' },
+              { id: 's5', label: '`    if w not in ["and", "the"]:`' },
+              { id: 's6', label: '`        clean.append(w)`' },
+              { id: 's7', label: '`print(clean)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'بناء سليم لخط الـ Preprocessing! توحيد ثم تقطيع ثم تصفية ثم طباعة القائمة النظيفة.',
+              incorrect: 'ابدأ بـ `text` ثم `tokens = text.lower().split()` ثم `clean = []`، بعدها حلقة `for` مع شرط `not in` و`append`، وأخيرًا `print(clean)`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '13.2-c6b',
       title: 'جرّب بنفسك · خط التجهيز الكامل (توحيد + تقطيع + فلترة)',
       role: 'tryIt',

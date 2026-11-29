@@ -340,6 +340,34 @@ export const LESSON_10_1: LessonPack = {
       ],
     },
     {
+      id: '10.1-c6s',
+      title: 'تجميع جزئي · رتّب كتل بناء القاموس وقراءته',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة قاموس الكتاب من الصفر، رتّب السطور بالترتيب: إنشاء القاموس `movie`، ثم قراءة `"name"`، ثم قراءة `"year"`، وأخيرًا طباعة المتغيرين:',
+            items: [
+              { id: 's1', label: '`movie = {"name": "AI World", "year": 2026}`' },
+              { id: 's2', label: '`m_name = movie["name"]`' },
+              { id: 's3', label: '`m_year = movie["year"]`' },
+              { id: 's4', label: '`print("Movie:", m_name, m_year)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب رائع! أنشأت القاموس أولاً ثم استخرجت القيم بمفاتيحها قبل الطباعة.',
+              incorrect: 'ابدأ بتعريف القاموس `movie`، ثم استخرج `"name"` فـ `"year"`، وأخيرًا اطبعهما.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '10.1-c6b',
       title: 'جرّب بنفسك · أنشئ قاموس الكتاب واطبع بياناته',
       role: 'tryIt',

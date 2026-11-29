@@ -255,6 +255,36 @@ export const LESSON_12_2: LessonPack = {
       ],
     },
     {
+      id: '12.2-c6s',
+      title: 'تجميع جزئي · رتّب كتل دالة البناء __init__ وإنشاء كائن',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '12.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تصميم فئة `Learner` من الصفر، رتّب سطور فئة `Player` بالترتيب: الفئة ودالة `__init__`، ثم حفظ `alias` فـ `level` عبر `self`، ثم إنشاء `p1` وطباعته:',
+            items: [
+              { id: 's1', label: '`class Player:`' },
+              { id: 's2', label: '`    def __init__(self, alias, level):`' },
+              { id: 's3', label: '`        self.alias = alias`' },
+              { id: 's4', label: '`        self.level = level`' },
+              { id: 's5', label: '`p1 = Player("Zaki", 3)`' },
+              { id: 's6', label: '`print(p1.alias, p1.level)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6'],
+            feedback: {
+              correct: 'ممتاز! هكذا تربط `__init__` السمات بكل كائن عبر `self` لحظة استدعاء `Player("Zaki", 3)`.',
+              incorrect: 'عرّف `class Player:` ثم `def __init__(...):` واحفظ `self.alias` ثم `self.level` بإزاحة مضاعفة، وبعدها أنشئ `p1` واطبعه.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '12.2-c6b',
       title: 'جرّب بنفسك · صمّم فئة Learner بدالة بناء',
       role: 'tryIt',
@@ -370,8 +400,8 @@ export const LESSON_12_2: LessonPack = {
       items: [
         {
           id: 'faq-12-2-1',
-          question: 'لماذا يُعد المعامل self إجباريًا كأول معامل في دوال الفئة؟',
-          answer: 'لأنه يمثل النسخة أو الكائن الحالي نفسه، ويربط المتغيرات والسمات بذلك الكائن المحدد، مما يمنع اختلاط بيانات الكائنات المختلفة المسحوبة من الفئة نفسها.',
+          question: 'ما وظيفة المعامل الأول في دوال الفئة، ولماذا يُسمى `self`؟',
+          answer: 'تستقبل دوال الفئة النسخة أو الكائن الحالي تلقائيًا في معاملها الأول؛ وجرى العرف القياسي على تسميته `self` (ولا تشترط بايثون تقنيًا هذا الاسم بعينه ما دام المعامل الأول متسقًا، مثل `current`)، وبفضله ترتبط السمات بكل كائن دون اختلاط.',
         },
         {
           id: 'faq-12-2-2',
@@ -389,8 +419,8 @@ export const LESSON_12_2: LessonPack = {
         label: '١٢.٢ دالة البناء __init__ ومعامل self',
         children: [
           { id: 'mm-12-2-init', label: 'دالة البناء __init__() تُستدعى تلقائياً عند إنشاء الكائن لتهيئة سماته' },
-          { id: 'mm-12-2-self', label: 'المعامل self يمثل الكائن الحالي ويربط بياناته لمنع اختلاط النسخ' },
-          { id: 'mm-12-2-first-param', label: 'يشترط وضع self كأول معامل في تعريف أي دالة داخل الفئة' },
+          { id: 'mm-12-2-self', label: 'المعامل self (الاسم القياسي للمعامل الأول) يمثل الكائن الحالي ويربط بياناته لمنع اختلاط النسخ' },
+          { id: 'mm-12-2-first-param', label: 'يستقبل أي أسلوب داخل الفئة الكائن في معامله الأول (ويُسمى اصطلاحًا self)' },
           { id: 'mm-12-2-dot', label: 'معامل النقطة (.) للوصول إلى سمات الكائن مثل r1.name' },
         ],
       },
@@ -410,7 +440,7 @@ export const LESSON_12_2: LessonPack = {
           id: 'g122-2',
           termAr: 'معامل الذات',
           termEn: 'self Parameter',
-          definition: 'معامل يمثل الكائن الحالي ويربط المتغيرات به لمنع اختلاط البيانات.',
+          definition: 'الاسم القياسي المتعارف عليه لأول معامل يمثل الكائن الحالي ويربط المتغيرات به لمنع اختلاط البيانات.',
         },
         {
           id: 'g122-3',
