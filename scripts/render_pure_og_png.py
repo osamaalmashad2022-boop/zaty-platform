@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 from PIL import Image, ImageDraw, ImageFont
 
 def draw_overlay(base: Image.Image, draw_fn) -> Image.Image:
@@ -7,7 +8,13 @@ def draw_overlay(base: Image.Image, draw_fn) -> Image.Image:
     draw_fn(odraw)
     return Image.alpha_composite(base, overlay)
 
-def load_font(size: int, font_path: str = None) -> ImageFont.FreeTypeFont:
+def draw_emblem_layer(base: Image.Image, pts, fill_color, outline_color, sheen_pts, sheen_color, sheen_width: int) -> Image.Image:
+    """Composite the emblem body before translucent sheen and outline layers."""
+    base = draw_overlay(base, lambda odraw: odraw.polygon(pts, fill=fill_color))
+    base = draw_overlay(base, lambda odraw: odraw.line(sheen_pts, fill=sheen_color, width=sheen_width))
+    return draw_overlay(base, lambda odraw: odraw.polygon(pts, outline=outline_color))
+
+def load_font(size: int, font_path: Optional[str] = None) -> ImageFont.FreeTypeFont:
     candidate_paths = [
         font_path,
         os.environ.get("ARABIC_FONT_PATH"),
@@ -19,13 +26,19 @@ def load_font(size: int, font_path: str = None) -> ImageFont.FreeTypeFont:
         "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
         "/System/Library/Fonts/GeezaPro.ttc",
     ]
+    checked = []
     for p in candidate_paths:
-        if p and os.path.exists(p):
-            try:
-                return ImageFont.truetype(p, size)
-            except Exception:
-                continue
-    return ImageFont.load_default()
+        if p:
+            checked.append(p)
+            if os.path.exists(p):
+                try:
+                    return ImageFont.truetype(p, size)
+                except OSError:
+                    continue
+    raise FileNotFoundError(
+        f"No scalable font found for requested size {size}. Checked: {checked}. "
+        "Pass font_path or set ARABIC_FONT_PATH / ZATY_ARABIC_FONT."
+    )
 
 def render_pure_original_og_png(font_path: str = None):
     width, height = 1200, 630
@@ -90,12 +103,8 @@ def render_pure_original_og_png(font_path: str = None):
         to_pt(105, 60),
         to_pt(112, 56)
     ]
-    def draw_emblem_body(odraw):
-        odraw.polygon(pts, fill=(0, 180, 150, 255), outline=(0, 229, 192, 220))
-        # Outer highlight sheen along the curve
-        sheen_pts = [to_pt(112, 58), to_pt(128, 70), to_pt(140, 95), to_pt(148, 126)]
-        odraw.line(sheen_pts, fill=(255, 255, 255, 200), width=3)
-    img = draw_overlay(img, draw_emblem_body)
+    sheen_pts = [to_pt(112, 58), to_pt(128, 70), to_pt(140, 95), to_pt(148, 126)]
+    img = draw_emblem_layer(img, pts, (0, 180, 150, 255), (0, 229, 192, 220), sheen_pts, (255, 255, 255, 200), 3)
 
     # 4. Radiant AI Spark ✦ (The dot of 'ذ')
     sx, sy = to_pt(114, 32)
@@ -212,10 +221,8 @@ def render_pure_original_og_png(font_path: str = None):
         ito_pt(105, 60),
         ito_pt(112, 56)
     ]
-    def draw_icon_emblem(odraw):
-        odraw.polygon(ipts, fill=(0, 210, 178, 255), outline=(255, 255, 255, 200))
-        odraw.line([ito_pt(112, 58), ito_pt(128, 70), ito_pt(140, 95), ito_pt(148, 126)], fill=(255, 255, 255, 220), width=5)
-    icon_img = draw_overlay(icon_img, draw_icon_emblem)
+    isheens = [ito_pt(112, 58), ito_pt(128, 70), ito_pt(140, 95), ito_pt(148, 126)]
+    icon_img = draw_emblem_layer(icon_img, ipts, (0, 210, 178, 255), (255, 255, 255, 200), isheens, (255, 255, 255, 220), 5)
 
     isx, isy = ito_pt(114, 32)
     def draw_icon_spark_glow(odraw):

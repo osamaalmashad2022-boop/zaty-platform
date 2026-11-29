@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 from PIL import Image, ImageDraw, ImageFont
 
 def draw_overlay(base: Image.Image, draw_fn) -> Image.Image:
@@ -7,7 +8,16 @@ def draw_overlay(base: Image.Image, draw_fn) -> Image.Image:
     draw_fn(odraw)
     return Image.alpha_composite(base, overlay)
 
-def load_font(size: int, font_path: str = None) -> ImageFont.FreeTypeFont:
+def draw_filled_face(base: Image.Image, poly_pts, fill_color, outline_color, detail_fn=None) -> Image.Image:
+    """Composite a solid face first so translucent details and outlines blend over it cleanly."""
+    base = draw_overlay(base, lambda odraw: odraw.polygon(poly_pts, fill=fill_color))
+    if detail_fn is not None:
+        base = draw_overlay(base, detail_fn)
+    if outline_color is not None:
+        base = draw_overlay(base, lambda odraw: odraw.polygon(poly_pts, outline=outline_color))
+    return base
+
+def load_font(size: int, font_path: Optional[str] = None) -> ImageFont.FreeTypeFont:
     candidate_paths = [
         font_path,
         os.environ.get("ARABIC_FONT_PATH"),
@@ -19,13 +29,19 @@ def load_font(size: int, font_path: str = None) -> ImageFont.FreeTypeFont:
         "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
         "/System/Library/Fonts/GeezaPro.ttc",
     ]
+    checked = []
     for p in candidate_paths:
-        if p and os.path.exists(p):
-            try:
-                return ImageFont.truetype(p, size)
-            except Exception:
-                continue
-    return ImageFont.load_default()
+        if p:
+            checked.append(p)
+            if os.path.exists(p):
+                try:
+                    return ImageFont.truetype(p, size)
+                except OSError:
+                    continue
+    raise FileNotFoundError(
+        f"No scalable font found for requested size {size}. Checked: {checked}. "
+        "Pass font_path or set ARABIC_FONT_PATH / ZATY_ARABIC_FONT."
+    )
 
 def render_og_png(font_path: str = None):
     width, height = 1200, 630
@@ -77,27 +93,24 @@ def render_og_png(font_path: str = None):
     draw = ImageDraw.Draw(img)
 
     # Left Face (Deep Code Navy / Emerald)
-    def draw_left_face(odraw):
-        odraw.polygon([center, bot, bot_l, top_l], fill=(0, 77, 63, 255), outline=(0, 229, 192, 150))
+    def draw_left_details(odraw):
         odraw.line([(ecx - 36, ecy + 5), (ecx - 22, ecy + 16), (ecx - 36, ecy + 27)], fill=(0, 229, 192, 255), width=4)
-    img = draw_overlay(img, draw_left_face)
+    img = draw_filled_face(img, [center, bot, bot_l, top_l], (0, 77, 63, 255), (0, 229, 192, 150), draw_left_details)
 
     # Right Face (Royal Emerald)
-    def draw_right_face(odraw):
-        odraw.polygon([center, top_r, bot_r, bot], fill=(0, 110, 90, 255), outline=(0, 229, 192, 150))
+    def draw_right_details(odraw):
         odraw.line([(ecx + 18, ecy + 5), (ecx + 40, ecy - 8)], fill=(255, 255, 255, 70), width=2)
         odraw.line([(ecx + 18, ecy + 22), (ecx + 40, ecy + 9)], fill=(255, 255, 255, 70), width=2)
         odraw.line([(ecx + 18, ecy + 39), (ecx + 40, ecy + 26)], fill=(255, 255, 255, 70), width=2)
-    img = draw_overlay(img, draw_right_face)
+    img = draw_filled_face(img, [center, top_r, bot_r, bot], (0, 110, 90, 255), (0, 229, 192, 150), draw_right_details)
 
     # Top Face (Electric Mint to Cyan)
-    def draw_top_face(odraw):
-        odraw.polygon([top, top_r, center, top_l], fill=(0, 210, 178, 255), outline=(255, 255, 255, 200))
+    def draw_top_details(odraw):
         odraw.line([top, center], fill=(255, 255, 255, 140), width=2)
         odraw.line([bot_l, center], fill=(255, 255, 255, 140), width=2)
         odraw.line([top_r, center], fill=(255, 255, 255, 140), width=2)
         odraw.line([center, bot], fill=(255, 255, 255, 140), width=2)
-    img = draw_overlay(img, draw_top_face)
+    img = draw_filled_face(img, [top, top_r, center, top_l], (0, 210, 178, 255), (255, 255, 255, 200), draw_top_details)
 
     # Floating AI Spark ✦ at (ecx, top_y - 8)
     sx, sy = ecx, top[1] - 8
@@ -197,18 +210,22 @@ def render_og_png(font_path: str = None):
     itop_l = (icx - int(ir * 0.866), icy - int(ir * 0.5))
     icenter = (icx, icy)
 
-    def draw_icon_prism(odraw):
-        odraw.polygon([icenter, ibot, ibot_l, itop_l], fill=(0, 77, 63, 255), outline=(0, 229, 192, 160))
+    def draw_icon_left_details(odraw):
         odraw.line([(icx - 60, icy + 8), (icx - 36, icy + 26), (icx - 60, icy + 44)], fill=(0, 229, 192, 255), width=6)
-        odraw.polygon([icenter, itop_r, ibot_r, ibot], fill=(0, 110, 90, 255), outline=(0, 229, 192, 160))
+
+    def draw_icon_right_details(odraw):
         odraw.line([(icx + 30, icy + 10), (icx + 65, icy - 10)], fill=(255, 255, 255, 80), width=3)
         odraw.line([(icx + 30, icy + 38), (icx + 65, icy + 18)], fill=(255, 255, 255, 80), width=3)
-        odraw.polygon([itop, itop_r, icenter, itop_l], fill=(0, 210, 178, 255), outline=(255, 255, 255, 220))
+
+    def draw_icon_top_details(odraw):
         odraw.line([itop, icenter], fill=(255, 255, 255, 180), width=3)
         odraw.line([ibot_l, icenter], fill=(255, 255, 255, 180), width=3)
         odraw.line([itop_r, icenter], fill=(255, 255, 255, 180), width=3)
         odraw.line([icenter, ibot], fill=(255, 255, 255, 180), width=3)
-    icon_img = draw_overlay(icon_img, draw_icon_prism)
+
+    icon_img = draw_filled_face(icon_img, [icenter, ibot, ibot_l, itop_l], (0, 77, 63, 255), (0, 229, 192, 160), draw_icon_left_details)
+    icon_img = draw_filled_face(icon_img, [icenter, itop_r, ibot_r, ibot], (0, 110, 90, 255), (0, 229, 192, 160), draw_icon_right_details)
+    icon_img = draw_filled_face(icon_img, [itop, itop_r, icenter, itop_l], (0, 210, 178, 255), (255, 255, 255, 220), draw_icon_top_details)
 
     # Floating AI Spark
     isx, isy = icx, itop[1] - 14

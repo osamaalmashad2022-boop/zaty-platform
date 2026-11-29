@@ -1,7 +1,8 @@
 import os
 import math
+import sys
 
-def build_dazzling_brand_assets():
+def build_dazzling_brand_assets(write_preview: bool = False):
     os.makedirs("public/brand", exist_ok=True)
     os.makedirs("src/components/brand", exist_ok=True)
 
@@ -515,7 +516,7 @@ def build_dazzling_brand_assets():
   </g>
 
   <!-- Right Side: Hero Sculptural Emblem -->
-  <g transform="translate(650, 80) scale(1.75)" filter="url(#og2-hero-shadow)">
+  <g transform="translate(765, 80) scale(1.75)" filter="url(#og2-hero-shadow)">
     <!-- Ambient Behind Halo -->
     <circle cx="106" cy="110" r="85" fill="#00E5C0" fill-opacity="0.12" />
 
@@ -732,6 +733,9 @@ def build_dazzling_brand_assets():
       gap: 1.8rem;
       margin-bottom: 2rem;
     }}
+    @media (max-width: 860px) {{
+      .grid {{ grid-template-columns: 1fr; }}
+    }}
     .card {{
       background: #FFFFFF;
       border: 1px solid #E1ECE9;
@@ -779,6 +783,20 @@ def build_dazzling_brand_assets():
       background: #0D2D27;
       border-color: #1B4E44;
     }}
+    .preview-box svg {{
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }}
+    .icon-preview-box {{
+      width: 150px;
+      height: 150px;
+    }}
+    .icon-preview-box svg {{
+      width: 100%;
+      height: 100%;
+      display: block;
+    }}
     .file-path {{
       display: block;
       font-family: 'JetBrains Mono', monospace;
@@ -825,7 +843,7 @@ def build_dazzling_brand_assets():
         <h2>2. أيقونة التطبيق (512x512 PWA Squircle)</h2>
         <p>تصميم متكيف فخم بدقة 512x512 مع تدرج زمردي ليلي وإضاءة شعاعية علوية تمنح الأيقونة حضوراً استثنائياً على شاشات الموبايل والمتصفح.</p>
         <div class="preview-box">
-          <div style="width: 150px; height: 150px;">
+          <div class="icon-preview-box">
             {icon_512_svg}
           </div>
         </div>
@@ -868,9 +886,11 @@ def build_dazzling_brand_assets():
 </body>
 </html>'''
 
-    with open("public/brand/preview.html", "w", encoding="utf-8") as f:
-        f.write(html_preview)
-    print("Updated public/brand/preview.html showcase")
+    if write_preview:
+        # Canonical public/brand/preview.html is owned by scripts/build_adopted_preview.py
+        with open("public/brand/preview-dazzling.html", "w", encoding="utf-8") as f:
+            f.write(html_preview)
+        print("Wrote optional public/brand/preview-dazzling.html showcase")
 
 if __name__ == "__main__":
-    build_dazzling_brand_assets()
+    build_dazzling_brand_assets(write_preview="--write-preview" in sys.argv[1:])
