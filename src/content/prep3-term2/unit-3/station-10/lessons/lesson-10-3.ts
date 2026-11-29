@@ -278,7 +278,7 @@ export const LESSON_10_3: LessonPack = {
                 expectedOutputRegex: 'Total: 150 - Average: 50',
               },
             ],
-            quickChips: ['sum()', 'scores.values()', 'scores.keys()', 'len(scores)'],
+            quickChips: ['sum(scores.values())', 'sum(scores.keys())', 'len(scores)', 'scores.values()'],
             hint: 'الهدف: استخلاص الأرقام من القاموس أولاً ثم جمعها بدالة التجميع المدمجة.',
             hints: [
               'الهدف: حساب مجموع القيم الرقمية المخزنة داخل القاموس scores دون مفاتيحه النصية.',
@@ -366,7 +366,13 @@ export const LESSON_10_3: LessonPack = {
                 expectedOutputRegex: 'Status: Excellent',
               },
             ],
-            quickChips: ['grades.items()', 'grades.values()', 'sum()', 'len(grades)', 'if', '>=', 'else:'],
+            quickChips: [
+              'for subject, score in grades.items():',
+              '    print(subject, ":", score)',
+              'total = sum(grades.values())',
+              'avg = total / len(grades)',
+              'print("Total:", total, "- Average:", avg)',
+            ],
             hint: 'قسّم الحل إلى ثلاث مراحل: حلقة للمرور على الأزواج وطباعة subject : score، ثم حساب المجموع والمتوسط وطباعتهما بصيغة Total: ... - Average: ...، ثم جملة شرطية لطباعة Status: Excellent أو Status: Pass.',
             hints: [
               'الهدف: بناء تقرير متكامل يقرأ المفاتيح والقيم معًا ثم يلخص الأرقام ويقيّم النتيجة بالصيغة المطلوبة.',

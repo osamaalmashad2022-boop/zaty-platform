@@ -200,6 +200,11 @@ describe('Tier 2 — FG7 Edge: requireInteraction, Sim Rejections, RTL Tabs & De
     fireEvent.change(bSlider!, { target: { value: '30' } });
     fireEvent.click(screen.getByRole('button', { name: /تحقق من النموذج/ }));
     expect(nextBtn62).toBeEnabled();
+
+    // Subsequent failing experiment after passing must not re-lock Next
+    fireEvent.change(wSlider!, { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: /تحقق من النموذج/ }));
+    expect(nextBtn62).toBeEnabled();
     unmount();
 
     // gansArena: onComplete(false) must keep Next locked due to STRICT_PASS_BLOCK_TYPES

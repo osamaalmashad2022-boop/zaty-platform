@@ -299,7 +299,7 @@ export const LESSON_12_2: LessonPack = {
             prompt: 'عرّف فئة باسم `Learner` تحتوي على دالة البناء `__init__(self, name, score)` لحفظ السمتين `self.name` و `self.score`، ثم أنشئ كائنًا `s = Learner("Nour", 95)` واطبع `"Learner:", s.name, s.score`.',
             starterCode: '# ١. عرّف الفئة Learner ودالة __init__\n\n# ٢. أنشئ الكائن s واطبع اسمه ودرجته\n',
             solutionCode: 'class Learner:\n    def __init__(self, name, score):\n        self.name = name\n        self.score = score\n\ns = Learner("Nour", 95)\nprint("Learner:", s.name, s.score)',
-            quickChips: ['def __init__(self, ):', 'self.name', 'self.score', 'Learner()'],
+            quickChips: ['class Learner:', '    def __init__(self, name, score):', '    def __init__(name, score):', '        self.name = name', 's = Learner("Nour", 95)'],
             checks: [
               {
                 id: 'chk-learner-init',

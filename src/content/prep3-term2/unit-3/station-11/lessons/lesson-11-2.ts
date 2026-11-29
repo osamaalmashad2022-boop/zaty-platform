@@ -335,7 +335,7 @@ export const LESSON_11_2: LessonPack = {
             hiddenPrefix: 'with open("log.txt", "w") as _seed:\n    _seed.write("Start")',
             starterCode: '# ١. افتح "log.txt" بوضع الإلحاق وأضف "\\nDone" ثم أغلقه\n\n# ٢. افتح "log.txt" بوضع القراءة واطبع كامل محتواه ثم أغلقه\n',
             solutionCode: 'f = open("log.txt", "a")\nf.write("\\nDone")\nf.close()\nr = open("log.txt", "r")\nprint(r.read())\nr.close()',
-            quickChips: ['open("log.txt", )', 'write()', 'close()', '"\\nDone"'],
+            quickChips: ['f = open("log.txt", "a")', 'f = open("log.txt", "w")', 'f.write("\\nDone")', 'f.close()', 'r = open("log.txt", "r")', 'print(r.read())'],
             checks: [
               {
                 id: 'chk-log-append',

@@ -340,7 +340,7 @@ export const LESSON_11_1: LessonPack = {
             hiddenPrefix: 'with open("scores.txt", "w") as _seed:\n    _seed.write("Math: 95\\nScience: 90\\n")',
             starterCode: '# ١. افتح الملف "scores.txt" بوضع القراءة\n\n# ٢. اقرأ السطر الأول فقط واطبعه\n\n# ٣. أغلق الملف لتحرير الموارد\n',
             solutionCode: 'f = open("scores.txt", "r")\nfirst_line = f.readline()\nprint(first_line)\nf.close()',
-            quickChips: ['open("scores.txt", )', 'readline()', 'close()', 'print()'],
+            quickChips: ['f = open("scores.txt", "r")', 'f = open("scores.txt", "w")', 'print(f.readline())', 'print(f.read())', 'f.close()'],
             checks: [
               {
                 id: 'chk-first-line',

@@ -210,7 +210,7 @@ export function LessonPlayerClient({
       const blockType = blockTypeById.get(blockId);
       if (blockType && STRICT_PASS_BLOCK_TYPES.has(blockType)) {
         setAttemptedBlocks((prev) => {
-          const nextVal = Boolean(isCorrect);
+          const nextVal = Boolean(prev[blockId]) || Boolean(isCorrect);
           if (Boolean(prev[blockId]) === nextVal) return prev;
           return { ...prev, [blockId]: nextVal };
         });

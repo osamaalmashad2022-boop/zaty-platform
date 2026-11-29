@@ -359,7 +359,7 @@ export const LESSON_12_3: LessonPack = {
             prompt: 'صمّم فئة `Wallet` تحتوي على `__init__(self, owner, balance)`، وأسلوب `deposit(self, amount)` يزيد الرصيد فقط إذا كان `amount > 0` (ويتجاهل القيم السالبة)، وأسلوب `show(self)` يطبع `"Balance:", self.balance`. أنشئ `w = Wallet("Salma", 100)`، ثم استدعِ `w.deposit(50)` و `w.show()`، ثم استدعِ `w.deposit(-20)` و `w.show()` مرة أخرى للتأكد من بقاء الرصيد `150`.',
             starterCode: '# ١. عرّف الفئة Wallet مع __init__ و deposit و show\n\n# ٢. أنشئ w وأودع 50 ثم اعرض الرصيد، ثم جرّب w.deposit(-20) واعرض الرصيد مجددًا\n',
             solutionCode: 'class Wallet:\n    def __init__(self, owner, balance):\n        self.owner = owner\n        self.balance = balance\n    def deposit(self, amount):\n        if amount > 0:\n            self.balance = self.balance + amount\n    def show(self):\n        print("Balance:", self.balance)\n\nw = Wallet("Salma", 100)\nw.deposit(50)\nw.show()\nw.deposit(-20)\nw.show()',
-            quickChips: ['def __init__(self, ):', 'self.balance', 'if amount > 0:', 'deposit()', 'show()'],
+            quickChips: ['    def __init__(self, owner, balance):', '    def __init__(owner, balance):', '    def deposit(self, amount):', '        if amount > 0:', 'w = Wallet("Salma", 100)'],
             checks: [
               {
                 id: 'chk-wallet-balance',

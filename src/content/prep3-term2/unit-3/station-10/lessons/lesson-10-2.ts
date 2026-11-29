@@ -389,7 +389,7 @@ export const LESSON_10_2: LessonPack = {
                 expectedOutputRegex: 'Apple: 30 - Orange: 25',
               },
             ],
-            quickChips: ['prices[""]', '"apple"', '"orange"', '=', 'print()'],
+            quickChips: ['prices["apple"] = 30', 'prices["apple"] = 20', 'prices["orange"] = 25', 'prices.pop("banana")'],
             hint: 'لتعديل مفتاح حالي أو إضافة مفتاح جديد، نكتب اسم القاموس متبوعًا بالمفتاح بين أقواس مربعة ثم علامة التساوي والقيمة الجديدة.',
             hints: [
               'الهدف: تحديث قيمة موجودة وإضافة زوج جديد في القاموس prices باستخدام نفس قاعدة الإسناد.',

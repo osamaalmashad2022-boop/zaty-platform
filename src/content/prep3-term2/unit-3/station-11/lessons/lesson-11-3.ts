@@ -346,7 +346,7 @@ export const LESSON_11_3: LessonPack = {
             hiddenPrefix: 'with open("source.txt", "w") as _seed:\n    _seed.write("Python\\nFiles\\n")',
             starterCode: '# ١. اقرأ محتوى "source.txt" داخل سياق with open\n\n# ٢. اكتب "Report:\\n" ثم البيانات في "report.txt" بسياق with open\n\n# ٣. اقرأ "report.txt" واطبع محتواه\n',
             solutionCode: 'with open("source.txt", "r") as f_in:\n    data = f_in.read()\n\nwith open("report.txt", "w") as f_out:\n    f_out.write("Report:\\n")\n    f_out.write(data)\n\nwith open("report.txt", "r") as f_check:\n    print(f_check.read())',
-            quickChips: ['with open(, ) as :', 'read()', 'write()', '"Report:\\n"'],
+            quickChips: ['with open("source.txt", "r") as f_in:', '    data = f_in.read()', 'with open("report.txt", "w") as f_out:', '    f_out.write("Report:\\n")', 'with open("report.txt", "r") as f_check:', '    print(f_check.read())'],
             checks: [
               {
                 id: 'chk-report-header',
