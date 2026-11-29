@@ -127,7 +127,83 @@ export const LESSON_5_2: LessonPack = {
       ],
     },
     {
+      id: '5.2-c2b',
+      title: 'صيغة except المخصصة لكل نوع خطأ',
+      role: 'concept',
+      requireInteraction: false,
+      blocks: [
+        {
+          id: '5.2-except-syntax',
+          type: 'richText',
+          data: {
+            heading: 'كيف نحدّد اسم الخطأ بعد `except`؟',
+            body: 'بدلًا من كتابة `except:` عامة تبتلع كل الأخطاء بنفس الرسالة، نكتب اسم الخطأ بعد كلمة `except` مباشرة ثم نقطتين `:`، وبمسافة بادئة (4 مسافات) نضع رسالة المعالجة الخاصة به:\n\n```python\ntry:\n    # أوامر التحويل والقسمة\nexcept ValueError:\n    # يُنفّذ فقط عند إدخال قيمة غير صالحة للتحويل\nexcept ZeroDivisionError:\n    # يُنفّذ فقط عند محاولة القسمة على صفر\n```\n\nانتبه: يمكن كتابة أكثر من `except` مخصصة تحت كتلة `try:` واحدة، وإذا أردت إضافة `except:` عامة للحالات الأخرى فيجب وضعها **في النهاية** بعد كل الكتل المخصصة.',
+          },
+        },
+      ],
+    },
+    {
       id: '5.2-c3',
+      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
+      role: 'example',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.2-code',
+          type: 'codeView',
+          data: {
+            title: 'مثال ٣ من الكتاب: متعدد الاستثناءات (ص ٥٦)',
+            code: 'try:\n    num = int(input("Enter a number: "))\n    result = 10 / num\n    print(result)\nexcept ValueError:\n    print("Please enter numbers only!")\nexcept ZeroDivisionError:\n    print("You cannot divide by zero!")',
+            caption: 'كتلة try واحدة، ومعاها أكثر من except مخصصة لكل نوع خطأ.',
+            runnable: true,
+          },
+        },
+        {
+          id: '5.2-q1',
+          type: 'quizQuestion',
+          data: {
+            question: 'في المثال السابق، أي كتلة `except` تحمينا تحديدًا لو كتب المستخدم `0`؟',
+            multiple: false,
+            scored: false,
+            sourceTag: 'كتاب الوزارة ص ٥٩ · تحقق وسط الدرس',
+            options: [
+              {
+                id: 'c',
+                text: 'except ZeroDivisionError:',
+                isCorrect: true,
+                feedback:
+                  'مضبوط! القسمة على صفر في Python ترفع `ZeroDivisionError` فتلتقطها الكتلة الثانية وتطبع الرسالة المخصصة.',
+              },
+              {
+                id: 'a',
+                text: 'except ValueError:',
+                isCorrect: false,
+                feedback:
+                  '`ValueError` تعالج النصوص غير الرقمية مثل `"abc"`، أما `0` فعدد صحيح تنجح معه `int()`.',
+              },
+              {
+                id: 'b',
+                text: 'except TypeError:',
+                isCorrect: false,
+                feedback:
+                  '`TypeError` يظهر عند خلط أنواع غير متوافقة مثل جمع نص مع رقم، وليس عند القسمة على صفر.',
+              },
+              {
+                id: 'd',
+                text: 'except IndexError:',
+                isCorrect: false,
+                feedback:
+                  '`IndexError` يخص تجاوز فهرس القوائم والنصوص، ولا علاقة له بالقسمة الرياضية.',
+              },
+            ],
+            explanation:
+              'عند إدخال `0` ينجح التحويل بـ `int("0")`, ثم تلتقط `except ZeroDivisionError:` خطأ القسمة `10 / 0`.',
+          },
+        },
+      ],
+    },
+    {
+      id: '5.2-c4',
       title: 'توقّع قبل التشغيل · تتبّع السطر الذي ينهار',
       role: 'example',
       requireInteraction: true,
@@ -173,66 +249,6 @@ export const LESSON_5_2: LessonPack = {
             ],
             explanation:
               'تنفصل الخطوتان زمنيًا: `int("0")` سليمة وتنتج `0`، والخطأ يقع فقط لحظة تنفيذ `10 / 0`.',
-          },
-        },
-      ],
-    },
-    {
-      id: '5.2-c4',
-      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
-      role: 'example',
-      requireInteraction: true,
-      blocks: [
-        {
-          id: '5.2-code',
-          type: 'codeView',
-          data: {
-            title: 'مثال ٣ من الكتاب: متعدد الاستثناءات (ص ٥٦)',
-            code: 'try:\n    num = int(input("Enter a number: "))\n    result = 10 / num\n    print(result)\nexcept ValueError:\n    print("Please enter numbers only!")\nexcept ZeroDivisionError:\n    print("You cannot divide by zero!")',
-            caption: 'كتلة try واحدة، ومعاها أكثر من except مخصصة لكل نوع خطأ.',
-            runnable: true,
-          },
-        },
-        {
-          id: '5.2-q1',
-          type: 'quizQuestion',
-          data: {
-            question: 'في المثال السابق، أي كتلة `except` تحمينا تحديدًا لو كتب المستخدم `0`؟',
-            multiple: false,
-            scored: false,
-            sourceTag: 'كتاب الوزارة ص ٥٩ · تحقق وسط الدرس',
-            options: [
-              {
-                id: 'a',
-                text: 'except ValueError:',
-                isCorrect: false,
-                feedback:
-                  '`ValueError` تعالج النصوص غير الرقمية مثل `"abc"`، أما `0` فعدد صحيح تنجح معه `int()`.',
-              },
-              {
-                id: 'b',
-                text: 'except TypeError:',
-                isCorrect: false,
-                feedback:
-                  '`TypeError` يظهر عند خلط أنواع غير متوافقة مثل جمع نص مع رقم، وليس عند القسمة على صفر.',
-              },
-              {
-                id: 'c',
-                text: 'except ZeroDivisionError:',
-                isCorrect: true,
-                feedback:
-                  'مضبوط! القسمة على صفر في Python ترفع `ZeroDivisionError` فتلتقطها الكتلة الثانية وتطبع الرسالة المخصصة.',
-              },
-              {
-                id: 'd',
-                text: 'except IndexError:',
-                isCorrect: false,
-                feedback:
-                  '`IndexError` يخص تجاوز فهرس القوائم والنصوص، ولا علاقة له بالقسمة الرياضية.',
-              },
-            ],
-            explanation:
-              'عند إدخال `0` ينجح التحويل بـ `int("0")`, ثم تلتقط `except ZeroDivisionError:` خطأ القسمة `10 / 0`.',
           },
         },
       ],
@@ -285,6 +301,71 @@ export const LESSON_5_2: LessonPack = {
       ],
     },
     {
+      id: '5.2-c5b',
+      title: 'تمرين موجّه · أكمل أسماء الاستثناءات',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.2-fill',
+          type: 'codeLab',
+          data: {
+            mode: 'fillLine',
+            title: 'أكمل معالجة خطأ القيمة والقسمة على صفر',
+            prompt:
+              'استبدل كل فراغ `___` باسم الاستثناء المناسب حتى يطبع البرنامج `"Bad number"` عند كتابة نص و`"Zero error"` عند القسمة على صفر:',
+            starterCode:
+              'try:\n    num = int(input("Num: "))\n    print(20 / num)\nexcept ___:\n    print("Bad number")\nexcept ___:\n    print("Zero error")',
+            solutionCode:
+              'try:\n    num = int(input("Num: "))\n    print(20 / num)\nexcept ValueError:\n    print("Bad number")\nexcept ZeroDivisionError:\n    print("Zero error")',
+            checks: [
+              { id: 'fill-ok', label: 'الرقم 4 -> 5', stdin: ['4'], expectedOutputRegex: '5' },
+              { id: 'fill-val', label: 'كلمة hi -> Bad number', stdin: ['hi'], expectedOutputRegex: 'Bad number' },
+              { id: 'fill-zero', label: 'الرقم 0 -> Zero error', stdin: ['0'], expectedOutputRegex: 'Zero error' },
+            ],
+            quickChips: ['ZeroDivisionError', 'TypeError', 'ValueError'],
+            hint: 'الأول يعالج فشل تحويل النص إلى رقم، والثاني يعالج القسمة على صفر.',
+            hints: [
+              'الهدف: ربط كل كتلة `except` باسم الخطأ المطابق لرسالة الطباعة تحتها.',
+              'خطأ تحويل النص لرقم يناسب الفراغ الأول، وخطأ القسمة على صفر يناسب الفراغ الثاني.',
+              'ضع ValueError مكان ___ الأولى، وضع ZeroDivisionError مكان ___ الثانية.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '5.2-c5s',
+      title: 'تجميع جزئي · رتّب معالجة خطأين محددين',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة حماية قاسم الـ 100 بنفسك، رتّب السطور بالترتيب: كتلة `try` لقراءة العدد وقسمة `50 / n`، ثم معالج `ValueError` أولًا، ثم معالج `ZeroDivisionError`:',
+            items: [
+              { id: 's1', label: '`try:`' },
+              { id: 's2', label: '`    n = int(input("Num: "))`' },
+              { id: 's3', label: '`    print(50 / n)`' },
+              { id: 's4', label: '`except ValueError:`' },
+              { id: 's5', label: '`    print("Invalid number")`' },
+              { id: 's6', label: '`except ZeroDivisionError:`' },
+              { id: 's7', label: '`    print("Cannot divide by zero")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'رائع! هكذا يميّز البرنامج بين إدخال نص غير رقمي والقسمة على صفر.',
+              incorrect: 'ابدأ بكتلة `try` (قراءة `n` ثم قسمة `50 / n`)، ثم فرع `ValueError`، وأخيرًا فرع `ZeroDivisionError`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '5.2-c6',
       title: 'جرّب بنفسك: حماية قاسم الـ 100',
       role: 'tryIt',
@@ -308,15 +389,16 @@ export const LESSON_5_2: LessonPack = {
               { id: 'div-zero', label: 'الرقم 0 -> No zero!', stdin: ['0'], expectedOutputRegex: 'No zero' },
             ],
             quickChips: [
+              '    print("No zero!")',
+              'except ZeroDivisionError:',
+              'except TypeError:',
               'except ValueError:',
               '    print("Numbers only!")',
-              'except ZeroDivisionError:',
-              '    print("No zero!")',
             ],
-            hint: 'أضف except ValueError: print("Numbers only!") ثم except ZeroDivisionError: print("No zero!").',
+            hint: 'أضف كتلتي except مخصصتين تحت try: واحدة تلتقط خطأ قيمة الإدخال غير الرقمي والأخرى تلتقط القسمة على صفر، مع رسالة الطباعة المطلوبة لكل حالة.',
             hints: [
-              'الهدف: معالجة خطأين مختلفين برسالتين مخصصتين تحت نفس كتلة try.',
-              'استخدم except ValueError: للنص غير الرقمي، و except ZeroDivisionError: للصفر.',
+              'الهدف: معالجة خطأين مختلفين برسالتين مخصصتين تحت نفس كتلة try دون ابتلاعهما بـ except عامة.',
+              'فكّر في اسم الاستثناء الخاص بفشل int() عند قراءة الحروف، واسم الاستثناء الخاص بالقسمة على 0.',
               'اكتب except ValueError: وتحتها     print("Numbers only!") ثم except ZeroDivisionError: وتحتها     print("No zero!").',
             ],
           },
@@ -346,18 +428,18 @@ export const LESSON_5_2: LessonPack = {
                   'الحروف مثل `"hello"` لا يمكن تحويلها لرقم صحيح فترفع `ValueError` فورًا.',
               },
               {
-                id: 'b',
-                text: '"12.5"',
-                isCorrect: false,
-                feedback:
-                  'النقطة العشرية في `"12.5"` لا تقبلها `int()` مباشرة (تحتاج `float()`) فترفع `ValueError`.',
-              },
-              {
                 id: 'c',
                 text: '"123"',
                 isCorrect: true,
                 feedback:
                   'صح! `"123"` نص مكوّن من أرقام صحيحة فقط، فتنجح `int("123")` وتُعيد العدد `123` دون أي خطأ.',
+              },
+              {
+                id: 'b',
+                text: '"12.5"',
+                isCorrect: false,
+                feedback:
+                  'النقطة العشرية في `"12.5"` لا تقبلها `int()` مباشرة (تحتاج `float()`) فترفع `ValueError`.',
               },
               {
                 id: 'd',
