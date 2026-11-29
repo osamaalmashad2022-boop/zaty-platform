@@ -184,7 +184,7 @@ def build_preview_adopted_html():
     /* Simulators */
     .sim-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
       gap: 2rem;
       margin-bottom: 3rem;
     }}
@@ -278,6 +278,17 @@ def build_preview_adopted_html():
       align-items: center;
       justify-content: space-between;
       box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    }}
+    .header-sim svg {{
+      width: 100%;
+      height: 100%;
+      display: block;
+    }}
+
+    .og-banner-container svg {{
+      width: 100%;
+      height: auto;
+      display: block;
     }}
   </style>
 </head>
@@ -418,7 +429,7 @@ def build_preview_adopted_html():
   <!-- Social Share Banner Full -->
   <h2 style="font-size:1.6rem; font-weight:800; margin:2.5rem 0 1rem 0;">🌐 بطاقة المشاركة الاجتماعية (1200x630)</h2>
   <div class="card" style="padding:1.5rem;">
-    <div style="width:100%; border-radius:1rem; overflow:hidden; box-shadow:0 8px 25px rgba(0,0,0,0.1);">
+    <div class="og-banner-container" style="width:100%; border-radius:1rem; overflow:hidden; box-shadow:0 8px 25px rgba(0,0,0,0.1);">
       {og_svg}
     </div>
   </div>
