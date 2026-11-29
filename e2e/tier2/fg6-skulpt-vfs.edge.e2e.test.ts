@@ -56,9 +56,13 @@ describe('Tier 2 — FG6 Edge: Skulpt VFS Corner Cases, Error Boundaries & Run I
       execLimitMs: 250,
     });
     expect(timeoutRes.ok).toBe(false);
-    const err = formatPythonErrorAr(timeoutRes.errorRaw ?? '');
-    expect(err.errorType).toBe('TimeLimitError');
-    expect(err.friendlyMessageAr).toContain('٣ ثوانٍ');
+    const errCustom = formatPythonErrorAr(timeoutRes.errorRaw ?? '', 0, 250);
+    expect(errCustom.errorType).toBe('TimeLimitError');
+    expect(errCustom.friendlyMessageAr).toContain('0.25 ثانية');
+
+    const errDefault = formatPythonErrorAr(timeoutRes.errorRaw ?? '');
+    expect(errDefault.errorType).toBe('TimeLimitError');
+    expect(errDefault.friendlyMessageAr).toContain('٣ ثوانٍ');
 
     vi.useFakeTimers();
     const timedWorker = createSkulptWorkerHarness();

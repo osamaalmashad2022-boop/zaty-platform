@@ -44,6 +44,9 @@ describe('Tier 2 — FG3 Edge: Sync, DB Migration & Telemetry Boundary Validatio
         CREATE TABLE anonymous_friction_stats (lesson_id TEXT NOT NULL, block_id TEXT NOT NULL, block_type TEXT NOT NULL, total_attempts INTEGER NOT NULL, total_wrong INTEGER NOT NULL, last_error_kind TEXT, updated_at INTEGER NOT NULL, PRIMARY KEY (lesson_id, block_id));
         INSERT INTO users VALUES ('u-legacy', 'legacy@example.com', 'scrypt$salt$hash', 'متعلم قديم', 'free', 1700000000000, 1700000000000);
         INSERT INTO learning_events VALUES ('evt-legacy-1', 'u-legacy', 'lesson_completed', '10.1', 'station-10', '{}', '2026-11-20', 1700000000000);
+        INSERT INTO friction_events VALUES ('fric-legacy-1', 'u-legacy', '11.1', 'station-11', '11.1-fill', 'codeLab', 2, 1, 0, 'ValueError', '2026-11-20', 1700000000001);
+        INSERT INTO flashcard_state VALUES ('u-legacy', 'fc-legacy-1', 2, 'known', 3, 'station-12', 1700000000002);
+        INSERT INTO anonymous_friction_stats VALUES ('12.1', '12.1-bug', 'spotBug', 5, 2, 'SyntaxError', 1700000000003);
       `);
 
       await ensureSchema(legacyClient);
@@ -54,11 +57,39 @@ describe('Tier 2 — FG3 Edge: Sync, DB Migration & Telemetry Boundary Validatio
         .map((r) => String(r.name));
       expect(pkCols).toEqual(['user_id', 'event_id']);
 
-      const migrated = await legacyClient.execute(
-        `SELECT course_id, lesson_id FROM learning_events WHERE event_id = 'evt-legacy-1'`,
+      const migratedLearning = await legacyClient.execute(
+        `SELECT user_id, course_id, lesson_id FROM learning_events WHERE event_id = 'evt-legacy-1'`,
       );
-      expect(migrated.rows).toHaveLength(1);
-      expect(String(migrated.rows[0]?.course_id)).toBe('prep3-term1');
+      expect(migratedLearning.rows).toHaveLength(1);
+      expect(String(migratedLearning.rows[0]?.user_id)).toBe('u-legacy');
+      expect(String(migratedLearning.rows[0]?.course_id)).toBe('prep3-term1');
+      expect(String(migratedLearning.rows[0]?.lesson_id)).toBe('10.1');
+
+      const migratedFriction = await legacyClient.execute(
+        `SELECT user_id, course_id, lesson_id, block_id FROM friction_events WHERE id = 'fric-legacy-1'`,
+      );
+      expect(migratedFriction.rows).toHaveLength(1);
+      expect(String(migratedFriction.rows[0]?.user_id)).toBe('u-legacy');
+      expect(String(migratedFriction.rows[0]?.course_id)).toBe('prep3-term1');
+      expect(String(migratedFriction.rows[0]?.lesson_id)).toBe('11.1');
+      expect(String(migratedFriction.rows[0]?.block_id)).toBe('11.1-fill');
+
+      const migratedFlashcard = await legacyClient.execute(
+        `SELECT user_id, course_id, card_id, box, status FROM flashcard_state WHERE card_id = 'fc-legacy-1'`,
+      );
+      expect(migratedFlashcard.rows).toHaveLength(1);
+      expect(String(migratedFlashcard.rows[0]?.user_id)).toBe('u-legacy');
+      expect(String(migratedFlashcard.rows[0]?.course_id)).toBe('prep3-term1');
+      expect(Number(migratedFlashcard.rows[0]?.box)).toBe(2);
+      expect(String(migratedFlashcard.rows[0]?.status)).toBe('known');
+
+      const migratedAnon = await legacyClient.execute(
+        `SELECT course_id, lesson_id, block_id, total_attempts FROM anonymous_friction_stats WHERE lesson_id = '12.1' AND block_id = '12.1-bug'`,
+      );
+      expect(migratedAnon.rows).toHaveLength(1);
+      expect(String(migratedAnon.rows[0]?.course_id)).toBe('prep3-term1');
+      expect(String(migratedAnon.rows[0]?.lesson_id)).toBe('12.1');
+      expect(Number(migratedAnon.rows[0]?.total_attempts)).toBe(5);
     } finally {
       legacyClient.close();
       for (const suffix of ['', '-wal', '-shm', '-journal']) {
@@ -102,6 +133,25 @@ describe('Tier 2 — FG3 Edge: Sync, DB Migration & Telemetry Boundary Validatio
     );
     expect(resOverArray.status).toBe(400);
 
+    const tooManyFriction = Array.from({ length: 2001 }, (_, i) => ({
+      eventId: `f-${i}`,
+      lessonId: '1.1',
+      blockId: '1.1-hero',
+      blockType: 'heroHook',
+      attemptCount: 1,
+      isCorrect: true,
+      cairoDate: '2026-11-25',
+      createdAt: Date.now(),
+    }));
+    const resOverFriction = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: `sl_session=${cookie}` },
+        body: JSON.stringify({ frictionEvents: tooManyFriction }),
+      }),
+    );
+    expect(resOverFriction.status).toBe(400);
+
     const resOverFlashcards = await syncRoute(
       new Request('http://localhost/api/sync', {
         method: 'POST',
@@ -118,6 +168,26 @@ describe('Tier 2 — FG3 Edge: Sync, DB Migration & Telemetry Boundary Validatio
     );
     expect(resOverFlashcards.status).toBe(400);
 
+    const resWithinPayloadJson = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: `sl_session=${cookie}` },
+        body: JSON.stringify({
+          learningEvents: [
+            {
+              eventId: 'e-ok-payload',
+              type: 'lesson_completed',
+              lessonId: '1.1',
+              payloadJson: JSON.stringify({ xpAwarded: 50, note: 'a'.repeat(1_000) }),
+              cairoDate: '2026-11-25',
+              createdAt: Date.now(),
+            },
+          ],
+        }),
+      }),
+    );
+    expect(resWithinPayloadJson.status).toBe(200);
+
     const resOverPayloadJson = await syncRoute(
       new Request('http://localhost/api/sync', {
         method: 'POST',
@@ -128,7 +198,7 @@ describe('Tier 2 — FG3 Edge: Sync, DB Migration & Telemetry Boundary Validatio
               eventId: 'e-big-payload',
               type: 'lesson_completed',
               lessonId: '1.1',
-              payloadJson: 'a'.repeat(17_000),
+              payloadJson: JSON.stringify({ xpAwarded: 50, note: 'a'.repeat(17_000) }),
               cairoDate: '2026-11-25',
               createdAt: Date.now(),
             },

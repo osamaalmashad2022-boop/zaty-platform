@@ -76,49 +76,55 @@ describe('Tier 4 — Real-World End-to-End User Journeys (5 Scenarios)', () => {
         }),
     });
     const restoreSw = installBrowserSwBridge(sw);
-    apiBridge.restore();
-    apiBridge = installApiFetchBridge({
-      fallbackFetch: async () =>
-        new Response('media-ok', {
-          status: 200,
-          headers: { 'Content-Type': 'video/mp4', 'Content-Length': '8' },
-        }),
-    });
+    try {
+      apiBridge.restore();
+      apiBridge = installApiFetchBridge({
+        fallbackFetch: async () =>
+          new Response('media-ok', {
+            status: 200,
+            headers: { 'Content-Type': 'video/mp4', 'Content-Length': '8' },
+          }),
+      });
 
-    const { unmount: unmountStation } = render(
-      <StationClient
-        station={{
-          id: s1.id,
-          unitId: s1.unitId,
-          number: s1.number,
-          title: s1.title,
-          description: s1.description,
-          textbookPages: s1.textbookPages,
-          access: s1.access,
-          status: s1.status,
-          objectives: s1.objectives,
-          mediaAssets: ['/media/video-1-1.mp4'],
-          lessons: s1.lessons.map((l) => ({
-            id: l.id,
-            title: l.title,
-            durationMin: l.durationMin,
-            status: l.status,
-          })),
-        }}
-        courseId="prep3-term1"
-        quizCount={s1.quizBank.length}
-        mediaUrls={['/media/video-1-1.mp4']}
-      />,
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: /تنزيل وسائط المحطة للمذاكرة بدون نت/ }),
-    );
-    await waitFor(() => {
-      expect(screen.getByText(/تم تنزيل وسائط المحطة/)).toBeInTheDocument();
-    });
-    await sw.flushSwMessages();
-    unmountStation();
-    restoreSw();
+      const { unmount: unmountStation } = render(
+        <StationClient
+          station={{
+            id: s1.id,
+            unitId: s1.unitId,
+            number: s1.number,
+            title: s1.title,
+            description: s1.description,
+            textbookPages: s1.textbookPages,
+            access: s1.access,
+            status: s1.status,
+            objectives: s1.objectives,
+            mediaAssets: ['/media/video-1-1.mp4'],
+            lessons: s1.lessons.map((l) => ({
+              id: l.id,
+              title: l.title,
+              durationMin: l.durationMin,
+              status: l.status,
+            })),
+          }}
+          courseId="prep3-term1"
+          quizCount={s1.quizBank.length}
+          mediaUrls={['/media/video-1-1.mp4']}
+        />,
+      );
+      try {
+        fireEvent.click(
+          await screen.findByRole('button', { name: /تنزيل وسائط المحطة للمذاكرة بدون نت/ }),
+        );
+        await waitFor(() => {
+          expect(screen.getByText(/تم تنزيل وسائط المحطة/)).toBeInTheDocument();
+        });
+        await sw.flushSwMessages();
+      } finally {
+        unmountStation();
+      }
+    } finally {
+      restoreSw();
+    }
 
     // 3. Complete Lesson 1.1 hero + summary cards via LessonPlayerClient
     const l11 = getLessonById('1.1')!;
@@ -215,8 +221,16 @@ describe('Tier 4 — Real-World End-to-End User Journeys (5 Scenarios)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^إنشاء حساب جديد$/ }));
 
     await waitFor(() => expect(screen.getByText('yassin-t2@example.com')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: /مزامنة التقدم الآن/ }));
-    await waitFor(() => expect(screen.getByText(/تمت مزامنة التقدم/)).toBeInTheDocument());
+    await waitFor(async () => {
+      const syncedLesson = await dbCtx.client.execute({
+        sql: `SELECT le.lesson_id, le.course_id FROM learning_events le JOIN users u ON u.id = le.user_id WHERE u.email = 'yassin-t2@example.com' AND le.type = 'lesson_completed'`,
+      });
+      const syncedFriction = await dbCtx.client.execute({
+        sql: `SELECT fe.lesson_id, fe.block_id FROM friction_events fe JOIN users u ON u.id = fe.user_id WHERE u.email = 'yassin-t2@example.com'`,
+      });
+      expect(syncedLesson.rows.some((r) => String(r.lesson_id) === '11.1' && String(r.course_id) === 'prep3-term2-ict')).toBe(true);
+      expect(syncedFriction.rows.some((r) => String(r.lesson_id) === '11.1' && String(r.block_id) === '11.1-fill')).toBe(true);
+    });
     unmountProg1();
 
     // 3. Wipe local Dexie (fresh device) while keeping cookie session -> sync restores Term 2 lesson + friction
@@ -351,11 +365,23 @@ describe('Tier 4 — Real-World End-to-End User Journeys (5 Scenarios)', () => {
     );
     unmountA2();
 
-    // Student B's SQLite data remains completely intact
-    const bRows = await dbCtx.client.execute({
-      sql: `SELECT COUNT(*) AS cnt FROM learning_events le JOIN users u ON u.id = le.user_id WHERE u.email = 'student-b@example.com'`,
+    // Student A's account and progress are absent while Student B's SQLite data remains intact
+    const aUsers = await dbCtx.client.execute({
+      sql: `SELECT COUNT(*) AS cnt FROM users WHERE email = 'student-a@example.com'`,
     });
-    expect(Number(bRows.rows[0]?.cnt)).toBe(1);
+    expect(Number(aUsers.rows[0]?.cnt)).toBe(0);
+    const aProgress = await dbCtx.client.execute({
+      sql: `SELECT COUNT(*) AS cnt FROM learning_events WHERE course_id = 'prep3-term1'`,
+    });
+    expect(Number(aProgress.rows[0]?.cnt)).toBe(0);
+
+    const bRows = await dbCtx.client.execute({
+      sql: `SELECT le.lesson_id, le.course_id, le.type FROM learning_events le JOIN users u ON u.id = le.user_id WHERE u.email = 'student-b@example.com'`,
+    });
+    expect(bRows.rows).toHaveLength(1);
+    expect(String(bRows.rows[0]?.lesson_id)).toBe('10.1');
+    expect(String(bRows.rows[0]?.course_id)).toBe('prep3-term2-ict');
+    expect(String(bRows.rows[0]?.type)).toBe('lesson_completed');
   });
 
   it('Journey 5: Full airplane-mode offline study session (SW v2 206 media + offline Skulpt Python + AppShell banner) then online sync & telemetry', async () => {

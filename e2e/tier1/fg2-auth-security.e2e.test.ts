@@ -66,7 +66,9 @@ describe('Tier 1 — FG2: Auth, Session Security & Hardening', () => {
         }),
       }),
     );
+    expect(reg.status).toBe(201);
     const regSession = extractCookieValue(reg.headers.get('set-cookie'), 'sl_session');
+    expect(regSession).toBeTruthy();
 
     const loginRes = await loginRoute(
       new Request('http://localhost/api/auth/login', {
@@ -177,7 +179,7 @@ describe('Tier 1 — FG2: Auth, Session Security & Hardening', () => {
     const { user } = (await reg.json()) as { user: { id: string } };
     const token = extractCookieValue(reg.headers.get('set-cookie'), 'sl_session')!;
 
-    await syncRoute(
+    const syncRes = await syncRoute(
       new Request('http://localhost/api/sync', {
         method: 'POST',
         headers: {
@@ -200,6 +202,18 @@ describe('Tier 1 — FG2: Auth, Session Security & Hardening', () => {
         }),
       }),
     );
+    expect(syncRes.status).toBe(200);
+
+    const preDelEvents = await dbCtx.client.execute({
+      sql: 'SELECT COUNT(*) AS cnt FROM learning_events WHERE user_id = ?',
+      args: [user.id],
+    });
+    expect(Number(preDelEvents.rows[0]?.cnt)).toBe(1);
+    const preDelSessions = await dbCtx.client.execute({
+      sql: 'SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ?',
+      args: [user.id],
+    });
+    expect(Number(preDelSessions.rows[0]?.cnt)).toBeGreaterThanOrEqual(1);
 
     const delRes = await deleteAccountRoute(
       new Request('http://localhost/api/auth/delete-account', {
@@ -215,6 +229,16 @@ describe('Tier 1 — FG2: Auth, Session Security & Hardening', () => {
       args: [user.id],
     });
     expect(Number(remainingUser.rows[0]?.cnt)).toBe(0);
+    const remainingEvents = await dbCtx.client.execute({
+      sql: 'SELECT COUNT(*) AS cnt FROM learning_events WHERE user_id = ?',
+      args: [user.id],
+    });
+    expect(Number(remainingEvents.rows[0]?.cnt)).toBe(0);
+    const remainingSessions = await dbCtx.client.execute({
+      sql: 'SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ?',
+      args: [user.id],
+    });
+    expect(Number(remainingSessions.rows[0]?.cnt)).toBe(0);
 
     // R1 protected OAuth auto-fill invariant check
     const oauthRes = await loginOrCreateOAuthUser({

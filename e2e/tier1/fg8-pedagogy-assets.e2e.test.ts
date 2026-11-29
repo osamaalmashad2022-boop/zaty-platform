@@ -41,7 +41,7 @@ describe('Tier 1 — FG8: Curriculum Pedagogy, Quiz Banks, Media, VTT & Study Gu
       expect(fs.existsSync(guidePath), `Missing ${guidePath}`).toBe(true);
       const text = fs.readFileSync(guidePath, 'utf8');
       expect(text, `Forbidden word طالب in station-${n}`).not.toMatch(
-        /(?<![\u0600-\u06FF])(?:ال)?طالب(?![\u0600-\u06FF])/,
+        /(?<![\p{L}\p{M}])(?:ال)?(?:طالب|طلاب|طالبة|طالبات)(?![\p{L}\p{M}])/u,
       );
 
       if (n >= 10) {
@@ -165,14 +165,16 @@ describe('Tier 1 — FG8: Curriculum Pedagogy, Quiz Banks, Media, VTT & Study Gu
       const content = fs.readFileSync(path.join(mediaDir, vttFile), 'utf8');
       const lines = content.split(/\r?\n/);
       for (const line of lines) {
-        const match = /^(\d{2}:\d{2}:\d{2}\.\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2}\.\d{3})/.exec(
-          line.trim(),
-        );
-        if (match) {
-          const duration = parseVttSeconds(match[2]!) - parseVttSeconds(match[1]!);
-          expect(duration, `${vttFile} cue > 10.5s: ${line}`).toBeLessThanOrEqual(10.5);
-          expect(duration, `${vttFile} cue <= 0s: ${line}`).toBeGreaterThan(0);
-        }
+        const trimmed = line.trim();
+        if (!trimmed.includes('-->')) continue;
+        const match =
+          /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(
+            trimmed,
+          );
+        expect(match, `${vttFile} malformed VTT cue timing line: ${line}`).not.toBeNull();
+        const duration = parseVttSeconds(match![2]!) - parseVttSeconds(match![1]!);
+        expect(duration, `${vttFile} cue > 10.5s: ${line}`).toBeLessThanOrEqual(10.5);
+        expect(duration, `${vttFile} cue <= 0s: ${line}`).toBeGreaterThan(0);
       }
     }
   });

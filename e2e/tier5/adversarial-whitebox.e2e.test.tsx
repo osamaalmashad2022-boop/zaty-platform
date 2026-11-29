@@ -162,10 +162,22 @@ describe('Tier 5 — White-Box Adversarial Hardening & Regression Suite', () => 
       ],
     });
 
+    const beforeProtoKeys = Object.getOwnPropertyNames(Object.prototype).sort();
+    const beforeCorrectDescriptor = Object.getOwnPropertyDescriptor(Object.prototype, 'correct');
+    const beforeTotalDescriptor = Object.getOwnPropertyDescriptor(Object.prototype, 'total');
+
     const sl1 = `SL1:${Buffer.from(rawJson, 'utf8').toString('base64')}`;
     const res = await importProgressBackup(sl1, db);
 
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.getOwnPropertyNames(Object.prototype).sort()).toEqual(beforeProtoKeys);
+    expect(Object.getOwnPropertyDescriptor(Object.prototype, 'correct')).toEqual(
+      beforeCorrectDescriptor,
+    );
+    expect(Object.getOwnPropertyDescriptor(Object.prototype, 'total')).toEqual(
+      beforeTotalDescriptor,
+    );
+    expect(({} as Record<string, unknown>).correct).toBeUndefined();
+    expect(({} as Record<string, unknown>).total).toBeUndefined();
     expect(res.importedEvents).toBe(1);
     expect(res.importedFriction).toBe(1);
 
@@ -309,11 +321,18 @@ describe('Tier 5 — White-Box Adversarial Hardening & Regression Suite', () => 
 
     // Active AbortSignal terminates running worker and auto-recovers on next run
     const acActive = new AbortController();
+    let resolveInputRequested!: () => void;
+    const inputRequestedPromise = new Promise<void>((resolve) => {
+      resolveInputRequested = resolve;
+    });
     const activeAbortPromise = runner.run('x = input("abort:")', {
       signal: acActive.signal,
-      onInputRequest: () => new Promise<string>(() => undefined),
+      onInputRequest: () => {
+        resolveInputRequested();
+        return new Promise<string>(() => undefined);
+      },
     });
-    await waitFor(() => expect(postedTypes.filter((t) => t === 'input_request').length >= 0).toBe(true));
+    await inputRequestedPromise;
     acActive.abort();
     const abortedActiveRes = await activeAbortPromise;
     expect(abortedActiveRes.ok).toBe(false);

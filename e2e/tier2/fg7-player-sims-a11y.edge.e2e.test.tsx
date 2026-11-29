@@ -6,24 +6,10 @@ import { LessonPlayerClient } from '@/app/_components/LessonPlayerClient';
 import { StationQuizClient } from '@/app/_components/StationQuizClient';
 import { ComparisonTabsBlock } from '@/components/blocks/ComparisonTabsBlock';
 import { InteractiveSimBlock } from '@/components/blocks/InteractiveSimBlock';
-import { getLessonById } from '@/content';
+import { getLessonById, getStationById } from '@/content';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import type { QuizItem } from '@/types/curriculum';
 import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
-
-const INTERACTIVE_BLOCK_TYPES = new Set([
-  'heroHook',
-  'quizQuestion',
-  'sortingBuckets',
-  'matchingPairs',
-  'orderFlowBuilder',
-  'codeLab',
-  'flipCards',
-  'comparisonTabs',
-  'predictOutput',
-  'spotBug',
-  'interactiveSim',
-]);
 
 describe('Tier 2 — FG7 Edge: requireInteraction, Sim Rejections, RTL Tabs & Deterministic Shuffle', () => {
   beforeEach(async () => {
@@ -48,16 +34,33 @@ describe('Tier 2 — FG7 Edge: requireInteraction, Sim Rejections, RTL Tabs & De
 
     for (const [lessonId, cardId] of flagged) {
       const lesson = getLessonById(lessonId)!;
+      const station = getStationById(lesson.stationId)!;
       const card = lesson.cards.find((c) => c.id === cardId)!;
       expect(card, `Card ${lessonId}/${cardId} not found`).toBeDefined();
-      if (card.requireInteraction) {
-        const hasCompleter = card.blocks.some(
-          (b) =>
-            INTERACTIVE_BLOCK_TYPES.has(b.type) ||
-            (b.type === 'listBlock' && b.data.mode === 'checkbox'),
-        );
-        expect(hasCompleter, `${lessonId}/${cardId} deadlocks requireInteraction`).toBe(true);
-      }
+      expect(
+        Boolean(card.requireInteraction),
+        `${lessonId}/${cardId} must not require interaction`,
+      ).toBe(false);
+
+      const nextDummyCard = {
+        id: `${cardId}-next-sentinel`,
+        title: 'التالي',
+        role: 'summary' as const,
+        blocks: [{ id: `${cardId}-end`, type: 'richText' as const, data: { body: 'تم' } }],
+      };
+
+      const { unmount } = render(
+        <LessonPlayerClient
+          lesson={{ ...lesson, cards: [card, nextDummyCard] }}
+          stationTitle={station.title}
+          courseId={Number(lessonId.split('.')[0]) >= 10 ? 'prep3-term2-ict' : 'prep3-term1'}
+        />,
+      );
+      const nextButton = screen.getByRole('button', { name: /^التالي$/ });
+      expect(nextButton, `${lessonId}/${cardId} Next button deadlocked`).toBeEnabled();
+      fireEvent.click(nextButton);
+      expect(screen.getByText(/البطاقة 2 من 2/)).toBeInTheDocument();
+      unmount();
     }
   });
 

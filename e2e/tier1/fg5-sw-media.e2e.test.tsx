@@ -164,9 +164,11 @@ describe('Tier 1 — FG5: PWA Service Worker v2 & Media Safety', () => {
       expect(store?.entries.has('/media/caption-10-1.vtt')).toBe(true);
 
       harness.navigatorObj.onLine = false;
+      const beforeSwFetchCalls = harness.fetchMock.mock.calls.length;
       const offlinePng = await harness.dispatchFetch(
         `${window.location.origin}/media/infographic-10-1.png`,
       );
+      expect(harness.fetchMock.mock.calls.length).toBe(beforeSwFetchCalls);
       expect(offlinePng.intercepted).toBe(true);
       expect(offlinePng.response?.status).toBe(200);
       expect(await offlinePng.response?.text()).toBe('asset-bytes');
@@ -177,6 +179,7 @@ describe('Tier 1 — FG5: PWA Service Worker v2 & Media Safety', () => {
   });
 
   it('T1.5.5: resolveMediaUrl handles local /media paths, NEXT_PUBLIC_MEDIA_BASE_URL R2 origins, and safe data:image/audio URLs', () => {
+    vi.stubEnv('NEXT_PUBLIC_MEDIA_BASE_URL', '');
     expect(resolveMediaUrl('/media/video-1-1.mp4')).toBe('/media/video-1-1.mp4');
     expect(resolveMediaUrl('data:image/png;base64,iVBORw0KGgo=')).toBe(
       'data:image/png;base64,iVBORw0KGgo=',

@@ -177,12 +177,41 @@ describe('Tier 1 — FG3: Sync, DB Isolation & Telemetry Bounds', () => {
     );
     expect(syncB.status).toBe(200);
     const bodyB = (await syncB.json()) as {
-      learningEvents: Array<{ lessonId: string }>;
-      flashcardStates: Array<{ status: string }>;
+      user: { email: string };
+      learningEvents: Array<{ eventId: string; courseId: string; lessonId: string }>;
+      frictionEvents: Array<{
+        eventId: string;
+        courseId: string;
+        lessonId: string;
+        blockId: string;
+        isCorrect: boolean;
+      }>;
+      flashcardStates: Array<{
+        cardId: string;
+        courseId: string;
+        box: number;
+        status: string;
+      }>;
     };
+    expect(bodyB.user.email).toBe('user-b@example.com');
     expect(bodyB.learningEvents).toHaveLength(1);
+    expect(bodyB.learningEvents[0]?.eventId).toBe('shared-evt-1');
     expect(bodyB.learningEvents[0]?.lessonId).toBe('2.1');
-    expect(bodyB.flashcardStates[0]?.status).toBe('review_again');
+    expect(bodyB.frictionEvents).toHaveLength(1);
+    expect(bodyB.frictionEvents[0]).toMatchObject({
+      eventId: 'shared-fric-1',
+      courseId: 'prep3-term1',
+      lessonId: '2.1',
+      blockId: 'q2',
+      isCorrect: false,
+    });
+    expect(bodyB.flashcardStates).toHaveLength(1);
+    expect(bodyB.flashcardStates[0]).toMatchObject({
+      cardId: 'shared-fc-1',
+      courseId: 'prep3-term1',
+      box: 1,
+      status: 'review_again',
+    });
 
     // Re-sync User A with empty payload -> still sees only User A's data
     const checkA = await syncRoute(
@@ -195,13 +224,27 @@ describe('Tier 1 — FG3: Sync, DB Isolation & Telemetry Bounds', () => {
         body: JSON.stringify({}),
       }),
     );
-    const bodyA = (await checkA.json()) as {
-      learningEvents: Array<{ lessonId: string }>;
-      flashcardStates: Array<{ status: string }>;
-    };
+    expect(checkA.status).toBe(200);
+    const bodyA = (await checkA.json()) as typeof bodyB;
+    expect(bodyA.user.email).toBe('user-a@example.com');
     expect(bodyA.learningEvents).toHaveLength(1);
+    expect(bodyA.learningEvents[0]?.eventId).toBe('shared-evt-1');
     expect(bodyA.learningEvents[0]?.lessonId).toBe('1.1');
-    expect(bodyA.flashcardStates[0]?.status).toBe('known');
+    expect(bodyA.frictionEvents).toHaveLength(1);
+    expect(bodyA.frictionEvents[0]).toMatchObject({
+      eventId: 'shared-fric-1',
+      courseId: 'prep3-term1',
+      lessonId: '1.1',
+      blockId: 'q1',
+      isCorrect: true,
+    });
+    expect(bodyA.flashcardStates).toHaveLength(1);
+    expect(bodyA.flashcardStates[0]).toMatchObject({
+      cardId: 'shared-fc-1',
+      courseId: 'prep3-term1',
+      box: 3,
+      status: 'known',
+    });
   });
 
   it('T1.3.3: same user syncing identical flashcard cardId across prep3-term1 and prep3-term2-ict preserves independent rows', async () => {

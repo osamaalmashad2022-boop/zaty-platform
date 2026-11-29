@@ -97,7 +97,21 @@ describe('Tier 2 — FG4 Edge: SEO, Error Boundaries & Contrast Compliance', () 
         expect(code, `Low-contrast #E14B63 found in ${rel}`).not.toMatch(/#E14B63/i);
       }
       expect(code, `Low-contrast #c93d54 found in ${rel}`).not.toMatch(/#c93d54/i);
-      expect(code, `Bare focus:outline-none found in ${rel}`).not.toContain('focus:outline-none');
+
+      const lines = code.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i += 1) {
+        if (lines[i]!.includes('focus:outline-none')) {
+          const contextWindow = lines.slice(Math.max(0, i - 1), i + 2).join(' ');
+          const hasFocusReplacement =
+            /\bfocus(?:-visible)?:(?:ring-|outline-(?!none)|border-|bg-|shadow-)/.test(
+              contextWindow,
+            );
+          expect(
+            hasFocusReplacement,
+            `Unreplaced focus:outline-none found in ${rel}:${i + 1}`,
+          ).toBe(true);
+        }
+      }
     }
   });
 });

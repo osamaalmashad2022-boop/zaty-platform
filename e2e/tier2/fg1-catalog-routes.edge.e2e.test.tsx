@@ -51,11 +51,11 @@ describe('Tier 2 — FG1 Edge: Catalog, Routes & Term 1 / Term 2 Boundaries', ()
   it('T2.1.1: StationPage and StationQuizPage throw Next notFound() on unknown stationId (station-999)', async () => {
     await expect(
       StationPage({ params: Promise.resolve({ stationId: 'station-999' }) }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
 
     await expect(
       StationQuizPage({ params: Promise.resolve({ stationId: 'station-999' }) }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
   });
 
   it('T2.1.2: LessonPage resolves both dot (11.1) and hyphen (11-1) IDs and throws notFound() on 99.9', async () => {
@@ -70,7 +70,7 @@ describe('Tier 2 — FG1 Edge: Catalog, Routes & Term 1 / Term 2 Boundaries', ()
 
     await expect(
       LessonPage({ params: Promise.resolve({ lessonId: '99.9' }) }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
   });
 
   it('T2.1.3: ExamClient disables start when all stations are deselected and filters down to 1 station cleanly', async () => {

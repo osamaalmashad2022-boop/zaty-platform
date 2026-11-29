@@ -107,59 +107,40 @@ describe('Tier 2 — FG2 Edge: Auth, Session Security & Hardening Boundaries', (
     vi.setSystemTime(new Date('2026-11-28T10:00:00Z'));
     resetRateLimiter();
 
-    for (let i = 0; i < 15; i += 1) {
-      const r = await loginRoute(
+    const makeLoginReq = (ip: string) =>
+      loginRoute(
         new Request('http://localhost/api/auth/login', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'cf-connecting-ip': '203.0.113.10',
+            'cf-connecting-ip': ip,
           },
           body: JSON.stringify({ email: 'missing@example.com', password: 'password123' }),
         }),
       );
-      expect(r.status).toBe(401);
+
+    // Send 1 attempt at t=0s and 14 attempts at t=30s (staggered within the 60s window)
+    expect((await makeLoginReq('203.0.113.10')).status).toBe(401);
+    vi.advanceTimersByTime(30_000);
+    for (let i = 0; i < 14; i += 1) {
+      expect((await makeLoginReq('203.0.113.10')).status).toBe(401);
     }
 
-    const limited = await loginRoute(
-      new Request('http://localhost/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'cf-connecting-ip': '203.0.113.10',
-        },
-        body: JSON.stringify({ email: 'missing@example.com', password: 'password123' }),
-      }),
-    );
+    const limited = await makeLoginReq('203.0.113.10');
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0);
 
     // Distinct IP is unaffected
-    const otherIp = await loginRoute(
-      new Request('http://localhost/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'cf-connecting-ip': '203.0.113.99',
-        },
-        body: JSON.stringify({ email: 'missing@example.com', password: 'password123' }),
-      }),
-    );
-    expect(otherIp.status).toBe(401);
+    expect((await makeLoginReq('203.0.113.99')).status).toBe(401);
 
-    // Advancing past the 60s window expires the limit deterministically
-    vi.advanceTimersByTime(61_000);
-    const afterWindow = await loginRoute(
-      new Request('http://localhost/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'cf-connecting-ip': '203.0.113.10',
-        },
-        body: JSON.stringify({ email: 'missing@example.com', password: 'password123' }),
-      }),
-    );
-    expect(afterWindow.status).toBe(401);
+    // At t=61s, only the single t=0s request has expired while the 14 t=30s requests remain active
+    vi.advanceTimersByTime(31_000);
+    expect((await makeLoginReq('203.0.113.10')).status).toBe(401);
+    expect((await makeLoginReq('203.0.113.10')).status).toBe(429);
+
+    // At t=92s, the t=30s batch also expires and capacity is fully restored
+    vi.advanceTimersByTime(31_000);
+    expect((await makeLoginReq('203.0.113.10')).status).toBe(401);
   });
 
   it('T2.2.4: oversized auth payload returns 413 and malformed JSON returns 400', async () => {
@@ -206,14 +187,27 @@ describe('Tier 2 — FG2 Edge: Auth, Session Security & Hardening Boundaries', (
 
     vi.stubEnv('GOOGLE_CLIENT_ID', 'id-1');
     vi.stubEnv('GOOGLE_CLIENT_SECRET', 'sec-1');
-    const badState = await oauthCallbackRoute(
-      new Request('http://localhost/api/auth/oauth/google/callback?code=c1&state=evil', {
-        headers: { Cookie: 'zaty_oauth_state=good' },
-      }),
-      { params: Promise.resolve({ provider: 'google' }) },
-    );
-    expect(badState.status).toBe(400);
-    expect(badState.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      const badState = await oauthCallbackRoute(
+        new Request('http://localhost/api/auth/oauth/google/callback?code=c1&state=evil', {
+          headers: { Cookie: 'zaty_oauth_state=good' },
+        }),
+        { params: Promise.resolve({ provider: 'google' }) },
+      );
+      expect(badState.status).toBe(400);
+      expect(badState.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
+
+      const missingState = await oauthCallbackRoute(
+        new Request('http://localhost/api/auth/oauth/google/callback?code=c1'),
+        { params: Promise.resolve({ provider: 'google' }) },
+      );
+      expect(missingState.status).toBe(400);
+      expect(missingState.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
   it('T2.2.6: Google OAuth callback rejects verified_email === false with 403, clears state cookie, and inserts no user', async () => {

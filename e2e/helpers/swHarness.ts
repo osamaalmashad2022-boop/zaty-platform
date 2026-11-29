@@ -305,6 +305,8 @@ export function installBrowserSwBridge(harness: SwHarness): () => void {
 
     if (prevSwDescriptor) {
       Object.defineProperty(window.navigator, 'serviceWorker', prevSwDescriptor);
+    } else {
+      delete (window.navigator as unknown as { serviceWorker?: unknown }).serviceWorker;
     }
   };
 }

@@ -44,7 +44,7 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Chips/Hints, VTT I
 
   it('T2.8.3: zero forbidden word طالب/طلاب/طالبة/طالبات appears in all 47 lessons or all 15 study guides', () => {
     const forbiddenLearnerRegex =
-      /(?<![\u0600-\u06FF])(?:ال)?(?:طالب|طلاب|طالبة|طالبات)(?![\u0600-\u06FF])/;
+      /(?<![\p{L}\p{M}])(?:ال)?(?:طالب|طلاب|طالبة|طالبات)(?![\p{L}\p{M}])/u;
 
     const allLessons = getAllLessons();
     expect(allLessons).toHaveLength(47);
@@ -68,7 +68,8 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Chips/Hints, VTT I
   it('T2.8.4: all .vtt files have valid WEBVTT headers and strictly monotonic start < end timestamps', () => {
     const parseMs = (ts: string): number => {
       const [hms, ms] = ts.split('.');
-      const [h, m, s] = hms!.split(':').map(Number);
+      const parts = hms!.split(':').map(Number);
+      const [h, m, s] = parts.length === 3 ? parts : [0, parts[0]!, parts[1]!];
       return ((h! * 60 + m!) * 60 + s!) * 1000 + Number(ms);
     };
 
@@ -82,12 +83,15 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Chips/Hints, VTT I
 
       let prevStart = -1;
       for (const line of raw.split(/\r?\n/)) {
-        const m = /^(\d{2}:\d{2}:\d{2}\.\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2}\.\d{3})/.exec(
-          line.trim(),
-        );
-        if (!m) continue;
-        const start = parseMs(m[1]!);
-        const end = parseMs(m[2]!);
+        const trimmed = line.trim();
+        if (!trimmed.includes('-->')) continue;
+        const m =
+          /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(
+            trimmed,
+          );
+        expect(m, `${file} malformed VTT cue timing line: ${line}`).not.toBeNull();
+        const start = parseMs(m![1]!);
+        const end = parseMs(m![2]!);
         expect(start, `${file} start >= end`).toBeLessThan(end);
         expect(start, `${file} non-monotonic cue`).toBeGreaterThanOrEqual(prevStart);
         prevStart = start;
