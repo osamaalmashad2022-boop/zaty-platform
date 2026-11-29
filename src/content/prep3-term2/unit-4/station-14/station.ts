@@ -12,7 +12,6 @@ export const STATION_14_PACK: StationPack = {
   title: 'رؤية الكمبيوتر والتعرف على الصور (Computer Vision)',
   description:
     'بكسلات الصور ومصفوفات الألوان RGB واكتشاف الوجوه والأشياء وتطبيقات السيارات ذاتية القيادة.',
-  textbookPages: '66–78',
   access: 'free',
   status: 'ready',
   objectives: [

@@ -8,7 +8,7 @@ export const LESSON_10_1: LessonPack = {
   title: 'مفهوم القاموس (Key-Value): وداعًا للفهارس الرقمية المربكة',
   subtitle: 'بدل ما تحفظ الفهرس 0 و 1، نادِ على بياناتك بأسمائها المعنوية!',
   durationMin: 8,
-  contentVersion: 1,
+  contentVersion: 2,
   access: 'free',
   status: 'ready',
   objectives: [
@@ -32,6 +32,7 @@ export const LESSON_10_1: LessonPack = {
             stationLabel: 'المحطة ١٠ · الدرس ١ من ٣',
             goal: 'تنشئ أول قاموس في بايثون وتصل للبيانات بمفاتيحها الدلالية بدل الأرقام.',
             hook: 'تخيل عندك قائمة بيانات متعلم: [\'Ali\', 15, 98.5]. لو سألتك الرقم 15 ده عمره ولا ترتيبه ولا درجاته؟ هتضطر تخمن! هنا بييجي دور القاموس ليقولك: \'age\': 15 بوضوح تام!',
+            image: '/media/robot-siraj-puzzle.jpg',
             starterChallenge: {
               prompt: 'في القاموس `student = {"name": "Sara", "score": 95}`، إزاي نطبع درجة سارة؟',
               options: [
@@ -64,7 +65,7 @@ export const LESSON_10_1: LessonPack = {
       id: '10.1-c2',
       title: 'تشريح القاموس: المفتاح والقيمة',
       role: 'concept',
-      requireInteraction: true,
+      requireInteraction: false,
       blocks: [
         {
           id: '10.1-video',
@@ -88,6 +89,23 @@ export const LESSON_10_1: LessonPack = {
           data: {
             heading: 'ما هو القاموس (Dictionary)؟',
             body: '**القاموس** هو هيكل بيانات قابل للتعديل (`Mutable`) يجمع أزواجًا من **المفاتيح والقيم (`Key: Value`)** بين قوسين معقوفين `{ }`، ويفصل بين كل زوج والآخر بفاصلة `,` وبين المفتاح وقيمته بنقطتين رأسيين `:`.\n\n• **المفتاح (`Key`):** غالبًا نص يميز البيان ويكون فريدًا لا يتكرر.\n• **القيمة (`Value`):** أي نوع من البيانات (نص، رقم، قائمة، أو حتى قاموس آخر).',
+          },
+        },
+      ],
+    },
+    {
+      id: '10.1-c2b',
+      title: 'عناصر بناء القاموس وبطاقات المراجعة',
+      role: 'concept',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.1-infographic',
+          type: 'imageBlock',
+          data: {
+            src: '/media/infographic-10-1.png',
+            alt: 'إنفوجرافيك قواميس بايثون وهيكل المفتاح والقيمة والوصول بالمفتاح وتفادي KeyError',
+            caption: 'إنفوجرافيك تعليمي مولد من NotebookLM لقواميس بايثون وهيكل Key: Value',
           },
         },
         {
@@ -185,6 +203,24 @@ export const LESSON_10_1: LessonPack = {
       ],
     },
     {
+      id: '10.1-c3b',
+      title: 'مثال محلول: إنشاء القاموس وقراءة القيم بالمفتاح',
+      role: 'example',
+      requireInteraction: false,
+      blocks: [
+        {
+          id: '10.1-codeview',
+          type: 'codeView',
+          data: {
+            title: 'مثال محلول: بطاقة متعلم باستخدام القاموس',
+            code: '# 1. نعرّف القاموس بأقواس معقوفة { } لربط كل اسم بمعناه\nlearner = {\n    "name": "Salma",\n    "grade": 96,\n    "city": "Alexandria"\n}\n\n# 2. نقرأ القيم باستخدام المفتاح النصي داخل أقواس مربعة\nprint("الاسم:", learner["name"])\nprint("الدرجة:", learner["grade"])',
+            caption: 'لاحظ كيف يشرح الكود نفسه: learner["grade"] أوضح بكثير من تخمين رقم الفهرس في القائمة.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
       id: '10.1-c4',
       title: 'توقّع قبل التشغيل (PRIMM)',
       role: 'example',
@@ -197,19 +233,20 @@ export const LESSON_10_1: LessonPack = {
             title: 'استخراج عناصر بطاقة سيارة',
             prompt: 'اقرأ كود القاموس التالي وتوقّع ماذا سيطبع البرنامج بالضبط على الشاشة:',
             code: 'car = {\n    "brand": "Toyota",\n    "year": 2024,\n    "electric": False\n}\n\nprint(car["brand"], car["year"])',
+            runnable: true,
             expectedOutput: 'Toyota 2024',
             options: [
-              {
-                id: 'p1',
-                text: 'Toyota 2024',
-                isCorrect: true,
-                feedback: 'صحيح! car["brand"] رجّع Toyota و car["year"] رجّع 2024 وانطبعوا بجانب بعض بفاصل مسافة.',
-              },
               {
                 id: 'p2',
                 text: 'brand year',
                 isCorrect: false,
                 feedback: 'طلبنا القيم car["brand"] مش المفاتيح نفسها كنصوص؛ الأقواس المربعة تجلب المحتوى.',
+              },
+              {
+                id: 'p1',
+                text: 'Toyota 2024',
+                isCorrect: true,
+                feedback: 'صحيح! car["brand"] رجّع Toyota و car["year"] رجّع 2024 وانطبعوا بجانب بعض بفاصل مسافة.',
               },
               {
                 id: 'p3',
@@ -283,7 +320,7 @@ export const LESSON_10_1: LessonPack = {
             prompt: 'أكمل مكان `___` لإنشاء قاموس يحمل المفتاح `"level"` بقيمة `5`، ثم اطبع مستواه على الشاشة.',
             starterCode: 'player = {"name": "Rami", ___: 5}\nprint("Player level:", player["level"])',
             solutionCode: 'player = {"name": "Rami", "level": 5}\nprint("Player level:", player["level"])',
-            quickChips: ['"level"', 'level', '"score"', '5'],
+            quickChips: ['"level"', '"score"', '"rank"', '"points"'],
             checks: [
               {
                 id: 'chk-level',
@@ -292,11 +329,73 @@ export const LESSON_10_1: LessonPack = {
                 expectedOutputRegex: 'Player level: 5',
               },
             ],
-            hint: 'المفتاح في القاموس يوضع كنص بين علامتي تنصيص: "level".',
+            hint: 'الهدف: إكمال الزوج الثاني في القاموس بمفتاح نصي يطابق المفتاح المطلوب في جملة الطباعة.',
             hints: [
-              'الهدف: إضافة المفتاح "level" إلى القاموس player ليقترن بالقيمة 5.',
-              'تذكر أن المفاتيح النصية تحتاج علامتي تنصيص مثل "name".',
-              'استبدل ___ بالكلمة "level".',
+              'الهدف: ربط القيمة 5 باسم المفتاح المطلوب طباعته في السطر الثاني.',
+              'المفتاح النصي في القاموس يكتب بين علامتي تنصيص مثل "name" تمامًا.',
+              'أدخل المفتاح النصي المطلوب ("level") مكان ___ ثم شغّل وتحقق.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '10.1-c6s',
+      title: 'تجميع جزئي · رتّب كتل بناء القاموس وقراءته',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة قاموس الكتاب من الصفر، رتّب السطور بالترتيب: إنشاء القاموس `movie`، ثم قراءة `"name"`، ثم قراءة `"year"`، وأخيرًا طباعة المتغيرين:',
+            items: [
+              { id: 's1', label: '`movie = {"name": "AI World", "year": 2026}`' },
+              { id: 's2', label: '`m_name = movie["name"]`' },
+              { id: 's3', label: '`m_year = movie["year"]`' },
+              { id: 's4', label: '`print("Movie:", m_name, m_year)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب رائع! أنشأت القاموس أولاً ثم استخرجت القيم بمفاتيحها قبل الطباعة.',
+              incorrect: 'ابدأ بتعريف القاموس `movie`، ثم استخرج `"name"` فـ `"year"`، وأخيرًا اطبعهما.',
+            },
+          },
+        },
+      ],
+    },
+    {
+      id: '10.1-c6b',
+      title: 'جرّب بنفسك · أنشئ قاموس الكتاب واطبع بياناته',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.1-freerun',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'بناء قاموس book واستخراج قيمه بالمفاتيح',
+            prompt: 'أنشئ قاموسًا باسم `book` يحتوي على المفتاح `"title"` بقيمة `"Python"` والمفتاح `"pages"` بقيمة `120`، ثم اطبع `"Book:", book["title"], book["pages"]`.',
+            starterCode: '# ١. أنشئ القاموس book بالمفتاحين "title" و "pages"\n\n# ٢. اطبع النتيجة بالصيغة المطلوبة\n',
+            solutionCode: 'book = {"title": "Python", "pages": 120}\nprint("Book:", book["title"], book["pages"])',
+            quickChips: ['book = {}', '"title": ', '"pages": ', 'book["title"]', 'book["pages"]'],
+            checks: [
+              {
+                id: 'chk-book-dict',
+                label: 'طباعة Book: Python 120',
+                stdin: [],
+                expectedOutputRegex: 'Book:\\s*Python\\s+120',
+              },
+            ],
+            hint: 'ابدأ بإنشاء القاموس book داخل أقواس معقوفة { } مع نقطتين : بين كل مفتاح وقيمته، ثم استخرج القيمتين بالأقواس المربعة داخل print().',
+            hints: [
+              'الهدف: تخزين عنوان الكتاب وعدد صفحاته في قاموس باسم book ثم طباعتهما بالترتيب.',
+              'تُكتب الأزواج داخل { } بصيغة "key": value مع فاصلة بين الزوجين، ونقرأ القيمة عبر book["key"].',
+              'اكتب book = {"title": "Python", "pages": 120} ثم print("Book:", book["title"], book["pages"]).',
             ],
           },
         },
@@ -315,14 +414,7 @@ export const LESSON_10_1: LessonPack = {
             question: 'أي الأكواد التالية ينشئ قاموسًا صحيحًا يحمل اسم المتعلم ودرجته في بايثون؟',
             multiple: false,
             scored: false,
-            sourceTag: 'كتاب الوزارة ص ٥–٨',
             options: [
-              {
-                id: 'a',
-                text: 'student = {"name": "Omar", "grade": 90}',
-                isCorrect: true,
-                feedback: 'إجابة نموذجية! أقواس معقوفة { } ونقطتان رأسيتان بين المفتاح والقيمة وفاصلة بين الأزواج.',
-              },
               {
                 id: 'b',
                 text: 'student = ["name": "Omar", "grade": 90]',
@@ -340,6 +432,12 @@ export const LESSON_10_1: LessonPack = {
                 text: 'student = {"name", "Omar", "grade", 90}',
                 isCorrect: false,
                 feedback: 'غياب النقطتين الرأسيتين : يجعل هذا كائن مجموعة (Set) وليس قاموسًا من أزواج المفاتيح والقيم.',
+              },
+              {
+                id: 'a',
+                text: 'student = {"name": "Omar", "grade": 90}',
+                isCorrect: true,
+                feedback: 'إجابة نموذجية! أقواس معقوفة { } ونقطتان رأسيتان بين المفتاح والقيمة وفاصلة بين الأزواج.',
               },
             ],
             explanation: 'القاموس في Python يتكون من أقواس معقوفة { } ومفاتيح مفصولة عن قيمها بنقطتين : وتفصل الأزواج فواصل ,.',
@@ -389,7 +487,7 @@ export const LESSON_10_1: LessonPack = {
         },
         {
           id: 'faq-10-1-2',
-          question: 'إيه الفرق بين القاموس والقائمة في الذاكرة؟',
+          question: 'ما الفرق بين القاموس والقائمة في تنظيم البيانات؟',
           answer: 'القائمة ترتب العناصر حسب تسلسل الخانات 0, 1, 2... بينما القاموس يعتمد على جدول بحث سريع يربط المفتاح بالقيمة مباشرة.',
         },
       ],
@@ -435,15 +533,7 @@ export const LESSON_10_1: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's101-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: القواميس وهياكل البيانات',
-      pages: 'ص 4–10',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'lesson',
     targetId: '10.2',

@@ -23,7 +23,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ الفئة (Class) تمثل القالب أو المخطط النظري (Blueprint)، بينما الكائن (Object) هو الحالة الفعلية التي تحجز مكانًا في الذاكرة.',
-    sourceTag: 'كتاب الوزارة ص ٣٣–٣٤',
   },
   {
     id: 'q-12-2',
@@ -46,7 +45,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ الفئة تُكتب مرة واحدة كمخطط عام، ويمكن توليد عدد غير محدود من الكائنات المستقلة منها.',
-    sourceTag: 'كتاب الوزارة ص ٣٤–٣٥',
   },
   {
     id: 'q-12-3',
@@ -55,13 +53,12 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
     kind: 'mcq',
     question: 'ما الكلمة المحجوزة في لغة بايثون المستخدمة لبدء تعريف فئة جديدة؟',
     options: [
-      { id: 'a', text: 'def', isCorrect: false, feedback: 'كلمة def تُستخدم لتعريف الدوال وليس الفئات.' },
-      { id: 'b', text: 'class', isCorrect: true, feedback: 'إجابة صحيحة! كلمة class هي الأمر المخصص لتعريف الفئات في بايثون.' },
-      { id: 'c', text: 'object', isCorrect: false, feedback: 'object هو المفهوم الناتج وليس الكلمة المحجوزة للتعريف.' },
-      { id: 'd', text: 'struct', isCorrect: false, feedback: 'struct مستخدمة في لغات أخرى كـ C++ وليست في بايثون.' },
+      { id: 'a', text: 'def', isCorrect: false, feedback: 'كلمة def تُستخدم لتعريف الدوال والأساليب وليس لبدء تعريف الفئات.' },
+      { id: 'b', text: 'object', isCorrect: false, feedback: 'object هو الكائن الناتج عن الفئة وليس الكلمة المحجوزة لتعريف الفئة.' },
+      { id: 'c', text: 'class', isCorrect: true, feedback: 'إجابة صحيحة! كلمة class هي الأمر المخصص لتعريف الفئات في بايثون.' },
+      { id: 'd', text: 'function', isCorrect: false, feedback: 'كلمة function تُستخدم في لغات أخرى مثل JavaScript، بينما بايثون تستخدم class لتعريف الفئة.' },
     ],
     explanation: 'تُعرّف الفئة في بايثون باستخدام الكلمة المحجوزة class تليها التسمية ونقطتان رأسيتان مثل: class Robot:.',
-    sourceTag: 'كتاب الوزارة ص ٣٣',
   },
   {
     id: 'q-12-4',
@@ -70,13 +67,12 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
     kind: 'mcq',
     question: 'للوصول إلى إحدى خصائص الكائن مثل اسمه أو لونه في لغة بايثون، نستخدم:',
     options: [
-      { id: 'a', text: 'معامل النقطة (.) مثل: robot.name', isCorrect: true, feedback: 'ممتاز! معامل النقطة (Dot Notation) هو بوابة الوصول لبيانات ووظائف الكائن.' },
-      { id: 'b', text: 'السهم (->) مثل: robot->name', isCorrect: false, feedback: 'السهم غير مستخدم للوصول لخصائص الكائنات في بايثون.' },
-      { id: 'c', text: 'النقطتين الرأسيتين (::)', isCorrect: false, feedback: 'النقطتان المزدوجتان لا تُستخدمان مع الكائنات في بايثون.' },
-      { id: 'd', text: 'الأقواس المربعة robot["name"]', isCorrect: false, feedback: 'الأقواس المربعة خاصة بالقواميس والقوائم، أما الكائنات فنستخدم معها النقطة مباشرة.' },
+      { id: 'a', text: 'السهم (->) مثل: robot->name', isCorrect: false, feedback: 'السهم غير مستخدم للوصول لخصائص الكائنات في لغة بايثون.' },
+      { id: 'b', text: 'النقطتين الرأسيتين (::)', isCorrect: false, feedback: 'النقطتان المزدوجتان لا تُستخدمان للوصول لسمات الكائنات في بايثون.' },
+      { id: 'c', text: 'الأقواس المربعة robot["name"]', isCorrect: false, feedback: 'الأقواس المربعة خاصة بالقواميس والقوائم، أما الكائنات فنستخدم معها النقطة مباشرة.' },
+      { id: 'd', text: 'معامل النقطة (.) مثل: robot.name', isCorrect: true, feedback: 'ممتاز! معامل النقطة (Dot Notation) هو بوابة الوصول لبيانات ووظائف الكائن.' },
     ],
     explanation: 'يُستخدم معامل النقطة (Dot Notation) مثل `r1.name` للوصول المباشر لخصائص ووظائف الكائن.',
-    sourceTag: 'كتاب الوزارة ص ٣٥',
   },
 
   // --- أسئلة الدرس 12.2: الدالة البنائية ومفهوم self ---
@@ -101,7 +97,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ دالة __init__ تُستدعى تلقائيًا بواسطة مفسر بايثون في لحظة إنشاء الكائن لتأسيس خصائصه الأولية.',
-    sourceTag: 'كتاب الوزارة ص ٣٧–٣٨',
   },
   {
     id: 'q-12-6',
@@ -114,7 +109,7 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
         id: 't',
         text: 'صواب',
         isCorrect: true,
-        feedback: 'صحيح 100%! كلمة self تعني «الكائن نفسه»، وبفضلها يحفظ كل كائن بياناته في جيبه الخاص.',
+        feedback: 'صحيح 100%! كلمة self تعني «الكائن نفسه»، وبفضلها يحفظ كل كائن بياناته في مساحته الخاصة.',
       },
       {
         id: 'f',
@@ -124,7 +119,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ المعامل self يمثل الكائن الحالي المُنشأ في الذاكرة، ويسمح بالوصول لخصائصه ووظائفه الداخلية.',
-    sourceTag: 'كتاب الوزارة ص ٣٨–٣٩',
   },
   {
     id: 'q-12-7',
@@ -135,11 +129,10 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
     options: [
       { id: 'a', text: 'this', isCorrect: false, feedback: 'this مستخدم في جافا وسكريبت، أما بايثون فتستخدم self رسميًا.' },
       { id: 'b', text: 'self', isCorrect: true, feedback: 'إجابة رائعة! self هو المعامل الأول الإلزامي في دوال فئات بايثون.' },
-      { id: 'c', text: 'object', isCorrect: false, feedback: 'object ليس المعامل المطلوب كأول معامل.' },
-      { id: 'd', text: 'init', isCorrect: false, feedback: 'init هو جزء من اسم الدالة وليس المعامل.' },
+      { id: 'c', text: 'object', isCorrect: false, feedback: 'object ليس المعامل المطلوب كأول معامل في دوال الفئة.' },
+      { id: 'd', text: 'init', isCorrect: false, feedback: 'init هو جزء من اسم الدالة نفسها وليس اسم المعامل الأول.' },
     ],
     explanation: 'يجب أن يكون `self` هو المعامل الأول دائمًا في دالة `__init__` لربط البيانات بالكائن الحالي.',
-    sourceTag: 'كتاب الوزارة ص ٣٨',
   },
   {
     id: 'q-12-8',
@@ -154,7 +147,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       { id: 'd', text: 'my_car = class Car("Red")', isCorrect: false, feedback: 'كلمة class تُستخدم للتعريف فقط وليس لإنشاء الكائنات.' },
     ],
     explanation: 'يتم إنشاء الكائن وتمرير وسائط دالة البناء مباشرة بين أقواس الفئة: `my_car = Car("Red")`.',
-    sourceTag: 'كتاب الوزارة ص ٣٩–٤٠',
   },
 
   // --- أسئلة الدرس 12.3: وظائف الكائنات (Methods) والتغليف ---
@@ -179,7 +171,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'صواب؛ وظيفة الكائن (Method) هي دالة تابعة للفئة ومخصصة للتعامل مع بيانات وسلوكيات الكائنات المشتقة منها.',
-    sourceTag: 'كتاب الوزارة ص ٤١–٤٢',
   },
   {
     id: 'q-12-10',
@@ -202,7 +193,6 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
       },
     ],
     explanation: 'خطأ؛ استدعاء وظائف الكائنات يتم عبر صيغة النقطة `bot.speak()` وليس كدالة عامة منفصلة.',
-    sourceTag: 'كتاب الوزارة ص ٤٢–٤٣',
   },
   {
     id: 'q-12-11',
@@ -211,13 +201,12 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
     kind: 'mcq',
     question: 'ما المفهوم في البرمجة كائنية التوجه الذي يشير إلى تجميع البيانات والوظائف التي تعمل عليها داخل وحدة واحدة هي الفئة؟',
     options: [
-      { id: 'a', text: 'التغليف (Encapsulation)', isCorrect: true, feedback: 'عين خبير! التغليف يعني حزم المتغيرات والوظائف معًا وحماية البيانات من التلاعب العشوائي.' },
-      { id: 'b', text: 'التكرار (Looping)', isCorrect: false, feedback: 'التكرار حلقة زمنية وليس مبدأ تجميع كائني.' },
-      { id: 'c', text: 'التحويل (Casting)', isCorrect: false, feedback: 'التحويل هو تغيير نوع البيانات (مثل int إلى str).' },
+      { id: 'a', text: 'التكرار (Looping)', isCorrect: false, feedback: 'التكرار حلقة زمنية لتكرار الأوامر وليس مبدأ تجميع كائني للبيانات.' },
+      { id: 'b', text: 'التغليف (Encapsulation)', isCorrect: true, feedback: 'عين خبير! التغليف يعني حزم المتغيرات والوظائف معًا وحماية البيانات من التلاعب العشوائي.' },
+      { id: 'c', text: 'التحويل (Casting)', isCorrect: false, feedback: 'التحويل هو تغيير نوع البيانات (مثل int أو str) وليس حزمها في فئة.' },
       { id: 'd', text: 'الوراثة فقط (Inheritance)', isCorrect: false, feedback: 'الوراثة تعني اشتقاق فئة من فئة، أما حزم البيانات والوظائف داخل فئة واحدة فهو التغليف.' },
     ],
     explanation: 'التغليف (Encapsulation) هو حزم البيانات (السمات) والعمليات (الوظائف) في وحدة واحدة متكاملة لحمايتها وتنظيم الكود.',
-    sourceTag: 'كتاب الوزارة ص ٤٥–٤٦',
   },
   {
     id: 'q-12-12',
@@ -226,12 +215,11 @@ export const STATION_12_QUIZ_BANK: QuizItem[] = [
     kind: 'mcq',
     question: 'إذا كان لدينا `class Bot:` به `def charge(self, amount): self.battery += amount`، وكانت طاقته الابتدائية 50 ثم نفذنا `bot.charge(25)`، فما قيمة `bot.battery`؟',
     options: [
-      { id: 'a', text: '25', isCorrect: false, feedback: '25 هو المقدار المضاف، وليس المجموع الكلي.' },
-      { id: 'b', text: '50', isCorrect: false, feedback: '50 كانت الطاقة قبل تنفيذ أمر الشحن charge().' },
+      { id: 'a', text: '25', isCorrect: false, feedback: 'الرقم 25 هو مقدار الشحن المضاف فقط، وليس المجموع الكلي للطاقة.' },
+      { id: 'b', text: '50', isCorrect: false, feedback: 'الرقم 50 كان قيمة الطاقة الابتدائية قبل تنفيذ أمر الشحن charge().' },
       { id: 'c', text: '75', isCorrect: true, feedback: 'حساب دقيق! الطاقة القديمة 50 + الشحن المضاف 25 = 75!' },
-      { id: 'd', text: '100', isCorrect: false, feedback: 'جمع 50 و 25 ينتج 75 فقط.' },
+      { id: 'd', text: '100', isCorrect: false, feedback: 'جمع الطاقة الأولية 50 مع الشحن المضاف 25 ينتج 75 وليس 100.' },
     ],
     explanation: 'أمر `self.battery += amount` يزيد القيمة القديمة (50) بمقدار (25) لتصبح القيمة الجديدة 75.',
-    sourceTag: 'كتاب الوزارة ص ٤٣–٤٤',
   },
 ];

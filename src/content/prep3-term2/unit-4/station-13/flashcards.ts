@@ -10,7 +10,7 @@ export const STATION_13_FLASHCARDS: FlashcardItem[] = [
     definition:
       'أحد فروع الذكاء الاصطناعي الذي يهتم بتمكين الحواسيب من قراءة وفهم وتفسير وتوليد لغة البشر المنطوقة والمكتوبة.',
     example: 'تطبيقات الشات بوت مثل ChatGPT والمساعدات الصوتية كـ Siri و Google Assistant.',
-    code: 'import nltk # مكتبة معالجة اللغات في بايثون',
+    code: 'text = "أهلاً يا بايثون"\nwords = text.split()',
   },
   {
     id: 'fc-13-2',
@@ -43,7 +43,7 @@ export const STATION_13_FLASHCARDS: FlashcardItem[] = [
     definition:
       'نظام تصنيف ذكي يعتمد على NLP لفحص محتوى رسائل البريد الإلكتروني وفرز الرسائل الدعائية الاحتيالية عن الرسائل الحقيقية.',
     example: 'نقل رسائل الفوز الوهمية والجوائز المالية تلقائيًا إلى مجلد Spam.',
-    code: 'if "win prize" in email_text: mark_as_spam()',
+    code: 'if "win prize" in email_text:\n    status = "spam"',
   },
   {
     id: 'fc-13-5',
@@ -76,7 +76,7 @@ export const STATION_13_FLASHCARDS: FlashcardItem[] = [
     definition:
       'كلمات متكررة بكثرة في اللغة (مثل حروف الجر والعطف: في، من، إلى، و، the, is) ولا تحمل قيمة دلالية مميزة، لذا يتم استبعادها.',
     example: 'حذف "في" و "من" عند تحليل موضوع مقال علمي.',
-    code: 'filtered = [w for w in words if w not in stop_words]',
+    code: 'for w in words:\n    if w not in stop_words:\n        clean.append(w)',
   },
   {
     id: 'fc-13-8',
@@ -85,9 +85,9 @@ export const STATION_13_FLASHCARDS: FlashcardItem[] = [
     termAr: 'التطهير والتوحيد',
     termEn: 'Normalization',
     definition:
-      'مرحلة تحضيرية تتضمن توحيد حالة الحروف (مثل حروف lowercase) وإزالة علامات الترقيم والأرقام والتشكيل لتسهيل المطابقة.',
+      'مرحلة تحضيرية تتضمن توحيد حالة الحروف (مثل حروف lowercase عبر lower()) وإزالة علامات الترقيم والتشكيل لتسهيل المطابقة.',
     example: 'تحويل "Egypt" و "egypt" إلى صيغة موحدة "egypt".',
-    code: 'clean_text = raw_text.lower().strip()',
+    code: 'clean_text = raw_text.lower()',
   },
   {
     id: 'fc-13-9',
@@ -98,7 +98,7 @@ export const STATION_13_FLASHCARDS: FlashcardItem[] = [
     definition:
       'استخدام تقنيات NLP لتحديد الحالة العاطفية والنبرة الرأيّة للنص (إيجابي أو سلبي أو محايد).',
     example: 'فحص مراجعات الفنادق والمنتجات لمعرفة نسبة رضا العملاء تلقائيًا.',
-    code: 'sentiment = "Positive" if score > 0 else "Negative"',
+    code: 'if score > 0:\n    sentiment = "Positive"\nelif score < 0:\n    sentiment = "Negative"\nelse:\n    sentiment = "Neutral"',
   },
   {
     id: 'fc-13-10',
@@ -131,6 +131,6 @@ export const STATION_13_FLASHCARDS: FlashcardItem[] = [
     definition:
       'المهمة الأوسع في NLP التي تتضمن إسناد فئة أو تصنيف محدد للنص بناءً على محتواه (مثل: رياضة، سياسة، تقنية، تعليم).',
     example: 'تصنيف الأخبار تلقائيًا على البوابات الإخبارية الكبرى.',
-    code: 'category = classify_article(text)',
+    code: 'category = "technology"',
   },
 ];
