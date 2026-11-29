@@ -45,18 +45,18 @@ export const LESSON_5_3: LessonPack = {
                     'لو حطينا `break` جوه `except`، البرنامج هيقفل من أول غلطة ومش هيدي المستخدم فرصة يعيد المحاولة!',
                 },
                 {
-                  id: 'sc-try',
-                  text: 'جوه try بعد ما الإدخال ينجح',
-                  isCorrect: true,
-                  feedback:
-                    'بالظبط! لو غلط هينط على `except` ويلف تاني، ومش هيوصل لـ `break` ويخرج غير لما يكتب رقم سليم.',
-                },
-                {
                   id: 'sc-out',
                   text: 'خارج while True تمامًا',
                   isCorrect: false,
                   feedback:
                     'لازم `break` يتنفذ من جوه الحلقة نفسها عشان يكسر شرط `while True`، وإلا الحلقة هتفضل شغالة للأبد.',
+                },
+                {
+                  id: 'sc-try',
+                  text: 'جوه try بعد ما الإدخال ينجح',
+                  isCorrect: true,
+                  feedback:
+                    'بالظبط! لو غلط هينط على `except` ويلف تاني، ومش هيوصل لـ `break` ويخرج غير لما يكتب رقم سليم.',
                 },
               ],
               revealNote:
@@ -67,7 +67,84 @@ export const LESSON_5_3: LessonPack = {
       ],
     },
     {
+      id: '5.3-c1b',
+      title: 'كيف تعمل حلقة while True مع try و break؟',
+      role: 'concept',
+      requireInteraction: false,
+      blocks: [
+        {
+          id: '5.3-loop-mechanics',
+          type: 'richText',
+          data: {
+            heading: 'آلية حلقة إعادة المحاولة (while True + try/except + break)',
+            body: '1. حلقة `while True:` معناها تكرار الأوامر بداخلها باستمرار ما لم يتوقف التكرار صراحةً.\n2. نضع قراءة المدخلات وتحويلها داخل `try:`، ونضع `break` في **آخر سطر داخل `try:`**.\n3. إذا أدخل المستخدم قيمة خاطئة، يقفز Python فورًا إلى `except:` (متجاوزًا `break`) فيطبع رسالة المحاولة ثم تعود الحلقة للبداية تلقائيًا.\n4. إذا نجحت أوامر `try:` كاملة، يصل التنفيذ إلى `break` فتتوقف `while True:` فورًا وتكمل بقية البرنامج.',
+          },
+        },
+      ],
+    },
+    {
       id: '5.3-c2',
+      title: 'مثال الكتاب + دمج try/except داخل الدوال',
+      role: 'example',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.3-code',
+          type: 'codeView',
+          data: {
+            title: 'نمط إعادة المحاولة من الكتاب (ص ٥٦–٥٧)',
+            code: 'while True:\n    try:\n        num = int(input("Enter a number: "))\n        print("You entered:", num)\n        break\n    except:\n        print("Invalid input! Try again.")',
+            caption: 'الحلقة بتفضل تطلب الإدخال ومش بتقف إلا لما التحويل ينجح ونوصل لأمر break.',
+            runnable: true,
+          },
+        },
+        {
+          id: '5.3-q1',
+          type: 'quizQuestion',
+          data: {
+            question: 'دمجنا المحطة ٤ مع المحطة ٥ في الدالة التالية — ما الناتج عند الطباعة؟',
+            code: 'def safe_int(text):\n    try:\n        return int(text)\n    except ValueError:\n        return 0\n\nprint(safe_int("abc") + 5)',
+            multiple: false,
+            scored: false,
+            sourceTag: 'ربط المحطتين ٤ و ٥ · تحقق وسط الدرس',
+            options: [
+              {
+                id: 'a',
+                text: 'خطأ ValueError يوقف البرنامج',
+                isCorrect: false,
+                feedback:
+                  'كتلة `except ValueError:` داخل الدالة اصطادت الخطأ ومنعت توقف البرنامج.',
+              },
+              {
+                id: 'c',
+                text: 'خطأ TypeError لأن الدالة ترجع None',
+                isCorrect: false,
+                feedback:
+                  'الدالة تحتوي `return 0` داخل `except ValueError:`، لذا رجّعت رقمًا يمكن جمعه مع `5`.',
+              },
+              {
+                id: 'b',
+                text: '5',
+                isCorrect: true,
+                feedback:
+                  'عبقري! `safe_int("abc")` مسكت الخطأ وأرجعت `0` عبر `return`، فطلع الجمع `0 + 5 = 5`.',
+              },
+              {
+                id: 'd',
+                text: 'abc5',
+                isCorrect: false,
+                feedback:
+                  'عند فشل `int("abc")` تقفز الدالة لـ `except` وترجع `0` وليس النص `"abc"`.',
+              },
+            ],
+            explanation:
+              'وضع `try / except` داخل الدوال مع `return` يجعلها ترجع قيمة افتراضية آمنة بدل انهيار البرنامج.',
+          },
+        },
+      ],
+    },
+    {
+      id: '5.3-c3',
       title: 'توقّع قبل التشغيل · تتبّع حلقة while True',
       role: 'example',
       requireInteraction: true,
@@ -130,67 +207,6 @@ export const LESSON_5_3: LessonPack = {
             ],
             explanation:
               'تستمر حلقة `while True` في تكرار الطلب عند كل استثناء، ولا تتوقف عبر `break` إلا عند نجاح الإدخال داخل `try`.',
-          },
-        },
-      ],
-    },
-    {
-      id: '5.3-c3',
-      title: 'مثال الكتاب + دمج try/except داخل الدوال',
-      role: 'example',
-      requireInteraction: true,
-      blocks: [
-        {
-          id: '5.3-code',
-          type: 'codeView',
-          data: {
-            title: 'نمط إعادة المحاولة من الكتاب (ص ٥٦–٥٧)',
-            code: 'while True:\n    try:\n        num = int(input("Enter a number: "))\n        print("You entered:", num)\n        break\n    except:\n        print("Invalid input! Try again.")',
-            caption: 'الحلقة بتفضل تطلب الإدخال ومش بتقف إلا لما التحويل ينجح ونوصل لأمر break.',
-            runnable: true,
-          },
-        },
-        {
-          id: '5.3-q1',
-          type: 'quizQuestion',
-          data: {
-            question: 'دمجنا المحطة ٤ مع المحطة ٥ في الدالة التالية — ما الناتج عند الطباعة؟',
-            code: 'def safe_int(text):\n    try:\n        return int(text)\n    except ValueError:\n        return 0\n\nprint(safe_int("abc") + 5)',
-            multiple: false,
-            scored: false,
-            sourceTag: 'ربط المحطتين ٤ و ٥ · تحقق وسط الدرس',
-            options: [
-              {
-                id: 'a',
-                text: 'خطأ ValueError يوقف البرنامج',
-                isCorrect: false,
-                feedback:
-                  'كتلة `except ValueError:` داخل الدالة اصطادت الخطأ ومنعت توقف البرنامج.',
-              },
-              {
-                id: 'b',
-                text: '5',
-                isCorrect: true,
-                feedback:
-                  'عبقري! `safe_int("abc")` مسكت الخطأ وأرجعت `0` عبر `return`، فطلع الجمع `0 + 5 = 5`.',
-              },
-              {
-                id: 'c',
-                text: 'خطأ TypeError لأن الدالة ترجع None',
-                isCorrect: false,
-                feedback:
-                  'الدالة تحتوي `return 0` داخل `except ValueError:`، لذا رجّعت رقمًا يمكن جمعه مع `5`.',
-              },
-              {
-                id: 'd',
-                text: 'abc5',
-                isCorrect: false,
-                feedback:
-                  'عند فشل `int("abc")` تقفز الدالة لـ `except` وترجع `0` وليس النص `"abc"`.',
-              },
-            ],
-            explanation:
-              'وضع `try / except` داخل الدوال مع `return` يجعلها ترجع قيمة افتراضية آمنة بدل انهيار البرنامج.',
           },
         },
       ],
@@ -267,12 +283,94 @@ export const LESSON_5_3: LessonPack = {
                 contains: ['Try again!', '15'],
               },
             ],
-            quickChips: ['print("Your age is:", age)', 'break', 'continue'],
-            hint: 'في السطر الأول الفارغ داخل try اكتب print("Your age is:", age) وفي السطر التالي اكتب break.',
+            quickChips: ['return', 'break', 'print("Your age is:", age)'],
+            hint: 'في الفراغ الأول اطبع رسالة العمر المطلوبة مع المتغير، وفي الفراغ الثاني أضف أمر الخروج من الحلقة عند نجاح الإدخال.',
             hints: [
-              'الهدف: طباعة العمر الصحيح ثم كسر الحلقة حتى لا يطلب العمر مجددًا بعد النجاح.',
-              'كلمة break تخرج من حلقة while True، بينما continue تعيد الحلقة من بدايتها.',
+              'الهدف: عرض العمر السليم للمستخدم ثم إيقاف التكرار حتى لا يعيد السؤال مرة أخرى.',
+              'كلمة الخروج من حلقة while True تُكتب كأمر مستقل، بينما return تُستخدم داخل الدوال فقط.',
               'ضع print("Your age is:", age) مكان ___ الأولى، وضع break مكان ___ الثانية.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '5.3-c5s',
+      title: 'تجميع جزئي · رتّب حلقة التحقق الآمن مع break',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة التحدي المستقل، رتّب السطور المتداخلة لحلقة `while True` تحمي الإدخال بـ `try / except ValueError` وتخرج عند النجاح:',
+            items: [
+              { id: 's1', label: '`while True:`' },
+              { id: 's2', label: '`    try:`' },
+              { id: 's3', label: '`        num = int(input("Count: "))`' },
+              { id: 's4', label: '`        print("Saved:", num)`' },
+              { id: 's5', label: '`        break`' },
+              { id: 's6', label: '`    except ValueError:`' },
+              { id: 's7', label: '`        print("Digits only!")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+            feedback: {
+              correct: 'إتقان واضح للتداخل! لاحظ أن `break` تأتي بعد نجاح القراءة والطباعة حتى لا تتوقف الحلقة قبل أوانها.',
+              incorrect: 'تذكّر الإزاحة: `while True:` ثم `    try:` (قراءة ثم طباعة ثم `break`)، وبعدها `    except ValueError:` ورسالة التنبيه.',
+            },
+          },
+        },
+      ],
+    },
+    {
+      id: '5.3-c5b',
+      title: 'تحدي مستقل: التحقق المتكرر من إدخال الدرجة',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '5.3-free-lab',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'اكتب حلقة while True مع try / except ValueError و break',
+            prompt:
+              'داخل `while True:` اقرأ `score = int(input("Score: "))` في كتلة `try:` ثم اطبع `"Accepted:"` مع `score` واخرج بـ `break`؛ وفي `except ValueError:` اطبع `"Digits only!"` لتكرار المحاولة.',
+            starterCode:
+              'while True:\n    # ١. افتح try: واقرأ score بـ int(input("Score: "))\n    # ٢. اطبع "Accepted:" مع score واخرج بـ break\n    # ٣. في except ValueError: اطبع "Digits only!"\n',
+            solutionCode:
+              'while True:\n    try:\n        score = int(input("Score: "))\n        print("Accepted:", score)\n        break\n    except ValueError:\n        print("Digits only!")',
+            checks: [
+              {
+                id: 'retry-1',
+                label: 'إدخال "abc" ثم "85" -> يعيد المحاولة ويقبل 85',
+                stdin: ['abc', '85'],
+                contains: ['Digits only!', 'Accepted: 85'],
+              },
+              {
+                id: 'retry-2',
+                label: 'إدخال "100" مباشرة -> Accepted: 100',
+                stdin: ['100'],
+                expectedOutputRegex: '^Accepted: 100$',
+              },
+            ],
+            quickChips: [
+              '        break',
+              '    except ValueError:',
+              '        print("Accepted:", score)',
+              '    try:',
+              '        score = int(input("Score: "))',
+              '        print("Digits only!")',
+              '    except ZeroDivisionError:',
+            ],
+            hint: 'ضع try: وexcept ValueError: بـ 4 مسافات داخل while True:، والأسطر بداخلها بـ 8 مسافات، وضع break في آخر سطر داخل try:.',
+            hints: [
+              'الهدف: ضمان عدم توقف البرنامج عند إدخال حروف، وتكرار الطلب حتى يدخل المستخدم عددًا صحيحًا.',
+              'المبدأ: الخطأ عند int("abc") هو ValueError، ويجب وضع break داخل try: بعد الطباعة لا داخل except.',
+              'الخطوة: اكتب     try: وتحتها قراءة score و print("Accepted:", score) و break، ثم     except ValueError: وتحتها print("Digits only!").',
             ],
           },
         },
@@ -350,13 +448,6 @@ export const LESSON_5_3: LessonPack = {
                   'حلقة `while True` شرطها صحيح دائمًا ولا تتوقف من تلقاء نفسها لأن أمر `break` غير موجود داخل `try`.',
               },
               {
-                id: 'b',
-                text: 'يطبع Saved: 50 ثم يعود لطلب السعر من جديد إلى ما لا نهاية',
-                isCorrect: true,
-                feedback:
-                  'عين مبرمج! بنسيان `break` في نهاية `try` تستمر الحلقة في التكرار حتى بعد إدخال قيمة سليمة.',
-              },
-              {
                 id: 'c',
                 text: 'يطبع Enter numbers! لأن 50 تحتاج float',
                 isCorrect: false,
@@ -369,6 +460,13 @@ export const LESSON_5_3: LessonPack = {
                 isCorrect: false,
                 feedback:
                   'غياب `break` ليس خطأً نحويًا يمنع التشغيل، بل خطأ منطقي يُبقي الحلقة مفتوحة للأبد.',
+              },
+              {
+                id: 'b',
+                text: 'يطبع Saved: 50 ثم يعود لطلب السعر من جديد إلى ما لا نهاية',
+                isCorrect: true,
+                feedback:
+                  'عين مبرمج! بنسيان `break` في نهاية `try` تستمر الحلقة في التكرار حتى بعد إدخال قيمة سليمة.',
               },
             ],
             explanation:
@@ -395,7 +493,7 @@ export const LESSON_5_3: LessonPack = {
           id: '5.3-checklist',
           type: 'listBlock',
           data: {
-            heading: 'قائمة المراجعة قبل اختبار الوحدة الأولى (Export C ص ١٣)',
+            heading: 'قائمة المراجعة قبل اختبار الوحدة الأولى',
             mode: 'checkbox',
             items: [
               { id: 'chk1', text: 'أعد حل تحديات CodeLab المستقلة بنفسك دون الاعتماد على التلميح الأخير' },

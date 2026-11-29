@@ -108,6 +108,23 @@ export const LESSON_3_2: LessonPack = {
     },
     {
       id: '3.2-c3',
+      title: 'مثال محلول: عمليات القوائم من الكتاب',
+      role: 'example',
+      blocks: [
+        {
+          id: '3.2-code',
+          type: 'codeView',
+          data: {
+            title: 'عمليات القوائم من الكتاب (ص ٣٤)',
+            code: 'names = ["Ahmed", "Ali", "Sara"]\nprint(names[0])       # Ahmed\nnames.append("Omar")  # إضافة في النهاية\nprint(names)\nnames.remove("Ali")   # حذف عنصر محدد\nprint(names)',
+            caption: 'القائمة تبدأ فهرستها أيضًا من 0 مثل السلاسل النصية، وتقبل الإضافة والحذف.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '3.2-c4',
       title: 'توقّع قبل التشغيل: ماذا يطبع آخر فهرس؟',
       role: 'example',
       requireInteraction: true,
@@ -152,25 +169,8 @@ export const LESSON_3_2: LessonPack = {
       ],
     },
     {
-      id: '3.2-c4',
-      title: 'مثال محلول: عمليات القوائم من الكتاب',
-      role: 'example',
-      blocks: [
-        {
-          id: '3.2-code',
-          type: 'codeView',
-          data: {
-            title: 'عمليات القوائم من الكتاب (ص ٣٤)',
-            code: 'names = ["Ahmed", "Ali", "Sara"]\nprint(names[0])       # Ahmed\nnames.append("Omar")  # إضافة في النهاية\nprint(names)\nnames.remove("Ali")   # حذف عنصر محدد\nprint(names)',
-            caption: 'القائمة تبدأ فهرستها أيضًا من 0 مثل السلاسل النصية، وتقبل الإضافة والحذف.',
-            runnable: true,
-          },
-        },
-      ],
-    },
-    {
       id: '3.2-c5',
-      title: 'خلّي بالك! فخ الأقواس الدائرية مقابل المربعة',
+      title: 'خلّي بالك! فخ نسيان الأقواس المربعة للقائمة',
       role: 'warning',
       requireInteraction: true,
       blocks: [
@@ -180,9 +180,9 @@ export const LESSON_3_2: LessonPack = {
           data: {
             mode: 'code',
             title: 'لماذا رفض البرنامج إضافة "Sara"؟',
-            prompt: 'المبرمج حاول ينشئ قائمة أسماء ويضيف ليها `"Sara"` بـ `append()`، لكن البرنامج أظهر خطأ! اضغط على السطر الذي فيه المشكلة:',
+            prompt: 'المبرمج نسي الأقواس المربعة `[ ]` وكتب الاسم كسلسلة نصية عادية قبل `append()`، فظهر خطأ! اضغط على السطر الذي فيه المشكلة:',
             codeLines: [
-              'names = ("Ahmed", "Ali")',
+              'names = "Ahmed"',
               'names.append("Sara")',
               'print(names)',
             ],
@@ -191,8 +191,8 @@ export const LESSON_3_2: LessonPack = {
               2: 'استدعاء append("Sara") صحيح لو كان names قائمة؛ السبب في طريقة إنشاء المتغير بالسطر ١!',
               3: 'أمر الطباعة print(names) سليم تمامًا.',
             },
-            fixedLine: 'names = ["Ahmed", "Ali"]',
-            fixExplanation: 'الأقواس الدائرية ( ) تنشئ Tuple ثابتة لا تقبل الإضافة؛ لإنشاء قائمة (List) تقبل append() و remove() لازم نستخدم أقواس مربعة [ ].',
+            fixedLine: 'names = ["Ahmed"]',
+            fixExplanation: 'علامتا التنصيص " " بدون أقواس مربعة تُنشئان سلسلة نصية (String) لا تدعم append()؛ لإنشاء قائمة (List) تقبل الإضافة والحذف يجب وضع العناصر داخل أقواس مربعة [ ].',
           },
         },
       ],
@@ -226,15 +226,15 @@ export const LESSON_3_2: LessonPack = {
               },
               {
                 id: 'c',
-                text: '30',
-                isCorrect: true,
-                feedback: 'صح! الفهرس 2 يشير إلى العنصر الثالث وهو 30 (0->10, 1->20, 2->30).',
-              },
-              {
-                id: 'd',
                 text: '40',
                 isCorrect: false,
                 feedback: '40 هو العنصر الرابع وفهرسه numbers[3] أو numbers[-1].',
+              },
+              {
+                id: 'd',
+                text: '30',
+                isCorrect: true,
+                feedback: 'صح! الفهرس 2 يشير إلى العنصر الثالث وهو 30 (0->10, 1->20, 2->30).',
               },
             ],
             explanation: 'الفهرسة تبدأ من 0: العنصر الأول [0]=10، الثاني [1]=20، الثالث [2]=30.',
@@ -257,7 +257,7 @@ export const LESSON_3_2: LessonPack = {
             prompt: 'استبدل `___` باسم الدالة الصحيحة لإضافة `"Sara"` لنهاية قائمة `names` وبعدين اطبعها.',
             starterCode: 'names = ["Ahmed", "Ali"]\nnames.___("Sara")\nprint(names)',
             solutionCode: 'names = ["Ahmed", "Ali"]\nnames.append("Sara")\nprint(names)',
-            quickChips: ['append', 'remove', 'sort', 'upper'],
+            quickChips: ['append', 'remove', 'len', 'upper'],
             checks: [
               {
                 id: 'sara-list',
@@ -278,6 +278,34 @@ export const LESSON_3_2: LessonPack = {
       ],
     },
     {
+      id: '3.2-c7s',
+      title: 'تجميع جزئي · رتّب كتل تعديل القائمة',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة الكود من الصفر، رتّب السطور بالترتيب: إنشاء القائمة، ثم إضافة `95` بـ `.append()`، ثم طباعة العنصر الرابع `scores[3]`، وأخيرًا طباعة القائمة كلها:',
+            items: [
+              { id: 's1', label: '`scores = [60, 75, 85]`' },
+              { id: 's2', label: '`scores.append(95)`' },
+              { id: 's3', label: '`print("Fourth:", scores[3])`' },
+              { id: 's4', label: '`print("All:", scores)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ممتاز! العنصر الرابع [3] لا يُطبع إلا بعد إضافته بـ append(95).',
+              incorrect: 'أنشئ القائمة أولًا، ثم أضف `95` لتصبح من 4 عناصر، بعدها اطبع `scores[3]` ثم القائمة كلها.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '3.2-c8',
       title: 'المرحلة ٣ · تحدي قائمة الدرجات',
       role: 'tryIt',
@@ -293,9 +321,10 @@ export const LESSON_3_2: LessonPack = {
             starterCode: 'grades = [70, 80, 90]\n',
             solutionCode: 'grades = [70, 80, 90]\nprint(grades[0])\ngrades.append(100)\nprint(grades)',
             quickChips: [
-              'print(grades[0])',
-              'grades.append(100)',
               'print(grades)',
+              'print(grades[1])',
+              'grades.append(100)',
+              'print(grades[0])',
             ],
             checks: [
               {
@@ -306,7 +335,7 @@ export const LESSON_3_2: LessonPack = {
                 contains: ['70', '100'],
               },
             ],
-            hint: 'اطبع grades[0] أولًا، ثم استدعِ grades.append(100)، ثم print(grades).',
+            hint: 'اطبع العنصر الأول بالفهرس [0]، ثم أضف 100 لنهاية القائمة باستخدام append، ثم اطبع القائمة كاملة.',
             hints: [
               'الهدف: طباعة الدرجة الأولى (70) ثم تحديث القائمة بإضافة 100 وعرضها كاملة.',
               'أول عنصر يُطبع بالفهرس [0]، والإضافة تكون عبر اسم_القائمة.append(القيمة).',
@@ -333,9 +362,9 @@ export const LESSON_3_2: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: 'القائمة يمكن أن تحتوي على أرقام فقط',
-                isCorrect: false,
-                feedback: 'تلاحظ وجود النص "two" والقيمة المنطقية True بجانب الأرقام.',
+                text: 'القائمة يمكن أن تحتوي على أنواع مختلفة من البيانات',
+                isCorrect: true,
+                feedback: 'بالظبط! تجمع القائمة في Python أرقامًا ونصوصًا وعشرية وقيمًا منطقية معًا.',
               },
               {
                 id: 'b',
@@ -345,9 +374,9 @@ export const LESSON_3_2: LessonPack = {
               },
               {
                 id: 'c',
-                text: 'القائمة يمكن أن تحتوي على أنواع مختلفة من البيانات',
-                isCorrect: true,
-                feedback: 'بالظبط! تجمع القائمة في Python أرقامًا ونصوصًا وعشرية وقيمًا منطقية معًا.',
+                text: 'القائمة يمكن أن تحتوي على أرقام فقط',
+                isCorrect: false,
+                feedback: 'تلاحظ وجود النص "two" والقيمة المنطقية True بجانب الأرقام.',
               },
               {
                 id: 'd',

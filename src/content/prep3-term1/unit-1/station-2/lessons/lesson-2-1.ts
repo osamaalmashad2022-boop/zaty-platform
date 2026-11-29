@@ -38,15 +38,15 @@ export const LESSON_2_1: LessonPack = {
               options: [
                 {
                   id: 'sc-a',
-                  text: 'المستطيل — لأنه خطوة من خطوات البرنامج',
-                  isCorrect: false,
-                  feedback: 'المستطيل للعمليات الحسابية والخطوات الثابتة بدون تفرع، أما الأسئلة اللي ليها مسارين (نعم/لا) فتحتاج شكل القرار.',
-                },
-                {
-                  id: 'sc-b',
                   text: 'المعيّن — لأنه قرار بيتفرع لمسار نعم أو لا',
                   isCorrect: true,
                   feedback: 'تفكير سليم! المعيّن (Diamond) مخصص دائمًا للشروط والقرارات التي يتفرع عندها المسار.',
+                },
+                {
+                  id: 'sc-b',
+                  text: 'المستطيل — لأنه خطوة من خطوات البرنامج',
+                  isCorrect: false,
+                  feedback: 'المستطيل للعمليات الحسابية والخطوات الثابتة بدون تفرع، أما الأسئلة اللي ليها مسارين (نعم/لا) فتحتاج شكل القرار.',
                 },
                 {
                   id: 'sc-c',
@@ -63,9 +63,8 @@ export const LESSON_2_1: LessonPack = {
     },
     {
       id: '2.1-c2',
-      title: 'استكشف أشكال خريطة التدفق الأربعة',
+      title: 'مفهوم الخوارزمية وخريطة التدفق',
       role: 'concept',
-      requireInteraction: true,
       blocks: [
         {
           id: '2.1-video',
@@ -75,6 +74,7 @@ export const LESSON_2_1: LessonPack = {
             title: 'فيديو وايت بورد (٧٦ ثانية): التتبع الحي لرموز خريطة التدفق',
             src: '/media/video-2-1.mp4',
             vttSrc: '/media/caption-2-1.vtt',
+            poster: '/media/video-2-1-thumb.png',
             durationSec: 76,
             transcript:
               'خريطة التدفق بترسم خطوات الحل بأشكال هندسية قياسية من البداية للنهاية.\n' +
@@ -86,7 +86,9 @@ export const LESSON_2_1: LessonPack = {
               'لو الشرط تحقق بنطبع ناجح Pass ولو لم يتحقق بنطبع راسب Fail.\n' +
               'المسارين بيتقابلوا في النهاية داخل شكل بيضاوي End لإنهاء الخريطة.\n' +
               'قاعدة ذهبية: المستطيل مخصص للعمليات الحسابية والمعالجة فقط ولا يتحول لشرط أو إدخال.\n' +
-              'كل شكل قياسي له وظيفة واحدة ثابتة عشان أي مبرمج يفهم خريطة التدفق من أول نظرة.',
+              'كل شكل قياسي له وظيفة واحدة ثابتة عشان أي مبرمج يفهم خريطة التدفق من أول نظرة.\n' +
+              'ترتيب الأسهم من أعلى لأسفل بيحدد مسار تنفيذ البرنامج بدقة ووضوح.\n' +
+              'احرص دائمًا على اختيار الرمز الهندسي المناسب لكل خطوة من خطوات الخوارزمية.',
           },
         },
         {
@@ -97,6 +99,14 @@ export const LESSON_2_1: LessonPack = {
             body: '**الخوارزمية** هي مجموعة خطوات مرتبة منطقيًا لحل مشكلة معينة، ولما نرسمها بأشكال قياسية وأسهم توضح اتجاه التنفيذ تتحول إلى **خريطة تدفق (Flowchart)**.',
           },
         },
+      ],
+    },
+    {
+      id: '2.1-c2b',
+      title: 'استكشف أشكال خريطة التدفق الأربعة',
+      role: 'concept',
+      requireInteraction: true,
+      blocks: [
         {
           id: '2.1-shapes-flips',
           type: 'flipCards',
@@ -193,15 +203,15 @@ export const LESSON_2_1: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: 'الشكل البيضاوي (Oval)',
-                isCorrect: false,
-                feedback: 'الشكل البيضاوي يقتصر على Start و End فقط ولا يوضع فيه حسابات.',
-              },
-              {
-                id: 'b',
                 text: 'المستطيل (Rectangle)',
                 isCorrect: true,
                 feedback: 'إجابة دقيقة! المستطيل هو الشكل القياسي لكل العمليات الحسابية والمعالجة مثل total = a + b.',
+              },
+              {
+                id: 'b',
+                text: 'الشكل البيضاوي (Oval)',
+                isCorrect: false,
+                feedback: 'الشكل البيضاوي يقتصر على Start و End فقط ولا يوضع فيه حسابات.',
               },
               {
                 id: 'c',
@@ -223,6 +233,23 @@ export const LESSON_2_1: LessonPack = {
     },
     {
       id: '2.1-c5',
+      title: 'مثال محلول: التسلسلية والشرطية في Python',
+      role: 'example',
+      blocks: [
+        {
+          id: '2.1-code-ex',
+          type: 'codeView',
+          data: {
+            title: 'التسلسلية والشرطية في Python (ص ٢٠–٢١)',
+            code: '# ١. خوارزمية تسلسلية: ترحيب بالاسم\nname = input("Enter your name: ")\nprint("Hello", name)\n\n# ٢. خوارزمية شرطية: موجب أم سالب\nnum = int(input("Enter a number: "))\nif num > 0:\n    print("Positive number")\nelse:\n    print("Negative or zero")',
+            caption: 'التسلسلية بتنفذ الأوامر سطر ورا سطر من فوق لتحت، أما الشرطية بتتفرع حسب جملة if.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '2.1-c6',
       title: 'توقّع المخرجات قبل التشغيل (PRIMM)',
       role: 'example',
       requireInteraction: true,
@@ -262,23 +289,6 @@ export const LESSON_2_1: LessonPack = {
               },
             ],
             explanation: 'في الخوارزمية الشرطية if/else، عندما تكون نتيجة الشرط num > 0 تساوي False عند num = 0 ينفّذ البرنامج فرع else.',
-          },
-        },
-      ],
-    },
-    {
-      id: '2.1-c6',
-      title: 'مثال محلول: التسلسلية والشرطية في Python',
-      role: 'example',
-      blocks: [
-        {
-          id: '2.1-code-ex',
-          type: 'codeView',
-          data: {
-            title: 'التسلسلية والشرطية في Python (ص ٢٠–٢١)',
-            code: '# ١. خوارزمية تسلسلية: ترحيب بالاسم\nname = input("Enter your name: ")\nprint("Hello", name)\n\n# ٢. خوارزمية شرطية: موجب أم سالب\nnum = int(input("Enter a number: "))\nif num > 0:\n    print("Positive number")\nelse:\n    print("Negative or zero")',
-            caption: 'التسلسلية بتنفذ الأوامر سطر ورا سطر من فوق لتحت، أما الشرطية بتتفرع حسب جملة if.',
-            runnable: true,
           },
         },
       ],
@@ -341,7 +351,7 @@ export const LESSON_2_1: LessonPack = {
               'num = int(input("Enter a number: "))\n___ num > 0:\n    print("Positive")\nelse:\n    print("Not positive")',
             solutionCode:
               'num = int(input("Enter a number: "))\nif num > 0:\n    print("Positive")\nelse:\n    print("Not positive")',
-            quickChips: ['if', 'elif', 'else', 'while'],
+            quickChips: ['if', 'else', 'print'],
             checks: [
               { id: 'pos', label: 'الرقم 9 -> Positive', stdin: ['9'], expectedOutputRegex: 'Positive' },
               { id: 'neg', label: 'الرقم -3 -> Not positive', stdin: ['-3'], expectedOutputRegex: 'Not positive' },
@@ -351,6 +361,75 @@ export const LESSON_2_1: LessonPack = {
               'الهدف: نختبر هل قيمة المتغير num أكبر من الصفر قبل تنفيذ السطر الذي يطبع "Positive".',
               'الجملة الشرطية الأولى في Python تبدأ بكلمة الشرط قبل المقارنة num > 0: وتقابلها else في الحالة العكسية.',
               'استبدل ___ بالكلمة if (بحروف صغيرة) ليصبح السطر: if num > 0:.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '2.1-c8s',
+      title: 'تجميع جزئي · رتّب كتل الخوارزمية الشرطية',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة التحدي المستقل، رتّب سطور Python التالية لبناء برنامج يقرأ `score` ويطبع `"Pass"` أو `"Fail"`:',
+            items: [
+              { id: 's1', label: '`score = int(input("Enter score: "))`' },
+              { id: 's2', label: '`if score >= 50:`' },
+              { id: 's3', label: '`    print("Pass")`' },
+              { id: 's4', label: '`else:`' },
+              { id: 's5', label: '`    print("Fail")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'تجميع ممتاز! أصبح الهيكل الشرطي من الإدخال حتى else جاهزًا للتطبيق الحر.',
+              incorrect: 'ابدأ بقراءة الدرجة score، ثم شرط if والمسافة البادئة للطباعة، وبعدها else وفرع Fail.',
+            },
+          },
+        },
+      ],
+    },
+    {
+      id: '2.1-c8b',
+      title: 'تحدي مستقل: خوارزمية النجاح الشرطية',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.1-free-lab',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'اكتب خوارزمية النجاح والرسوب كاملة',
+            prompt:
+              'طبّق خريطة التدفق الشرطية بنفسك: اكتب شرطًا يختبر هل الدرجة `score >= 50` ليطبع `"Pass"` عند التحقق، و `"Fail"` في فرع `else`.',
+            starterCode:
+              'score = int(input("Enter score: "))\n# ١. اختبر هل score >= 50\n# ٢. اطبع "Pass" عند التحقق أو "Fail" في else\n',
+            solutionCode:
+              'score = int(input("Enter score: "))\nif score >= 50:\n    print("Pass")\nelse:\n    print("Fail")',
+            quickChips: [
+              '    print("Fail")',
+              'if score >= 50:',
+              'else:',
+              '    print("Pass")',
+              'if score > 50:',
+            ],
+            checks: [
+              { id: 'pass-70', label: 'الدرجة 70 -> Pass', stdin: ['70'], expectedOutputRegex: '^Pass$' },
+              { id: 'pass-50', label: 'الدرجة 50 (الحد الفاصل) -> Pass', stdin: ['50'], expectedOutputRegex: '^Pass$' },
+              { id: 'fail-30', label: 'الدرجة 30 -> Fail', stdin: ['30'], expectedOutputRegex: '^Fail$' },
+            ],
+            hint: 'استخدم if score >= 50: مع ٤ مسافات قبل print("Pass")، ثم else: مع print("Fail").',
+            hints: [
+              'الهدف: تفريع البرنامج إلى مسارين — ناجح للدرجات من 50 فأكثر، وراسب لما دون ذلك.',
+              'المبدأ: الدرجة 50 ناجحة فنستخدم >= وليس >، ونبدأ كتلة else: عند عدم تحقق الشرط.',
+              'الخطوة: اكتب if score >= 50: وتحتها     print("Pass") ثم else: وتحتها     print("Fail").',
             ],
           },
         },
@@ -379,15 +458,15 @@ export const LESSON_2_1: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'خوارزمية تكرارية',
-                isCorrect: false,
-                feedback: 'التكرارية تعيد تنفيذ أمر عدة مرات بحلقة for أو while، وهنا القرار يتم لمرة واحدة عند الدفع.',
-              },
-              {
-                id: 'c',
                 text: 'خوارزمية شرطية',
                 isCorrect: true,
                 feedback: 'ممتاز! وجود فحص شرطي يفرّع التنفيذ إلى مسارين (طباعة التذكرة أو طلب الإكمال) يعني خوارزمية شرطية.',
+              },
+              {
+                id: 'c',
+                text: 'خوارزمية تكرارية',
+                isCorrect: false,
+                feedback: 'التكرارية تعيد تنفيذ أمر عدة مرات بحلقة تكرار (Loop)، وهنا القرار يتم لمرة واحدة عند الدفع.',
               },
               {
                 id: 'd',
