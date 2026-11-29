@@ -1,102 +1,269 @@
-# Study Guide: Decoding the Linear Model Equation ($y = w \cdot x + b$)
+# دليل الدراسة المنهجي: التنبؤ باستخدام نموذج الذكاء الاصطناعي والنموذج الخطي
 
-This study guide provides a comprehensive breakdown of the linear model equation, its individual components, real-world applications, common analytical errors, self-assessment practice questions, essay prompts, and a glossary of key terms.
-
----
-
-## 1. Key Concepts Overview
-
-### The Linear Model Equation
-The linear model equation is expressed as:
-$$\text{y} = \text{w} \cdot \text{x} + \text{b}$$
-
-It is used to predict a numerical output value based on prior input data.
-
-### Components of the Equation
-
-*   **Input ($\text{x}$):** 
-    *   Represents the independent variable that is fed into the model.
-    *   *Examples:* Number of study hours, delivery distance in kilometers.
-*   **Weight ($\text{w}$):** 
-    *   Represents the rate of change or the amount of increase in the output ($\text{y}$) for every single unit increase in the input ($\text{x}$).
-    *   It is always the number multiplied by $\text{x}$ and dictates the slope (steepness) of the line.
-*   **Bias ($\text{b}$):** 
-    *   Represents the initial constant value obtained at the starting point when the input is zero ($\text{x} = 0$).
-    *   It marks the y-intercept (the point where the line crosses the vertical axis) and does not change regardless of variations in $\text{x}$.
-*   **Output / Prediction ($\text{y}$):** 
-    *   Represents the final numerical value predicted by the model after calculating the combined effect of the weight and bias.
+> **المرجع المنهجي:** كتاب الكمبيوتر وتكنولوجيا المعلومات والاتصالات للصف الثالث الإعدادي (الفصل الدراسي الأول) — الوحدة الثانية: الذكاء الاصطناعي والأمن السيبراني — الدرس الأول: التنبؤ باستخدام نموذج الذكاء الاصطناعي (الصفحات 65 – 75).
 
 ---
 
-## 2. Practical Application & Exam Pitfalls
-
-### Real-World Example: Delivery Service Cost Calculation
-A delivery application calculates total service cost based on distance:
-*   **Base Opening Fee:** 20 EGP (Paid before any movement occurs, i.e., at $\text{x} = 0$. This is the **Bias $\text{b}$**).
-*   **Per-Kilometer Rate:** 5 EGP (Repeats with every kilometer traveled. This is the **Weight $\text{w}$**).
-
-#### Correct Mathematical Model:
-$$\text{y} = 5 \cdot \text{x} + 20$$
-
-#### Cost Calculation for 3 Kilometers ($\text{x} = 3$):
-$$\text{y} = (5 \cdot 3) + 20$$
-$$\text{y} = 15 + 20 = 35\text{ EGP}$$
+## توطئة وجسر المعرفة السابقة
+في الوحدة الأولى تعلمت كتابة القواعد والأوامر الثابتة في لغة بايثون، واستخدام الشروط (`if / else`) والدوال ذات المعاملات (`def / return`). لكن ماذا لو أردنا من الحاسوب أن **يكتشف القاعدة بنفسه** من بيانات قديمة ويتوقع نتيجة مستقبلية لم تحدث بعد (مثل توقع درجة الامتحان بناءً على ساعات المذاكرة)؟ هنا ننتقل من البرمجة التقليدية إلى **نموذج الذكاء الاصطناعي والتنبؤ بالبيانات** عبر معادلة النموذج الخطي البسيط.
 
 ---
 
-### Common Exam Trap: Transposing Weight and Bias
-A frequent error is swapping the values of weight ($\text{w}$) and bias ($\text{b}$), resulting in an incorrect formula:
-$$\text{Incorrect Equation: } \text{y} = 20 \cdot \text{x} + 5$$
+## الجزء الأول: مراجعة المفاهيم الأساسية والأركان المنهجية
 
-#### Impact of the Error (at $\text{x} = 3$ km):
-$$\text{y} = (20 \cdot 3) + 5 = 65\text{ EGP}$$
-*   **Analysis:** This mistake occurs when the fixed base fee is incorrectly assigned as the weight (multiplier) and the per-kilometer rate is incorrectly assigned as the bias (constant).
-
-#### Essential Rule for Baseline Values:
-*   When $\text{x} = 0$, the predicted output $\text{y}$ is **not automatically zero**. Instead, $\text{y}$ will always equal the value of the bias ($\text{b}$).
-
----
-
-## 3. Short-Answer Practice Quiz
-
-### Questions
-
-1. **What does the symbol $\text{x}$ represent in the linear model equation, and what is one real-world example of it?**
-2. **How is the weight ($\text{w}$) defined in relation to the input ($\text{x}$), and what visual characteristic of the line does it control?**
-3. **What is the value of the output $\text{y}$ when the input $\text{x}$ equals zero?**
-4. **Given a base delivery fee of 20 EGP and a distance fee of 5 EGP per kilometer, write the correct linear model equation.**
-5. **Using the correct linear equation, calculate the total delivery cost for a distance of 3 kilometers.**
-6. **What calculation error occurs if an individual incorrectly writes the delivery equation as $\text{y} = 20 \cdot \text{x} + 5$ for a 3 km distance?**
+### 1.1 البرمجة التقليدية مقابل التنبؤ بنموذج الذكاء الاصطناعي [الدرس 6.1 · ص 65 – 68]
+* **البرمجة التقليدية القائمة على القواعد (`Rule-Based Programming`):**
+  * تعتمد على أوامر وقواعد ثابتة يكتبها المبرمج خطوة بخطوة.
+  * تعطي النتيجة نفسها دائمًا في كل مرة تُشغّل فيها، ولا تتعلم من البيانات مهما تكرر استخدامها.
+  * **مثال الكتاب الرسمي (ص 66):** برنامج جمع رقمين ثابتين `a = 5; b = 3; print(a + b)` (يطبع `8` دائمًا)، ومثل **الآلة الحاسبة**.
+* **نموذج الذكاء الاصطناعي / التعلّم الآلي (`AI Model / Machine Learning`):**
+  * يعتمد على تحليل **البيانات السابقة / التاريخية (`Historical Data`)** وهي معلومات حدثت بالفعل (مثل درجات المتعلمين في الشهور الماضية).
+  * يبحث عن **النمط (`Pattern`)**، أي العلاقة أو القاعدة المتكررة بين البيانات.
+  * يستخدم النمط المكتشف في **التنبؤ (`Prediction`)** لتوقع قيمة مستقبلية غير معروفة.
+* **الجدول التحليلي بالكتاب (ص 67):**
+  * ساعات المذاكرة: `1` ← الدرجة `50` | `2` ← `60` | `3` ← `70`.
+  * **النمط المكتشف:** كل ساعة مذاكرة إضافية تزيد الدرجة بمقدار `+10` درجات، والدرجة المبدئية قبل المذاكرة هي `40`.
+  * **التنبؤ:** إذا ذاكر المتعلم `4` ساعات، يتوقع النموذج حصوله على `80` درجة.
 
 ---
 
-### Answer Key
+### 1.2 فك شفرة معادلة النموذج الخطي (`y = w * x + b`) [الدرس 6.2 · ص 68 – 69 و ص 73 – 75]
+يُحوّل الذكاء الاصطناعي النمط المكتشف من الجداول إلى أبسط نموذج رياضي يُسمى **النموذج الخطي (`Linear Model`)**:
 
-1. **Answer:** $\text{x}$ represents the input or independent variable fed into the model. Examples include number of study hours or delivery distance in kilometers.
-2. **Answer:** Weight ($\text{w}$) is the amount of change or increase in the output for every single unit increase in $\text{x}$. It is the multiplier of $\text{x}$ and determines the slope of the line.
-3. **Answer:** When $\text{x} = 0$, $\text{y}$ is equal to the initial constant value of the bias ($\text{b}$), not necessarily zero.
-4. **Answer:** $\text{y} = 5 \cdot \text{x} + 20$
-5. **Answer:** $\text{y} = (5 \cdot 3) + 20 = 15 + 20 = 35\text{ EGP}$.
-6. **Answer:** Swapping the weight and bias yields an incorrect total of 65 EGP instead of 35 EGP, because the fixed opening fee was treated as a per-unit multiplier.
+```text
+                y  =  w  *  x  +  b
+                │     │     │     │
+الناتج المتوقع ◄┘     │     │     └► الانحياز (Bias): القيمة عند x = 0
+  (الدرجة)            │     └──────► المدخل (Input): ساعات المذاكرة
+                      └────────────► الوزن (Weight): الزيادة لكل وحدة من x
+```
+
+* **شرح الرموز الأربعة بدقة:**
+  1. **`x` (المدخل / `Input`):** المتغير الذي نغذي به النموذج (مثل عدد ساعات المذاكرة، أو مسافة توصيل الطلب بالكيلومتر).
+  2. **`w` (الوزن أو التأثير / `Weight`):** المعامل المضروب في `x`، ويمثل مقدار التغير في الناتج `y` لكل زيادة بمقدار `1` في `x` (مثل `+10` درجات لكل ساعة).
+  3. **`b` (الانحياز أو القيمة الثابتة / `Bias`):** القيمة المبدئية للناتج `y` عندما يكون `x = 0` (مثل درجة الحضور والمشاركة عند عدم المذاكرة، أو رسوم فتح طلب الدليفري الأساسية).
+  4. **`y` (المخرج / `Output / Prediction`):** القيمة المتوقعة التي يحسبها النموذج.
+* **طريقة استخراج `w` و `b` من جدول ذي علاقة خطية منتظمة (مثل سؤال الكتاب ص 75):**
+  * لنفترض أن لدينا جدولًا خطيًا: `(0 ← 30، 1 ← 35، 2 ← 40، 3 ← 45)`.
+  * **إذا توافر صف `x = 0`:** نأخذ قيمة `y` المقابلة له مباشرةً ← إذن **`b = 30`**.
+  * **ثم نحسب `w`:** مقدار التغير في `y` لكل زيادة بمقدار `1` في `x` (`35 - 30`) ← إذن **`w = 5`** (وبصورة عامة بين أي نقطتين: `(y2 - y1) / (x2 - x1)`).
+  * **وإذا لم يتوافر صف `x = 0` (مثل جدول ص 67: `(1 ← 50، 2 ← 60، 3 ← 70)`):** نحسب أولًا معدل التغير من نقطتين `w = (60 - 50) / (2 - 1) = 10`، ثم نحسب القيمة المبدئية بالمعادلة **`b = y - w * x`** (`b = 50 - 10 * 1 = 40`).
+  * المعادلة الناتجة للمثال الأول: `y = 5 * x + 30`. *(تنبيه: ليست كل الجداول العشوائية في الواقع تتبع نمطًا خطيًا دقيقًا؛ هذه الطريقة خاصة بالعلاقات الخطية الثابتة المعدل).*
+* **مثال حياتي توضيحي (تطبيق الدليفري):**
+  * إذا كانت رسوم فتح الطلب الثابتة `20` جنيهًا (`b = 20`) + `5` جنيهات لكل كيلومتر (`w = 5`) ← المعادلة: `y = 5 * x + 20`. لمسافة `3` كم: `5 * 3 + 20 = 35` جنيهًا.
+* **حدود النموذج الخطي:** يبسّط العلاقة بين المتغيرات لتقديم تنبؤات تقديرية مفيدة، ولا يعني بالضرورة دقة `100%` في كل الحالات الواقعية.
 
 ---
 
-## 4. Essay Questions for Deeper Exploration
+### 1.3 برمجة دالة التنبؤ `predict_grade` بلغة بايثون [الدرس 6.3 · ص 69 – 70 و ص 74]
+نربط ما تعلمناه في المحطة الرابعة (الدوال و `return`) بمعادلة النموذج الخطي لبناء دالة التنبؤ الرسمية في كتاب الوزارة (ص 69 – 70):
 
-1. **Component Analysis of Linear Modeling:**  
-   *Explain the mathematical structure of the linear model equation $\text{y} = \text{w} \cdot \text{x} + \text{b}$. In your response, define each of the four symbols, detail how the independent variable interacts with weight and bias to produce a prediction, and explain why the output value does not default to zero when the input is zero.*
+```python
+def predict_grade(x):
+    w = 5
+    b = 10
+    y = w * x + b
+    return y
 
-2. **Practical Case Study and Miscalculation Pitfalls:**  
-   *Using the example of a delivery pricing system (20 EGP base fee, 5 EGP/km), detail how real-life economic parameters are mapped to bias ($\text{b}$) and weight ($\text{w}$). Analyze the computational and financial consequences of swapping these variables in practical applications.*
+hours = 3
+grade = predict_grade(hours)
+print("Predicted grade:", grade)  # يطبع: Predicted grade: 25
+```
+
+* **الربط التفاعلي بمدخلات المتعلم (`int(input())`):**
+  يمكن تطبيق الدالة نفسه على معاملات جدول الكتاب (`w = 10`, `b = 40`) وقراءة الساعات من المتعلم مع إرجاع الناتج عبر `return y` (وليس `print(y)`):
+  ```python
+  def predict_grade(hours):
+      w = 10
+      b = 40
+      y = w * hours + b
+      return y
+
+  hours = int(input("Enter study hours: "))
+  print(predict_grade(hours))  # إذا أدخل 5 يطبع 90، وإذا أدخل 0 يطبع 40
+  ```
 
 ---
 
-## 5. Glossary of Important Terms
+## الجزء الثاني: جداول المقارنة الحاسمة
 
-| Term | Symbol | Definition |
-| :--- | :---: | :--- |
-| **Input (Independent Variable)** | $\text{x}$ | The baseline metric or raw data fed into the linear model to make a prediction. |
-| **Weight** | $\text{w}$ | The coefficient multiplied by the input $\text{x}$; specifies the amount of change in the output per single unit of input and dictates line slope. |
-| **Bias** | $\text{b}$ | The fixed initial constant (y-intercept) representing the value of $\text{y}$ when $\text{x} = 0$. It remains constant regardless of $\text{x}$. |
-| **Output / Prediction** | $\text{y}$ | The final numerical result generated by evaluating the linear model equation. |
-| **Linear Model Equation** | $\text{y} = \text{w} \cdot \text{x} + \text{b}$ | A mathematical formula used to predict continuous numerical values based on an input variable, weight, and bias. |
+### جدول 1: البرمجة التقليدية (`Rule-Based`) مقابل نموذج الذكاء الاصطناعي (التعلّم الآلي)
+
+| وجه المقارنة | البرمجة التقليدية (`Rule-Based`) | نموذج الذكاء الاصطناعي (التعلّم الآلي) |
+| :--- | :--- | :--- |
+| **مصدر القواعد** | أوامر وقواعد ثابتة يكتبها المبرمج يدويًا. | يستنتج النمط والقواعد تلقائيًا من البيانات السابقة. |
+| **التعلّم والتطور** | لا يتعلّم من البيانات مهما تكرر تشغيله. | يتعلّم من البيانات التاريخية ويتحسن بالتدريب. |
+| **ثبات النتائج** | يعطي النتيجة نفسها دائمًا لنفس الأوامر. | تتطور توقعاته وتختلف تبعًا للبيانات الجديدة. |
+| **أمثلة من الكتاب** | الآلة الحاسبة، وكود `a = 5; b = 3; print(a + b)`. | توقع درجات المتعلمين، توقع الطقس، كشف الرسائل المزعجة. |
+
+### جدول 2: عناصر معادلة النموذج الخطي (`y = w * x + b`)
+
+| الرمز | المسمى العلمي | الدور في المعادلة | قيمته في جدول الكتاب (`y = 10x + 40`) |
+| :---: | :--- | :--- | :--- |
+| **`x`** | المدخل (`Input`) | المتغير المستقل الذي نغذي به النموذج. | عدد ساعات المذاكرة (مثل `1`، `2`، `3`). |
+| **`w`** | الوزن / التأثير (`Weight`) | معدل التغير في `y` لكل زيادة بمقدار `1` في `x`. | `10` درجات لكل ساعة مذاكرة. |
+| **`b`** | الانحياز / الثابت (`Bias`) | القيمة المبدئية للناتج عندما `x = 0`. | `40` درجة (قبل المذاكرة). |
+| **`y`** | الناتج المتوقع (`Output`) | القيمة المستقبلية التي يتنبأ بها النموذج. | `50` عند `x=1`، `60` عند `x=2`، `70` عند `x=3`. |
+
+---
+
+## الجزء الثالث: فخاخ الامتحانات الدقيقة (Exam Pitfalls)
+
+1. **فخ تبديل الوزن `w` والانحياز `b`:**
+   * *الفخ:* في سؤال الكتاب (ص 74): «كل ساعة تعادل 20 درجة والدرجة الأساسية 8»، فيكتب المتعلم `y = 8 * x + 20`.
+   * *الحقيقة المنهجية:* ما يتكرر مع كل ساعة هو الوزن (`w = 20`) المضروب في `x`، والدرجة الأساسية الثابتة هي الانحياز (`b = 8`)؛ إذن الصواب **`y = 20 * x + 8`**.
+2. **فخ الصفر (`x = 0`):**
+   * *الفخ:* الاعتقاد بأن النتيجة `y` تساوي صفرًا عندما لا يذاكر المتعلم (`x = 0`).
+   * *الحقيقة المنهجية:* عند `x = 0` يُلغى حد الضرب `w * 0 = 0`، وتبقى قيمة **الانحياز `b`** (مثل `40` في `y = 10x + 40`).
+3. **فخ الآلة الحاسبة:**
+   * *الفخ:* تصنيف الآلة الحاسبة كنموذج ذكاء اصطناعي لأنها تحسب بسرعة.
+   * *الحقيقة المنهجية:* الآلة الحاسبة **برمجة تقليدية** لأنها تنفذ قواعد ثابتة ولا تتعلم من البيانات.
+4. **فخ `print(y)` بدل `return y` داخل دالة `predict_grade`:**
+   * *الفخ:* كتابة `print(y)` في نهاية `predict_grade` ثم محاولة تخزين النتيجة في `grade` أو إضافة درجات عليها.
+   * *الحقيقة المنهجية:* بدون `return y` تعيد الدالة `None` مما يسبب خطأ `TypeError` عند أي عملية حسابية لاحقة.
+5. **فخ الدقة المطلقة (`100%`):**
+   * *الفخ:* الظن بأن النموذج الخطي يعطي نتائج دقيقة بنسبة `100%` دائمًا.
+   * *الحقيقة المنهجية:* النموذج الخطي يبسّط العلاقة بين المتغيرات للتنبؤ التقريبي المفيد، وقد تختلف الواقعية قليلًا.
+
+---
+
+## الجزء الرابع: ملخص المعادلات وأسئلة التقييم الذاتي
+
+### ملخص القواعد
+* **معادلة النموذج الخطي:** `y = w * x + b`
+* **استخراج `b` من الجدول:** قيمة `y` المقابلة لـ `x = 0`.
+* **استخراج `w` من الجدول:** مقدار التغير في `y` عند زيادة `x` بمقدار `1`.
+* **دالة التنبؤ:** `def predict_grade(x): y = w * x + b; return y`
+
+### أسئلة الإجابات القصيرة (للتدريب والاسترجاع)
+**س1: اذكر عنصرين أساسيين يعتمد عليهما التنبؤ في الذكاء الاصطناعي.**
+> **الإجابة:** البيانات السابقة (التاريخية) واكتشاف النمط المتكرر (`Pattern`) بينها.
+
+**س2: في المعادلة `y = 5 * x + 30`، ما قيمة كل من الوزن `w` والانحياز `b`؟ وما ناتج `x = 4`؟**
+> **الإجابة:** `w = 5`، `b = 30`، وعند `x = 4` تكون `y = 5 * 4 + 30 = 50`.
+
+**س3: لماذا لا تُعد الآلة الحاسبة مثالًا على الذكاء الاصطناعي؟**
+> **الإجابة:** لأنها تعمل بأوامر وقواعد ثابتة لا تتغير ولا تتعلم من البيانات السابقة.
+
+**س4: في جدول البيانات `(0←25، 1←35، 2←45)`، اكتب معادلة النموذج الخطي.**
+> **الإجابة:** عند `x = 0` تكون `b = 25`، والزيادة كل ساعة `w = 10`، إذن `y = 10 * x + 25`.
+
+**س5: ما ناتج تنفيذ الكود `def predict_grade(x): w = 5; b = 10; y = w * x + b; return y` عند استدعاء `predict_grade(3)`؟**
+> **الإجابة:** `25` (`5 * 3 + 10`).
+
+**س6: ماذا يحدث إذا استبدلنا `return y` بـ `print(y)` داخل `predict_grade` ثم كتبنا `total = predict_grade(3) + 5`؟**
+> **الإجابة:** يحدث خطأ `TypeError` لأن `print(y)` تجعل الدالة ترجع `None`.
+
+### أسئلة المقال والتفكير العميق (Essay Prompts)
+1. **المقارنة التحليلية:** قارن بين البرمجة التقليدية ونموذج الذكاء الاصطناعي في التنبؤ، موضحًا دور البيانات التاريخية والنمط (`Pattern`) مع مثال رقمي من جدول ساعات المذاكرة.
+2. **تشريح المعادلة وفخ التبديل:** اشرح مكونات معادلة النموذج الخطي `y = w * x + b`، وبيّن بمثال حسابي كيف يتغير الناتج جذريًا إذا عكس المبرمج قيمة الوزن `w` والانحياز `b`.
+
+---
+
+## الجزء الخامس: بنك الأسئلة والتدريبات الرسمية ونماذج الإجابة
+
+### أولاً: نماذج من أسئلة الصواب والخطأ الرسمية (كتاب الوزارة ص 71)
+
+| الرقم | العبارة المنهجية | الإجابة | التفسير العلمي |
+| :---: | :--- | :---: | :--- |
+| **1** | البرمجة التقليدية تعتمد على أوامر ثابتة يكتبها المبرمج خطوة بخطوة. | **✓ صواب** | هذا تعريف البرمجة القائمة على القواعد (`Rule-Based`). |
+| **2** | نموذج الذكاء الاصطناعي يتعلم من البيانات ولا يحتاج لكتابة القواعد يدويًا. | **✓ صواب** | يستنتج النمط مباشرة من البيانات التاريخية. |
+| **3** | البرنامج التقليدي يتعلم من البيانات ويُحسّن أداءه مع الوقت. | **✗ خطأ** | هذا خاص بنماذج الذكاء الاصطناعي وليس البرامج التقليدية. |
+| **4** | التنبؤ هو توقع قيمة غير معروفة بناءً على بيانات سابقة ووجود نمط معين. | **✓ صواب** | التنبؤ يربط الماضي بالنمط لتقدير المستقبل. |
+| **5** | النموذج الخطي يستخدم المعادلة الرياضية `y = w * x + b`. | **✓ صواب** | الصيغة القياسية للنموذج الخطي البسيط. |
+| **6** | في المعادلة `y = w * x + b`، الرمز `x` يمثل الدرجة المتوقعة. | **✗ خطأ** | `x` هو المدخل (الساعات)، أما الناتج المتوقع فهو `y`. |
+| **7** | القيمة `b` في النموذج الخطي تُسمى الانحياز (`Bias`) وهي الدرجة عندما `x = 0`. | **✓ صواب** | لأن `w * 0 + b = b`. |
+| **8** | الآلة الحاسبة تُعتبر مثالًا على نموذج الذكاء الاصطناعي. | **✗ خطأ** | الآلة الحاسبة مثال على البرمجة التقليدية الثابتة. |
+| **9** | الدالة `predict_grade(x)` تُرجع الدرجة المتوقعة بناءً على عدد ساعات المذاكرة. | **✓ صواب** | تحسب `y = w * x + b` وتعيدها عبر `return y`. |
+| **10** | نموذج الذكاء الاصطناعي يحتاج لكتابة كل قاعدة يدويًا من قِبل المبرمج. | **✗ خطأ** | بل يتعلم الأنماط تلقائيًا من البيانات. |
+
+---
+
+### ثانياً: نماذج من أسئلة الاختيار من متعدد الرسمية (كتاب الوزارة ص 71 – 75)
+
+**1. ما الفرق الأساسي بين البرمجة التقليدية والتعلم الآلي؟**
+* (أ) البرمجة التقليدية تعتمد على أوامر ثابتة، بينما التعلم الآلي يتعلم من البيانات *(الإجابة الصحيحة)*
+* (ب) البرمجة التقليدية أسرع في التنفيذ
+* (ج) التعلم الآلي يحتاج لكتابة أوامر أكثر
+* (د) التعلم الآلي لا يحتاج لبيانات
+
+**2. ما التعريف الصحيح لنموذج الذكاء الاصطناعي (التعلم الآلي)؟**
+* (أ) برنامج يعطي نفس النتيجة دائمًا
+* (ب) مجموعة من الأوامر الثابتة
+* (ج) نظام يتعلم من البيانات ويستخدم ما تعلمه للتنبؤ بنتائج جديدة *(الإجابة الصحيحة)*
+* (د) آلة حاسبة إلكترونية
+
+**3. ما هو «النمط» (`Pattern`) في سياق الذكاء الاصطناعي؟**
+* (أ) تصميم جميل للبرنامج
+* (ب) قانون أو علاقة متكررة بين البيانات *(الإجابة الصحيحة)*
+* (ج) لغة برمجة جديدة
+* (د) نوع من أنواع الملفات
+
+**4. في جدول الساعات (`1←50`، `2←60`، `3←70`)، ما هو النمط الموجود؟**
+* (أ) كلما قلت الساعات زادت الدرجة
+* (ب) لا يوجد علاقة بين الساعات والدرجة
+* (ج) الدرجة ثابتة دائمًا
+* (د) كلما زادت الساعات بمقدار 1، زادت الدرجة بمقدار 10 *(الإجابة الصحيحة)*
+
+**5. في المعادلة `y = 10x + 40`، ما الدرجة المتوقعة عندما `x = 0` و عندما `x = 2` على الترتيب؟**
+* (أ) `0` و `20`
+* (ب) `40` و `60` *(الإجابة الصحيحة: 10*0+40=40 و 10*2+40=60)*
+* (ج) `10` و `50`
+* (د) `40` و `42`
+
+**6. في الكود التالي من الدرس (ص 74)، ما النتيجة المتوقعة؟**
+```python
+def predict_grade(x):
+    w = 5
+    b = 10
+    y = w * x + b
+    return y
+hours = 3
+grade = predict_grade(hours)
+print(grade)
+```
+* (أ) `15`
+* (ب) `35`
+* (ج) `25` *(الإجابة الصحيحة: 5*3 + 10 = 25)*
+* (د) `40`
+
+**7. إذا أردنا تعديل النموذج بحيث كل ساعة مذاكرة تعادل 20 درجة والدرجة الأساسية 8، ما المعادلة الصحيحة؟**
+* (أ) `y = 20x + 8` *(الإجابة الصحيحة)*
+* (ب) `y = 8x + 20`
+* (ج) `y = 28x`
+* (د) `y = x + 28`
+
+**8. أي من الأمثلة التالية يمثل البرمجة التقليدية (`Rule-Based`)؟**
+* (أ) برنامج يتعلم من صور القطط والكلاب
+* (ب) نظام يتنبأ بأسعار الأسهم من البيانات التاريخية
+* (ج) برنامج يتعرف على الكتابة اليدوية بالتعلم
+* (د) آلة حاسبة تجمع رقمين بناءً على أوامر ثابتة *(الإجابة الصحيحة)*
+
+**9. ما الفائدة الرئيسية من استخدام النموذج الخطي للتنبؤ؟**
+* (أ) إعطاء نتائج دقيقة 100% دائمًا
+* (ب) تبسيط العلاقة بين المتغيرات وتمكين التنبؤ بالقيم المستقبلية *(الإجابة الصحيحة)*
+* (ج) استبدال الحاجة لأي بيانات
+* (د) جعل البرنامج أبطأ
+
+**10. في جدول الساعات والدرجات (`0←30`، `1←35`، `2←40`، `3←45`)، ما قيمة `w` و `b` للنموذج الخطي (ص 75)؟**
+* (أ) `w = 30, b = 5`
+* (ب) `w = 35, b = 30`
+* (ج) `w = 5, b = 30` *(الإجابة الصحيحة)*
+* (د) `w = 45, b = 0`
+
+---
+
+## الجزء السادس: مسرد المصطلحات المفتاحية (Glossary)
+
+| المصطلح باللغة الإنجليزية | المصطلح باللغة العربية | التعريف العلمي المنهجي |
+| :--- | :--- | :--- |
+| **Rule-Based Programming** | البرمجة التقليدية | كتابة أوامر وقواعد ثابتة لا تتغير ولا تتعلم من البيانات. |
+| **Historical Data** | البيانات السابقة | معلومات قديمة حدثت بالفعل وتُستخدم لاكتشاف الأنماط والتنبؤ. |
+| **Pattern** | النمط | علاقة أو قاعدة متكررة بين البيانات تساعد على فهمها والتنبؤ بها. |
+| **Prediction** | التنبؤ | توقع قيمة مستقبلية غير معروفة اعتمادًا على بيانات سابقة ونمط معين. |
+| **Linear Model (`y = w * x + b`)** | النموذج الخطي | أبسط معادلة رياضية في الذكاء الاصطناعي لربط المدخل `x` بالناتج `y`. |
+| **Input (`x`)** | المدخل | المتغير المستقل الذي نغذّي به النموذج (مثل ساعات المذاكرة). |
+| **Weight (`w`)** | الوزن / التأثير | معامل الضرب الذي يحدد مقدار زيادة `y` لكل وحدة إضافية من `x`. |
+| **Bias (`b`)** | الانحياز / القيمة الثابتة | القيمة الابتدائية للناتج `y` عندما يكون المدخل `x = 0`. |
+| **Output (`y`)** | الناتج المتوقع | القيمة النهائية التي يتنبأ بها النموذج الخطي. |
+| **`predict_grade()`** | دالة التنبؤ بالدرجات | دالة بايثون تطبّق النموذج الخطي وتعيد الدرجة المتوقعة عبر `return`. |

@@ -1,63 +1,245 @@
-# Study Guide: Computer Vision and Object Recognition (Image Representation, Detection & Societal Impact)
+# دليل الدراسة المنهجي: الرؤية الحاسوبية (Computer Vision) والتعرف على الأجسام
 
-**Course Context:** Ministry of Education ICT Textbook for Third Preparatory Grade (Second Term) — Station 14: Lessons 14.1, 14.2 & 14.3 (pp. 66–78)
-
----
-
-## 1. Comprehensive Subject Review
-
-### Lesson 14.1 — How Computers See Images: Pixels, RGB, and Grayscale (pp. 66–70)
-
-#### The Nature of Digital Images
-* To the human eye, an image is a continuous blend of colors, shapes, and contours.
-* To a computer, an image is strictly a **two-dimensional grid (matrix) of numeric values** called **Pixels** (Picture Elements).
-
-#### Grayscale vs Color Images
-1. **Grayscale Images (2D Matrix):**
-   * Each pixel is represented by a single integer between `0` (Pure Black) and `255` (Pure White).
-   * Values in between represent shades of gray (e.g., `128` is mid-gray).
-2. **RGB Color Images (3D Matrix / Tensor):**
-   * Every color pixel is composed of three color channels: **Red**, **Green**, and **Blue** (RGB).
-   * Each channel has an intensity value from `0` to `255`:
-     * `(255, 0, 0)` = Pure Red
-     * `(0, 255, 0)` = Pure Green
-     * `(0, 0, 255)` = Pure Blue
-     * `(255, 255, 255)` = Pure White
-     * `(0, 0, 0)` = Pure Black
+> **النطاق المنهجي:** الفصل الدراسي الثاني — المحطة 14: الدروس 14.1 – 14.3 | دليل مراجعة منصة سراج
 
 ---
 
-### Lesson 14.2 — Object Detection, Classification, and Bounding Boxes (pp. 71–74)
-
-#### Classification vs Detection
-* **Image Classification:** Answering "What is in this image?" by assigning a global label (e.g., "Cat").
-* **Object Detection:** Answering both "What is it?" AND "Where is it located?" inside the frame.
-
-#### Bounding Boxes
-* When an object detector identifies a target, it draws a rectangular frame around it known as a **Bounding Box**.
-* **Coordinates:** Typically defined by four numbers `[x, y, width, height]` indicating top-left corner origin and dimensions.
-* **Confidence Score:** Accompanied by a probability percentage (e.g., `Car: 96%`) reflecting model certainty.
+## توطئة وجسر المعرفة السابقة
+تعلمت في الفصل الدراسي الأول (المحطة الثانية) أن التعلّم العميق والشبكات العصبية تُستخدم في تمييز الصور، وفي المحطة التاسعة تعلمت كشف التزييف العميق بصريًا، وفي المحطة الثالثة تعاملت مع القوائم (`Lists`) وحلقات `for`. لكن كيف يرى الحاسوب الصورة أصلًا داخل ذاكرته؟ في هذه المحطة تكتشف أن الصورة بالنسبة للحاسوب ليست ألوانًا، بل **مصفوفات أرقام (`Matrices`)**، وتتعلم مستويات الرؤية الحاسوبية وتطبيقاتها وأخلاقياتها، كما يلخص الإنفوجرافيك المنهجي `/media/infographic-14-1.png`.
 
 ---
 
-### Lesson 14.3 — Real-World Applications, Ethics, and Bias in Vision AI (pp. 75–78)
+## الجزء الأول: مراجعة المفاهيم الأساسية والشرح المنهجي
 
-#### Transformative Real-World Applications
-1. **Autonomous Vehicles (Self-Driving Cars):** Cameras and computer vision detect lanes, pedestrians, traffic signs, and obstacles in real time.
-2. **Smart Agriculture in Egypt:** Drones analyze crops to detect leaf diseases and evaluate irrigation needs automatically.
-3. **Medical Imaging:** Assisting radiologists by highlighting potential tumors or micro-fractures in X-ray and MRI scans.
+### 1.1 الدرس 14.1 — كيف يرى الحاسوب الصور: البكسل (`Pixel`)، التدرج الرمادي، ونموذج `RGB`
+* **البكسل (`Pixel`) والدقة (`Resolution`):** البكسل هو أصغر وحدة بنائية في الصورة الرقمية داخل شبكة منتظمة تُسمى **المصفوفة (`Matrix`)**. وعندما تكون دقة الشاشة `1920 × 1080` فهذا يعني `1080` صفًا و`1920` عمودًا (أكثر من مليوني بكسل).
+* **صور التدرج الرمادي (`Grayscale`):** تُمثل بمصفوفة **ثنائية الأبعاد (`2D Matrix`)** من قناة واحدة فقط؛ وتأخذ كل نقطة قيمة محصورة حصريًا بين **`0`** (أسود تام = انعدام الضوء) و**`255`** (أبيض تام = أقصى سطوع).
+* **الصور الملونة (`RGB Color Model`):** تُمثل بمصفوفة **ثلاثية الأبعاد (`3D Matrix`)** من ثلاث قنوات ألوان أساسية لكل بكسل: الأحمر (`Red`)، الأخضر (`Green`)، والأزرق (`Blue`)، وقيمة كل قناة بين `0` و`255`:
+  * `(255, 0, 0)` = أحمر نقي | `(0, 255, 0)` = أخضر نقي | `(0, 0, 255)` = أزرق نقي.
+  * `(0, 0, 0)` = أسود تام | `(255, 255, 255)` = أبيض ناصع.
 
-#### Ethical Considerations & Algorithmic Bias
-* **Privacy:** Using facial recognition in public spaces without explicit consent raises privacy concerns.
-* **Training Data Diversity:** If vision models are trained predominantly on a single demographic group, detection accuracy drops significantly on under-represented populations (Algorithmic Bias). Ethical AI development requires comprehensive, diverse training datasets.
+* **تمثيل مصفوفة الصورة في بايثون (مفاهيم برمجية جديدة):**
+  1. **القائمة ثنائية الأبعاد (`2D List`):** هي قائمة تحتوي بداخلها على قوائم أخرى، حيث تمثل كل قائمة داخلية **صفًا من البكسلات** في صورة التدرج الرمادي.
+  2. **الحلقة المتداخلة (`Nested for Loop`):** نكتب حلقة `for row in pixels:` للمرور على كل صف، وبداخلها حلقة ثانية `for val in row:` للمرور على كل بكسل داخل ذلك الصف.
+  3. **إيجاد أكبر قيمة (`max()`):** توفر بايثون الدالة المدمجة `max()` لإيجاد أكبر رقم في قائمة، أو يمكننا تتبع أكبر قيمة يدويًا بمقارنة كل بكسل بأكبر قيمة محفوظة (`if val > max_val: max_val = val`).
+
+```python
+# مصفوفة صورة رمادية صغيرة (3 صفوف × 3 أعمدة)
+pixels = [
+    [0, 50, 100],
+    [150, 200, 255],
+    [40, 80, 120]
+]
+
+# استخراج أقصى سطوع عبر حلقة متداخلة ثم دالة max()
+all_vals = []
+for row in pixels:
+    for val in row:
+        all_vals.append(val)
+
+highest = max(all_vals)
+print("Max Brightness:", highest)  # 255
+```
 
 ---
 
-## 2. Quick Exam Reference & Common Pitfalls
+### 1.2 الدرس 14.2 — مهام الرؤية الحاسوبية ومستطيل الإحاطة (`Bounding Box`)
+تتدرج مهام الرؤية الحاسوبية في مستوى دقتها إلى ثلاث مهام كبرى:
+1. **تصنيف الصور (`Image Classification`):** يجيب عن سؤال: *«ما الفئة العامة الموجودة في الصورة؟»* (مثل: سيارة أو قطة) دون تحديد موقعها.
+2. **اكتشاف الأجسام (`Object Detection`):** يجيب عن سؤال: *«ماذا يوجد في الصورة وأين يقع بدقة؟»*؛ ويرسم **مستطيل الإحاطة (`Bounding Box`)** حول كل جسم مع نسبة ثقة (`Confidence Score` مثل `Car: 97%`).
+   * **تمثيل إحداثيات `Bounding Box`:**
+     * يُحدّد في الإنفوجرافيك المنهجي بإحداثيي زاويتين متقابلتين: الزاوية العلوية اليسرى **`(x1, y1)`** والزاوية السفلية اليمنى **`(x2, y2)`**.
+     * *(ملاحظة منهجية: في بعض تطبيقات البرمجة مثل معمل الدرس يُعبّر عنه أيضًا بأربعة أرقام `[x, y, width, height]` حيث `(x, y)` نقطة البداية يليها العرض والارتفاع، والفكرة الهندسية واحدة وهي تحديد حدود المستطيل).*
+3. **التعرف على الوجوه (`Face Recognition`):** يجيب عن سؤال: *«من هذا الشخص تحديدًا؟»* عبر استخلاص **المعالم الوجهية (`Facial Landmarks`)** الفريدة (مثل المسافة بين العينين وأبعاد الأنف والفم) ومطابقتها مع قاعدة بيانات مسجلة مسبقًا.
 
-| Term / Question | Correct Answer | Common Mistake / Distractor |
+```text
+  (x1, y1) ┌──────────────────────┐
+           │    [كائن مكتشف]      │  ◀── مستطيل الإحاطة (Bounding Box)
+           │  Confidence: 97%     │
+           └──────────────────────┘ (x2, y2)
+```
+
+* **المعامل المنطقي `and` في فحص حدود المستطيل:**
+  للتحقق من وقوع نقطة بين حدّين معًا (الأكبر من الأدنى **و** الأصغر من الأقصى في الوقت نفسه)، نستخدم المعامل المنطقي **`and`** الذي يُرجع `True` فقط إذا تحقق **كلا الشرطين معًا**:
+  ```python
+  x_min = 10
+  x_max = 50
+  x_target = 30
+
+  is_inside_x = x_min <= x_target and x_target <= x_max
+  print("Target in boundary:", is_inside_x)  # True
+  ```
+
+---
+
+### 1.3 الدرس 14.3 — التطبيقات الواقعية والأخلاقيات والتحيز الخوارزمي
+* **السيارات ذاتية القيادة (`Autonomous Vehicles`) وتكامل الحساسات (`Sensor Fusion`):**
+  تدمج السيارة الذكية بيانات الكاميرات (رؤية حاسوبية لقراءة الإشارات والحارات والمشاة) مع **الليدار (`LiDAR`)** و**الرادار (`Radar`)** فيما يُسمى **`Sensor Fusion`** لاتخاذ قرارات فرملة لحظية تفاديًا للحوادث.
+* **الزراعة الذكية في مصر (`Smart Agriculture`):** طائرات الدرون المزودة بكاميرات ذكية تحلق فوق المحاصيل لفحص أوراق النباتات، ورصد الآفات الزراعية، وتحديد المناطق المحتاجة للري.
+* **الرعاية الصحية (`Medical Imaging`):** تحليل صور الأشعة السينية (`X-Rays`) والرنين المغناطيسي (`MRI`) لمساعدة الأطباء في الاكتشاف المبكر للأورام.
+* **التحديات الأخلاقية والمسؤولية:**
+  1. **الخصوصية (`Privacy`):** منع مسح وجوه الأفراد ومراقبتهم في الأماكن العامة دون موافقة أو إطار قانوني.
+  2. **التحيز الخوارزمي (`Algorithmic Bias`):** الخوارزمية تعكس جودة بيانات تدريبها؛ فإذا تدرّبت على فئة واحدة من البشر تضعف دقتها مع الفئات الأخرى، لذا يجب التدريب على بيانات متنوعة وعادلة.
+  3. **المسؤولية القانونية:** وضوح المساءلة عند وقوع خطأ من نظام آلي.
+
+---
+
+## الجزء الثاني: جداول المقارنة الحاسمة
+
+### جدول 1: صور التدرج الرمادي (`Grayscale`) مقابل الصور الملونة (`RGB`)
+
+| وجه المقارنة | التدرج الرمادي (`Grayscale`) | الصور الملونة (`RGB`) |
 | :--- | :--- | :--- |
-| **Pixel value range** | `0` to `255` (8-bit depth) | Confusing with percentages (`0` to `100`) |
-| **Pure Black in RGB** | `(0, 0, 0)` | Thinking black is `(255, 255, 255)` |
-| **Bounding Box** | Rectangular coordinate box identifying location | Thinking it alters pixel colors permanently |
-| **Classification vs Detection** | Detection provides exact coordinates `[x, y, w, h]` | Thinking classification draws boxes around items |
+| **أبعاد المصفوفة** | مصفوفة ثنائية الأبعاد (`2D`: صفوف × أعمدة). | مصفوفة ثلاثية الأبعاد (`3D`: صفوف × أعمدة × 3). |
+| **عدد القنوات** | قناة ضوئية واحدة فقط. | 3 قنوات: أحمر (`R`)، أخضر (`G`)، أزرق (`B`). |
+| **نطاق القيم** | من `0` (أسود) إلى `255` (أبيض). | من `0` إلى `255` لكل قناة من القنوات الثلاث. |
+| **أمثلة قياسية** | `0` أسود، `128` رمادي، `255` أبيض. | `(255,0,0)` أحمر، `(0,0,0)` أسود، `(255,255,255)` أبيض. |
+
+### جدول 2: التصنيف (`Classification`) مقابل الاكتشاف (`Detection`) مقابل التعرف على الوجوه (`Face Recognition`)
+
+| المهمة | السؤال الذي تجيب عنه | المخرجات | مثال تطبيقي |
+| :--- | :--- | :--- | :--- |
+| **التصنيف (`Classification`)** | ما الفئة العامة للصورة؟ | اسم الفئة فقط (مثل: سيارة). | فرز وأرشفة ألبومات الصور. |
+| **الاكتشاف (`Detection`)** | ماذا يوجد وأين يقع؟ | اسم الفئة + `Bounding Box` + نسبة ثقة. | رصد المشاة والسيارات في الطريق. |
+| **التعرف على الوجوه (`Face Recognition`)** | من هو هذا الشخص تحديدًا؟ | مطابقة `Facial Landmarks` لتحديد الهوية. | فتح قفل الهاتف بالوجه وبوابات المطارات. |
+
+---
+
+## الجزء الثالث: التلاشي التدريجي للأمثلة والتطبيق العملي (Worked-Example Fading)
+
+### المرحلة 1: مثال محلول كامل (`codeView`) — إيجاد أقصى سطوع في مصفوفة رمادية
+```python
+# 1. تعريف مصفوفة 3×3 بكسلات رمادية (قائمة ثنائية الأبعاد)
+grid = [
+    [20, 90, 140],
+    [180, 240, 60],
+    [10, 110, 200]
+]
+
+# 2. تهيئة متغير لتتبع أكبر قيمة سطوع تبدأ بالصفر
+max_brightness = 0
+
+# 3. حلقة متداخلة للمرور على كل صف ثم على كل بكسل داخل الصف
+for row in grid:
+    for pixel in row:
+        if pixel > max_brightness:
+            max_brightness = pixel
+
+print("أعلى سطوع بالصورة:", max_brightness)  # 240
+```
+* **أسئلة التفسير الذاتي:**
+  1. لماذا احتجنا إلى حلقتين متداخلتين (`for` داخل `for`) بدل حلقة واحدة لقراءة `grid`؟
+  2. هل يمكن أن تكون قيمة أي بكسل في هذه المصفوفة `260` أو `-5`؟ ولماذا؟
+
+### المرحلة 2: إكمال سطر (`fillLine`) — التحقق من حدود `Bounding Box`
+أكمل الفراغ `___` بالمعامل المناسب للتحقق أن الإحداثي `x_target` لا يتجاوز الحد الأقصى `x_max`:
+```python
+x_min = 10
+x_max = 50
+x_target = 30
+is_inside = x_min <= x_target and x_target ___ x_max
+print("Target in boundary:", is_inside)
+```
+> **الحل:** `<=`.
+
+### المرحلة 3: تجميع جزئي (`scaffolded`) — نظام الفرملة الذكية في السيارة الذاتية
+أكمل الفراغات في دالة `brake_system(distance_meters)` لإرجاع `"EMERGENCY BRAKE"` عند مسافة `5` أمتار فأقل، و`"SLOW DOWN"` عند `20` مترًا فأقل، وإلا `"CRUISE"`:
+```python
+def brake_system(distance_meters):
+    if distance_meters ___ 5:
+        return "EMERGENCY BRAKE"
+    ___ distance_meters <= 20:
+        return "SLOW DOWN"
+    else:
+        return "CRUISE"
+
+print(brake_system(3))
+```
+> **الحل:** `<=` ثم `elif`.
+
+### المرحلة 4: تمرين برمجي حر (`freeRun`) — فحص بكسل `RGB`
+اكتب دالة `check_pixel(r, g, b)` تستقبل قيم القنوات الثلاث لبكسل ملون؛ إذا كانت `(255, 0, 0)` ترجع `"Pure Red"`، وإذا كانت كل القنوات أكبر من `200` ترجع `"Very Bright"`، وإلا ترجع `"Normal Color"`.
+```python
+# الحل النموذجي
+def check_pixel(r, g, b):
+    if r == 255 and g == 0 and b == 0:
+        return "Pure Red"
+    elif r > 200 and g > 200 and b > 200:
+        return "Very Bright"
+    else:
+        return "Normal Color"
+
+print(check_pixel(255, 0, 0))
+print(check_pixel(220, 230, 240))
+```
+
+---
+
+## الجزء الرابع: فخاخ الامتحانات والأخطاء الشائعة
+
+1. **فخ القيم خارج نطاق `0–255`:** كتابة قيمة بكسل مثل `256` أو `300` أو `-1` أو اعتقاد أن القيم نسب مئوية `0–100`؛ النطاق المغلق دائمًا من `0` إلى `255`.
+2. **فخ عكس الأبيض والأسود:** في شاشات `RGB`، القيمة `(0, 0, 0)` هي **الأسود** (انعدام الضوء)، و`(255, 255, 255)` هي **الأبيض** (أقصى إضاءة).
+3. **فخ تبديل إحداثيي `Bounding Box`:** `(x1, y1)` تعبّر عن **الزاوية العلوية اليسرى**، و`(x2, y2)` تعبّر عن **الزاوية السفلية اليمنى**.
+4. **فخ الخلط بين التصنيف والاكتشاف والتعرف:** الاكتشاف (`Detection`) يحدد «وجود ومكان الوجه»، بينما التعرف (`Face Recognition`) يحدد «هوية الشخص» عبر `Facial Landmarks`.
+5. **فخ تجاهل التحيز الخوارزمي:** دقة النموذج تعتمد على تنوع وعدالة بيانات التدريب؛ التدريب على فئة واحدة يسبب تحيزًا ضد بقية الفئات.
+
+---
+
+## الجزء الخامس: تدريبات الاسترجاع النشط ونماذج الإجابة
+
+### أولاً: أسئلة الإجابات القصيرة والتتبع
+1. **استرجاع حر:** ما المصفوفة التي تمثل صورة `Grayscale` وما أبعاد مصفوفة `RGB`؟
+   * **الإجابة:** `Grayscale` مصفوفة ثنائية الأبعاد (`2D`)، و`RGB` مصفوفة ثلاثية الأبعاد (`3D`).
+2. **استرجاع موجّه:** ما اللون الناتج من قيم `RGB` التالية: `(0, 255, 0)` و `(0, 0, 0)` و `(255, 255, 255)`؟
+   * **الإجابة:** أخضر نقي، أسود تام، وأبيض ناصع على الترتيب.
+3. **مقارنة:** ما الفرق بين `Object Detection` و `Face Recognition`؟
+   * **الإجابة:** `Object Detection` يحدد نوع وموضع الكائن عبر `Bounding Box`، بينما `Face Recognition` يستخرج `Facial Landmarks` لمطابقة وتحديد هوية الشخص.
+4. **مفاهيمي:** ما المقصود بتكامل الحساسات (`Sensor Fusion`) في السيارات ذاتية القيادة؟
+   * **الإجابة:** دمج بيانات الكاميرات مع `LiDAR` و`Radar` للحصول على إدراك أدق لمحيط السيارة واتخاذ قرارات آمنة.
+5. **تتبع كود:** في دالة `brake_system` أعلاه، ما المخرج عند استدعاء `brake_system(15)`؟
+   * **الإجابة:** `"SLOW DOWN"` لأن `15 > 5` و `15 <= 20`.
+
+### ثانياً: أسئلة التفكير العميق والمقال
+1. **تطبيقات وطنية وصحية:** اشرح كيف توظف الرؤية الحاسوبية في الزراعة الذكية في مصر والتشخيص الطبي المبكر.
+2. **الأخلاقيات والعدالة:** ناقش خطورة التحيز الخوارزمي (`Algorithmic Bias`) وانتهاك الخصوصية في أنظمة التعرف على الوجوه، وكيف يحد المطورون من التحيز.
+
+---
+
+## الجزء السادس: الأسئلة الشائعة حسب الدرس (FAQ)
+
+### الدرس 14.1
+* **س: كيف يرى الحاسوب الصور الملونة والرمادية؟**
+  **ج:** كمصفوفات أرقام (`Matrices`): ثنائية الأبعاد (`2D`) للرمادي وثلاثية الأبعاد (`3D`) للملون بقيم من `0` إلى `255`.
+* **س: ما قيمة البكسل للون الأحمر النقي في `RGB`؟**
+  **ج:** `(255, 0, 0)`.
+
+### الدرس 14.2
+* **س: ما الفارق بين التصنيف (`Classification`) والاكتشاف (`Detection`)؟**
+  **ج:** التصنيف يحدد الفئة العامة للصورة فقط، أما الاكتشاف فيحدد الفئة وموقعها عبر `Bounding Box`.
+* **س: كيف تُحدد إحداثيات `Bounding Box`؟**
+  **ج:** بالزاوية العلوية اليسرى `(x1, y1)` والسفلية اليمنى `(x2, y2)` (أو بنقطة البداية والعرض والارتفاع `[x, y, w, h]`).
+
+### الدرس 14.3
+* **س: كيف تسهم طائرات الدرون في الزراعة الذكية؟**
+  **ج:** بتصوير المحاصيل وفحص الأوراق ورصد الآفات ونقص المياه آليًا.
+* **س: كيف نحد من التحيز الخوارزمي؟**
+  **ج:** بتدريب النماذج على بيانات متنوعة وعادلة تمثل جميع الفئات المستهدفة.
+
+---
+
+## الجزء السابع: مسرد المصطلحات المفتاحية (Glossary)
+
+| الدرس | المصطلح بالعربية | المصطلح بالإنجليزية | التعريف العلمي المنهجي |
+| :---: | :--- | :--- | :--- |
+| **14.1** | البكسل | `Pixel` | أصغر وحدة بنائية تحمل قيمة إضاءة أو لون في الصورة الرقمية. |
+| **14.1** | التدرج الرمادي | `Grayscale` | تمثيل للصورة بمصفوفة `2D` تتراوح قيمها بين `0` و`255`. |
+| **14.1** | نموذج ألوان `RGB` | `RGB Color Model` | مصفوفة `3D` بثلاث قنوات (أحمر، أخضر، أزرق) من `0` إلى `255`. |
+| **14.1** | دقة الصورة | `Resolution` | عدد صفوف وأعمدة البكسلات المكونة للصورة (مثل `1920 × 1080`). |
+| **14.2** | تصنيف الصور | `Image Classification` | تحديد الفئة العامة لمحتوى الصورة دون تحديد موقعه. |
+| **14.2** | اكتشاف الأجسام | `Object Detection` | تحديد نوع العنصر وموقعه داخل الصورة بإطار إحاطة. |
+| **14.2** | مستطيل الإحاطة | `Bounding Box` | إطار مستطيل يحدد موقع الجسم بإحداثيي `(x1, y1)` و`(x2, y2)` أو `[x, y, w, h]`. |
+| **14.2** | المعالم الوجهية | `Facial Landmarks` | نقاط وقياسات دقيقة في الوجه تُستخدم للتحقق من الهوية. |
+| **14.2** | التعرف على الوجوه | `Face Recognition` | مطابقة المعالم الوجهية بقاعدة بيانات لتأكيد هوية الشخص. |
+| **14.3** | تكامل الحساسات | `Sensor Fusion` | دمج بيانات الكاميرات مع `LiDAR` و`Radar` في السيارات الذكية. |
+| **14.3** | الخصوصية | `Privacy` | حق حماية صور الأفراد وبياناتهم الحيوية من المراقبة دون إذن. |
+| **14.3** | التحيز الخوارزمي | `Algorithmic Bias` | تراجع عدالة ودقة النموذج لفئة معينة بسبب نقص تنوع بيانات التدريب. |

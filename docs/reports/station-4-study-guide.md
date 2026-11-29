@@ -1,97 +1,291 @@
-# Study Guide: Returned Values and Variable Scope in Python
+# دليل الدراسة المنهجي: الدوال ذات المعاملات في لغة بايثون (Functions)
 
-This study guide is based on Lesson 4.2 ("Returned Value and Variable Scope: return vs. print and Local Scope") from the Ministry of Education Information and Communications Technology (ICT) textbook for the Third Preparatory Grade (First Term, pp. 46–48). 
+> **المرجع المنهجي:** كتاب الكمبيوتر وتكنولوجيا المعلومات والاتصالات للصف الثالث الإعدادي (الفصل الدراسي الأول) — الوحدة الأولى: الذكاء الاصطناعي ولغات البرمجة — الموضوع الرابع: الدوال ذات المعاملات في لغة Python (الصفحات 43 – 52).
 
 ---
 
-## 1. Key Concepts Review
+## توطئة وجسر المعرفة السابقة
+تعلمت في المحطات السابقة كتابة الأوامر المتسلسلة، والشروط (`if / else`)، والحلقات التكرارية (`for`)، والنصوص والقوائم (`Strings` و `Lists`). لكن تخيّل أنك تكتب برنامجًا يحسب مساحة الدائرة أو يرحب بالمتعلم في 10 مواضع مختلفة؛ هل تعيد كتابة نفس الأسطر البرمجية عشر مرات؟ هنا تظهر **الدوال ذات المعاملات (`Functions with Parameters`)** لتمنحك مبدأ «اكتب الكود مرة واحدة واستدعه متى شئت» مع تغيير المدخلات في كل استدعاء.
 
-### Output Display vs. Value Returning (`print()` vs. `return`)
+---
 
-Functions in Python handle data in distinct ways depending on whether they display information to the user or return data to the program flow.
+## الجزء الأول: مراجعة المفاهيم الأساسية والأركان المنهجية
 
-| Feature | `print()` Function | `return` Statement |
+### 1.1 تعريف الدالة (`def`) والفرق بين المعاملات (`Parameters`) والوسائط (`Arguments`) [الدرس 4.1 · ص 43 – 45]
+* **تعريف الدالة (`Function`):** هي مجموعة من التعليمات البرمجية المرتبطة باسم معين، تُكتب مرة واحدة وتُستدعى عدة مرات عند الحاجة، مما يمنع تكرار الكود ويجعل البرنامج منظمًا وسهل الفهم والصيانة (`Code Reusability`).
+* **صيغة تعريف الدالة في بايثون:**
+  ```python
+  def function_name(parameters):
+      # تعليمات الدالة بمسافة بادئة (4 مسافات)
+      pass
+  ```
+  * تبدأ الدالة بالكلمة المفتاحية **`def`** (اختصار `define`).
+  * لا بد من وضع النقطتين الرأسيتين `:` في نهاية سطر التعريف، وكتابة جسم الدالة بمسافة بادئة (`Indentation`).
+  * **تنبيه مهم:** كتابة `def` تُجهّز الدالة وتحفظها في الذاكرة فقط، ولا تنفذ أوامرها على الشاشة حتى يتم **استدعاؤها** باسمها متبوعًا بأقواس `function_name()`.
+* **الفرق الحاسم بين المعاملات والوسائط:**
+  1. **المعاملات (`Parameters`):** هي الأسماء/المتغيرات الرمزية المكتوبة بين القوسين وقت **تعريف الدالة** لتمثل المدخلات التي ستعمل عليها الدالة.
+  2. **الوسائط (`Arguments`):** هي القيم الفعلية التي نُمرّرها بين القوسين وقت **استدعاء الدالة**، وتدخل بالترتيب من اليسار إلى اليمين.
+* **مثال الكتاب الرسمي (ص 45):**
+  ```python
+  def add_numbers(a, b):   # a و b هما المعاملات (Parameters)
+      result = a + b
+      print(result)
+
+  add_numbers(3, 5)        # 3 و 5 هما الوسائط (Arguments) -> يطبع 8
+  add_numbers(10, 20)      # 10 و 20 وسائط جديدة -> يطبع 30
+  ```
+* **قاعدة تطابق العدد:** يمكن للدالة أن تستقبل صفرًا أو معاملًا واحدًا أو عدة معاملات (مثل `def greet(name):` أو `def add(a, b):`). وإذا نقص أو زاد عدد الوسائط عند الاستدعاء عن عدد المعاملات في التعريف (مثل `add_numbers(3)` بدل قيمتين)، يطلق مفسر بايثون خطأ **`TypeError`**.
+
+---
+
+### 1.2 القيمة المعادة (`return` مقابل `print()`) والنطاق المحلي (`Local Scope`) [الدرس 4.2 · ص 46 – 48]
+
+```text
+[print(x)]  ──▶ تعرض القيمة على الشاشة فقط ──▶ تُرجع None للمتغير (لا تصلح للحساب)
+[return x]  ──▶ تُعيد القيمة لموضع الاستدعاء ──▶ تُخزّن في متغير وتُبنى عليها حسابات
+```
+
+* **دالة العرض `print()` داخل الدالة:** تعرض النتيجة على الشاشة فقط وتُرجع قيمة فارغة تُسمى **`None`**. لذلك إذا حاولت تخزين ناتجها في متغير ثم جمعه مع رقم (`ans = add(2, 3); print(ans + 5)`), سيفشل الكود بخطأ **`TypeError`** لأن `ans` يحمل `None`.
+* **جملة الإرجاع `return`:** تُعيد القيمة المحسوبة إلى المكان الذي استُدعيت منه الدالة، مما يسمح بتخزينها في متغير واستخدامها في عمليات حسابية أخرى:
+  ```python
+  def multiply(a, b):
+      return a * b
+
+  x = multiply(4, 5)  # x = 20
+  y = multiply(2, 3)  # y = 6
+  print(x + y)        # يطبع 26
+  ```
+* **الكود الميت (`Dead Code`) والمسارات الشرطية:**
+  * بمجرد تنفيذ جملة `return`، يتوقف تنفيذ الدالة فورًا وتعود النتيجة؛ لذا أي سطر يُكتب **بعد `return`** في نفس المسار لا يُنفّذ أبدًا.
+  * يجوز كتابة أكثر من جملة `return` داخل نفس الدالة إذا كانت داخل مسارات شرطية منفصلة (`if / else`):
+    ```python
+    def max_number(a, b):
+        if a > b:
+            return a
+        else:
+            return b
+    ```
+* **النطاق المحلي للمتغيرات (`Local Scope`):** المتغيرات والمعاملات المعرّفة داخل الدالة (مثل `pi` أو `x`) تكون **محلية** ولا تُرى إلا داخل تلك الدالة فقط. محاولة طباعتها أو استخدامها من خارج الدالة ترفع خطأ **`NameError`**. والطريقة الصحيحة لإخراج القيمة من الدالة هي `return`.
+
+---
+
+### 1.3 التطبيق الهندسي العملي: دالة حساب مساحة الدائرة (`circle_area`) [الدرس 4.3 · ص 45 – 47]
+* **النسخة الأولى بالطباعة المباشرة (ص 45 – 46):**
+  ```python
+  def circle_area(radius):
+      pi = 3.14
+      area = pi * radius * radius
+      print("Area =", area)
+
+  circle_area(5)   # يطبع Area = 78.5
+  circle_area(10)  # يطبع Area = 314.0
+  ```
+* **التدريب التطبيقي المحلول باستخدام `return` (ص 46 – 47):**
+  نستبدل `print(...)` بجملة `return area` كي نتمكن من حفظ الناتج واستعماله في عمليات أخرى (مثل جمع مساحتي دائرتين):
+  ```python
+  def circle_area(radius):
+      pi = 3.14
+      area = pi * radius * radius
+      return area
+
+  result = circle_area(5)
+  print("Result =", result)                         # 78.5
+  total_area = circle_area(10) + circle_area(5)     # 314.0 + 78.5 = 392.5
+  print("Total =", total_area)
+  ```
+
+---
+
+## الجزء الثاني: جداول المقارنة الحاسمة
+
+### جدول 1: المعاملات (`Parameters`) مقابل الوسائط (`Arguments`)
+
+| وجه المقارنة | المعاملات (`Parameters`) | الوسائط (`Arguments`) |
 | :--- | :--- | :--- |
-| **Primary Function** | Displays text or numerical values on the computer screen for the user/learner to see. | Sends the calculated result back to the caller location in the program. |
-| **Variable Storage** | **Does not return a usable value.** Assigning a `print()` output to a variable yields `None`. | **Enables storage.** The returned value can be stored in a variable and used in further equations or functions. |
-| **Effect on Execution** | Does not stop function execution; subsequent lines inside the function continue to run. | **Immediately terminates** function execution. Any code placed after `return` inside the function is ignored. |
+| **موضع الكتابة** | بين قوسي الدالة عند **التعريف** (`def add(a, b):`). | بين قوسي الدالة عند **الاستدعاء** (`add(3, 5)`). |
+| **الدور البرمجي** | متغيرات رمزية تستقبل البيانات وتحدد مدخلات الدالة. | القيم الفعلية الممررة للدالة لتعمل عليها. |
+| **التغير** | أسماؤها ثابتة في تعريف الدالة. | تتغير قيمها مع كل استدعاء جديد للدالة. |
 
-#### Code Behavior Examples
+### جدول 2: دالة العرض `print()` مقابل جملة الإرجاع `return`
 
-*   **Behavior of `print()`:**
-    ```python
-    def show_double(x):
-        print(x * 2)
-
-    result = show_double(5)
-    # Output displayed on screen: 10
-    # Value of result: None
-    ```
-*   **Behavior of `return`:**
-    ```python
-    def calc_double(x):
-        return x * 2
-
-    result = calc_double(5)  # result is assigned the value 10
-    total = result + 5       # total becomes 15
-    ```
-
-#### Understanding "Dead Code"
-Because the `return` statement immediately halts function execution, any instruction or line of code placed after a `return` statement *within the body of the function* will never be reached or executed. This unexecuted code is referred to as **Dead Code**.
+| وجه المقارنة | دالة `print()` | جملة `return` |
+| :--- | :--- | :--- |
+| **الوظيفة الأساسية** | عرض القيمة نصيًا على الشاشة للمستخدم. | إعادة القيمة الناتجة لموضع الاستدعاء في الكود. |
+| **القيمة المخزنة في المتغير** | تخزن `None` (لا يمكن الجمع عليها). | تخزن القيمة الفعلية المحسوبة (مثل `78.5`). |
+| **الأثر على تنفيذ الدالة** | تستمر الدالة في تنفيذ الأسطر التالية بعدها. | تُنهي تنفيذ الدالة فورًا وتخرج منها بالقيمة. |
 
 ---
 
-### Local Scope of Variables (Local Scope)
+## الجزء الثالث: فخاخ الامتحانات الدقيقة (Exam Pitfalls)
 
-#### Defining Local Variables
-*   **Scope Definition:** Variables created or defined inside the body of a function, as well as the function’s parameters, belong strictly to the function's **Local Scope**.
-*   **Accessibility:** Local variables cannot be accessed, read, or modified from outside the function in which they were created.
-*   **Error Generation:** If a program attempts to print or use a local variable from outside its function, Python will raise a name error: `NameError: name '...' is not defined`.
-
-#### Benefits of Local Scope
-1.  **Variable Protection:** It shields variables within a function from unintended modification or interference by other parts of the program.
-2.  **Name Reuse:** It allows developers to use identical variable names across different functions without causing naming conflicts or errors.
-
-#### Extracting Values from Local Scope
-*   The **only correct method** to pass a value out of a function's local scope into the broader program is by using the `return` statement.
-
----
-
-## 2. Short-Answer Practice Questions
-
-**Question 1: What is the primary function of the `print()` statement inside a function, and what value is stored if its result is assigned to a variable?**  
-*Answer:* The primary function of `print()` is to display text or values on the computer screen for the user or learner. If a function that only uses `print()` is assigned to a variable, the variable will hold the value `None`.
-
-**Question 2: How does the `return` statement affect the execution flow of a function?**  
-*Answer:* The `return` statement immediately terminates the execution of the function. Any code written after `return` inside the function body is not executed (becoming "Dead Code").
-
-**Question 3: Why does attempting to access a local variable outside its function cause an error, and what specific error is raised?**  
-*Answer:* Local variables exist only within the body of the function where they are defined and cannot be accessed from outside. Attempting to call them outside their scope results in a `NameError: name '...' is not defined`.
-
-**Question 4: What are the two main benefits of using local variable scope in programming?**  
-*Answer:* 
-1. It protects internal function variables from accidental interference or modification by other parts of the program.
-2. It permits the use of the same variable names in different functions without causing conflicts.
-
-**Question 5: What is the only correct way to send a value computed inside a function to the rest of the program?**  
-*Answer:* The only correct method is to use the `return` statement.
+1. **فخ تخزين ناتج دالة تستخدم `print()` بدون `return`:**
+   * *الفخ:* كتابة `result = add(2, 3)` لدالة تنتهي بـ `print(a + b)` ثم توقع أن `result` تساوي `5`.
+   * *الحقيقة المنهجية:* المتغير `result` سيحمل القيمة **`None`**، وإذا أضفت عليه رقمًا ستظهر رسالة `TypeError`.
+2. **فخ الأسطر المكتوبة بعد `return` (Dead Code):**
+   * *الفخ:* وضع `print("Done")` في نفس المسار أسفل سطر `return area`.
+   * *الحقيقة المنهجية:* جملة `return` تُخرج البرنامج من الدالة فورًا؛ فلن يُنفذ أي سطر يليها.
+3. **فخ الوصول إلى متغير محلي من خارج الدالة (`Local Scope`):**
+   * *الفخ:* كتابة `print(pi)` خارج دالة `circle_area` حيث عُرّف `pi = 3.14` بالداخل.
+   * *الحقيقة المنهجية:* يرفع البرنامج خطأ **`NameError`** لأن `pi` متغير محلي محصور داخل الدالة فقط.
+4. **فخ نقص الوسائط عند الاستدعاء:**
+   * *الفخ:* تعريف `def add(a, b):` ثم استدعاؤها بوسيط واحد `add(5)`.
+   * *الحقيقة المنهجية:* يحدث خطأ **`TypeError`** لأن الدالة تتوقع قيمتين بالضبط.
+5. **فخ قانون المحيط بدل المساحة:**
+   * *الفخ:* كتابة `2 * pi * radius` بدل `pi * radius * radius`.
+   * *الحقيقة المنهجية:* مساحة الدائرة هي $\pi \times r \times r$ (`pi * radius * radius`).
+6. **فخ تعريف الدالة دون استدعائها:**
+   * *الفخ:* كتابة `def greet(): print("Hi")` ونسيان سطر `greet()` أسفلها.
+   * *الحقيقة المنهجية:* لن يُطبع أي شيء على الشاشة لأن التعريف يحفظ الدالة ولا يشغلها.
 
 ---
 
-## 3. Essay Prompts for Deeper Exploration
+## الجزء الرابع: ملخص القواعد والتركيبات البرمجية وأسئلة التقييم الذاتي
 
-1.  **Comparative Analysis of Program Communication:** Compare and contrast how `print()` and `return` communicate information. In your essay, explain the difference between displaying information to an end-user versus returning data for downstream computational steps, supporting your analysis with the concepts of variable assignment and `None` values.
-2.  **The Architecture of Local Scope and Data Isolation:** Discuss the concept of Local Scope in Python functions. Address why parameters and function-defined variables are isolated, how this isolation protects code integrity across larger applications, and why reusing variable names across distinct functions does not lead to conflicts.
-3.  **Execution Flow and the Mechanics of "Dead Code":** Analyze how the `return` statement governs the flow of execution within a function. Detail what happens when `return` is executed, explain how "Dead Code" occurs, and discuss the single legitimate method for extracting values out of a local environment into the main program flow.
+### ملخص التركيبات البرمجية
+```python
+# 1. تعريف دالة بمعاملين وإرجاع ناتج
+def multiply(a, b):
+    return a * b
+
+# 2. استدعاء الدالة وتخزين القيمة المعادة
+ans = multiply(4, 5)
+print(ans)
+
+# 3. دالة حساب مساحة الدائرة المعتمدة في الكتاب
+def circle_area(radius):
+    pi = 3.14
+    area = pi * radius * radius
+    return area
+```
+
+### أسئلة الإجابات القصيرة (للتدريب والاسترجاع)
+
+**س1: ما الفرق بين `Parameters` و `Arguments` في دالة `def add(a, b):` وعند استدعاء `add(7, 8)`؟**
+> **الإجابة:** `a` و `b` هما المعاملات (`Parameters`) وقت التعريف، بينما `7` و `8` هما الوسائط (`Arguments`) الممررة وقت الاستدعاء.
+
+**س2: ما المخرج المتوقع من تنفيذ الكود: `def f(x): print(x * 2)` ثم `res = f(5)` ثم `print(res)`؟**
+> **الإجابة:** يطبع أولًا `10` (بسبب `print` داخل الدالة)، ثم يطبع `None` لأن الدالة لا تحتوي على `return`.
+
+**س3: لماذا يظهر خطأ `NameError` عند كتابة `print(x)` خارج دالة عُرّف بداخلها `x = 10`؟**
+> **الإجابة:** لأن `x` متغير محلي (`Local Scope`) يقتصر وجوده على داخل الدالة فقط ولا يُرى خارجها.
+
+**س4: ما ناتج استدعاء `circle_area(10)` إذا كانت `pi = 3.14`؟**
+> **الإجابة:** `3.14 * 10 * 10 = 314.0`.
+
+**س5: هل يمكن وجود أكثر من جملة `return` داخل الدالة نفسها؟ وضّح بمثال.**
+> **الإجابة:** نعم، داخل مسارات شرطية مختلفة مثل `if a > b: return a` و `else: return b`.
+
+**س6: ما نوع الخطأ المتوقع عند استدعاء `add_numbers(3)` لدالة معرّفة كـ `def add_numbers(a, b):`؟**
+> **الإجابة:** خطأ `TypeError` بسبب نقص الوسيط الثاني المطلوب.
+
+### أسئلة المقال والتفكير العميق (Essay Prompts)
+1. **المقارنة الوظيفية:** قارن بين استخدام `print()` واستخدام `return` داخل الدوال، موضحًا بمثال برمجي متى تفشل الدالة إذا استخدمت `print()` بدلًا من `return`.
+2. **النطاق المحلي (`Local Scope`):** اشرح كيف تحمي لغة بايثون المتغيرات المعرّفة داخل الدوال من التداخل مع البرنامج الرئيسي، وكيف نُخرج النتيجة من الدالة بشكل سليم.
+3. **التطبيق الهندسي (`circle_area`):** اشرح كيف طوّرنا دالة `circle_area(radius)` في الكتاب من دالة للطباعة إلى دالة تُرجع القيمة لحساب مجموع مساحتي دائرتين بنصفي قطر `5` و `10`.
 
 ---
 
-## 4. Glossary of Key Terms
+## الجزء الخامس: بنك الأسئلة والتدريبات الرسمية ونماذج الإجابة
 
-*   **`print()` Function:** A built-in function used to display values or text directly onto the computer screen for the user. It does not return data to the program and evaluates to `None` if assigned to a variable.
-*   **`return` Statement:** A command inside a function that sends a calculated result back to the point of invocation and immediately terminates the function's execution.
-*   **`None`:** A special value in Python that represents the absence of a returned value, such as when storing the output of a function that uses `print()` instead of `return`.
-*   **Dead Code:** Unreachable lines of code placed after a `return` statement inside a function body that are never executed.
-*   **Local Scope (النطاق المحلي):** The restricted environment within a function where its internal variables and parameters exist and can be accessed.
-*   **Local Variable:** A variable or parameter created inside a function body that cannot be read or accessed outside of that specific function.
-*   **`NameError`:** The error thrown by Python when code attempts to reference or print a variable outside of its accessible scope (e.g., `NameError: name '...' is not defined`).
+### أولاً: نماذج من أسئلة الصواب والخطأ الرسمية (كتاب الوزارة ص 47 – 48)
+
+| الرقم | العبارة المنهجية | الإجابة | التفسير العلمي |
+| :---: | :--- | :---: | :--- |
+| **1** | الدالة (`Function`) هي مجموعة من التعليمات البرمجية تُكتب مرة واحدة وتُستخدم عدة مرات. | **✓ صواب** | هذا هو التعريف المنهجي الدقيق للدالة. |
+| **2** | المعاملات (`Parameters`) هي قيم تُرجعها الدالة بعد تنفيذها. | **✗ خطأ** | المعاملات هي متغيرات المدخلات بين الأقواس؛ أما الإرجاع فيتم بـ `return`. |
+| **3** | الكلمة المفتاحية `def` تُستخدم لتعريف الدالة في بايثون. | **✓ صواب** | تبدأ كل دالة في بايثون بكلمة `def`. |
+| **4** | الدالة يمكن أن تحتوي على معامل واحد فقط كحد أقصى. | **✗ خطأ** | يمكن للدالة استقبال صفر أو معامل واحد أو عدة معاملات. |
+| **5** | الدالة التي تستخدم `print()` داخلها بدون `return` تُرجع قيمة رقمية يمكن استخدامها في حسابات أخرى. | **✗ خطأ** | `print()` تعرض فقط وترجع `None`؛ نحتاج `return` لإرجاع القيمة. |
+| **6** | المتغير `pi = 3.14` داخل دالة `circle_area` يمكن الوصول إليه مباشرة من خارج الدالة. | **✗ خطأ** | المتغير المعرّف داخل الدالة محلي النطاق (`Local Scope`). |
+| **7** | يمكن استخدام `return` أكثر من مرة داخل نفس الدالة (مثل داخل `if` و `else`). | **✓ صواب** | يجوز استخدام `return` في كل مسار شرطي منفصل. |
+| **8** | `result = circle_area(5)` يخزن `78.5` في `result` إذا استخدمت الدالة `return`. | **✓ صواب** | لأن `3.14 * 5 * 5 = 78.5` وتُعاد عبر `return`. |
+| **9** | الدالة `add_numbers(a, b)` يمكن استدعاؤها بـ `add_numbers(3)` فقط بدون تمرير القيمة الثانية. | **✗ خطأ** | نقص وسيط مطلوب يسبب خطأ `TypeError`. |
+| **10** | استخدام الدوال يجعل الكود أسهل في الفهم والصيانة وتجنب التكرار. | **✓ صواب** | هذه من أهم فوائد الدوال ذات المعاملات. |
+
+---
+
+### ثانياً: نماذج من أسئلة الاختيار من متعدد الرسمية (كتاب الوزارة ص 48 – 52)
+
+**1. أي كلمة مفتاحية تُستخدم لتعريف الدالة في بايثون؟**
+* (أ) `def` *(الإجابة الصحيحة)*
+* (ب) `function`
+* (ج) `define`
+* (د) `func`
+
+**2. في الكود `def greet(name):`، ما هو `name`؟**
+* (أ) اسم الدالة
+* (ب) معامل (`Parameter`) للدالة *(الإجابة الصحيحة)*
+* (ج) نوع البيانات
+* (د) قيمة ثابتة
+
+**3. ما الفرق بين `print()` و `return` داخل الدالة؟**
+* (أ) لا يوجد فرق بينهما
+* (ب) `print()` أسرع من `return`
+* (ج) `print()` تعرض القيمة على الشاشة فقط، بينما `return` تُرجع القيمة للمتغير *(الإجابة الصحيحة)*
+* (د) `return` تعرض القيمة على الشاشة فقط
+
+**4. في الاستدعاء `add_numbers(3, 5)`، ما اسم القيم `3` و `5`؟**
+* (أ) `Parameters`
+* (ب) `Variables`
+* (ج) `Constants`
+* (د) `Arguments` *(الإجابة الصحيحة)*
+
+**5. ما النتيجة المتوقعة عند تنفيذ `result = circle_area(5); print(result)` (مع `pi = 3.14` و `return area`)؟**
+* (أ) `78.5` *(الإجابة الصحيحة)*
+* (ب) `15.7`
+* (ج) `31.4`
+* (د) `314.0`
+
+**6. ما الخطأ في الكود: `def add(a, b): return a + b` ثم `result = add(5)`؟**
+* (أ) خطأ في كتابة `def`
+* (ب) نقص معامل (قيمة واحدة بدلًا من قيمتين) *(الإجابة الصحيحة)*
+* (ج) خطأ في استخدام `return`
+* (د) لا يوجد خطأ
+
+**7. ما النتيجة المتوقعة عند تنفيذ: `def test(): x = 10; return x` ثم `print(x)` خارج الدالة؟**
+* (أ) `10`
+* (ب) `None`
+* (ج) خطأ `NameError` لأن `x` غير معرّف خارج الدالة *(الإجابة الصحيحة)*
+* (د) `0`
+
+**8. ما النتيجة المتوقعة للكود التالي؟**
+```python
+def multiply(a, b):
+    return a * b
+x = multiply(4, 5)
+y = multiply(2, 3)
+print(x + y)
+```
+* (أ) `15`
+* (ب) `23`
+* (ج) `46`
+* (د) `26` *(الإجابة الصحيحة: 20 + 6 = 26)*
+
+**9. ما النتيجة المتوقعة لدالة `max_number(7, 3)` التي تُعيد الأكبر باستخدام `if a > b: return a else: return b`؟**
+* (أ) `7` *(الإجابة الصحيحة)*
+* (ب) `3`
+* (ج) `10`
+* (د) `False`
+
+**10. في برنامج حساب مساحة الدائرة، لماذا نستخدم `radius` كمعامل؟**
+* (أ) لجعل البرنامج أطول
+* (ب) لإنشاء متغير دائم في البرنامج
+* (ج) لجعل الدالة تعمل مع أي قيمة لنصف القطر *(الإجابة الصحيحة)*
+* (د) لطباعة القيمة على الشاشة
+
+---
+
+## الجزء السادس: مسرد المصطلحات المفتاحية (Glossary)
+
+| المصطلح باللغة الإنجليزية | المصطلح باللغة العربية | التعريف العلمي المنهجي |
+| :--- | :--- | :--- |
+| **Function (`def`)** | الدالة | كتلة أوامر برمجية مسماة تُكتب مرة واحدة وتُستدعى عدة مرات. |
+| **Parameters** | المعاملات | متغيرات تُكتب بين قوسي الدالة في التعريف لاستقبال المدخلات. |
+| **Arguments** | الوسائط | القيم الفعلية الممررة بين قوسي الدالة عند استدعائها. |
+| **`return` Statement** | جملة الإرجاع | كلمة مفتاحية تُنهي الدالة وتُعيد ناتجًا إلى موضع الاستدعاء. |
+| **`None`** | قيمة فارغة | القيمة التي تُرجعها تلقائيًا الدالة التي لا تحتوي على `return`. |
+| **Dead Code** | الكود الميت | أسطر مكتوبة بعد `return` في المسار نفسه فلا يصل إليها التنفيذ أبدًا. |
+| **Local Scope** | النطاق المحلي | اقتصار رؤية المتغير على داخل الدالة التي عُرّف فيها فقط. |
+| **`NameError`** | خطأ التسمية | خطأ يحدث عند محاولة الوصول إلى متغير محلي من خارج الدالة. |
+| **`TypeError`** | خطأ النوع / التطابق | خطأ يحدث عند نقص أو زيادة الوسائط عن المعاملات أو عند الجمع على `None`. |
+| **Code Reusability** | إعادة استخدام الكود | ميزة كتابة الكود مرة واحدة واستدعائه في مواضع متعددة دون تكرار. |

@@ -12,7 +12,6 @@ export const STATION_15_PACK: StationPack = {
   title: 'إنترنت الأشياء والحوسبة السحابية ومستقبل الوظائف',
   description:
     'الحساسات والأجهزة المتصلة (IoT)، ومفاهيم السحابة (Cloud)، والمهارات الرقمية والمسؤولية الأخلاقية.',
-  textbookPages: '79–92',
   access: 'free',
   status: 'ready',
   objectives: [
