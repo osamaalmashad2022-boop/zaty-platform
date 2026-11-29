@@ -7,8 +7,8 @@ export const LESSON_10_2: LessonPack = {
   order: 2,
   title: 'التعامل الآمن مع القاموس: الإضافة والتعديل وسر دالة get()',
   subtitle: 'احمِ برنامجك من الانهيار وتعلّم كيف تضيف وتعدل بيانات القاموس بمرونة',
-  durationMin: 8,
-  contentVersion: 1,
+  durationMin: 9,
+  contentVersion: 2,
   access: 'free',
   status: 'ready',
   objectives: [
@@ -28,10 +28,11 @@ export const LESSON_10_2: LessonPack = {
           type: 'heroHook',
           data: {
             title: 'القراءة الآمنة والتعديل في القواميس',
-            durationMin: 8,
+            durationMin: 9,
             stationLabel: 'المحطة ١٠ · الدرس ٢ من ٣',
             goal: 'تستخدم دالة get() لتجنب أخطاء التشغيل وتتعلم تعديل وإضافة بيانات القاموس.',
             hook: 'تخيل موقع بيسألك عن رقم تليفونك، بس إنت ما كتبتهوش. لو الكود استخدم أقواس مربعة student["phone"]، الموقع هينهار في وشك! إزاي المبرمج المحترف بيتصرف؟ بـ دالة سحرية اسمها get()!',
+            image: '/media/robot-siraj-puzzle.jpg',
             starterChallenge: {
               prompt: 'لو نفّذنا الكود: `user = {"name": "Zaid"}` ثم طلبنا `val = user.get("age", 0)`، قيمة `val` هتكون إيه؟',
               options: [
@@ -42,16 +43,16 @@ export const LESSON_10_2: LessonPack = {
                   feedback: 'ده اللي كان هيحصل لو استخدمنا user["age"]! لكن دالة get() صممت خصيصًا لتمنع الخطأ ده.',
                 },
                 {
-                  id: 'sc-zero',
-                  text: '0 — القيمة البديلة الآمنة التي حددناها',
-                  isCorrect: true,
-                  feedback: 'عين مبرمج محترف! دالة get() بحثت عن "age" فلما ما لقتهوش رجّعت القيمة البديلة 0 بدون أي انهيار.',
-                },
-                {
                   id: 'sc-none',
                   text: 'None فقط ولا يمكن تغييرها',
                   isCorrect: false,
                   feedback: 'لو لم نكتب 0 كانت هترجع None، لكن لأننا مررنا القيمة البديلة 0 كمعامل ثانٍ فسترجع 0.',
+                },
+                {
+                  id: 'sc-zero',
+                  text: '0 — القيمة البديلة الآمنة التي حددناها',
+                  isCorrect: true,
+                  feedback: 'عين مبرمج محترف! دالة get() بحثت عن "age" فلما ما لقتهوش رجّعت القيمة البديلة 0 بدون أي انهيار.',
                 },
               ],
               revealNote: 'دالة get(key, default) هي الدرع الآمن لقراءة أي مفتاح قد لا يكون موجودًا.',
@@ -62,9 +63,9 @@ export const LESSON_10_2: LessonPack = {
     },
     {
       id: '10.2-c2',
-      title: 'مقارنة القراءة: [key] مقابل get()',
+      title: 'الصوت والشرح: سر القراءة الآمنة بـ get()',
       role: 'concept',
-      requireInteraction: true,
+      requireInteraction: false,
       blocks: [
         {
           id: '10.2-podcast',
@@ -82,6 +83,22 @@ export const LESSON_10_2: LessonPack = {
               'ولو عايز تفحص المفتاح بنفسك الأول، معامل in البسيط هيقولك True لو موجود، بدون أي مفاجآت أو انهيار!',
           },
         },
+        {
+          id: '10.2-safe-read-intro',
+          type: 'richText',
+          data: {
+            heading: 'القاعدة الذهبية: لا تخاطر بالانهيار عند غياب مفتاح',
+            body: 'عند قراءة مفتاح قد يكون مفقودًا في القاموس، لديك طريقتان آمنتان:\n\n• **استخدام `dict.get(key, default)`:** تبحث عن المفتاح، فإن وُجد تُرجع قيمته، وإن غاب تُرجع القيمة البديلة بهدوء دون أي خطأ.\n• **الفحص المسبق بمعامل `in`:** تتحقق أولاً عبر `if "phone" in user:` قبل القراءة بالأقواس المربعة.',
+          },
+        },
+      ],
+    },
+    {
+      id: '10.2-c2b',
+      title: 'مقارنة القراءة: [key] مقابل get()',
+      role: 'concept',
+      requireInteraction: true,
+      blocks: [
         {
           id: '10.2-compare-tabs',
           type: 'comparisonTabs',
@@ -165,11 +182,37 @@ export const LESSON_10_2: LessonPack = {
                 frontLabel: 'الحذف',
                 frontTitle: 'حذف عنصر بـ del أو pop()',
                 frontHint: 'إزالة بيان من القاموس',
-                backTitle: 'del dict[key] أو dict.pop(key)',
-                backBody: 'الأمر del يحذف المفتاح وقيمته، بينما دالة pop(key) تحذفه وتُرجع قيمته المحذوفة لاستخدامها.',
-                backExample: 'del user["temp_data"]',
+                backTitle: 'del dict[key] أو dict.pop(key, default)',
+                backBody: 'الأمر del يحذف المفتاح وقيمته مباشرة (ويُطلق KeyError إن غاب)، بينما dict.pop(key, default) تحذف المفتاح وتُرجع قيمته، أو تُرجع القيمة البديلة default بأمان إذا لم يكن موجودًا.',
+                backExample: 'removed = user.pop("temp", "غير موجود")',
               },
             ],
+          },
+        },
+        {
+          id: '10.2-pop-note',
+          type: 'richText',
+          data: {
+            heading: 'ميزة إضافية للحذف الآمن: dict.pop(key, default)',
+            body: 'كما نحمي القراءة بدالة `get(key, default)`، يمكننا حماية الحذف أيضًا بتمرير قيمة بديلة كمعامل ثانٍ لدالة `pop()` مثل `member.pop("note", "لا توجد ملاحظات")`؛ فإذا وُجد المفتاح تحذفه وتُرجع قيمته، وإذا لم يوجد تُرجع القيمة البديلة بهدوء دون `KeyError`.',
+          },
+        },
+      ],
+    },
+    {
+      id: '10.2-c3b',
+      title: 'مثال محلول: القراءة الآمنة والتعديل والحذف',
+      role: 'example',
+      requireInteraction: false,
+      blocks: [
+        {
+          id: '10.2-codeview',
+          type: 'codeView',
+          data: {
+            title: 'مثال محلول: إدارة ملف عضو بأمان',
+            code: 'member = {"name": "Youssef", "points": 40, "temp_code": "X9"}\n\n# 1. قراءة آمنة لحقل قد يكون مفقودًا بقيمة بديلة\nphone = member.get("phone", "غير مسجل")\n\n# 2. تعديل قيمة موجودة وإضافة مفتاح جديد\nmember["points"] = 60\nmember["city"] = "Cairo"\n\n# 3. التحقق بـ in والحذف بـ del أو الحذف الآمن بـ pop(key, default)\nif "temp_code" in member:\n    del member["temp_code"]\nremoved_note = member.pop("note", "لا توجد ملاحظات")\n\nprint("المدينة:", member["city"], "| الهاتف:", phone)\nprint("النقاط:", member["points"], "| المحذوف:", removed_note)',
+            caption: 'كل خطوة لها سبب واضح: get تحمي القراءة، والإسناد يحدّث أو يضيف، و in مع del تحذفان بأمان، و pop(key, default) تحمي الحذف عند غياب المفتاح.',
+            runnable: true,
           },
         },
       ],
@@ -187,14 +230,9 @@ export const LESSON_10_2: LessonPack = {
             title: 'تتبع تعديل وإضافة درجات متعلم',
             prompt: 'تتبع أسطر الكود التالية وتوقّع القيمة النهائية التي سيطبعها البرنامج لدرجة الرياضيات:',
             code: 'grades = {"math": 80, "science": 90}\n\n# تحديث درجة الرياضيات\ngrades["math"] = 85\n\n# محاولة قراءة مادة اللغة الإنجليزية بقيمة افتراضية\neng = grades.get("english", 75)\n\nprint(grades["math"], eng)',
+            runnable: true,
             expectedOutput: '85 75',
             options: [
-              {
-                id: 'o1',
-                text: '85 75',
-                isCorrect: true,
-                feedback: 'توقّع دقيق 100%! درجة math تم تحديثها من 80 إلى 85، و english رجعت القيمة الافتراضية 75 لأنها غير موجودة.',
-              },
               {
                 id: 'o2',
                 text: '80 75',
@@ -206,6 +244,12 @@ export const LESSON_10_2: LessonPack = {
                 text: '85 None',
                 isCorrect: false,
                 feedback: 'دالة get تخصصت بقيمة افتراضية 75: get("english", 75)، لذلك سترجع 75 وليس None.',
+              },
+              {
+                id: 'o1',
+                text: '85 75',
+                isCorrect: true,
+                feedback: 'توقّع دقيق 100%! درجة math تم تحديثها من 80 إلى 85، و english رجعت القيمة الافتراضية 75 لأنها غير موجودة.',
               },
               {
                 id: 'o4',
@@ -225,6 +269,15 @@ export const LESSON_10_2: LessonPack = {
       role: 'warning',
       requireInteraction: true,
       blocks: [
+        {
+          id: '10.2-warn',
+          type: 'calloutWarning',
+          data: {
+            variant: 'warning',
+            title: 'فخ الحقول الاختيارية والحذف غير المحمي',
+            body: '• القراءة المباشرة `user["phone"]` أو الحذف المباشر `del user["phone"]` لمفتاح غير موجود يسببان `KeyError` فورًا.\n• احمِ الكود إما عبر `user.get("phone", "No phone")` أو بالفحص أولاً باستخدام `if "phone" in user:`.',
+          },
+        },
         {
           id: '10.2-spotbug',
           type: 'spotBug',
@@ -252,6 +305,68 @@ export const LESSON_10_2: LessonPack = {
       ],
     },
     {
+      id: '10.2-c5b',
+      title: 'تمرين موجّه · أكمل دالة القراءة الآمنة',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.2-fill',
+          type: 'codeLab',
+          data: {
+            mode: 'fillLine',
+            title: 'أكمل القراءة الآمنة قبل التعديل الحر',
+            prompt: 'استبدل `___` باسم الدالة الآمنة لقراءة قيمة `"phone"` مع القيمة البديلة `"No phone"` دون حذف المفتاح من القاموس `user`.',
+            starterCode: 'user = {"name": "Mona", "phone": "010555"}\nphone = user.___("phone", "No phone")\nuser["city"] = "Giza"\nprint(phone, "phone" in user, user["city"])',
+            solutionCode: 'user = {"name": "Mona", "phone": "010555"}\nphone = user.get("phone", "No phone")\nuser["city"] = "Giza"\nprint(phone, "phone" in user, user["city"])',
+            quickChips: ['get', 'pop', 'in', 'del'],
+            checks: [
+              {
+                id: 'chk-safe-fill',
+                label: '010555 True Giza (بقاء المفتاح phone في القاموس)',
+                stdin: [],
+                expectedOutputRegex: '010555 True Giza',
+              },
+            ],
+            hint: 'الهدف: استدعاء دالة في القاموس تقرأ المفتاح بأمان وتُرجع قيمة بديلة عند غيابه دون حذفه من القاموس.',
+            hints: [
+              'الهدف: قراءة قيمة "phone" بأمان دون حذفه من القاموس `user` (بعكس `pop()` التي تحذف المفتاح).',
+              'الدالة المطلوبة تبدأ بحرف g وتستقبل المفتاح أولاً ثم القيمة البديلة ثانيًا.',
+              'اكتب get مكان ___ ثم اضغط شغّل الكود وتحقق من الحل.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '10.2-c5s',
+      title: 'تجميع جزئي · رتّب كتل التعديل والإضافة في القاموس',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '10.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل التحدي المستقل، رتّب خطوات إدارة قاموس المخزون بالترتيب: إنشاء `stock`، ثم تعديل سعر `"pen"` إلى 12، ثم إضافة `"book"` بسعر 35، وأخيرًا طباعتهما:',
+            items: [
+              { id: 's1', label: '`stock = {"pen": 10, "bag": 80}`' },
+              { id: 's2', label: '`stock["pen"] = 12`' },
+              { id: 's3', label: '`stock["book"] = 35`' },
+              { id: 's4', label: '`print(stock["pen"], stock["book"])`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ممتاز! هكذا نعدّل مفتاحًا موجودًا ونضيف مفتاحًا جديدًا قبل قراءة القيمتين معًا.',
+              incorrect: 'ابدأ بتعريف `stock`، ثم تعديل `"pen"`، ثم إضافة `"book"`، وأخيرًا `print(...)`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '10.2-c6',
       title: 'جرّب بنفسك: تحديث متجر إلكتروني',
       role: 'tryIt',
@@ -263,7 +378,7 @@ export const LESSON_10_2: LessonPack = {
           data: {
             mode: 'freeRun',
             title: 'تعديل أسعار وإضافة منتج جديد',
-            prompt: 'أمامك قاموس متجر أسعار الفاكهة: عدّل سعر "apple" ليصبح 30، وأضف منتج "orange" بسعر 25، ثم اطبع السعرين.',
+            prompt: 'أمامك قاموس متجر أسعار الفاكهة: عدّل سعر `"apple"` ليصبح `30`، وأضف منتجًا جديدًا باسم `"orange"` بسعر `25`، ثم اطبع السعرين.',
             starterCode: 'prices = {"apple": 20, "banana": 15}\n\n# ١. عدل سعر التفاح إلى 30\n\n# ٢. أضف البرتقال بسعر 25\n\nprint("Apple:", prices["apple"], "- Orange:", prices["orange"])',
             solutionCode: 'prices = {"apple": 20, "banana": 15}\nprices["apple"] = 30\nprices["orange"] = 25\nprint("Apple:", prices["apple"], "- Orange:", prices["orange"])',
             checks: [
@@ -274,12 +389,12 @@ export const LESSON_10_2: LessonPack = {
                 expectedOutputRegex: 'Apple: 30 - Orange: 25',
               },
             ],
-            quickChips: ['prices["apple"] = 30', 'prices["orange"] = 25'],
-            hint: 'استخدم prices["apple"] = 30 للتعديل، و prices["orange"] = 25 للإضافة.',
+            quickChips: ['prices["apple"] = 30', 'prices["apple"] = 20', 'prices["orange"] = 25', 'prices.pop("banana")'],
+            hint: 'لتعديل مفتاح حالي أو إضافة مفتاح جديد، نكتب اسم القاموس متبوعًا بالمفتاح بين أقواس مربعة ثم علامة التساوي والقيمة الجديدة.',
             hints: [
-              'الهدف: تحديث مفتاح موجود وإضافة مفتاح جديد بنفس الصيغة dict[key] = value.',
-              'اكتب prices["apple"] = 30 في السطر الثاني.',
-              'اكتب prices["orange"] = 25 في السطر الثالث.',
+              'الهدف: تحديث قيمة موجودة وإضافة زوج جديد في القاموس prices باستخدام نفس قاعدة الإسناد.',
+              'الصيغة العامة هي: dict["key"] = value؛ وإذا كان المفتاح جديدًا ينشئه بايثون تلقائيًا.',
+              'في السطر الأول الفارغ أسند 30 إلى مفتاح "apple" في prices، وفي السطر الثاني أسند 25 إلى مفتاح "orange".',
             ],
           },
         },
@@ -298,7 +413,6 @@ export const LESSON_10_2: LessonPack = {
             question: 'ما فائدة تمرير قيمة ثانية لدالة `get()` مثل `user.get("city", "Cairo")`؟',
             multiple: false,
             scored: false,
-            sourceTag: 'كتاب الوزارة ص ١٠–١٤',
             options: [
               {
                 id: 'a',
@@ -357,7 +471,7 @@ export const LESSON_10_2: LessonPack = {
       bullets: [
         'dict.get(key, default): تقرأ بأمان وتمنع توقف البرنامج.',
         'dict[key] = value: تعدل القيمة إذا كان المفتاح موجودًا، وتضيفه إن كان جديدًا.',
-        'del dict[key]: تحذف المفتاح وقيمته نهائيًا.',
+        'del dict[key] يحذف المفتاح مباشرة إذا كان موجودًا (ويلزمه تحقق بـ in عند احتمال غيابه لتجنب KeyError)، بينما dict.pop(key, default) تحذف وتتعامل مع المفتاح الغائب بأمان.',
       ],
     },
     {
@@ -367,13 +481,13 @@ export const LESSON_10_2: LessonPack = {
       items: [
         {
           id: 'faq-10-2-1',
-          question: 'إيه اللي يحصل لو ما حددتش قيمة افتراضية في دالة get() والمفتاح مش موجود؟',
-          answer: 'هترجع القيمة الخاصة None بدون ما تطلق أي خطأ.',
+          question: 'ماذا يحدث إذا لم نحدد قيمة افتراضية في دالة get() وكان المفتاح غير موجود؟',
+          answer: 'تُرجع الدالة القيمة الخاصة None بهدوء دون أن تُطلق أي خطأ تشغيل.',
         },
         {
           id: 'faq-10-2-2',
-          question: 'إيه الفرق بين del dict[key] و dict.pop(key)؟',
-          answer: 'كلاهما يحذف العنصر، لكن pop ترجع القيمة المحذوفة وتقدر تخزنها في متغير، أما del فتحذف مباشرة.',
+          question: 'ما الفرق بين del dict[key] و dict.pop(key, default)؟',
+          answer: 'كلاهما يحذف العنصر، لكن pop ترجع القيمة المحذوفة وتسمح بتمرير قيمة بديلة ثانية default لمنع KeyError عند غياب المفتاح، أما del فتحذف مباشرة وقد تُطلق KeyError إن لم يُفحص وجود المفتاح مسبقًا بـ in.',
         },
       ],
     },
@@ -418,15 +532,7 @@ export const LESSON_10_2: LessonPack = {
       ],
     },
   ],
-  sources: [
-    {
-      id: 's102-tb',
-      kind: 'textbook',
-      label: 'كتاب الوزارة — تكنولوجيا المعلومات للصف الثالث الإعدادي',
-      detail: 'الوحدة الثالثة: دوال القواميس والتعديل الآمن',
-      pages: 'ص 11–18',
-    },
-  ],
+  sources: [],
   nextStep: {
     kind: 'lesson',
     targetId: '10.3',

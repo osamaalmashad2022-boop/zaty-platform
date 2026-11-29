@@ -152,7 +152,7 @@ export const COURSE_CATALOG: CourseManifest[] = [
     access: 'free',
     stationsCount: 6,
     lessonsCount: 18,
-    quizCount: 85,
+    quizCount: 92,
     hasCodeLab: true,
     packId: 'prep3-term2',
   },
