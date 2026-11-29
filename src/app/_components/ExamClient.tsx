@@ -13,7 +13,12 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import { getLearnerStats, recordQuizSubmitted } from '@/lib/storage/progress';
+import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
+import {
+  canonicalCourseId,
+  getLearnerStats,
+  recordQuizSubmitted,
+} from '@/lib/storage/progress';
 import {
   DEFAULT_COURSE_ID,
   getCourseManifest,
@@ -26,12 +31,16 @@ export interface ExamStationSummary {
   id: string;
   number: number;
   title: string;
+  termId?: string;
+  packId?: string;
   lessons: Array<Pick<LessonPack, 'id' | 'title'>>;
 }
 
 export interface ExamClientProps {
   stations: Array<
     Pick<StationPack, 'id' | 'number' | 'title'> & {
+      termId?: string;
+      packId?: string;
       lessons: Array<Pick<LessonPack, 'id' | 'title'>>;
     }
   >;
@@ -81,12 +90,7 @@ function formatClock(totalSeconds: number): string {
 }
 
 export function ExamClient({ stations, quizPool }: ExamClientProps) {
-  const [activeCourseId, setActiveCourseId] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      return getStoredActiveCourseId();
-    }
-    return DEFAULT_COURSE_ID;
-  });
+  const [activeCourseId, setActiveCourseId] = useState<string>(DEFAULT_COURSE_ID);
 
   const activeCourse = useMemo(
     () => getCourseManifest(activeCourseId),
@@ -95,16 +99,12 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
   const targetPack = activeCourse.packId || activeCourseId;
 
   const scopedStations = useMemo(() => {
-    const hasTermMeta = stations.some(
-      (s) =>
-        (s as { termId?: string; packId?: string }).termId ||
-        (s as { termId?: string; packId?: string }).packId,
-    );
+    const hasTermMeta = stations.some((s) => s.termId || s.packId);
     if (!hasTermMeta) return stations;
     const filtered = stations.filter(
       (s) =>
-        (s as { termId?: string }).termId === targetPack ||
-        (s as { packId?: string }).packId === targetPack ||
+        s.termId === targetPack ||
+        s.packId === targetPack ||
         (targetPack === 'prep3-term1' && s.number <= 9) ||
         (targetPack.includes('term2') && s.number >= 10),
     );
@@ -160,14 +160,32 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
   }, [stations]);
 
   useEffect(() => {
-    let cancelled = false;
     const stored = getStoredActiveCourseId();
-    const effectiveCourse = stored || DEFAULT_COURSE_ID;
-    if (stored && stored !== activeCourseId) {
+    if (stored && stored !== DEFAULT_COURSE_ID) {
       setActiveCourseId(stored);
     }
 
-    getLearnerStats(undefined, { courseId: effectiveCourse })
+    const handleCourseChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<string>;
+      const newCourseId = customEvent.detail || getStoredActiveCourseId();
+      setActiveCourseId(newCourseId);
+      setPhase('setup');
+      setExamItems([]);
+      setAnswers({});
+    };
+    window.addEventListener('sl-course-changed', handleCourseChanged);
+
+    return () => {
+      window.removeEventListener('sl-course-changed', handleCourseChanged);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const canonical = canonicalCourseId(activeCourseId);
+    setSelectedStations(availableStationIds);
+
+    getLearnerStats(undefined, { courseId: canonical })
       .then((loaded) => {
         if (cancelled) return;
         setStats(loaded);
@@ -191,21 +209,10 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
       })
       .catch(() => undefined);
 
-    const handleCourseChanged = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      const newCourseId = customEvent.detail || getStoredActiveCourseId();
-      setActiveCourseId(newCourseId);
-      getLearnerStats(undefined, { courseId: newCourseId })
-        .then((s) => !cancelled && setStats(s))
-        .catch(() => undefined);
-    };
-    window.addEventListener('sl-course-changed', handleCourseChanged);
-
     return () => {
       cancelled = true;
-      window.removeEventListener('sl-course-changed', handleCourseChanged);
     };
-  }, [scopedStations, availableStationIds, activeCourseId]);
+  }, [activeCourseId, scopedStations, availableStationIds]);
 
   const submitExam = useCallback(async () => {
     if (phase !== 'active' || submitting) return;
@@ -251,7 +258,7 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
         },
         undefined,
         undefined,
-        activeCourseId,
+        canonicalCourseId(activeCourseId),
       );
     } catch {
       // Continue cleanly to report
@@ -262,7 +269,20 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
-  }, [phase, submitting, examItems, answers]);
+  }, [phase, submitting, examItems, answers, activeCourseId]);
+
+  const shuffledOptionsByItemId = useMemo(() => {
+    const map = new Map<string, QuizItem['options']>();
+    for (const item of examItems) {
+      map.set(
+        item.id,
+        item.kind === 'trueFalse'
+          ? item.options
+          : shuffleOptionsDeterministically(item.id, item.options),
+      );
+    }
+    return map;
+  }, [examItems]);
 
   useEffect(() => {
     if (phase !== 'active') return;
@@ -465,11 +485,12 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
               <span className="block text-sm font-bold text-[#163A3A]">
                 عدد الأسئلة
               </span>
-              <div className="flex gap-2">
+              <div className="flex gap-2" role="group" aria-label="عدد الأسئلة">
                 {[10, 15, 25].map((n) => (
                   <button
                     key={n}
                     type="button"
+                    aria-pressed={questionLimit === n}
                     onClick={() => setQuestionLimit(n)}
                     className={`flex-1 min-h-[48px] rounded-xl border text-sm font-bold ${
                       questionLimit === n
@@ -487,11 +508,12 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
               <span className="block text-sm font-bold text-[#163A3A]">
                 مدة المؤقت الهادئ
               </span>
-              <div className="flex gap-2">
+              <div className="flex gap-2" role="group" aria-label="مدة المؤقت الهادئ">
                 {[10, 15, 25].map((m) => (
                   <button
                     key={m}
                     type="button"
+                    aria-pressed={durationMinutes === m}
                     onClick={() => setDurationMinutes(m)}
                     className={`flex-1 min-h-[48px] rounded-xl border text-sm font-bold ${
                       durationMinutes === m
@@ -593,7 +615,7 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
                 )}
 
                 <div className="space-y-2.5">
-                  {item.options.map((opt) => {
+                  {(shuffledOptionsByItemId.get(item.id) ?? item.options).map((opt) => {
                     const isSelected = selected.includes(opt.id);
                     return (
                       <button
@@ -672,8 +694,8 @@ export function ExamClient({ stations, quizPool }: ExamClientProps) {
             )}
 
             {report.weakest && (
-              <div className="rounded-xl border border-[#E14B63]/30 bg-[#FBEAEC]/70 p-4 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#E14B63]">
+              <div className="rounded-xl border border-[#B91C3C]/30 bg-[#FBEAEC]/70 p-4 space-y-1">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#B91C3C]">
                   <TrendingDown className="w-4 h-4" />
                   <span>أضعف محطة</span>
                 </div>

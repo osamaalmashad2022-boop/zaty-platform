@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
+  canonicalCourseId,
   deriveLearnerStats,
   getLearnerStats,
   recordFlashcardReviewed,
@@ -57,12 +58,7 @@ function buildPriorityQueue(
 }
 
 export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
-  const [activeCourseId, setActiveCourseId] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      return getStoredActiveCourseId();
-    }
-    return DEFAULT_COURSE_ID;
-  });
+  const [activeCourseId, setActiveCourseId] = useState<string>(DEFAULT_COURSE_ID);
 
   const activeCourse = useMemo(
     () => getCourseManifest(activeCourseId),
@@ -113,25 +109,63 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
     Record<string, 'known' | 'review_again'>
   >({});
   const hasInteractedRef = useRef(false);
+  const lastCourseRef = useRef<string>(canonicalCourseId(DEFAULT_COURSE_ID));
 
   const filteredPool = useMemo(() => {
     if (selectedStation === 'all') return scopedFlashcards;
     return scopedFlashcards.filter((f) => f.stationId === selectedStation);
   }, [scopedFlashcards, selectedStation]);
 
-  // Initial load from IndexedDB (does not clobber user progress if they already started tapping)
   useEffect(() => {
-    let cancelled = false;
     const stored = getStoredActiveCourseId();
-    const effectiveCourse = stored || DEFAULT_COURSE_ID;
-    if (stored && stored !== activeCourseId) {
+    if (stored && stored !== DEFAULT_COURSE_ID) {
       setActiveCourseId(stored);
     }
 
-    getLearnerStats(undefined, { courseId: effectiveCourse })
+    const handleCourseChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<string>;
+      const newCourseId = customEvent.detail || getStoredActiveCourseId();
+      hasInteractedRef.current = false;
+      setSelectedStation('all');
+      setIndex(0);
+      setFlipped(false);
+      setRoundResults({});
+      setFlashcardStates({});
+      setActiveCourseId(newCourseId);
+    };
+    window.addEventListener('sl-course-changed', handleCourseChanged);
+
+    return () => {
+      window.removeEventListener('sl-course-changed', handleCourseChanged);
+    };
+  }, []);
+
+  // Load from IndexedDB (does not clobber user progress if they already started tapping)
+  useEffect(() => {
+    let cancelled = false;
+    const canonical = canonicalCourseId(activeCourseId);
+    const courseChanged = lastCourseRef.current !== canonical;
+    if (courseChanged) {
+      lastCourseRef.current = canonical;
+      hasInteractedRef.current = false;
+      setFlashcardStates({});
+      setRoundResults({});
+    }
+
+    if (!hasInteractedRef.current) {
+      setQueue(filteredPool);
+      setIndex(0);
+      setFlipped(false);
+    }
+
+    getLearnerStats(undefined, { courseId: canonical })
       .then((stats) => {
         if (cancelled) return;
-        setFlashcardStates((prev) => ({ ...stats.flashcardStates, ...prev }));
+        setFlashcardStates((prev) =>
+          !hasInteractedRef.current
+            ? stats.flashcardStates
+            : { ...stats.flashcardStates, ...prev },
+        );
         if (!hasInteractedRef.current) {
           setQueue(buildPriorityQueue(filteredPool, stats.flashcardStates));
           setIndex(0);
@@ -140,24 +174,10 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
       })
       .catch(() => undefined);
 
-    const handleCourseChanged = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      const newCourseId = customEvent.detail || getStoredActiveCourseId();
-      setActiveCourseId(newCourseId);
-      getLearnerStats(undefined, { courseId: newCourseId })
-        .then((stats) => {
-          if (cancelled) return;
-          setFlashcardStates((prev) => ({ ...stats.flashcardStates, ...prev }));
-        })
-        .catch(() => undefined);
-    };
-    window.addEventListener('sl-course-changed', handleCourseChanged);
-
     return () => {
       cancelled = true;
-      window.removeEventListener('sl-course-changed', handleCourseChanged);
     };
-  }, [filteredPool, activeCourseId]);
+  }, [activeCourseId, filteredPool]);
 
   const handleStationSelect = (stationId: string) => {
     hasInteractedRef.current = true;
@@ -204,7 +224,7 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
         },
         undefined,
         undefined,
-        activeCourseId,
+        canonicalCourseId(activeCourseId),
       );
     } catch {
       // Non-fatal if IndexedDB unavailable
@@ -251,15 +271,20 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
           </div>
 
           {pendingReviewAgainTotal > 0 && (
-            <div className="rounded-xl bg-[#FBEAEC] border border-[#E14B63]/20 px-4 py-2 text-xs sm:text-sm font-bold text-[#E14B63]">
+            <div className="rounded-xl bg-[#FBEAEC] border border-[#B91C3C]/20 px-4 py-2 text-xs sm:text-sm font-bold text-[#B91C3C]">
               {pendingReviewAgainTotal} بطاقة في أولوية المراجعة
             </div>
           )}
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div
+          role="group"
+          aria-label="تصفية البطاقات حسب المحطة"
+          className="flex gap-2 overflow-x-auto pb-1"
+        >
           <button
             type="button"
+            aria-pressed={selectedStation === 'all'}
             onClick={() => handleStationSelect('all')}
             className={`min-h-[48px] shrink-0 px-4 rounded-xl border text-sm font-bold transition-colors ${
               selectedStation === 'all'
@@ -277,6 +302,7 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
               <button
                 key={st.id}
                 type="button"
+                aria-pressed={selectedStation === st.id}
                 onClick={() => handleStationSelect(st.id)}
                 className={`min-h-[48px] shrink-0 px-4 rounded-xl border text-sm font-bold transition-colors ${
                   selectedStation === st.id
@@ -324,7 +350,7 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
             <span className="rounded-xl bg-[#E5F1EE] text-[#006E5A] px-4 py-2 text-sm font-bold">
               عارفها: {knownInRound} ✓
             </span>
-            <span className="rounded-xl bg-[#FBEAEC] text-[#E14B63] px-4 py-2 text-sm font-bold">
+            <span className="rounded-xl bg-[#FBEAEC] text-[#B91C3C] px-4 py-2 text-sm font-bold">
               للمراجعة تاني: {reviewAgainInRound} ↻
             </span>
           </div>
@@ -351,7 +377,7 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
                 البطاقة {index + 1} من {queue.length}
               </span>
               {flashcardStates[currentCard.id]?.status === 'review_again' && (
-                <span className="rounded-full bg-[#FBEAEC] text-[#E14B63] px-3 py-0.5">
+                <span className="rounded-full bg-[#FBEAEC] text-[#B91C3C] px-3 py-0.5">
                   في أولوية المراجعة
                 </span>
               )}
@@ -361,9 +387,12 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
             <button
               type="button"
               onClick={() => setFlipped((f) => !f)}
-              aria-label={`اقلب البطاقة: ${currentCard.termEn} — ${currentCard.termAr}`}
+              aria-pressed={flipped}
               className="orchid-card w-full min-h-[260px] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 hover:border-[#006E5A] transition-colors cursor-pointer"
             >
+              <span className="sr-only">
+                {flipped ? 'اقلب البطاقة (الوجه الخلفي): ' : 'اقلب البطاقة: '}
+              </span>
               {!flipped ? (
                 <>
                   <span
@@ -375,7 +404,7 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
                   <h2 className="text-2xl sm:text-3xl font-bold text-[#163A3A]">
                     {currentCard.termAr}
                   </h2>
-                  <span className="text-xs font-semibold text-[#3B5A58]/80 pt-2">
+                  <span className="text-xs font-semibold text-[#3B5A58] pt-2">
                     اضغط لقلب البطاقة ومعرفة الشرح والمثال
                   </span>
                 </>
@@ -421,9 +450,9 @@ export function ReviewClient({ flashcards, stations }: ReviewClientProps) {
               <button
                 type="button"
                 onClick={() => handleReviewAction('review_again')}
-                className="min-h-[54px] rounded-xl border border-[#E14B63]/40 bg-[#FBEAEC] text-[#163A3A] hover:border-[#E14B63] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors"
+                className="min-h-[54px] rounded-xl border border-[#B91C3C]/40 bg-[#FBEAEC] text-[#163A3A] hover:border-[#B91C3C] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors"
               >
-                <RotateCw className="w-4 h-4 text-[#E14B63] shrink-0" />
+                <RotateCw className="w-4 h-4 text-[#B91C3C] shrink-0" />
                 <span>راجعها تاني ↻</span>
               </button>
 

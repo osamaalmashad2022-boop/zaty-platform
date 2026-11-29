@@ -233,6 +233,11 @@ describe('Lesson orchestration components', () => {
     );
 
     expect(container.textContent).toContain('يعني إيه عائق؟');
+    const sheetRegion = container.querySelector('[role="region"]');
+    expect(sheetRegion).toBeTruthy();
+    expect(sheetRegion?.getAttribute('tabindex')).toBe('0');
+    expect(sheetRegion?.getAttribute('aria-label')).toContain('أسئلة شائعة');
+
     const summaryTab = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('ملخص سريع')
     )!;
@@ -257,6 +262,10 @@ describe('Lesson orchestration components', () => {
     expect(container.textContent).toContain('كتاب الوزارة');
     expect(container.textContent).toContain('5–17');
     expect(container.textContent).toContain('NotebookLM');
+    const drawerRegion = container.querySelector('[role="region"]');
+    expect(drawerRegion).toBeTruthy();
+    expect(drawerRegion?.getAttribute('tabindex')).toBe('0');
+    expect(drawerRegion?.getAttribute('aria-label')).toBeTruthy();
   });
 
   it('never contains the forbidden word "طالب" or "الطالب" across blocks and lesson components', () => {
