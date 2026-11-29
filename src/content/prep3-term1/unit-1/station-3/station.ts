@@ -25,6 +25,8 @@ export const STATION_3_PACK: StationPack = {
   quizBank: STATION_3_QUIZ_BANK,
   flashcards: STATION_3_FLASHCARDS,
   mediaAssets: [
+    '/media/robot-puzzle.png',
+    '/media/robot-shield.png',
     '/media/video-3-3.mp4',
     '/media/caption-3-3.vtt',
     '/media/podcast-3-4.mp3',

@@ -100,6 +100,7 @@ export const LESSON_1_1: LessonPack = {
             title: 'فيديو بصري (دقيقتين): أركان التفكير الحاسوبي من واقع يومك',
             src: '/media/video-1-1.mp4',
             vttSrc: '/media/caption-1-1.vtt',
+            poster: '/media/video-1-1-thumb.png',
             durationSec: 138,
             transcript: VIDEO_1_1_TRANSCRIPT,
           },
@@ -216,15 +217,15 @@ export const LESSON_1_1: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: 'عايز أشرب مية، والكوباية موجودة قدامي على الطاولة',
-                isCorrect: false,
-                feedback: 'مفيش عائق هنا ولا حاجة محتاجة كمبيوتر، فده موقف عادي مش مشكلة برمجية.',
-              },
-              {
-                id: 'b',
                 text: 'عايزين الكمبيوتر يحسب متوسط ٣ درجات يدخلها المستخدم تلقائيًا',
                 isCorrect: true,
                 feedback: 'مظبوط! في هدف ومهمة حسابية محددة تحتاج برنامجًا منظّمًا ينفذه الكمبيوتر.',
+              },
+              {
+                id: 'b',
+                text: 'عايز أشرب مية، والكوباية موجودة قدامي على الطاولة',
+                isCorrect: false,
+                feedback: 'مفيش عائق هنا ولا حاجة محتاجة كمبيوتر، فده موقف عادي مش مشكلة برمجية.',
               },
               {
                 id: 'c',
@@ -615,7 +616,7 @@ export const LESSON_1_1: LessonPack = {
     {
       id: 'src-1-1-ref',
       kind: 'reference',
-      label: 'مرجع التبسيط التفاعلي (Export A + Mindsmith)',
+      label: 'مرجع التبسيط والتعلّم النشط',
       detail: 'التعلم النشط عبر بطاقات التقليب واكتشاف الأخطاء وأسئلة الفهم من خارج الكتاب',
     },
   ],

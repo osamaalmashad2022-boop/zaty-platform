@@ -26,6 +26,7 @@ export const STATION_2_PACK: StationPack = {
   flashcards: STATION_2_FLASHCARDS,
   mediaAssets: [
     '/media/robot-path.png',
+    '/media/robot-puzzle.png',
     '/media/video-2-1.mp4',
     '/media/video-2-1-thumb.png',
     '/media/caption-2-1.vtt',

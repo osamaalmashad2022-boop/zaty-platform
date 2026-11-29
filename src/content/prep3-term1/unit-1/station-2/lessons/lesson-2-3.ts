@@ -103,7 +103,40 @@ export const LESSON_2_3: LessonPack = {
       ],
     },
     {
+      id: '2.3-c2b',
+      title: 'النموذج الذهني: البحث عن كلمة داخل نص (in) وحساسية الحروف',
+      role: 'concept',
+      blocks: [
+        {
+          id: '2.3-in-syntax',
+          type: 'richText',
+          data: {
+            heading: 'إزاي بنفحص وجود كلمة جوه رسالة في Python؟',
+            calloutStyle: 'note',
+            body: 'قبل ما نشوف مثال البريد المزعج في الكتاب، افتكر إننا نقدر نختبر وجود كلمة داخل جملة نصية باستخدام كلمة **`in`**:\n• الصيغة: `if "free" in msg:` معناها: هل كلمة `"free"` موجودة داخل المتغير النصي `msg`؟\n• **فخ مهم**: بايثون حسّاس لحالة الحروف (Case-sensitive)! يعني `"free"` بحروف صغيرة **لا** تطابق `"FREE"` بحروف كبيرة.\n• ده بيوريك ليه الفلتر الثابت ضعيف مقارنة بنموذج تعلم الآلة اللي بيفهم الأنماط.',
+          },
+        },
+      ],
+    },
+    {
       id: '2.3-c3',
+      title: 'مثال الكتاب: تصنيف البريد المزعج (Spam)',
+      role: 'example',
+      blocks: [
+        {
+          id: '2.3-spam-view',
+          type: 'codeView',
+          data: {
+            title: 'مثال تمثيلي من الكتاب: تصنيف البريد المزعج (ص ٢٥)',
+            code: 'test = "free prize"\nif "free" in test:\n    print("Spam")\nelse:\n    print("NotSpam")',
+            caption: 'فحص تمثيلي بسيط يبين فكرة شرط التصنيف: لو كلمة free موجودة في الرسالة يعتبرها Spam.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '2.3-c4',
       title: 'توقّع قبل التشغيل: فخ حالة الحروف',
       role: 'example',
       requireInteraction: true,
@@ -148,23 +181,6 @@ export const LESSON_2_3: LessonPack = {
       ],
     },
     {
-      id: '2.3-c4',
-      title: 'مثال الكتاب: تصنيف البريد المزعج (Spam)',
-      role: 'example',
-      blocks: [
-        {
-          id: '2.3-spam-view',
-          type: 'codeView',
-          data: {
-            title: 'مثال تمثيلي من الكتاب: تصنيف البريد المزعج (ص ٢٥)',
-            code: 'emails = ["win money", "hello friend", "free prize"]\nlabels = ["spam", "not spam", "spam"]\n\ntest = "free money"\nif "free" in test or "money" in test:\n    print("Spam")\nelse:\n    print("NotSpam")',
-            caption: 'بندي البرنامج أمثلة تدريب متصنفة، وبعدين بنختبر رسالة جديدة ونشوف هي صنّفها إيه.',
-            runnable: true,
-          },
-        },
-      ],
-    },
-    {
       id: '2.3-c5',
       title: 'نقطة فحص: تطبيقات التعلم العميق',
       role: 'concept',
@@ -193,15 +209,15 @@ export const LESSON_2_3: LessonPack = {
               },
               {
                 id: 'c',
-                text: 'التعرف على الوجه في الموبايل',
-                isCorrect: true,
-                feedback: 'صح! تحليل الصور وتمييز الوجوه والأصوات من أبرز تطبيقات الشبكات العصبية في التعلم العميق.',
-              },
-              {
-                id: 'd',
                 text: 'حساب مجموع رقمين',
                 isCorrect: false,
                 feedback: 'الجمع عملية حسابية تقليدية ثابتة لا تحتاج لتدريب أو شبكات عصبية.',
+              },
+              {
+                id: 'd',
+                text: 'التعرف على الوجه في الموبايل',
+                isCorrect: true,
+                feedback: 'صح! تحليل الصور وتمييز الوجوه والأصوات من أبرز تطبيقات الشبكات العصبية في التعلم العميق.',
               },
             ],
             explanation: 'التعلم العميق يحاكي العقل البشري عبر الشبكات العصبية لتمييز الصور والأصوات والوجوه وفهم النصوص.',
@@ -260,27 +276,96 @@ export const LESSON_2_3: LessonPack = {
           id: '2.3-spam-lab',
           type: 'codeLab',
           data: {
-            mode: 'freeRun',
-            title: 'جرّب مطوّر فلتر البريد',
-            prompt: 'عدّل البرنامج علشان ياخد نص الرسالة في متغير `msg` من `input()`، ولو لقى كلمة `"free"` أو `"win"` يطبع `"Spam"`، وغير كده يطبع `"NotSpam"`.',
-            starterCode: 'msg = input("Enter email text: ")\n',
+            mode: 'fillLine',
+            title: 'أكمل شرط تصنيف البريد',
+            prompt: 'استبدل علامة `___` بالشرط المناسب لفحص هل كلمة `"free"` موجودة داخل نص الرسالة `msg` ليطبع `"Spam"`، وغير ذلك يطبع `"NotSpam"`:',
+            starterCode:
+              'msg = input("Enter email text: ")\nif ___:\n    print("Spam")\nelse:\n    print("NotSpam")',
             solutionCode:
-              'msg = input("Enter email text: ")\nif "free" in msg or "win" in msg:\n    print("Spam")\nelse:\n    print("NotSpam")',
+              'msg = input("Enter email text: ")\nif "free" in msg:\n    print("Spam")\nelse:\n    print("NotSpam")',
             quickChips: [
-              'if "free" in msg or "win" in msg:',
-              '    print("Spam")',
-              'else:',
-              '    print("NotSpam")',
+              '"free" in msg',
+              'msg == "free"',
+              '"free" == msg',
+              'msg in "free"',
             ],
             checks: [
-              { id: 'sp-1', label: 'رسالة win a gift -> Spam', stdin: ['win a gift'], expectedOutputRegex: 'Spam' },
-              { id: 'sp-2', label: 'رسالة hello friend -> NotSpam', stdin: ['hello friend'], expectedOutputRegex: 'NotSpam' },
+              { id: 'sp-1', label: 'رسالة free prize -> Spam', stdin: ['free prize'], expectedOutputRegex: '^Spam$' },
+              { id: 'sp-2', label: 'رسالة hello friend -> NotSpam', stdin: ['hello friend'], expectedOutputRegex: '^NotSpam$' },
             ],
-            hint: 'استخدم المعامل `in` مرتين مع `or`: if "free" in msg or "win" in msg:.',
+            hint: 'استخدم شرط العضوية: "free" in msg لفحص وجود الكلمة داخل نص الرسالة.',
             hints: [
-              'الهدف: فحص وجود أي من الكلمتين ("free" أو "win") داخل النص msg ثم طباعة التصنيف المناسب.',
-              'معامل or يجمع بين شرطي العضوية: "free" in msg و "win" in msg، وبانتفاء الشرطين نذهب إلى else.',
-              'اكتب: if "free" in msg or "win" in msg: وتحتها بمسافة بادئة print("Spam") ثم else: وتحتها print("NotSpam").',
+              'الهدف: التحقق من وجود الكلمة المفتاحية "free" داخل نص الرسالة msg.',
+              'نستخدم معامل العضوية in للتحقق من وجود نص داخل نص آخر.',
+              'استبدل ___ بالعبارة "free" in msg ليصبح السطر: if "free" in msg:.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '2.3-c7s',
+      title: 'تجميع جزئي · رتّب كتل مصنّف الرسائل',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'رتّب الكتل البرمجية لبناء مصنّف يبحث عن الكلمة `"win"` داخل نص الرسالة `msg`:',
+            items: [
+              { id: 's1', label: '`msg = input("Enter message: ")`' },
+              { id: 's2', label: '`if "win" in msg:`' },
+              { id: 's3', label: '`    print("Spam")`' },
+              { id: 's4', label: '`else:`' },
+              { id: 's5', label: '`    print("NotSpam")`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'ممتاز! وضعت الكلمة المبحوث عنها قبل `in` في المكان السليم — انطلق للبرمجة الحرة.',
+              incorrect: 'تذكّر: اقرأ msg أولًا، ثم افحص `"win" in msg` ثم `print("Spam")` ثم `else:` مع `NotSpam`.',
+            },
+          },
+        },
+      ],
+    },
+    {
+      id: '2.3-c7b',
+      title: 'تحدي مستقل: فلتر رسائل لكلمة "win"',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '2.3-free-lab',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'ابنِ مصنّف الرسائل لكلمة "win" بنفسك',
+            prompt:
+              'اكتب برنامجًا يفحص هل الكلمة `"win"` موجودة داخل نص الرسالة `msg`: عند وجودها يطبع `"Spam"`، وإلا يطبع `"NotSpam"`.',
+            starterCode:
+              'msg = input("Enter message: ")\n# ١. افحص وجود "win" داخل msg باستخدام in\n# ٢. اطبع "Spam" عند التحقق أو "NotSpam" في else\n',
+            solutionCode:
+              'msg = input("Enter message: ")\nif "win" in msg:\n    print("Spam")\nelse:\n    print("NotSpam")',
+            quickChips: [
+              '    print("NotSpam")',
+              'if "win" in msg:',
+              'else:',
+              '    print("Spam")',
+              'if msg in "win":',
+            ],
+            checks: [
+              { id: 'win-spam', label: 'رسالة you win now -> Spam', stdin: ['you win now'], expectedOutputRegex: '^Spam$' },
+              { id: 'win-ok', label: 'رسالة class tomorrow -> NotSpam', stdin: ['class tomorrow'], expectedOutputRegex: '^NotSpam$' },
+            ],
+            hint: 'اكتب شرط if "win" in msg: مع مسافة بادئة قبل print("Spam") ثم else: قبل print("NotSpam").',
+            hints: [
+              'الهدف: تصنيف الرسالة التي تحتوي كلمة "win" كرسالة مزعجة Spam، وما عداها كرسالة عادية NotSpam.',
+              'المبدأ: الترتيب في معامل العضوية مهم — نكتب الجزء المبحوث عنه أولًا ثم in ثم النص الكبير ("win" in msg).',
+              'الخطوة: اكتب if "win" in msg: ثم     print("Spam") ثم else: ثم     print("NotSpam").',
             ],
           },
         },
@@ -309,15 +394,15 @@ export const LESSON_2_3: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'تزويد البرنامج بأمثلة سابقة مصنّفة ليتعلم أنماطها',
-                isCorrect: true,
-                feedback: 'بالظبط! تعلم الآلة يستنتج الأنماط من بيانات التدريب السابقة المصنفة ثم يطبقها على رسائل جديدة.',
+                text: 'استخدام خوارزمية ترتيب أبجدي للرسائل',
+                isCorrect: false,
+                feedback: 'خوارزمية الترتيب تنظم البيانات أبجديًا ولا تصنّف معنى الرسالة أو محتواها.',
               },
               {
                 id: 'c',
-                text: 'استخدام خوارزمية ترتيب sort() للرسائل',
-                isCorrect: false,
-                feedback: 'دالة sort() تنظم البيانات تصاعديًا أو أبجديًا ولا تصنّف معنى الرسالة.',
+                text: 'تزويد البرنامج بأمثلة سابقة مصنّفة ليتعلم أنماطها',
+                isCorrect: true,
+                feedback: 'بالظبط! تعلم الآلة يستنتج الأنماط من بيانات التدريب السابقة المصنفة ثم يطبقها على رسائل جديدة.',
               },
               {
                 id: 'd',
@@ -341,8 +426,8 @@ export const LESSON_2_3: LessonPack = {
           type: 'imageBlock',
           data: {
             src: '/media/infographic-2-3.png',
-            alt: 'إنفوجرافيك القرارات والتفرع الشرطي if و else',
-            caption: 'لوحة تعليمية توضح آلية التفرع واتخاذ القرار وقواعد بايثون الشرطية.',
+            alt: 'إنفوجرافيك تعلم الآلة والتعلم العميق والشبكات العصبية',
+            caption: 'لوحة تعليمية تلخص الفرق بين تعلم الآلة والتعلم العميق وتطبيقات تصنيف البيانات.',
             aspectRatio: '16/9',
           },
         },

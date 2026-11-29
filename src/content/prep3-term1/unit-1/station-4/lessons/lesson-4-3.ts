@@ -45,18 +45,18 @@ export const LESSON_4_3: LessonPack = {
                     'الضرب في `2` ده قانون المحيط (`2 * pi * r`)؛ في المساحة بنضرب نصف القطر في نفسه (`r * r`) مش في `2`.',
                 },
                 {
-                  id: 'sc-x4',
-                  text: 'تتضاعف ٤ مرات (×4)',
-                  isCorrect: true,
-                  feedback:
-                    'حدس رياضي ممتاز! لأن قانون المساحة يربع نصف القطر (`radius * radius`)، فمضاعفة `r` تضرب المساحة في `2 × 2 = 4` (من `78.5` إلى `314.0`).',
-                },
-                {
                   id: 'sc-add',
                   text: 'تزيد بمقدار 5 فقط',
                   isCorrect: false,
                   feedback:
                     'المساحة تعتمد على الضرب في `pi` ومربع نصف القطر، وليست جمعًا ثابتًا.',
+                },
+                {
+                  id: 'sc-x4',
+                  text: 'تتضاعف ٤ مرات (×4)',
+                  isCorrect: true,
+                  feedback:
+                    'حدس رياضي ممتاز! لأن قانون المساحة يربع نصف القطر (`radius * radius`)، فمضاعفة `r` تضرب المساحة في `2 × 2 = 4` (من `78.5` إلى `314.0`).',
                 },
               ],
               revealNote:
@@ -96,7 +96,83 @@ export const LESSON_4_3: LessonPack = {
       ],
     },
     {
+      id: '4.3-c2b',
+      title: 'قانون مساحة الدائرة وقيمة pi = 3.14',
+      role: 'concept',
+      blocks: [
+        {
+          id: '4.3-formula-concept',
+          type: 'richText',
+          data: {
+            heading: 'ترجمة قانون مساحة الدائرة إلى Python',
+            calloutStyle: 'note',
+            body: 'في الكتاب المدرسي نحسب مساحة الدائرة بالقيمة التقريبية **`pi = 3.14`** ثم نضربها في مربع نصف القطر: **`area = pi * radius * radius`**.\nلاحظ أن استخدام الضرب `radius * radius` يجنّبنا الخلط مع محيط الدائرة (`2 * pi * radius`). وبعد الحساب نعيد `area` بـ `return area` لتخزينها في متغير خارجي.',
+          },
+        },
+      ],
+    },
+    {
       id: '4.3-c3',
+      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
+      role: 'example',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.3-view',
+          type: 'codeView',
+          data: {
+            title: 'النسخة الأولى بالطباعة (ص ٤٥–٤٦)',
+            code: 'def circle_area(radius):\n    pi = 3.14\n    area = pi * radius * radius\n    print("Area =", area)\n\ncircle_area(5)\ncircle_area(10)',
+            caption: 'لما radius = 5 الناتج 78.5، ولما radius = 10 الناتج 314.0.',
+            runnable: true,
+          },
+        },
+        {
+          id: '4.3-q1',
+          type: 'quizQuestion',
+          data: {
+            question: 'في برنامج حساب مساحة الدائرة، لماذا نمرّر `radius` كمعامل (Parameter) بدل تثبيته كرقم داخل الدالة؟',
+            multiple: false,
+            scored: false,
+            sourceTag: 'كتاب الوزارة ص ٥٢ · تحقق وسط الدرس',
+            options: [
+              {
+                id: 'a',
+                text: 'لجعل الكود أطول وأكثر تعقيدًا',
+                isCorrect: false,
+                feedback:
+                  'الدوال هدفها تقليل التكرار وتبسيط الكود لا إطالته.',
+              },
+              {
+                id: 'b',
+                text: 'لإنشاء متغير عام دائم يعمل خارج الدالة مباشرة',
+                isCorrect: false,
+                feedback:
+                  'المعامل `radius` متغير محلي داخل الدالة فقط ولا يظل ظاهرًا بالخارج.',
+              },
+              {
+                id: 'c',
+                text: 'لأن Python يمنع استخدام الأرقام داخل الدوال إلا كمعاملات',
+                isCorrect: false,
+                feedback:
+                  'الثابت `pi = 3.14` رقم مكتوب داخل الدالة عادي، لكن `radius` معامل لأنه يتغير من دائرة لأخرى.',
+              },
+              {
+                id: 'd',
+                text: 'لجعل نفس الدالة مرنة وتحسب المساحة لأي قيمة نصف قطر نمررها عند الاستدعاء',
+                isCorrect: true,
+                feedback:
+                  'ممتاز! بفضل المعامل `radius` نستخدم نفس الدالة مع `5` و `10` وأي دائرة أخرى.',
+              },
+            ],
+            explanation:
+              'تمرير `radius` كمعامل يجعل الدالة قابلة لإعادة الاستخدام مع أي نصف قطر دون تعديل جسم الدالة.',
+          },
+        },
+      ],
+    },
+    {
+      id: '4.3-c4',
       title: 'توقّع قبل التشغيل · اختبار circle_area(10)',
       role: 'example',
       requireInteraction: true,
@@ -142,66 +218,6 @@ export const LESSON_4_3: LessonPack = {
             ],
             explanation:
               'بالتعويض المباشر: `3.14 * 10 * 10 = 314.0`، وترجع `return area` هذه القيمة لنقطة الاستدعاء.',
-          },
-        },
-      ],
-    },
-    {
-      id: '4.3-c4',
-      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
-      role: 'example',
-      requireInteraction: true,
-      blocks: [
-        {
-          id: '4.3-view',
-          type: 'codeView',
-          data: {
-            title: 'النسخة الأولى بالطباعة (ص ٤٥–٤٦)',
-            code: 'def circle_area(radius):\n    pi = 3.14\n    area = pi * radius * radius\n    print("Area =", area)\n\ncircle_area(5)\ncircle_area(10)',
-            caption: 'لما radius = 5 الناتج 78.5، ولما radius = 10 الناتج 314.0.',
-            runnable: true,
-          },
-        },
-        {
-          id: '4.3-q1',
-          type: 'quizQuestion',
-          data: {
-            question: 'في برنامج حساب مساحة الدائرة، لماذا نمرّر `radius` كمعامل (Parameter) بدل تثبيته كرقم داخل الدالة؟',
-            multiple: false,
-            scored: false,
-            sourceTag: 'كتاب الوزارة ص ٥٢ · تحقق وسط الدرس',
-            options: [
-              {
-                id: 'a',
-                text: 'لجعل الكود أطول وأكثر تعقيدًا',
-                isCorrect: false,
-                feedback:
-                  'الدوال هدفها تقليل التكرار وتبسيط الكود لا إطالته.',
-              },
-              {
-                id: 'b',
-                text: 'لإنشاء متغير عام دائم يعمل خارج الدالة مباشرة',
-                isCorrect: false,
-                feedback:
-                  'المعامل `radius` متغير محلي داخل الدالة فقط ولا يظل ظاهرًا بالخارج.',
-              },
-              {
-                id: 'c',
-                text: 'لجعل نفس الدالة مرنة وتحسب المساحة لأي قيمة نصف قطر نمررها عند الاستدعاء',
-                isCorrect: true,
-                feedback:
-                  'ممتاز! بفضل المعامل `radius` نستخدم نفس الدالة مع `5` و `10` وأي دائرة أخرى.',
-              },
-              {
-                id: 'd',
-                text: 'لأن Python يمنع استخدام الأرقام داخل الدوال إلا كمعاملات',
-                isCorrect: false,
-                feedback:
-                  'الثابت `pi = 3.14` رقم مكتوب داخل الدالة عادي، لكن `radius` معامل لأنه يتغير من دائرة لأخرى.',
-              },
-            ],
-            explanation:
-              'تمرير `radius` كمعامل يجعل الدالة قابلة لإعادة الاستخدام مع أي نصف قطر دون تعديل جسم الدالة.',
           },
         },
       ],
@@ -267,13 +283,42 @@ export const LESSON_4_3: LessonPack = {
             checks: [
               { id: 'ca-5', label: 'نصف القطر 5 -> 78.5', stdin: [], contains: '78.5' },
             ],
-            quickChips: ['pi * radius * radius', '2 * pi * radius', 'pi * radius'],
-            hint: 'استبدل ___ بالمعادلة pi * radius * radius (أو pi * radius ** 2).',
+            quickChips: ['2 * pi * radius', 'pi * radius * radius', 'pi * radius'],
+            hint: 'اكتب قانون مساحة الدائرة (pi مضروبة في مربع نصف القطر) مكان ___ باستخدام الضرب.',
             hints: [
-              'الهدف: حساب مساحة الدائرة بضرب الثابت pi في مربع نصف القطر.',
-              'تجنب الضرب في 2 لأنه للمحيط، واضرب المتغير radius في نفسه.',
+              'الهدف: حساب مساحة الدائرة وتخزينها في area باستخدام الثابت pi ونصف القطر radius.',
+              'المبدأ: تجنّب الضرب في 2 لأنه للمحيط، واضرب الثابت في نصف القطر مضروبًا في نفسه.',
               'استبدل ___ بالعبارة pi * radius * radius.',
             ],
+          },
+        },
+      ],
+    },
+    {
+      id: '4.3-c6s',
+      title: 'تجميع جزئي · رتّب كتل دالة حساب المساحة بـ return',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تطوير دالتك بنفسك، رتّب سطور Python التالية لحساب مساحة الدائرة وإرجاعها ثم طباعة الناتج:',
+            items: [
+              { id: 's1', label: '`def circle_area(r):`' },
+              { id: 's2', label: '`    pi = 3.14`' },
+              { id: 's3', label: '`    area = pi * r * r`' },
+              { id: 's4', label: '`    return area`' },
+              { id: 's5', label: '`print(circle_area(3))`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'ترتيب سليم! عرّفت `pi` ثم حسبت `area` وأعدتها بـ `return` قبل استدعاء الدالة.',
+              incorrect: 'تذكّر التسلسل: تعريف الدالة، ثم `pi`، ثم حساب `area`، ثم `return area`، وأخيرًا استدعاء الدالة داخل `print`.',
+            },
           },
         },
       ],
@@ -289,22 +334,31 @@ export const LESSON_4_3: LessonPack = {
           type: 'codeLab',
           data: {
             mode: 'freeRun',
-            title: 'تطوير الدالة بـ return area (ص ٤٧)',
+            title: 'بناء وتطوير دالة مساحة الدائرة بـ return area (ص ٤٧)',
             prompt:
-              'استبدل `___` داخل `circle_area(radius)` بأمر الإرجاع المناسب حتى تخزّن المساحة في `result` وتطبع `Stored: 78.5` و `314.0`.',
+              'اكتب الدالة `circle_area(radius)` كاملة بحيث تحسب `pi = 3.14` و`area = pi * radius * radius` وتُرجعها بـ `return area`، ثم احفظ `circle_area(5)` في `result` واطبع `"Stored:"` مع `result`، ثم اطبع `circle_area(10)`.',
             starterCode:
-              'def circle_area(radius):\n    pi = 3.14\n    area = pi * radius * radius\n    ___\n\nresult = circle_area(5)\nprint("Stored:", result)\nprint(circle_area(10))',
+              '# ١. عرّف الدالة circle_area(radius) وحدد pi = 3.14\n# ٢. احسب area وأرجعها باستخدام return area\n# ٣. احفظ circle_area(5) في result واطبع "Stored:" ثم result\n# ٤. اطبع circle_area(10)\n',
             solutionCode:
               'def circle_area(radius):\n    pi = 3.14\n    area = pi * radius * radius\n    return area\n\nresult = circle_area(5)\nprint("Stored:", result)\nprint(circle_area(10))',
             checks: [
               { id: 'ret-5-10', label: 'النواتج Stored: 78.5 و 314.0', stdin: [], contains: ['Stored: 78.5', '314'] },
             ],
-            quickChips: ['return area', 'print(area)', 'return radius'],
-            hint: 'استبدل ___ بالأمر return area داخل الدالة مع الحفاظ على المسافة البادئة.',
+            quickChips: [
+              '    area = 2 * pi * radius',
+              '    return area',
+              'def circle_area(radius):',
+              '    print(area)',
+              'result = circle_area(5)',
+              '    pi = 3.14',
+              '    area = pi * radius * radius',
+              'circle_area(10)',
+            ],
+            hint: 'عرّف الدالة circle_area(radius) مع pi = 3.14 و area = pi * radius * radius و return area، ثم استدعِها للرقمين 5 و 10 بالخارج.',
             hints: [
-              'الهدف: إعادة قيمة المساحة المحسوبة ليخزنها السطر result = circle_area(5).',
-              'لو كتبت print(area) فسيأخذ المتغير result القيمة None؛ نحتاج كلمة return.',
-              'استبدل ___ بالكلمتين return area.',
+              'الهدف: إعادة قيمة المساحة المحسوبة من الدالة لتخزينها في result واستخدامها مجددًا مع نصف القطر 10.',
+              'المبدأ: استخدام print(area) داخل الدالة يعيد None؛ نحتاج return area، مع تذكر أن المساحة تضرب نصف القطر في نفسه.',
+              'الخطوة: اكتب الدالة مع return area، ثم خارجها result = circle_area(5) و print("Stored:", result) و print(circle_area(10)).',
             ],
           },
         },
