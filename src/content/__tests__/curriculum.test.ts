@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { evaluateStdoutCheck } from '@/lib/python/skulptRunner';
+import { composeCodeWithPrefix, evaluateStdoutCheck } from '@/lib/python/skulptRunner';
+import { createSkulptVfs, type SkulptRuntimeLike } from '@/lib/python/skulptVfs';
+import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import {
   CATALOG_GRADES,
   CATALOG_TERMS_META,
@@ -27,54 +29,129 @@ import {
   decodeLessonDataFile,
 } from '../../../scripts/import-mindsmith.mjs';
 
-async function runCodeInLocalSkulpt(code: string, stdinQueue: string[] = []): Promise<string> {
-  const g = globalThis as unknown as {
-    Sk?: {
+const INTERACTIVE_BLOCK_TYPES = new Set([
+  'quizQuestion',
+  'sortingBuckets',
+  'matchingPairs',
+  'orderFlowBuilder',
+  'codeLab',
+  'flipCards',
+  'comparisonTabs',
+  'predictOutput',
+  'spotBug',
+  'interactiveSim',
+]);
+
+const EXPECTED_PYTHON_EXCEPTIONS = new Set([
+  'ValueError',
+  'ZeroDivisionError',
+  'NameError',
+  'TypeError',
+  'KeyError',
+  'IndexError',
+  'FileNotFoundError',
+  'IndentationError',
+  'SyntaxError',
+  'AttributeError',
+  'RuntimeError',
+]);
+
+let cachedLocalSkulpt:
+  | (SkulptRuntimeLike & {
       configure: (opts: Record<string, unknown>) => void;
-      builtinFiles?: { files: Record<string, string> };
       python3: unknown;
       execStart?: Date;
       misceval: { asyncToPromise: (fn: () => unknown) => Promise<unknown> };
       importMainWithBody: (name: string, dump: boolean, body: string, canSuspend: boolean) => unknown;
-    };
+    })
+  | null = null;
+
+function getLocalSkulpt() {
+  if (cachedLocalSkulpt) return cachedLocalSkulpt;
+  const ctx: Record<string, unknown> = {
+    console,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    Date,
+    Promise,
+    Error,
+    Math,
+    RegExp,
+    Array,
+    Object,
+    String,
+    Number,
+    Boolean,
+    JSON,
+    Map,
+    Set,
+    Uint8Array,
   };
-  if (!g.Sk) {
-    const skulptCode = fs.readFileSync(path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt.min.js'), 'utf8');
-    const stdlibCode = fs.readFileSync(path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt-stdlib.js'), 'utf8');
-    vm.runInThisContext(skulptCode);
-    vm.runInThisContext(stdlibCode);
-  }
-  const Sk = g.Sk!;
+  ctx.global = ctx;
+  ctx.self = ctx;
+  vm.createContext(ctx);
+  const skulptCode = fs.readFileSync(path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt.min.js'), 'utf8');
+  const stdlibCode = fs.readFileSync(path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt-stdlib.js'), 'utf8');
+  vm.runInContext(skulptCode, ctx);
+  vm.runInContext(stdlibCode, ctx);
+  cachedLocalSkulpt = ctx.Sk as typeof cachedLocalSkulpt;
+  return cachedLocalSkulpt!;
+}
+
+async function runCodeInLocalSkulpt(
+  code: string,
+  stdinQueue: string[] = [],
+  files?: Record<string, string>,
+  label = 'unknown',
+): Promise<string> {
+  const Sk = getLocalSkulpt();
+  const vfs = createSkulptVfs(Sk, files);
   let stdout = '';
   let idx = 0;
   Sk.configure({
     output: (text: string) => {
       stdout += text;
     },
-    read: (filename: string) => {
-      if (!Sk.builtinFiles || !Sk.builtinFiles.files[filename]) {
-        throw new Error(`File not found: ${filename}`);
-      }
-      return Sk.builtinFiles.files[filename];
-    },
+    nonreadopen: vfs.nonreadopen,
+    read: vfs.read,
+    fileopen: vfs.fileopen,
+    filewrite: vfs.filewrite,
     __future__: Sk.python3,
     execLimit: 3000,
     inputfunTakesPrompt: true,
     inputfun: () => Promise.resolve(idx < stdinQueue.length ? String(stdinQueue[idx++]) : ''),
   });
   Sk.execStart = new Date();
-  await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true));
+  try {
+    await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true));
+  } catch (err) {
+    const skErr = err as { tp$name?: string; args?: { v?: Array<{ v?: unknown }> } };
+    if (skErr?.tp$name) {
+      const wrapped = new Error(
+        `[${label}] ${skErr.tp$name}: ${String(skErr.args?.v?.[0]?.v ?? '')}`,
+      ) as Error & { tp$name?: string };
+      wrapped.tp$name = skErr.tp$name;
+      throw wrapped;
+    }
+    throw err;
+  }
   return stdout;
 }
 
 describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
-  it('decodes Export A, B, and C via scripts/import-mindsmith.mjs cleanly', () => {
+  it('decodes Export A, B, and C via scripts/import-mindsmith.mjs cleanly when local exports exist', () => {
     const exportADir = path.resolve(process.cwd(), '_______________');
     const exportBDir = path.resolve(process.cwd(), '_____________________________');
     const exportCDir = path.resolve(
       process.cwd(),
       '_____________________________________________________________________',
     );
+
+    if (!fs.existsSync(exportADir) || !fs.existsSync(exportBDir) || !fs.existsSync(exportCDir)) {
+      return;
+    }
 
     const rawA = decodeLessonDataFile(path.join(exportADir, 'lesson-data.js'));
     expect(rawA).toHaveProperty('blocks');
@@ -254,9 +331,11 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
     }
   });
 
-  it('executes every codeLab solutionCode and codeView cleanly in local Skulpt and passes all checks', async () => {
+  it('executes every codeLab solutionCode, runnable codeView, and runnable predictOutput cleanly in local Skulpt with VFS and passes all checks', async () => {
     let codeLabCount = 0;
     let codeViewCount = 0;
+    let predictCount = 0;
+    let station11VfsLabCount = 0;
 
     for (const lesson of getAllLessons()) {
       for (const card of lesson.cards) {
@@ -264,26 +343,201 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
           if (block.type === 'codeLab') {
             codeLabCount += 1;
             expect(block.data.checks.length).toBeGreaterThanOrEqual(1);
+            const { fullCode } = composeCodeWithPrefix(
+              block.data.solutionCode,
+              block.data.hiddenPrefix,
+            );
             for (const check of block.data.checks) {
-              const stdout = await runCodeInLocalSkulpt(block.data.solutionCode, check.stdin);
+              if (check.expectedOutputRegex) {
+                expect(
+                  check.expectedOutputRegex,
+                  `${lesson.id}/${block.id}/${check.id} must avoid regex lookbehind for Safari <16.4 compatibility`,
+                ).not.toMatch(/\(\?</);
+              }
+              const stdout = await runCodeInLocalSkulpt(
+                fullCode,
+                check.stdin,
+                block.data.files,
+                `${lesson.id}/codeLab/${block.id}/${check.id}`,
+              );
               const res = evaluateStdoutCheck(stdout, check, true);
               expect(
                 res.passed,
-                `CodeLab ${lesson.id}/${block.id}/${check.id} failed. stdout=${JSON.stringify(stdout)} reason=${res.reasonAr}`,
+                `CodeLab ${lesson.id}/${block.id}/${check.id} failed (with files). stdout=${JSON.stringify(stdout)} reason=${res.reasonAr}`,
               ).toBe(true);
+
+              if (lesson.stationId === 'station-11') {
+                station11VfsLabCount += 1;
+                expect(
+                  block.data.solutionCode.includes('open('),
+                  `Station 11 CodeLab ${lesson.id}/${block.id} must execute real open()`,
+                ).toBe(true);
+                const browserParityStdout = await runCodeInLocalSkulpt(
+                  fullCode,
+                  check.stdin,
+                  undefined,
+                  `${lesson.id}/codeLab-parity/${block.id}/${check.id}`,
+                );
+                const parityRes = evaluateStdoutCheck(browserParityStdout, check, true);
+                expect(
+                  parityRes.passed,
+                  `Station 11 CodeLab ${lesson.id}/${block.id}/${check.id} failed browser parity (hiddenPrefix without data.files). stdout=${JSON.stringify(browserParityStdout)} reason=${parityRes.reasonAr}`,
+                ).toBe(true);
+              }
             }
           } else if (block.type === 'codeView' && block.data.runnable) {
             codeViewCount += 1;
-            const stdout = await runCodeInLocalSkulpt(block.data.code, ['5', '3', '8', 'Pass@123']);
+            const { fullCode } = composeCodeWithPrefix(
+              block.data.code,
+              block.data.hiddenPrefix,
+            );
+            const stdout = await runCodeInLocalSkulpt(
+              fullCode,
+              ['5', '3', '8', 'Pass@123'],
+              block.data.files,
+              `${lesson.id}/codeView/${block.id}`,
+            );
             expect(typeof stdout).toBe('string');
+
+            if (
+              lesson.stationId === 'station-11' &&
+              (block.data.files || block.data.hiddenPrefix)
+            ) {
+              const browserParityStdout = await runCodeInLocalSkulpt(
+                fullCode,
+                ['5', '3', '8', 'Pass@123'],
+                undefined,
+                `${lesson.id}/codeView-parity/${block.id}`,
+              );
+              expect(
+                browserParityStdout,
+                `Station 11 CodeView ${lesson.id}/${block.id} failed browser parity (hiddenPrefix without data.files). stdout=${JSON.stringify(browserParityStdout)}`,
+              ).toBe(stdout);
+            }
+          } else if (
+            block.type === 'predictOutput' &&
+            block.data.runnable &&
+            block.data.code &&
+            block.data.expectedOutput !== undefined
+          ) {
+            predictCount += 1;
+            const { fullCode } = composeCodeWithPrefix(
+              block.data.code,
+              block.data.hiddenPrefix,
+            );
+            const hasStation11Seed =
+              lesson.stationId === 'station-11' &&
+              Boolean(block.data.files || block.data.hiddenPrefix);
+            const normExpected = block.data.expectedOutput.replace(/\r\n/g, '\n').trim();
+            if (EXPECTED_PYTHON_EXCEPTIONS.has(normExpected)) {
+              const runExpectingError = async (
+                filesArg: Record<string, string> | undefined,
+                runLabel: string,
+                failMsg: string,
+              ) => {
+                let caught: unknown;
+                try {
+                  await runCodeInLocalSkulpt(
+                    fullCode,
+                    block.data.stdin ?? [],
+                    filesArg,
+                    runLabel,
+                  );
+                } catch (err) {
+                  caught = err;
+                }
+                expect((caught as { tp$name?: string } | undefined)?.tp$name, failMsg).toBe(
+                  normExpected,
+                );
+              };
+
+              await runExpectingError(
+                block.data.files,
+                `${lesson.id}/predictOutput/${block.id}`,
+                `PredictOutput ${lesson.id}/${block.id} expected error ${normExpected}`,
+              );
+              if (hasStation11Seed) {
+                await runExpectingError(
+                  undefined,
+                  `${lesson.id}/predictOutput-parity/${block.id}`,
+                  `Station 11 PredictOutput ${lesson.id}/${block.id} failed browser parity (hiddenPrefix without data.files)`,
+                );
+              }
+            } else {
+              const stdout = await runCodeInLocalSkulpt(
+                fullCode,
+                block.data.stdin ?? [],
+                block.data.files,
+                `${lesson.id}/predictOutput/${block.id}`,
+              );
+              expect(typeof stdout).toBe('string');
+              const normStdout = stdout.replace(/\r\n/g, '\n').trim();
+              if (lesson.unitId === 'unit-3' || lesson.unitId === 'unit-4') {
+                expect(
+                  normStdout,
+                  `PredictOutput ${lesson.id}/${block.id} expected ${JSON.stringify(normExpected)}`,
+                ).toBe(normExpected);
+              }
+              if (hasStation11Seed) {
+                const browserParityStdout = await runCodeInLocalSkulpt(
+                  fullCode,
+                  block.data.stdin ?? [],
+                  undefined,
+                  `${lesson.id}/predictOutput-parity/${block.id}`,
+                );
+                expect(
+                  browserParityStdout,
+                  `Station 11 PredictOutput ${lesson.id}/${block.id} failed browser parity (hiddenPrefix without data.files). stdout=${JSON.stringify(browserParityStdout)}`,
+                ).toBe(stdout);
+              }
+            }
           }
         }
       }
     }
 
-    expect(codeLabCount).toBeGreaterThanOrEqual(12);
-    expect(codeViewCount).toBeGreaterThanOrEqual(10);
-  });
+    expect(codeLabCount).toBeGreaterThanOrEqual(24);
+    expect(codeViewCount).toBeGreaterThanOrEqual(18);
+    expect(predictCount).toBeGreaterThanOrEqual(18);
+    expect(station11VfsLabCount).toBeGreaterThanOrEqual(6);
+  }, 30_000);
+
+  it('rejects f.read() on 11.1-codelab while passing f.readline() solutionCode', async () => {
+    const lesson111 = getLessonById('11.1')!;
+    const codelab111 = lesson111.cards
+      .flatMap((c) => c.blocks)
+      .find((b) => b.type === 'codeLab' && b.id === '11.1-codelab');
+    expect(codelab111?.type).toBe('codeLab');
+    if (codelab111?.type !== 'codeLab') return;
+
+    const check = codelab111.data.checks[0];
+    const fReadAttempt = 'f = open("scores.txt", "r")\nprint(f.read())\nf.close()';
+    const { fullCode: wrongCode } = composeCodeWithPrefix(
+      fReadAttempt,
+      codelab111.data.hiddenPrefix,
+    );
+    const wrongStdout = await runCodeInLocalSkulpt(
+      wrongCode,
+      check.stdin,
+      codelab111.data.files,
+      '11.1-codelab/negative-fread',
+    );
+    const wrongResult = evaluateStdoutCheck(wrongStdout, check, true);
+    expect(wrongResult.passed).toBe(false);
+
+    const { fullCode: rightCode } = composeCodeWithPrefix(
+      codelab111.data.solutionCode,
+      codelab111.data.hiddenPrefix,
+    );
+    const rightStdout = await runCodeInLocalSkulpt(
+      rightCode,
+      check.stdin,
+      codelab111.data.files,
+      '11.1-codelab/positive-readline',
+    );
+    const rightResult = evaluateStdoutCheck(rightStdout, check, true);
+    expect(rightResult.passed).toBe(true);
+  }, 15_000);
 
   it('exposes the multi-grade/multi-subject Zaty (ذاتي) catalog and filtering helpers', () => {
     expect(PLATFORM_BRAND.nameAr).toBe('ذاتي');
@@ -312,7 +566,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
     expect(getCoursesByFilter('sec-1', 'term-1')[0]?.id).toBe('sec1-term1-ict');
   });
 
-  it('contains Prep 3 Term 2 with 2 units, 6 stations (10-15), 18 micro-lessons (10.1-15.3), and 100% multimedia coverage', () => {
+  it('contains Prep 3 Term 2 with 2 units, 6 stations (10-15), 18 micro-lessons (10.1-15.3), full pedagogical cycle, and 4+ additionalSources', () => {
     expect(TERM_2_PACK.id).toBe('prep3-term2');
     const units = getAllUnits('prep3-term2');
     const stations = getAllStations('prep3-term2');
@@ -322,7 +576,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
     expect(units).toHaveLength(2);
     expect(stations).toHaveLength(6);
     expect(lessons).toHaveLength(18);
-    expect(allQuiz).toHaveLength(85);
+    expect(allQuiz).toHaveLength(92);
 
     for (const station of stations) {
       expect(station.status).toBe('ready');
@@ -342,9 +596,175 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
       expect(lesson.status).toBe('ready');
       expect(getLessonById(lesson.id)?.id).toBe(lesson.id);
       expect(lesson.cards[0]?.blocks[0]?.type).toBe('heroHook');
-      expect(lesson.cards.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.cards.length).toBeGreaterThanOrEqual(9);
+      expect(lesson.cards.some((c) => c.role === 'summary')).toBe(true);
+      expect(lesson.cards.some((c) => c.role === 'warning')).toBe(true);
+      expect(lesson.cards.some((c) => c.role === 'quickCheck')).toBe(true);
       expect(lesson.objectives.length).toBeGreaterThanOrEqual(2);
-      expect(lesson.sources.length).toBeGreaterThanOrEqual(1);
+      expect(lesson.sources).toEqual([]);
+      expect(lesson.sources.some((s) => s.kind === 'textbook')).toBe(false);
+
+      expect(
+        lesson.additionalSources.length,
+        `Term 2 Lesson ${lesson.id} must have at least 4 additionalSources`,
+      ).toBeGreaterThanOrEqual(4);
+      const sourceTypes = new Set(lesson.additionalSources.map((s) => s.type));
+      for (const expectedType of ['summary', 'faq', 'mindmap', 'glossary'] as const) {
+        expect(
+          sourceTypes.has(expectedType),
+          `Term 2 Lesson ${lesson.id} missing additionalSource type ${expectedType}`,
+        ).toBe(true);
+      }
+
+      const blocks = lesson.cards.flatMap((c) => c.blocks);
+      expect(blocks.some((b) => b.type === 'codeView'), `${lesson.id} missing codeView`).toBe(true);
+      expect(blocks.some((b) => b.type === 'predictOutput'), `${lesson.id} missing predictOutput`).toBe(true);
+      expect(blocks.some((b) => b.type === 'spotBug'), `${lesson.id} missing spotBug`).toBe(true);
+      expect(blocks.some((b) => b.type === 'calloutWarning'), `${lesson.id} missing calloutWarning`).toBe(true);
+      expect(blocks.some((b) => b.type === 'quizQuestion'), `${lesson.id} missing quizQuestion`).toBe(true);
+      expect(
+        blocks.some((b) => b.type === 'codeLab' && b.data.mode === 'fillLine'),
+        `${lesson.id} missing fillLine codeLab`,
+      ).toBe(true);
+      if (lesson.id !== '10.1') {
+        expect(
+          blocks.some((b) => b.type === 'codeLab' && b.data.mode === 'freeRun'),
+          `${lesson.id} missing freeRun codeLab`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('never sets requireInteraction: true on a card lacking an interactive completer block across all 47 lessons', () => {
+    for (const lesson of getAllLessons()) {
+      for (const card of lesson.cards) {
+        if (!card.requireInteraction) continue;
+        const hasInteractive = card.blocks.some(
+          (block) =>
+            (block.type === 'heroHook' && Boolean(block.data.starterChallenge?.options.length)) ||
+            INTERACTIVE_BLOCK_TYPES.has(block.type) ||
+            (block.type === 'listBlock' && block.data.mode === 'checkbox'),
+        );
+        expect(
+          hasInteractive,
+          `Card ${lesson.id}/${card.id} sets requireInteraction: true without an interactive block`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('enforces balanced MCQ answer positions (static and runtime <= 40%) and rich >= 25-char feedbacks across all 15 station quiz banks and Term 2 lessons', () => {
+    const assertBalancedCounts = (counts: number[], total: number, label: string) => {
+      if (total < 3) return;
+      const maxShare = Math.max(...counts) / total;
+      expect(
+        maxShare,
+        `${label} answer distribution skewed (${JSON.stringify(counts)} / ${total} = ${(maxShare * 100).toFixed(1)}%)`,
+      ).toBeLessThanOrEqual(0.4);
+    };
+
+    for (const station of getAllStations()) {
+      const staticCounts = [0, 0, 0, 0];
+      const runtimeCounts = [0, 0, 0, 0];
+      let mcqCount = 0;
+
+      for (const item of station.quizBank) {
+        expect(
+          item.explanation.trim().length,
+          `Short explanation on ${station.id}/${item.id}: ${JSON.stringify(item.explanation)}`,
+        ).toBeGreaterThanOrEqual(25);
+        for (const opt of item.options) {
+          expect(
+            opt.feedback.trim().length,
+            `Short feedback on ${station.id}/${item.id}/${opt.id}: ${JSON.stringify(opt.feedback)}`,
+          ).toBeGreaterThanOrEqual(25);
+        }
+
+        if (item.kind !== 'trueFalse') {
+          mcqCount += 1;
+          const staticIdx = item.options.findIndex((o) => o.isCorrect);
+          expect(staticIdx, `${station.id}/${item.id} must have a correct option`).toBeGreaterThanOrEqual(0);
+          staticCounts[staticIdx] += 1;
+
+          const shuffled = shuffleOptionsDeterministically(item.id, item.options);
+          const runtimeIdx = shuffled.findIndex((o) => o.isCorrect);
+          runtimeCounts[runtimeIdx] += 1;
+        }
+      }
+
+      assertBalancedCounts(staticCounts, mcqCount, `${station.id} static quizBank`);
+      assertBalancedCounts(runtimeCounts, mcqCount, `${station.id} runtime quizBank`);
+    }
+
+    for (const station of getAllStations('prep3-term2')) {
+      const starterCounts = [0, 0, 0];
+      const predictCounts = [0, 0, 0, 0];
+      const qqStaticCounts = [0, 0, 0, 0];
+      const qqRuntimeCounts = [0, 0, 0, 0];
+      let starterTotal = 0;
+      let predictTotal = 0;
+      let qqTotal = 0;
+
+      for (const lesson of station.lessons) {
+        for (const card of lesson.cards) {
+          for (const block of card.blocks) {
+            if (block.type === 'heroHook' && block.data.starterChallenge) {
+              starterTotal += 1;
+              const idx = block.data.starterChallenge.options.findIndex((o) => o.isCorrect);
+              expect(idx, `${lesson.id} starterChallenge must have a correct option`).toBeGreaterThanOrEqual(0);
+              starterCounts[idx] += 1;
+              for (const opt of block.data.starterChallenge.options) {
+                expect(
+                  opt.feedback.trim().length,
+                  `Short starterChallenge feedback on ${lesson.id}/${opt.id}`,
+                ).toBeGreaterThanOrEqual(25);
+              }
+            } else if (block.type === 'predictOutput') {
+              predictTotal += 1;
+              const idx = block.data.options.findIndex((o) => o.isCorrect);
+              expect(idx, `${lesson.id}/${block.id} predictOutput must have a correct option`).toBeGreaterThanOrEqual(0);
+              predictCounts[idx] += 1;
+              expect(
+                block.data.explanation.trim().length,
+                `Short predictOutput explanation on ${lesson.id}/${block.id}`,
+              ).toBeGreaterThanOrEqual(25);
+              for (const opt of block.data.options) {
+                expect(
+                  opt.feedback.trim().length,
+                  `Short predictOutput feedback on ${lesson.id}/${block.id}/${opt.id}`,
+                ).toBeGreaterThanOrEqual(25);
+              }
+            } else if (block.type === 'quizQuestion') {
+              qqTotal += 1;
+              const staticIdx = block.data.options.findIndex((o) => o.isCorrect);
+              expect(staticIdx, `${lesson.id}/${block.id} quizQuestion must have a correct option`).toBeGreaterThanOrEqual(0);
+              qqStaticCounts[staticIdx] += 1;
+              const shuffled = shuffleOptionsDeterministically(
+                block.id || block.data.question,
+                block.data.options,
+              );
+              const runtimeIdx = shuffled.findIndex((o) => o.isCorrect);
+              expect(runtimeIdx, `${lesson.id}/${block.id} shuffled quizQuestion must have a correct option`).toBeGreaterThanOrEqual(0);
+              qqRuntimeCounts[runtimeIdx] += 1;
+              expect(
+                (block.data.explanation ?? '').trim().length,
+                `Short quizQuestion explanation on ${lesson.id}/${block.id}`,
+              ).toBeGreaterThanOrEqual(25);
+              for (const opt of block.data.options) {
+                expect(
+                  opt.feedback.trim().length,
+                  `Short quizQuestion feedback on ${lesson.id}/${block.id}/${opt.id}`,
+                ).toBeGreaterThanOrEqual(25);
+              }
+            }
+          }
+        }
+      }
+
+      assertBalancedCounts(starterCounts, starterTotal, `${station.id} starterChallenge`);
+      assertBalancedCounts(predictCounts, predictTotal, `${station.id} predictOutput`);
+      assertBalancedCounts(qqStaticCounts, qqTotal, `${station.id} in-lesson quizQuestion static`);
+      assertBalancedCounts(qqRuntimeCounts, qqTotal, `${station.id} in-lesson quizQuestion runtime`);
     }
   });
 

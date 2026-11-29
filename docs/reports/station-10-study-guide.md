@@ -1,75 +1,291 @@
-# Study Guide: Python Dictionaries and Structured Key-Value Data Collections
+# دليل الدراسة المنهجي: القواميس (Dictionaries) ومجموعات البيانات المترابطة
 
-**Course Context:** Ministry of Education ICT Textbook for Third Preparatory Grade (Second Term) — Station 10: Lessons 10.1, 10.2 & 10.3 (pp. 4–18)
-
----
-
-## 1. Comprehensive Subject Review
-
-### Lesson 10.1 — Concept of Python Dictionaries (Key-Value) and Avoiding KeyError (pp. 4–8)
-
-#### What is a Dictionary?
-* **Definition:** A dictionary in Python (`dict`) is an unordered, mutable collection of data elements where each item is stored as an associated **Key-Value** pair enclosed within curly braces `{}`.
-* **Syntax:** `dictionary_name = {key1: value1, key2: value2}`
-* **Difference from Lists:**
-  * Lists access elements via zero-based integer numeric indices (`list[0]`, `list[1]`), which can become ambiguous when managing multi-attribute real-world data.
-  * Dictionaries access elements via descriptive semantic keys (`learner['name']`, `learner['score']`), making code human-readable and self-documenting.
-
-#### Accessing Dictionary Elements
-* **Square Bracket Syntax:** `learner["score"]` retrieves the value paired with the `"score"` key.
-* **The KeyError Trap:** If you query a key that does not exist in the dictionary using square brackets (e.g., `learner["age"]`), Python immediately crashes with a runtime `KeyError`.
+> **النطاق المنهجي:** الفصل الدراسي الثاني — المحطة 10: الدروس 10.1 – 10.3 | دليل مراجعة منصة سراج
 
 ---
 
-### Lesson 10.2 — Safe Access with `get()`, Value Modification, and Membership Testing (pp. 9–13)
+## توطئة وجسر المعرفة السابقة
+تعلمت في الفصل الدراسي الأول (المحطة الثالثة) تخزين البيانات في **القوائم (`Lists`)** باستخدام الأقواس المربعة `[ ]` والوصول إلى عناصرها عبر الفهارس الرقمية مثل `scores[0]` و `scores[1]`، واستخدام `len()` و `in` وحلقة `for item in list:`. لكن تخيّل أنك تخزّن بيانات متعلم (اسمه، درجاته في كل مادة، ومدينته) في قائمة واحدة؛ عندها يصبح التذكر «هل الدرجة في الموقع `[1]` أم `[2]`؟» أمرًا مربكًا! هنا ننتقل إلى **القواميس (`Dictionaries`)** التي تستبدل الأرقام المجهولة بـ **مفاتيح دلالية واضحة (`Key: Value`)**، كما يوضح الإنفوجرافيك المنهجي `/media/infographic-10-1.png`.
 
-#### The Safe `get()` Method
-* To prevent `KeyError` crashes, professional developers use the `.get(key, default_value)` method.
-* **Behavior:**
-  * If the key exists, `.get()` returns its corresponding value.
-  * If the key does not exist, `.get()` quietly returns `None` or a custom fallback value (e.g., `learner.get("age", 0)` returns `0`), safeguarding the program from crashing.
+---
 
-#### Modifying and Adding Entries
-* **Updating an Existing Key:** `learner["score"] = 98` replaces the old value with `98`.
-* **Adding a New Key-Value Pair:** `learner["city"] = "Alexandria"` creates a brand-new entry if `"city"` was not previously present.
+## الجزء الأول: مراجعة المفاهيم الأساسية والشرح المنهجي
 
-#### Checking Key Membership (`in` operator)
-* The boolean operator `in` checks whether a specific key exists before performing operations:
+### 1.1 الدرس 10.1 — مفهوم القاموس (`Key: Value`) وتفادي `KeyError`
+* **تعريف القاموس (`Dictionary`):** هو هيكل بيانات **قابل للتعديل (`Mutable`)** يربط كل **مفتاح (`Key`)** بـ **قيمة (`Value`)** بين قوسين معقوفين `{ }`، ويفصل بين المفتاح وقيمته بنقطتين رأسيتين `:`، وبين كل زوج والآخر بفاصلة `,`.
+* **شروط المفاتيح والقيم:**
+  * يجب أن تكون **المفاتيح فريدة** لا تتكرر داخل القاموس الواحد (تكون غالبًا نصوصًا مثل `"name"` أو أرقامًا)؛ وإذا تكرر المفتاح، تحتفظ بايثون بالقيمة الأحدث وتُهمل السابقة.
+  * يمكن أن تكون **القيم** من أي نوع بيانات تعلمته سابقًا (نصوص، أعداد صحيحة أو عشرية، قيم منطقية، أو قوائم).
+* **الوصول الدلالي مقابل الفهرسة الرقمية:** في القائمة نكتب `items[0]`، أما في القاموس فنطلب القيمة باسم مفتاحها الدلالي `learner["score"]`.
+* **خطأ المفتاح (`KeyError`):** إذا طلبت مفتاحًا غير موجود عبر الأقواس المربعة `learner["phone"]`، يتوقف البرنامج فورًا بخطأ تشغيل **`KeyError`**.
+
+```text
+  القائمة (List) — فهرسة رقمية             القاموس (Dictionary) — مفتاح دلالي
+  [ "أحمد" ,   90  ]                       { "name": "أحمد" , "score": 90 }
+       ▲        ▲                                ▲       ▲       ▲      ▲
+      [0]      [1]                             Key    Value    Key   Value
+```
+
+```python
+# إنشاء قاموس للمتعلم
+learner = {
+    "name": "أحمد",
+    "score": 90
+}
+
+# الوصول المباشر بمفتاح موجود
+print(learner["score"])  # يطبع 90
+
+# طلب مفتاح غير موجود مثل learner["phone"] يرفع KeyError
+```
+
+---
+
+### 1.2 الدرس 10.2 — التعامل الآمن (`get()`)، الإضافة والتعديل، والتحقق والحذف (`in`, `del`, `pop()`)
+1. **الوصول الآمن بدالة `get(key, default)`:**
+   تبحث عن المفتاح؛ فإن وجدته أعادت قيمته، وإن لم تجده أعادت القيمة الافتراضية المحددة (أو `None` إذا لم تُحدد قيمة افتراضية) دون أن ينهار البرنامج.
+2. **الإضافة والتعديل المباشر (`dict[key] = value`):**
+   * إذا كان المفتاح **موجودًا** مسبقًا ← تتحدث قيمته القديمة بالقيمة الجديدة.
+   * إذا كان المفتاح **غير موجود** ← يُضاف زوج جديد `(مفتاح: قيمة)` إلى القاموس.
+3. **التحقق من وجود المفتاح (`in`):**
+   يفحص المعامل `in` وجود **المفتاح** داخل القاموس (وليس القيمة) قبل الوصول إليه.
+4. **أدوات الحذف (`del` مقابل `pop()`):**
+   * **الأمر `del dict[key]`:** يحذف المفتاح وقيمته مباشرة دون إرجاع أي قيمة (ويرفع `KeyError` إذا كان المفتاح غائبًا).
+   * **الدالة `dict.pop(key, default)`:** تحذف المفتاح من القاموس **وتُرجع القيمة المحذوفة** لتتمكن من حفظها في متغير؛ وإذا أضفنا قيمة افتراضية ثانية تمنع حدوث `KeyError` عند غياب المفتاح.
+
+```python
+user = {
+    "name": "سارة",
+    "score": 85
+}
+
+# 1. الوصول الآمن بـ get()
+phone = user.get("phone", "غير مسجل")
+print(phone)  # غير مسجل
+
+# 2. التعديل والإضافة
+user["score"] = 95        # تعديل قيمة موجودة
+user["city"] = "القاهرة"  # إضافة مفتاح جديد
+
+# 3. التحقق من وجود المفتاح قبل الطباعة
+if "score" in user:
+    print(user["score"])
+
+# 4. الحذف باستخدام pop() و del
+removed_city = user.pop("city")  # يحذف "city" ويُرجع "القاهرة"
+del user["score"]                # يحذف "score" مباشرة
+```
+
+---
+
+### 1.3 الدرس 10.3 — دوال فحص القاموس (`.keys()`, `.values()`, `.items()`) ومشروع السجل الرقمي
+يوفر القاموس ثلاث دوال أساسية للمرور على محتوياته:
+1. **`dict.keys()`:** تُرجع جميع **المفاتيح** فقط للمرور عليها بحلقة `for`.
+2. **`dict.values()`:** تُرجع جميع **القيم** فقط لإجراء الحسابات مثل جمع الدرجات.
+3. **`dict.items()`:** تُرجع أزواج **`(المفتاح، القيمة)`** معًا؛ وعند المرور عليها في حلقة `for subject, score in learner_scores.items():` تستقبل المتغير الأول للمفتاح والمتغير الثاني للقيمة في كل دورة.
+
+* **حساب مجموع الدرجات (من الحلقة التراكمية إلى `sum()`):**
+  تعلمت في الفصل الأول حساب المجموع باستخدام وعاء تراكمي وحلقة `for`:
   ```python
-  if "score" in learner:
-      print("Score is available:", learner["score"])
+  total_scores = 0
+  for s in learner_scores.values():
+      total_scores += s
   ```
+  وتوفر بايثون الدالة المدمجة **`sum()`** كاختصار مباشر لجمع القيم الرقمية المستخرجة من `learner_scores.values()` دفعة واحدة: `total_scores = sum(learner_scores.values())`، ومع `len(learner_scores)` لحساب عدد المواد نحصل على المتوسط `average = total_scores / subjects_count`.
+  *(تنبيه: نطبع النتائج باستخدام `print(subject, ":", score)` دون الحاجة لأي صيغ نصية غير مشروحة).*
 
 ---
 
-### Lesson 10.3 — Dictionary Iteration, Built-in Methods, and Real-World Projects (pp. 14–18)
+## الجزء الثاني: جداول المقارنة الحاسمة
 
-#### The Three Core Dictionary Methods
-1. **`.keys()`**: Returns a view of all keys in the dictionary.
-2. **`.values()`**: Returns a view of all values (numbers, strings, etc.) in the dictionary.
-3. **`.items()`**: Returns a view of tuple pairs `(key, value)` for simultaneous unpacking.
+### جدول 1: القائمة (`List`) مقابل القاموس (`Dictionary`)
 
-#### Iterating with `for` Loops
-* **Iterating over Keys & Values together:**
-  ```python
-  grades = {"Math": 95, "Science": 90, "English": 88}
-  for subject, score in grades.items():
-      print(f"Subject: {subject} -> Score: {score}")
-  ```
-
-#### Practical Digital Gradebook Project
-* Aggregating scores with `sum(grades.values())`.
-* Calculating class averages: `average = total / len(grades)`.
-* Determining evaluation criteria (`"ممتاز"` vs `"جيد جدًا"`) using conditional statements.
-
----
-
-## 2. Quick Exam Reference & Common Pitfalls
-
-| Concept | Correct Usage | Critical Mistake / Pitfall |
+| وجه المقارنة | القائمة (`List`) | القاموس (`Dictionary`) |
 | :--- | :--- | :--- |
-| **Element Access** | `d.get("key", default)` | `d["key"]` when the key may be absent (triggers `KeyError`) |
-| **Dictionary Syntax** | Curly braces: `{"a": 1, "b": 2}` | Confusing with lists `[]` or sets `{1, 2}` |
-| **Key Uniqueness** | Every key must be unique | Duplicate keys overwrite preceding values |
-| **Key Immutability** | Keys must be strings or numbers | Using mutable lists as keys |
-| **Unpacking Items** | `for k, v in d.items():` | Forgetting `.items()` when iterating over both key and value |
+| **الأقواس المحيطة** | أقواس مربعة `[ ]` | أقواس معقوفة `{ }` |
+| **طريقة الوصول للعناصر** | عبر الفهرس الرقمي الترتيبي (`items[0]`). | عبر المفتاح الدلالي (`learner["score"]`). |
+| **هيكل البيانات** | عناصر مفردة مرتبة في تسلسل. | أزواج مترابطة من `(المفتاح: القيمة)`. |
+| **خطأ الوصول غير الموجود** | `IndexError` عند تجاوز طول القائمة. | `KeyError` عند طلب مفتاح غير موجود بـ `[ ]`. |
+
+### جدول 2: الوصول المباشر `dict[key]` مقابل الدالة `dict.get()`
+
+| وجه المقارنة | الوصول المباشر `dict[key]` | دالة `dict.get(key, default)` |
+| :--- | :--- | :--- |
+| **عند وجود المفتاح** | يُرجع قيمة المفتاح مباشرة. | يُرجع قيمة المفتاح مباشرة. |
+| **عند غياب المفتاح** | يطلق خطأ `KeyError` ويتوقف البرنامج. | يُرجع القيمة الافتراضية (أو `None`) بأمان. |
+| **الأمان التشغيلي** | غير آمن مع البيانات غير المضمونة. | آمن ويحمي البرنامج من الانهيار المفاجئ. |
+
+### جدول 3: الأمر `del` مقابل الدالة `pop()`
+
+| وجه المقارنة | الأمر `del dict[key]` | الدالة `dict.pop(key, default)` |
+| :--- | :--- | :--- |
+| **النوع البرمجي** | أمر / كلمة محجوزة (`Statement`). | دالة خاصة بالقاموس (`Method`). |
+| **إعادة القيمة المحذوفة** | لا يُرجع القيمة المحذوفة. | يحذف المفتاح و**يُرجع قيمته** للاستفادة منها. |
+| **عند غياب المفتاح** | يطلق خطأ `KeyError`. | يطلق `KeyError` إلا إذا حُددت قيمة `default`. |
+
+### جدول 4: دوال الفحص (`keys()` و `values()` و `items()`)
+
+| الدالة | ما تُرجعه | الاستخدام الشائع | الصياغة في حلقة `for` |
+| :--- | :--- | :--- | :--- |
+| **`.keys()`** | المفاتيح فقط | طباعة أسماء الحقول أو المواد. | `for k in d.keys():` |
+| **`.values()`** | القيم فقط | حساب المجموع والمتوسط (`sum(d.values())`). | `for v in d.values():` |
+| **`.items()`** | أزواج `(المفتاح، القيمة)` | عرض تقارير متكاملة لكل عنصر وقيمته. | `for k, v in d.items():` |
+
+---
+
+## الجزء الثالث: التلاشي التدريجي للأمثلة والتطبيق العملي (Worked-Example Fading)
+
+### المرحلة 1: مثال محلول كامل (`codeView`) — مشروع السجل الرقمي لدرجات المتعلم
+```python
+# 1. إنشاء القاموس بأزواج (المادة: الدرجة) لتخزين سجل منظم
+learner_scores = {
+    "الرياضيات": 95,
+    "العلوم": 88,
+    "اللغة العربية": 92
+}
+
+# 2. طباعة أسماء المواد باستخدام keys()
+for subject in learner_scores.keys():
+    print("المادة المسجلة:", subject)
+
+# 3. طباعة تقرير كل مادة ودرجتها باستخدام items() التي تعيد أزواجًا
+for subject, score in learner_scores.items():
+    print(subject, ":", score)
+
+# 4. حساب المجموع عبر values() و sum() ثم المتوسط عبر len()
+total_scores = sum(learner_scores.values())
+subjects_count = len(learner_scores)
+average = total_scores / subjects_count
+
+# 5. تصنيف التقدير تنازليًا باستخدام if / elif / else
+if average >= 90:
+    grade = "ممتاز"
+elif average >= 80:
+    grade = "جيد جدًا"
+else:
+    grade = "ناجح"
+
+print("المجموع:", total_scores)
+print("المتوسط:", average)
+print("التقدير:", grade)
+```
+* **أسئلة التفسير الذاتي:**
+  1. لماذا مرّرنا `learner_scores.values()` لدالة `sum()` بدلًا من تمرير `learner_scores` مباشرة؟
+  2. لماذا استعملنا `learner_scores.items()` في الحلقة الثانية بدلًا من الدوران على القاموس وحده؟
+
+### المرحلة 2: إكمال سطر (`fillLine`) — الوصول الآمن
+أكمل الفراغ `___` لقراءة مفتاح `"phone"` من قاموس `learner` مع إرجاع `"غير مسجل"` إذا لم يوجد:
+```python
+learner = {"name": "يوسف", "score": 88}
+phone = learner.___("phone", "غير مسجل")
+print(phone)
+```
+> **الحل:** `get` (`learner.get("phone", "غير مسجل")`).
+
+### المرحلة 3: تجميع جزئي (`scaffolded`) — تصفية المواد المتفوقة
+أكمل الفراغات لطباعة المواد التي درجتها `90` فأكثر فقط:
+```python
+scores = {"الرياضيات": 95, "العلوم": 84, "البرمجة": 92}
+for subject, score in scores.___():
+    if ___ >= 90:
+        print(subject, ":", score)
+```
+> **الحل:** `items` ثم `score`.
+
+### المرحلة 4: تمرين برمجي حر (`freeRun`) — إدارة أسعار المنتجات
+اكتب برنامجًا ينشئ قاموسًا باسم `prices` يحتوي على 3 منتجات وأسعارها، ثم: (1) عدّل سعر أحد المنتجات، (2) أضف منتجًا رابعًا، (3) تحقق من وجود منتج باستخدام `in`، (4) احسب مجموع الأسعار ومتوسطها واطبعهما.
+```python
+# الحل النموذجي
+prices = {"كتاب": 50, "دفتر": 20, "قلم": 10}
+prices["دفتر"] = 25
+prices["حقيبة"] = 125
+
+if "قلم" in prices:
+    print("سعر القلم:", prices["قلم"])
+
+total = sum(prices.values())
+avg = total / len(prices)
+print("المجموع:", total)
+print("المتوسط:", avg)
+```
+
+---
+
+## الجزء الرابع: فخاخ الامتحانات والأخطاء الشائعة
+
+1. **فخ الوصول المباشر لمفتاح مفقود (`KeyError`):** كتابة `d["email"]` لمفتاح غير موجود يوقف البرنامج؛ الصواب استخدام `d.get("email", "غير متوفر")`.
+2. **فخ الفهرسة الرقمية `dict[0]`:** القاموس لا يعتمد أرقام الفهارس الترتيبية مثل القوائم؛ يجب استدعاء القيمة بمفتاحها الدلالي (إلا إذا كان الرقم `0` مفتاحًا صريحًا).
+3. **فخ تمرير القاموس مباشرًة إلى `sum(dict)`:** التمرير المباشر يتجه للمفاتيح (وهي نصوص عادةً فيرفع `TypeError`)؛ الصواب `sum(dict.values())`.
+4. **فخ التفكيك بدون `.items()`:** كتابة `for k, v in d:` تمرّ على **المفاتيح فقط** وليس أزواج `(المفتاح, القيمة)`؛ ولذلك يعتمد سلوكها على نوع المفتاح وطوله — فقد ترفع `ValueError`، أو تفكك مفتاحًا نصيًا من حرفين مثل `"ab"` بصمت إلى `'a'` و`'b'` بدلًا من القيمة! الصواب دائمًا `for k, v in d.items():`.
+5. **فخ تكرار المفتاح وخلط الأقواس:** تكرار المفتاح داخل `{ }` يمسح القيمة الأولى ويستبدلها بالثانية، ويجب تمييز أقواس القاموس `{ }` عن أقواس القائمة `[ ]`.
+
+---
+
+## الجزء الخامس: تدريبات الاسترجاع النشط ونماذج الإجابة
+
+### أولاً: أسئلة الإجابات القصيرة والتتبع (بدون النظر للشرح)
+1. **استرجاع حر:** ما الخطأ الذي يظهر عند تنفيذ `d["age"]` لقاموس لا يحتوي على مفتاح `"age"`؟ وكيف تتجنبه؟
+   * **الإجابة:** يظهر خطأ `KeyError`، ونتجنبه باستخدام `d.get("age", "غير محدد")`.
+2. **مقارنة:** ما الفرق بين `del d["city"]` و `x = d.pop("city")`؟
+   * **الإجابة:** `del` يحذف المفتاح ولا يُرجع قيمته، بينما `pop()` يحذف المفتاح ويُرجع القيمة المحذوفة لتُخزن في `x`.
+3. **تتبع كود:** ما ناتج تنفيذ الكود التالي؟
+   ```python
+   d = {"a": 10, "b": 20}
+   d["a"] = 50
+   d["c"] = 30
+   print(len(d), sum(d.values()))
+   ```
+   * **الإجابة:** `3 100` (لأن `"a"` تَحدّث إلى `50` ولم يُضف مفتاح مكرر، فتصبح القيم `50 + 20 + 30 = 100`).
+4. **تصحيح خطأ:** اكتشف الخطأ في السطرين التاليين وصححه:
+   ```python
+   grades = {"عربي": 90, "علوم": 80}
+   for sub, val in grades:
+       print(sub, val)
+   ```
+   * **الإجابة:** الخطأ في `in grades` (يرفع `ValueError`)؛ التصحيح: `for sub, val in grades.items():`.
+5. **استرجاع موجّه:** ماذا يفحص الشرط `if 90 in grades:` إذا كان `grades = {"عربي": 90}`؟
+   * **الإجابة:** يُرجع `False` لأن المعامل `in` يفحص **المفاتيح فقط**، و `90` قيمة وليس مفتاحًا.
+
+### ثانياً: أسئلة التفكير العميق والمقال
+1. **التصميم البنيوي:** اشرح بمثال عملي لماذا يُعد القاموس أفضل من القائمة لتخزين درجات متعلم في خمس مواد دراسية.
+2. **تتبع الأعطال:** إذا كتب زميلك `total = sum(learner_scores)` لحساب مجموع الدرجات فانهار البرنامج، فسر له سبب الانهيار واكتب له طريقتين صحيحتين للحل (الحلقة التراكمية ودالة `sum()`).
+
+---
+
+## الجزء السادس: الأسئلة الشائعة حسب الدرس (FAQ)
+
+### الدرس 10.1
+* **س: ما هو القاموس في بايثون وما الأقواس المستخدمة لإنشائه؟**
+  **ج:** هيكل بيانات قابل للتعديل يجمع أزواجًا من المفاتيح والقيم (`Key: Value`) بين أقواس معقوفة `{ }`.
+* **س: متى يحدث خطأ `KeyError` وكيف نتجنبه؟**
+  **ج:** يحدث عند طلب مفتاح غير موجود بالأقواس المربعة `dict[key]`، ونتجنبه باستخدام `dict.get(key, default)`.
+
+### الدرس 10.2
+* **س: كيف تضيف مفتاحًا جديدًا أو تعدّل قيمة مفتاح حالي؟**
+  **ج:** بالصياغة نفسها `dict[key] = new_value`؛ تُعدّل القيمة إن وُجد المفتاح، وتُضاف إن كان جديدًا.
+* **س: ما الفرق بين `in` و `pop()`؟**
+  **ج:** `in` يتحقق من وجود المفتاح دون تعديل القاموس، بينما `pop()` يحذف المفتاح ويُرجع قيمته.
+
+### الدرس 10.3
+* **س: ما الدالة المناسبة لحساب متوسط الدرجات المخزنة في القاموس؟**
+  **ج:** `values()` لاستخراج القيم وجمعها بـ `sum(dict.values())` ثم القسمة على `len(dict)`.
+* **س: لماذا تُعد `.items()` الأقوى في حلقات التكرار؟**
+  **ج:** لأنها تُرجع المفتاح والقيمة معًا في كل دورة، مما يسهل طباعة التقارير ومعالجة الأزواج مباشرة.
+
+---
+
+## الجزء السابع: مسرد المصطلحات المفتاحية (Glossary)
+
+| الدرس | المصطلح بالعربية | المصطلح بالإنجليزية | التعريف العلمي المنهجي |
+| :---: | :--- | :--- | :--- |
+| **10.1** | القاموس | `Dictionary` | هيكل بيانات قابل للتعديل يخزّن أزواجًا من المفاتيح والقيم بين `{ }`. |
+| **10.1** | قابل للتعديل | `Mutable` | إمكانية تغيير العناصر والإضافة إليها والحذف منها بعد الإنشاء. |
+| **10.1** | خطأ المفتاح | `KeyError` | خطأ تشغيل يظهر عند طلب مفتاح غير موجود عبر `dict[key]`. |
+| **10.2** | دالة الحصول الآمن | `get()` Method | دالة ترجع قيمة المفتاح أو قيمة افتراضية عند غيابه دون انهيار البرنامج. |
+| **10.2** | معامل التحقق | `in` Operator | معامل منطقي يتحقق من وجود مفتاح داخل القاموس. |
+| **10.2** | دالة الإخراج والحذف | `pop()` Method | دالة تحذف مفتاحًا من القاموس وتُرجع قيمته المحذوفة. |
+| **10.2** | أمر الحذف | `del` Statement | أمر يحذف المفتاح وقيمته مباشرة من القاموس دون إرجاع قيمة. |
+| **10.3** | دالة المفاتيح | `keys()` Method | دالة تُرجع جميع المفاتيح المسجلة في القاموس. |
+| **10.3** | دالة القيم | `values()` Method | دالة تُرجع جميع القيم المخزنة في القاموس للحسابات مثل `sum()`. |
+| **10.3** | دالة العناصر | `items()` Method | دالة تُرجع أزواج `(المفتاح، القيمة)` معًا للتكرار عليها بـ `for`. |
+| **10.3** | مشروع السجل الرقمي | Digital Record Project | تطبيق عملي يدمج القواميس ودوالها لحساب المجموع والمتوسط والتقدير. |

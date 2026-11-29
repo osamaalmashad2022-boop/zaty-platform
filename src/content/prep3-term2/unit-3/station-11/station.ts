@@ -12,7 +12,6 @@ export const STATION_11_PACK: StationPack = {
   title: 'التعامل مع الملفات النصية (File Handling)',
   description:
     'قراءة وكتابة البيانات في ملفات خارجية باستخدام دالة open وأنماط r و w و a وإدارة الموارد بـ with.',
-  textbookPages: '19–32',
   access: 'free',
   status: 'ready',
   objectives: [

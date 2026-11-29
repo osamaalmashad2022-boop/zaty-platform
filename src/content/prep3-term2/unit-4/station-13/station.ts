@@ -12,7 +12,6 @@ export const STATION_13_PACK: StationPack = {
   title: 'معالجة اللغات الطبيعية (NLP) وفهم النصوص',
   description:
     'كيف يحلل الذكاء الاصطناعي الكلمات، وتقسيم النصوص (Tokenization)، وتصنيف المشاعر والتطبيقات الذكية.',
-  textbookPages: '50–65',
   access: 'free',
   status: 'ready',
   objectives: [
