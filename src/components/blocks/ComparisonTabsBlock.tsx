@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import type { ComparisonTabsData } from '@/types/curriculum';
 import { FormattedText, InlineFormatted } from './FormattedText';
@@ -19,6 +19,8 @@ export function ComparisonTabsBlock({
   className = '',
 }: ComparisonTabsBlockProps) {
   const tabs = data.tabs;
+  const baseId = useId().replace(/:/g, '');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeId, setActiveId] = useState<string>(tabs[0]?.id ?? '');
   const [visitedIds, setVisitedIds] = useState<string[]>(
     tabs[0]?.id ? [tabs[0].id] : [],
@@ -49,9 +51,34 @@ export function ComparisonTabsBlock({
     }
   };
 
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number,
+  ) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowLeft') {
+      nextIdx = (idx + 1) % tabs.length;
+    } else if (e.key === 'ArrowRight') {
+      nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = tabs.length - 1;
+    }
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const targetTab = tabs[nextIdx];
+      if (targetTab) {
+        handleSelect(targetTab.id);
+        tabRefs.current[nextIdx]?.focus();
+      }
+    }
+  };
+
   const panelToneClasses =
     activeTab.tone === 'coral'
-      ? 'border-[#E14B63]/35 bg-[#FBEAEC]/60'
+      ? 'border-[#B91C3C]/35 bg-[#FBEAEC]/60'
       : activeTab.tone === 'emerald'
         ? 'border-[#006E5A]/35 bg-[#E5F1EE]/60'
         : 'border-[#E2ECE9] bg-[#F6FAF9]';
@@ -74,6 +101,7 @@ export function ComparisonTabsBlock({
         </div>
 
         <span
+          aria-live="polite"
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tabular-nums ${
             allVisited
               ? 'bg-[#E5F1EE] text-[#006E5A]'
@@ -93,21 +121,28 @@ export function ComparisonTabsBlock({
         aria-label={data.heading || 'تبويبات المقارنة'}
         className="flex flex-wrap gap-2"
       >
-        {tabs.map((tab) => {
+        {tabs.map((tab, idx) => {
           const isActive = tab.id === activeTab.id;
           const activeClass =
             tab.tone === 'coral'
-              ? 'border-[#E14B63] bg-[#E14B63] text-white'
+              ? 'border-[#B91C3C] bg-[#B91C3C] text-white'
               : 'border-[#006E5A] bg-[#006E5A] text-white';
 
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
+              id={`${baseId}-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={isActive}
+              aria-controls={`${baseId}-panel-${tab.id}`}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => handleSelect(tab.id)}
-              className={`inline-flex min-h-[48px] items-center gap-2 rounded-lg border px-4 py-2 text-sm font-bold transition-colors ${
+              onKeyDown={(e) => handleTabKeyDown(e, idx)}
+              className={`inline-flex min-h-[48px] items-center gap-2 rounded-lg border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2 ${
                 isActive
                   ? activeClass
                   : 'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A] hover:border-[#006E5A]'
@@ -132,9 +167,11 @@ export function ComparisonTabsBlock({
 
       {/* Active Tab Panel */}
       <div
+        id={`${baseId}-panel-${activeTab.id}`}
         role="tabpanel"
-        aria-label={activeTab.label}
-        className={`rounded-xl border p-4 sm:p-5 space-y-3 transition-colors ${panelToneClasses}`}
+        aria-labelledby={`${baseId}-tab-${activeTab.id}`}
+        tabIndex={0}
+        className={`rounded-xl border p-4 sm:p-5 space-y-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2 ${panelToneClasses}`}
       >
         <FormattedText text={activeTab.body} />
 
@@ -148,7 +185,7 @@ export function ComparisonTabsBlock({
                 <span
                   aria-hidden="true"
                   className={`mt-2.5 h-2 w-2 shrink-0 rounded-full ${
-                    activeTab.tone === 'coral' ? 'bg-[#E14B63]' : 'bg-[#006E5A]'
+                    activeTab.tone === 'coral' ? 'bg-[#B91C3C]' : 'bg-[#006E5A]'
                   }`}
                 />
                 <span>

@@ -22,10 +22,12 @@ import { BlockRenderer } from '@/components/lesson/BlockRenderer';
 import { SourcesDrawer } from '@/components/lesson/SourcesDrawer';
 import type { BlockAttemptPayload } from '@/components/blocks/types';
 import {
+  canonicalCourseId,
   getLearnerStats,
   recordActivityAttempt,
   recordCardViewed,
   recordLessonCompleted,
+  resolveCourseIdForLesson,
   syncLessonCache,
 } from '@/lib/storage/progress';
 import type {
@@ -38,9 +40,11 @@ import type {
 export interface LessonPlayerClientProps {
   lesson: LessonPack;
   stationTitle: string;
+  courseId?: string;
 }
 
 const INTERACTIVE_BLOCK_TYPES = new Set<LessonBlock['type']>([
+  'heroHook',
   'quizQuestion',
   'sortingBuckets',
   'matchingPairs',
@@ -53,15 +57,17 @@ const INTERACTIVE_BLOCK_TYPES = new Set<LessonBlock['type']>([
   'interactiveSim',
 ]);
 
+const STRICT_PASS_BLOCK_TYPES = new Set<LessonBlock['type']>([
+  'codeLab',
+  'interactiveSim',
+]);
+
 function isInteractiveBlock(block: LessonBlock): boolean {
+  if (block.type === 'heroHook') {
+    return Boolean(block.data.starterChallenge?.options?.length);
+  }
   if (INTERACTIVE_BLOCK_TYPES.has(block.type)) return true;
   if (block.type === 'listBlock' && block.data.mode === 'checkbox') return true;
-  if (
-    block.type === 'heroHook' &&
-    Boolean(block.data.starterChallenge?.options?.length)
-  ) {
-    return true;
-  }
   return false;
 }
 
@@ -79,7 +85,11 @@ const EXTRA_ICONS: Record<
 export function LessonPlayerClient({
   lesson,
   stationTitle,
+  courseId,
 }: LessonPlayerClientProps) {
+  const resolvedCourseId = courseId
+    ? canonicalCourseId(courseId)
+    : resolveCourseIdForLesson(lesson.id);
   const totalCards = lesson.cards.length;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [attemptedBlocks, setAttemptedBlocks] = useState<Record<string, boolean>>(
@@ -95,12 +105,37 @@ export function LessonPlayerClient({
   const startedAtRef = useRef<number>(Date.now());
   const loggedCardsRef = useRef<Set<string>>(new Set());
   const hasNavigatedRef = useRef(false);
+  const cardHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const completionHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const pendingFocusTargetRef = useRef<'card' | 'completion' | null>(null);
+
+  useEffect(() => {
+    const target = pendingFocusTargetRef.current;
+    if (!target) return;
+    if (target === 'completion' && completed) {
+      pendingFocusTargetRef.current = null;
+      completionHeadingRef.current?.focus({ preventScroll: true });
+    } else if (target === 'card' && !completed) {
+      pendingFocusTargetRef.current = null;
+      cardHeadingRef.current?.focus({ preventScroll: true });
+    }
+  }, [currentIndex, completed]);
+
+  const blockTypeById = useMemo(() => {
+    const map = new Map<string, LessonBlock['type']>();
+    for (const card of lesson.cards) {
+      for (const block of card.blocks) {
+        map.set(block.id, block.type);
+      }
+    }
+    return map;
+  }, [lesson.cards]);
 
   useEffect(() => {
     let cancelled = false;
-    syncLessonCache(lesson).catch(() => undefined);
+    syncLessonCache(lesson, undefined, resolvedCourseId).catch(() => undefined);
 
-    getLearnerStats()
+    getLearnerStats(undefined, { courseId: resolvedCourseId })
       .then((loadedStats) => {
         if (cancelled) return;
         setStats(loadedStats);
@@ -121,7 +156,7 @@ export function LessonPlayerClient({
     return () => {
       cancelled = true;
     };
-  }, [lesson, totalCards]);
+  }, [lesson, totalCards, resolvedCourseId]);
 
   const currentCard = lesson.cards[currentIndex] ?? lesson.cards[0];
 
@@ -132,12 +167,27 @@ export function LessonPlayerClient({
     if (loggedCardsRef.current.has(key)) return;
     loggedCardsRef.current.add(key);
 
-    recordCardViewed(lesson.id, lesson.stationId, {
-      cardId: currentCard.id,
-      cardIndex: currentIndex,
-      totalCards,
-    }).catch(() => undefined);
-  }, [currentCard, currentIndex, totalCards, lesson.id, lesson.stationId, completed]);
+    recordCardViewed(
+      lesson.id,
+      lesson.stationId,
+      {
+        cardId: currentCard.id,
+        cardIndex: currentIndex,
+        totalCards,
+      },
+      undefined,
+      undefined,
+      resolvedCourseId,
+    ).catch(() => undefined);
+  }, [
+    currentCard,
+    currentIndex,
+    totalCards,
+    lesson.id,
+    lesson.stationId,
+    completed,
+    resolvedCourseId,
+  ]);
 
   const requiredBlockIds = useMemo(() => {
     if (!currentCard || !currentCard.requireInteraction) return [];
@@ -156,10 +206,19 @@ export function LessonPlayerClient({
   }, []);
 
   const handleBlockComplete = useCallback(
-    (blockId: string) => {
+    (blockId: string, isCorrect = true) => {
+      const blockType = blockTypeById.get(blockId);
+      if (blockType && STRICT_PASS_BLOCK_TYPES.has(blockType)) {
+        setAttemptedBlocks((prev) => {
+          const nextVal = Boolean(prev[blockId]) || Boolean(isCorrect);
+          if (Boolean(prev[blockId]) === nextVal) return prev;
+          return { ...prev, [blockId]: nextVal };
+        });
+        return;
+      }
       markBlockAttempted(blockId);
     },
-    [markBlockAttempted],
+    [blockTypeById, markBlockAttempted],
   );
 
   const handleBlockAttempt = useCallback(
@@ -172,15 +231,22 @@ export function LessonPlayerClient({
       // never record it toward friction events or weak spots per UI promise to the learner.
       if (blockType === 'heroHook' || payload.isUngraded) return;
 
-      recordActivityAttempt(lesson.id, lesson.stationId, {
-        blockId,
-        blockType,
-        isCorrect: payload.isCorrect,
-        attemptNumber: payload.attemptNumber,
-        errorKind: payload.errorKind,
-      }).catch(() => undefined);
+      recordActivityAttempt(
+        lesson.id,
+        lesson.stationId,
+        {
+          blockId,
+          blockType,
+          isCorrect: payload.isCorrect,
+          attemptNumber: payload.attemptNumber,
+          errorKind: payload.errorKind,
+        },
+        undefined,
+        undefined,
+        resolvedCourseId,
+      ).catch(() => undefined);
     },
-    [lesson.id, lesson.stationId],
+    [lesson.id, lesson.stationId, resolvedCourseId],
   );
 
   const handleBlockInteract = useCallback(() => {
@@ -191,6 +257,7 @@ export function LessonPlayerClient({
   const handlePrev = () => {
     hasNavigatedRef.current = true;
     if (currentIndex > 0) {
+      pendingFocusTargetRef.current = 'card';
       setCurrentIndex((i) => i - 1);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -202,6 +269,7 @@ export function LessonPlayerClient({
     hasNavigatedRef.current = true;
     if (!isCardUnlocked) return;
     if (currentIndex < totalCards - 1) {
+      pendingFocusTargetRef.current = 'card';
       setCurrentIndex((i) => i + 1);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -218,18 +286,29 @@ export function LessonPlayerClient({
         1,
         Math.round((Date.now() - startedAtRef.current) / 1000),
       );
-      await recordLessonCompleted(lesson.id, lesson.stationId, {
-        durationSec,
-        xpAwarded: 50,
+      await recordLessonCompleted(
+        lesson.id,
+        lesson.stationId,
+        {
+          durationSec,
+          xpAwarded: 50,
+        },
+        undefined,
+        undefined,
+        resolvedCourseId,
+      );
+      const updated = await getLearnerStats(undefined, {
+        courseId: resolvedCourseId,
       });
-      const updated = await getLearnerStats();
       setStats(updated);
+      pendingFocusTargetRef.current = 'completion';
       setCompleted(true);
     } catch (err) {
       Sentry.captureException(err);
       setCompletionWarning(
         'تعذّر حفظ التقدم محليًا في المتصفح، لكنك أنهيت الدرس بنجاح!',
       );
+      pendingFocusTargetRef.current = 'completion';
       setCompleted(true);
     } finally {
       setIsCompleting(false);
@@ -255,7 +334,7 @@ export function LessonPlayerClient({
               href={`/station/${lesson.stationId}`}
               className="inline-flex items-center gap-1.5 min-h-[48px] px-2 -mr-2 text-sm font-bold text-[#006E5A] hover:text-[#163A3A]"
             >
-              <ArrowRight className="w-4 h-4 shrink-0" />
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{stationTitle}</span>
               <span className="sm:hidden">المحطة</span>
             </Link>
@@ -274,7 +353,7 @@ export function LessonPlayerClient({
               onClick={() => setSourcesOpen(true)}
               className="inline-flex items-center gap-1.5 min-h-[48px] px-3 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] text-sm font-bold text-[#163A3A] hover:border-[#006E5A]"
             >
-              <BookOpen className="w-4 h-4 text-[#006E5A] shrink-0" />
+              <BookOpen className="w-4 h-4 text-[#006E5A] shrink-0" aria-hidden="true" />
               <span>المصادر</span>
             </button>
           </div>
@@ -301,15 +380,19 @@ export function LessonPlayerClient({
         {completed ? (
           <section className="orchid-card p-6 sm:p-8 text-center space-y-6 animate-card-enter">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-[#E5F1EE] text-[#006E5A] flex items-center justify-center">
-              <CheckCircle2 className="w-9 h-9" />
+              <CheckCircle2 className="w-9 h-9" aria-hidden="true" />
             </div>
 
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F1EE] px-4 py-1.5 text-sm font-bold text-[#006E5A]">
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4" aria-hidden="true" />
                 <span>+50 XP</span>
               </span>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#163A3A]">
+              <h1
+                ref={completionHeadingRef}
+                tabIndex={-1}
+                className="text-2xl sm:text-3xl font-bold text-[#163A3A]"
+              >
                 أحسنت يا مبرمج! أنهيت الدرس {lesson.id}
               </h1>
               <p className="text-sm sm:text-base text-[#3B5A58] max-w-xl mx-auto">
@@ -320,6 +403,7 @@ export function LessonPlayerClient({
             {completionWarning && (
               <div
                 role="status"
+                aria-live="polite"
                 className="rounded-xl border border-[#F59E0B]/40 bg-[#FEF3C7] px-4 py-3 text-sm font-medium text-[#92400E]"
               >
                 {completionWarning}
@@ -329,7 +413,7 @@ export function LessonPlayerClient({
             {stats && (
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <div className="rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] px-4 py-2.5 flex items-center gap-2">
-                  <Flame className="w-5 h-5 text-[#E14B63]" />
+                  <Flame className="w-5 h-5 text-[#B91C3C]" />
                   <span className="text-sm font-bold text-[#163A3A] tabular-nums">
                     سلسلة {stats.streakDays} يوم
                   </span>
@@ -390,7 +474,11 @@ export function LessonPlayerClient({
             <div key={currentCard.id} className="space-y-5 animate-card-enter">
               {/* Card Title Pill */}
               <div className="flex items-center justify-between gap-2">
-                <h1 className="text-lg sm:text-xl font-bold text-[#163A3A]">
+                <h1
+                  ref={cardHeadingRef}
+                  tabIndex={-1}
+                  className="text-lg sm:text-xl font-bold text-[#163A3A]"
+                >
                   {currentCard.title}
                 </h1>
                 {currentCard.requireInteraction && (
@@ -398,7 +486,7 @@ export function LessonPlayerClient({
                     className={`text-xs font-bold px-3 py-1 rounded-full ${
                       isCardUnlocked
                         ? 'bg-[#E5F1EE] text-[#006E5A]'
-                        : 'bg-[#FBEAEC] text-[#E14B63]'
+                        : 'bg-[#FBEAEC] text-[#B91C3C]'
                     }`}
                   >
                     {isCardUnlocked ? 'تمت المحاولة ✓' : 'نشاط مطلوب'}
@@ -457,7 +545,8 @@ export function LessonPlayerClient({
               {!isCardUnlocked && (
                 <p
                   role="status"
-                  className="text-xs sm:text-sm font-medium text-[#E14B63] bg-[#FBEAEC] border border-[#E14B63]/20 rounded-xl px-4 py-3"
+                  aria-live="polite"
+                  className="text-xs sm:text-sm font-medium text-[#B91C3C] bg-[#FBEAEC] border border-[#B91C3C]/20 rounded-xl px-4 py-3"
                 >
                   جرّب النشاط الموجود في هذه البطاقة أولًا لتفتح الخطوة التالية.
                 </p>
@@ -477,7 +566,7 @@ export function LessonPlayerClient({
               disabled={currentIndex === 0}
               className="orchid-btn-secondary min-w-[110px] sm:min-w-[140px] disabled:opacity-45"
             >
-              <ArrowRight className="w-4 h-4 shrink-0" />
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>السابق</span>
             </button>
 
@@ -488,7 +577,7 @@ export function LessonPlayerClient({
                 disabled={!isCardUnlocked || isCompleting}
                 className="orchid-btn-primary flex-1 sm:flex-initial sm:min-w-[200px]"
               >
-                <CheckCircle2 className="w-5 h-5 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>{isCompleting ? 'جاري الحفظ...' : 'إنهاء الدرس'}</span>
               </button>
             ) : (
@@ -499,7 +588,7 @@ export function LessonPlayerClient({
                 className="orchid-btn-primary flex-1 sm:flex-initial sm:min-w-[200px]"
               >
                 <span>التالي</span>
-                <ArrowLeft className="w-5 h-5 shrink-0" />
+                <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
               </button>
             )}
           </div>

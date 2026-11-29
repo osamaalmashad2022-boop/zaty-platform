@@ -71,18 +71,28 @@ export function CodeLabBlock({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const pendingInputRef = useRef<PendingPythonInput | null>(null);
+  const runGenerationRef = useRef(0);
 
   const dataSignature = JSON.stringify({
     mode: data.mode,
     prompt: data.prompt,
     starterCode: data.starterCode,
+    hiddenPrefix: data.hiddenPrefix ?? null,
+    files: data.files ?? null,
     checks: data.checks.map((c) => c.id),
     hints: data.hints ?? [],
     quickChips: data.quickChips ?? [],
   });
 
   useEffect(() => {
+    runGenerationRef.current += 1;
+    pendingInputRef.current?.reject(new Error('Cancelled'));
+    pendingInputRef.current = null;
+    abortRef.current?.abort();
+    abortRef.current = null;
     setCode(data.starterCode);
+    setIsRunning(false);
+    setIsChecking(false);
     setStdout('');
     setHasConsoleActivity(false);
     setRunError(null);
@@ -97,8 +107,10 @@ export function CodeLabBlock({
 
   useEffect(() => {
     return () => {
+      runGenerationRef.current += 1;
       abortRef.current?.abort();
       pendingInputRef.current?.reject(new Error('Unmounted'));
+      pendingInputRef.current = null;
     };
   }, []);
 
@@ -192,25 +204,19 @@ export function CodeLabBlock({
         setCode(code.slice(0, start) + chip + code.slice(start + 3));
         return;
       }
+      if (!code.includes('___')) {
+        insertSnippet(chip);
+        return;
+      }
     }
 
     // Replace the next ___ placeholder directly (even if textarea remains focused on iOS Safari)
     // and skip el.focus() so mobile soft keyboard does not pop up between sequential chip taps.
-    if (code.includes('___')) {
-      setCode((prev) => {
-        const idx = prev.indexOf('___');
-        if (idx < 0) return prev;
-        return prev.slice(0, idx) + chip + prev.slice(idx + 3);
-      });
-      return;
-    }
-
-    if (el && isFocused) {
-      insertSnippet(chip);
-      return;
-    }
-
     setCode((prev) => {
+      const idx = prev.indexOf('___');
+      if (idx >= 0) {
+        return prev.slice(0, idx) + chip + prev.slice(idx + 3);
+      }
       if (!prev) return chip;
       return prev.endsWith('\n') ? `${prev}${chip}` : `${prev}\n${chip}`;
     });
@@ -234,6 +240,10 @@ export function CodeLabBlock({
   const handleRun = async () => {
     if (isChecking) return;
     onInteract?.();
+    const runGeneration = runGenerationRef.current;
+    pendingInputRef.current?.reject(new Error('Cancelled'));
+    pendingInputRef.current = null;
+    setPendingInput(null);
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -247,21 +257,36 @@ export function CodeLabBlock({
     try {
       const res = await runPython(code, {
         hiddenPrefix: data.hiddenPrefix,
+        files: data.files,
         signal: controller.signal,
-        onStdout: (_chunk, fullStdout) => setStdout(fullStdout),
+        onStdout: (_chunk, fullStdout) => {
+          if (runGenerationRef.current === runGeneration && abortRef.current === controller) {
+            setStdout(fullStdout);
+          }
+        },
         onInputRequest: (prompt) =>
           new Promise<string>((resolve, reject) => {
+            if (runGenerationRef.current !== runGeneration || abortRef.current !== controller) {
+              reject(new Error('Cancelled'));
+              return;
+            }
             const entry: PendingPythonInput = { prompt, resolve, reject };
             pendingInputRef.current = entry;
             setPendingInput(entry);
           }),
       });
 
+      if (runGenerationRef.current !== runGeneration || abortRef.current !== controller) {
+        return;
+      }
       setStdout(res.stdout);
       if (!res.ok && res.error) {
         setRunError(res.error);
       }
     } catch (err) {
+      if (runGenerationRef.current !== runGeneration || abortRef.current !== controller) {
+        return;
+      }
       const rawMessage = err instanceof Error ? err.message : 'Unexpected run error';
       setRunError({
         errorType: 'RuntimeError',
@@ -270,9 +295,11 @@ export function CodeLabBlock({
         hintAr: 'أعد تشغيل الكود أو اضغط "إعادة الكود الأصلي" ثم جرّب تاني.',
       });
     } finally {
-      pendingInputRef.current = null;
-      setPendingInput(null);
-      setIsRunning(false);
+      if (runGenerationRef.current === runGeneration && abortRef.current === controller) {
+        pendingInputRef.current = null;
+        setPendingInput(null);
+        setIsRunning(false);
+      }
     }
   };
 
@@ -295,6 +322,7 @@ export function CodeLabBlock({
   const handleCheckSolution = async () => {
     if (isRunning || isChecking) return;
     onInteract?.();
+    const runGeneration = runGenerationRef.current;
     setIsChecking(true);
     setHasConsoleActivity(true);
     setRunError(null);
@@ -304,7 +332,13 @@ export function CodeLabBlock({
         code,
         data.checks,
         data.hiddenPrefix,
+        undefined,
+        data.files,
       );
+
+      if (runGenerationRef.current !== runGeneration) {
+        return;
+      }
 
       const nextAttempt = attemptCount + 1;
       setAttemptCount(nextAttempt);
@@ -326,6 +360,9 @@ export function CodeLabBlock({
       });
       onComplete?.(evaluation.allPassed);
     } catch (err) {
+      if (runGenerationRef.current !== runGeneration) {
+        return;
+      }
       const rawMessage = err instanceof Error ? err.message : 'Unexpected evaluation error';
       setRunError({
         errorType: 'RuntimeError',
@@ -347,12 +384,16 @@ export function CodeLabBlock({
         ],
       });
     } finally {
-      setIsChecking(false);
+      if (runGenerationRef.current === runGeneration) {
+        setIsChecking(false);
+      }
     }
   };
 
   const handleReset = () => {
+    runGenerationRef.current += 1;
     handleStopRun();
+    setIsChecking(false);
     setCode(data.starterCode);
     setStdout('');
     setHasConsoleActivity(false);
@@ -387,7 +428,7 @@ export function CodeLabBlock({
           <button
             type="button"
             onClick={handleHintClick}
-            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-3.5 text-xs sm:text-sm font-bold text-[#163A3A] hover:border-[#006E5A]"
+            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-3.5 text-xs sm:text-sm font-bold text-[#163A3A] hover:border-[#006E5A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2"
           >
             <Lightbulb className="h-4 w-4 text-[#006E5A]" aria-hidden="true" />
             <span>{hintButtonLabel}</span>
@@ -423,7 +464,10 @@ export function CodeLabBlock({
       )}
 
       {hintsExpanded && revealedHintCount > 0 && (
-        <div className="rounded-xl border border-[#006E5A]/35 bg-[#E5F1EE] p-4 space-y-2.5 text-sm sm:text-base text-[#163A3A]">
+        <div
+          aria-live="polite"
+          className="rounded-xl border border-[#006E5A]/35 bg-[#E5F1EE] p-4 space-y-2.5 text-sm sm:text-base text-[#163A3A]"
+        >
           <p className="font-bold text-[#006E5A]">
             {hasMultiHints
               ? `التلميحات المتدرجة (${toArabicDigits(revealedHintCount)} من ${toArabicDigits(effectiveHints.length)}):`
@@ -467,7 +511,7 @@ export function CodeLabBlock({
                 key={chip}
                 type="button"
                 onClick={() => insertQuickChip(chip)}
-                className="min-h-[48px] rounded-lg border-2 border-[#006E5A]/35 bg-white px-3.5 py-2 font-mono text-xs sm:text-sm font-bold text-[#163A3A] hover:border-[#006E5A] hover:bg-[#E5F1EE]"
+                className="min-h-[48px] rounded-lg border-2 border-[#006E5A]/35 bg-white px-3.5 py-2 font-mono text-xs sm:text-sm font-bold text-[#163A3A] hover:border-[#006E5A] hover:bg-[#E5F1EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2"
               >
                 {chip}
               </button>
@@ -485,7 +529,7 @@ export function CodeLabBlock({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
+            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EC4B6]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>إعادة الكود الأصلي</span>
@@ -503,7 +547,7 @@ export function CodeLabBlock({
               key={item.label}
               type="button"
               onClick={() => insertSnippet(item.insert)}
-              className="min-h-[48px] min-w-[48px] shrink-0 rounded-md border border-[#2EC4B6]/30 bg-[#0F2929] px-2.5 font-mono text-xs font-bold text-[#8CE9C8] hover:bg-[#1E4745]"
+              className="min-h-[48px] min-w-[48px] shrink-0 rounded-md border border-[#2EC4B6]/30 bg-[#0F2929] px-2.5 font-mono text-xs font-bold text-[#8CE9C8] hover:bg-[#1E4745] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EC4B6]"
             >
               {item.label}
             </button>
@@ -531,7 +575,7 @@ export function CodeLabBlock({
             autoCapitalize="none"
             autoCorrect="off"
             autoComplete="off"
-            className="w-full resize-y bg-[#0F2929] p-3 font-mono text-sm leading-6 text-[#F4F9FC] placeholder:text-white/40 focus:outline-none"
+            className="w-full resize-y bg-[#0F2929] p-3 font-mono text-sm leading-6 text-[#F4F9FC] placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2EC4B6]"
           />
         </div>
       </div>
@@ -542,9 +586,9 @@ export function CodeLabBlock({
           type="button"
           onClick={isRunning ? handleStopRun : handleRun}
           disabled={isChecking}
-          className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg px-4 text-base font-bold text-white transition-colors ${
+          className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg px-4 text-base font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2 ${
             isRunning
-              ? 'bg-[#E14B63] hover:bg-[#c93d54]'
+              ? 'bg-[#B91C3C] hover:bg-[#9F1239]'
               : 'bg-[#163A3A] hover:bg-[#1f4d4d]'
           } disabled:opacity-40`}
         >
@@ -565,7 +609,7 @@ export function CodeLabBlock({
           type="button"
           onClick={handleCheckSolution}
           disabled={isRunning || isChecking}
-          className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#006E5A] px-4 text-base font-bold text-white hover:bg-[#007a66] disabled:opacity-40"
+          className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#006E5A] px-4 text-base font-bold text-white hover:bg-[#007a66] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2 disabled:opacity-40"
         >
           <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           <span>{isChecking ? 'جاري الفحص...' : 'تحقق من الحل'}</span>
@@ -587,10 +631,11 @@ export function CodeLabBlock({
       {evalResult && (
         <div
           role="status"
+          aria-live="polite"
           className={`rounded-xl border p-4 space-y-3 ${
             evalResult.allPassed
               ? 'border-[#006E5A]/40 bg-[#E5F1EE]'
-              : 'border-[#E14B63]/40 bg-[#FBEAEC]'
+              : 'border-[#B91C3C]/40 bg-[#FBEAEC]'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -598,7 +643,7 @@ export function CodeLabBlock({
               {evalResult.allPassed ? (
                 <CheckCircle2 className="h-5 w-5 text-[#006E5A]" aria-hidden="true" />
               ) : (
-                <XCircle className="h-5 w-5 text-[#E14B63]" aria-hidden="true" />
+                <XCircle className="h-5 w-5 text-[#B91C3C]" aria-hidden="true" />
               )}
               <p className="text-base font-bold text-[#163A3A]">
                 {evalResult.allPassed
@@ -615,12 +660,12 @@ export function CodeLabBlock({
                 className={`rounded-lg border px-3.5 py-2.5 text-sm ${
                   res.passed
                     ? 'border-[#006E5A]/30 bg-white text-[#163A3A]'
-                    : 'border-[#E14B63]/30 bg-white text-[#163A3A]'
+                    : 'border-[#B91C3C]/30 bg-white text-[#163A3A]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 font-bold">
                   <span>{res.label || `اختبار ${idx + 1}`}</span>
-                  <span className={res.passed ? 'text-[#006E5A]' : 'text-[#E14B63]'}>
+                  <span className={res.passed ? 'text-[#006E5A]' : 'text-[#B91C3C]'}>
                     {res.passed ? 'نجح ✓' : 'لم يطابق ✗'}
                   </span>
                 </div>
@@ -639,7 +684,7 @@ export function CodeLabBlock({
           <button
             type="button"
             onClick={() => setShowSolution((prev) => !prev)}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-4 text-sm font-bold text-[#163A3A] hover:border-[#006E5A]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-4 text-sm font-bold text-[#163A3A] hover:border-[#006E5A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] focus-visible:ring-offset-2"
           >
             <Eye className="h-4 w-4 text-[#006E5A]" aria-hidden="true" />
             <span>{showSolution ? 'إخفاء الحل النموذجي' : 'عرض الحل النموذجي للمساعدة'}</span>

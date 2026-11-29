@@ -12,12 +12,12 @@ export const SITE_TAGLINE = 'منصتك للتعلّم الذاتي التفاع
 export const SITE_TITLE_DEFAULT = 'ذاتي (Zaty) | منصتك للتعلّم الذاتي التفاعلي';
 export const SITE_TITLE_TEMPLATE = '%s | ذاتي (Zaty)';
 export const SITE_DESCRIPTION =
-  'منصة ذاتي للتعلّم الذاتي التفاعلي — تبدأ بمقرر الكمبيوتر وتكنولوجيا المعلومات للصف الثالث الإعدادي (الترم الأول) بتدريبات بايثون التفاعلية والذكاء الاصطناعي والأمن السيبراني بدون إنترنت.';
+  'منصة ذاتي للتعلّم الذاتي التفاعلي — تغطي مقرر الكمبيوتر وتكنولوجيا المعلومات للصف الثالث الإعدادي (الترم الأول والترم الثاني) بتدريبات بايثون التفاعلية، والبرمجة كائنية التوجه، وهياكل البيانات، والذكاء الاصطناعي، والأمن السيبراني بدون إنترنت.';
 
 export const SITE_LOCALE = 'ar_EG';
 export const SITE_HANDLE = '@zatyapp';
 
-export const OG_IMAGE_PATH = '/og-image.png';
+export const OG_IMAGE_PATH = '/opengraph-image.png';
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 export const OG_IMAGE_ALT =
@@ -36,6 +36,9 @@ export const SITE_KEYWORDS = [
   'الكمبيوتر وتكنولوجيا المعلومات',
   'الصف الثالث الإعدادي',
   'الترم الأول',
+  'الترم الثاني',
+  'البرمجة كائنية التوجه',
+  'هياكل البيانات',
   'تعلّم بايثون بدون إنترنت',
   'الذكاء الاصطناعي في التعليم',
   'أمن المعلومات والسيبراني',
@@ -45,7 +48,7 @@ export const SITE_KEYWORDS = [
 export const EDUCATIONAL_PROGRAM = {
   courseName: 'الكمبيوتر وتكنولوجيا المعلومات والاتصالات',
   grade: 'الصف الثالث الإعدادي',
-  term: 'الفصل الدراسي الأول',
+  term: 'الفصل الدراسي الأول والفصل الدراسي الثاني',
   curriculum: 'وزارة التربية والتعليم والتعليم الفني - مصر',
 };
 

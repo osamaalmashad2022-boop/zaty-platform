@@ -1,38 +1,49 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, HelpCircle, RotateCcw, XCircle } from 'lucide-react';
-import type { QuizOption, QuizQuestionData } from '@/types/curriculum';
+import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
+import type { QuizQuestionData } from '@/types/curriculum';
 import { InlineFormatted } from './FormattedText';
 import { PythonCodeLines } from './pythonHighlight';
-import type { BlockInteractionProps } from './types';
+import {
+  getRovingRadioTabIndex,
+  handleRadioGroupKeyDown,
+  type BlockInteractionProps,
+} from './types';
 
 export interface QuizQuestionBlockProps extends BlockInteractionProps {
   data: QuizQuestionData;
 }
 
-function shuffleArray<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 export function QuizQuestionBlock({
+  blockId,
   data,
   onAttempt,
   onComplete,
   onInteract,
   className = '',
 }: QuizQuestionBlockProps) {
-  const [options, setOptions] = useState<QuizOption[]>(data.options);
+  const questionId = useId();
+  const shouldShuffle =
+    data.randomizeOptions === true ||
+    (data.randomizeOptions !== false && data.options.length > 2);
+  const shuffleSeed = blockId || data.question;
+  const options = useMemo(
+    () =>
+      shouldShuffle
+        ? shuffleOptionsDeterministically(shuffleSeed, data.options)
+        : data.options,
+    [shouldShuffle, shuffleSeed, data.options],
+  );
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [attemptCount, setAttemptCount] = useState(0);
+  const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const dataSignature = JSON.stringify({
+    blockId: blockId ?? '',
     question: data.question,
     multiple: data.multiple,
     randomizeOptions: data.randomizeOptions,
@@ -43,8 +54,6 @@ export function QuizQuestionBlock({
     setSelectedIds([]);
     setSubmitted(false);
     setAttemptCount(0);
-    setOptions(data.randomizeOptions ? shuffleArray(data.options) : data.options);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataSignature]);
 
   const correctOptionIds = options.filter((o) => o.isCorrect).map((o) => o.id);
@@ -119,7 +128,10 @@ export function QuizQuestionBlock({
         )}
       </div>
 
-      <h3 className="text-lg sm:text-xl font-bold leading-relaxed text-[#163A3A]">
+      <h3
+        id={questionId}
+        className="text-lg sm:text-xl font-bold leading-relaxed text-[#163A3A]"
+      >
         <InlineFormatted text={data.question} />
       </h3>
 
@@ -135,8 +147,12 @@ export function QuizQuestionBlock({
         </div>
       )}
 
-      <div className="space-y-2.5" role={data.multiple ? 'group' : 'radiogroup'}>
-        {options.map((option) => {
+      <div
+        className="space-y-2.5"
+        role={data.multiple ? 'group' : 'radiogroup'}
+        aria-labelledby={questionId}
+      >
+        {options.map((option, idx) => {
           const isSelected = selectedIds.includes(option.id);
           let containerClasses =
             'border-[#E2ECE9] bg-[#F6FAF9] text-[#163A3A] hover:border-[#006E5A]/60';
@@ -144,17 +160,38 @@ export function QuizQuestionBlock({
           if (submitted && isSelected) {
             containerClasses = option.isCorrect
               ? 'border-[#006E5A] bg-[#E5F1EE] text-[#163A3A]'
-              : 'border-[#E14B63] bg-[#FBEAEC] text-[#163A3A]';
+              : 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]';
           } else if (isSelected) {
             containerClasses = 'border-[#006E5A] bg-[#E5F1EE]/70 text-[#163A3A]';
           }
 
+          const singleSelectedId =
+            !data.multiple && selectedIds.length === 1 ? selectedIds[0] : null;
+          const selectionA11yProps = data.multiple
+            ? { 'aria-pressed': isSelected }
+            : {
+                role: 'radio' as const,
+                'aria-checked': isSelected,
+                tabIndex: getRovingRadioTabIndex(option.id, singleSelectedId, options),
+                onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) =>
+                  handleRadioGroupKeyDown(
+                    e,
+                    idx,
+                    options,
+                    radioRefs.current,
+                    handleOptionClick,
+                  ),
+              };
+
           return (
             <button
               key={option.id}
+              ref={(el) => {
+                radioRefs.current[idx] = el;
+              }}
               type="button"
               onClick={() => handleOptionClick(option.id)}
-              aria-pressed={isSelected}
+              {...selectionA11yProps}
               className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-right transition-colors ${containerClasses}`}
             >
               <span className="flex-1 text-[16px] sm:text-[17px] font-medium leading-relaxed">
@@ -166,7 +203,7 @@ export function QuizQuestionBlock({
                   {option.isCorrect ? (
                     <CheckCircle2 className="h-5 w-5 text-[#006E5A]" aria-hidden="true" />
                   ) : (
-                    <XCircle className="h-5 w-5 text-[#E14B63]" aria-hidden="true" />
+                    <XCircle className="h-5 w-5 text-[#B91C3C]" aria-hidden="true" />
                   )}
                 </span>
               )}
@@ -189,16 +226,17 @@ export function QuizQuestionBlock({
       {submitted && (
         <div
           role="status"
+          aria-live="polite"
           className={`rounded-xl border p-4 space-y-2 ${
             isAllCorrect
               ? 'border-[#006E5A]/40 bg-[#E5F1EE]'
-              : 'border-[#E14B63]/40 bg-[#FBEAEC]'
+              : 'border-[#B91C3C]/40 bg-[#FBEAEC]'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span
               className={`inline-flex items-center gap-1.5 text-sm font-bold ${
-                isAllCorrect ? 'text-[#006E5A]' : 'text-[#E14B63]'
+                isAllCorrect ? 'text-[#006E5A]' : 'text-[#B91C3C]'
               }`}
             >
               {isAllCorrect ? (
