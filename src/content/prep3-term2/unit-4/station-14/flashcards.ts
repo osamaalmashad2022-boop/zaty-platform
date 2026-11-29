@@ -10,7 +10,7 @@ export const STATION_14_FLASHCARDS: FlashcardItem[] = [
     definition:
       'مجال في الذكاء الاصطناعي يُعنى بتمكين الحواسيب من استخراج معلومات ذات مغزى وفهم بصري من الصور ومقاطع الفيديو الرقمية.',
     example: 'التعرف على لوحات السيارات آليًا وقراءة إشارات المرور.',
-    code: 'import cv2 # مكتبة OpenCV لرؤية الكمبيوتر',
+    code: 'pixel = [255, 0, 0] # أحمر نقي',
   },
   {
     id: 'fc-14-2',
@@ -32,7 +32,7 @@ export const STATION_14_FLASHCARDS: FlashcardItem[] = [
     definition:
       'نظام ألوان ضوئي يعتمد على مزج ثلاث قنوات: الأحمر (Red) والأخضر (Green) والأزرق (Blue)، بقيم تتراوح من 0 إلى 255.',
     example: 'اللون الأحمر الصافي: (255, 0, 0) واللون الأبيض: (255, 255, 255).',
-    code: 'color = (255, 0, 0)',
+    code: 'color = [255, 0, 0]',
   },
   {
     id: 'fc-14-4',
@@ -54,7 +54,7 @@ export const STATION_14_FLASHCARDS: FlashcardItem[] = [
     definition:
       'مقياس عدد البكسلات المكونة للصورة، ويُعبر عنه بضرب عدد الأعمدة الأفقية في عدد الصفوف الرأسية (مثل 1920 × 1080).',
     example: 'دقة شاشة العرض أو مستشعر الكاميرا الرقمية.',
-    code: 'resolution = (1920, 1080)',
+    code: 'resolution = [1920, 1080]',
   },
   {
     id: 'fc-14-6',
@@ -63,9 +63,9 @@ export const STATION_14_FLASHCARDS: FlashcardItem[] = [
     termAr: 'مستطيل الإحاطة',
     termEn: 'Bounding Box',
     definition:
-      'مستطيل تخيلي أو مرسوم ترسمه خوارزميات الرؤية لتحديد موقع الكائن أو الوجه في الصورة، ويُحدد بإحداثيات البداية والأبعاد (x, y, w, h).',
+      'مستطيل ترسمه خوارزميات الرؤية لتحديد موقع الكائن أو الوجه في الصورة، ويُحدد بإحداثيات البداية والأبعاد (x, y, w, h) أو بالركنين (x1, y1) و(x2, y2).',
     example: 'المربع الأخضر الذي يظهر حول الوجوه في كاميرا الهاتف.',
-    code: 'bbox = (x, y, width, height)',
+    code: 'bbox = [x, y, width, height]',
   },
   {
     id: 'fc-14-7',
@@ -74,7 +74,7 @@ export const STATION_14_FLASHCARDS: FlashcardItem[] = [
     termAr: 'اكتشاف الأجسام',
     termEn: 'Object Detection',
     definition:
-      'مهمة ذكية تجمع بين تصنيف الكائن وتحديد مكانه وموقعه الجغرافي داخل كادر الصورة برسم Bounding Box حوله.',
+      'مهمة ذكية تجمع بين تصنيف الكائن وتحديد مكانه وموقعه المكاني داخل كادر الصورة برسم Bounding Box حوله.',
     example: 'رصد مواقع السيارات والمشاة وإشارات المرور في الشارع.',
     code: 'detected_objects = detect(frame)',
   },
@@ -98,7 +98,7 @@ export const STATION_14_FLASHCARDS: FlashcardItem[] = [
     definition:
       'عملية مطابقة البصمة الحيوية للوجه مع قاعدة بيانات رسمية لتحديد هوية الشخص والتأكد من شخصيته.',
     example: 'ميزة فتح القفل بالوجه (Face Unlock) وبوابات المطارات الذكية.',
-    code: 'if match_face(current_face, user_profile): unlock_phone()',
+    code: 'if match_face(current_face, user_profile):\n    unlock_phone()',
   },
   {
     id: 'fc-14-10',

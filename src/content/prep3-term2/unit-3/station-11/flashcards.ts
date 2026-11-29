@@ -89,7 +89,7 @@ export const STATION_11_FLASHCARDS: FlashcardItem[] = [
     termEn: 'write() method',
     definition: 'دالة لكتابة النصوص داخل الملف المفتوح، وتتطلب إضافة رمز السطر الجديد \\n يدويًا إذا أردت فصل الأسطر.',
     example: 'f.write("مرحبًا\\n")',
-    code: 'f.write(f"النتيجة: {score}\\n")',
+    code: 'f.write("النتيجة: 95\\n")',
   },
   {
     id: 'fc-11-10',

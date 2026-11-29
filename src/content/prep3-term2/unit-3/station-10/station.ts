@@ -12,7 +12,6 @@ export const STATION_10_PACK: StationPack = {
   title: 'القواميس (Dictionaries) ومجموعات البيانات المترابطة',
   description:
     'تعلّم بنية المفتاح والقيمة (Key-Value)، والوصول للعناصر وتحديثها والبحث بـ in داخل القواميس وتطبيقاتها.',
-  textbookPages: '4–18',
   access: 'free',
   status: 'ready',
   objectives: [
