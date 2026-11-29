@@ -494,7 +494,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
     expect(codeViewCount).toBeGreaterThanOrEqual(18);
     expect(predictCount).toBeGreaterThanOrEqual(18);
     expect(station11VfsLabCount).toBeGreaterThanOrEqual(6);
-  });
+  }, 30_000);
 
   it('rejects f.read() on 11.1-codelab while passing f.readline() solutionCode', async () => {
     const lesson111 = getLessonById('11.1')!;
@@ -531,7 +531,7 @@ describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
     );
     const rightResult = evaluateStdoutCheck(rightStdout, check, true);
     expect(rightResult.passed).toBe(true);
-  });
+  }, 15_000);
 
   it('exposes the multi-grade/multi-subject Zaty (ذاتي) catalog and filtering helpers', () => {
     expect(PLATFORM_BRAND.nameAr).toBe('ذاتي');

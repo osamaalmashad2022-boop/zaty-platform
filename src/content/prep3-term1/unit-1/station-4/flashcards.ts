@@ -39,11 +39,11 @@ export const STATION_4_FLASHCARDS: FlashcardItem[] = [
   {
     id: 'fc-4-5',
     stationId: 'station-4',
-    microLessonId: '4.2',
+    microLessonId: '4.1',
     termAr: 'المعاملات المتعددة',
     termEn: 'Multiple Parameters',
     definition: 'تمرير أكثر من متغير داخل قوسي الدالة مفصولة بفاصلة (,) لاستقبال مدخلات متعددة بالترتيب.',
-    code: 'def add(a, b):\n    return a + b',
+    code: 'def add(a, b):\n    print(a + b)',
   },
   {
     id: 'fc-4-6',
