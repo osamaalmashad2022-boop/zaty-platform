@@ -37,19 +37,19 @@ export const LESSON_3_1: LessonPack = {
               options: [
                 {
                   id: 'sc-a',
-                  text: '"E" — لأنه أول حرف في الكلمة',
-                  isCorrect: false,
-                  feedback: 'ده فخ العدّ من 1! في Python الفهرسة بتبدأ من 0، يعني الحرف الأول هو text[0] مش text[1].',
-                },
-                {
-                  id: 'sc-b',
                   text: '"g" — لأن الترقيم يبدأ من 0 فـ [1] هو الحرف الثاني',
                   isCorrect: true,
                   feedback: 'توقّع دقيق! الحرف E فهرسه 0، والحرف g فهرسه 1 لأن العد في Python يبدأ من الصفر.',
                 },
                 {
+                  id: 'sc-b',
+                  text: '"E" — لأنه أول حرف في الكلمة في الترقيم العادي',
+                  isCorrect: false,
+                  feedback: 'ده فخ العدّ من 1! في Python الفهرسة بتبدأ من 0، يعني الحرف الأول هو text[0] مش text[1].',
+                },
+                {
                   id: 'sc-c',
-                  text: '"t" — لأنه آخر حرف في الكلمة',
+                  text: '"t" — لأنه الحرف الأخير في ترتيب الكلمة',
                   isCorrect: false,
                   feedback: 'آخر حرف فهرسه السالب -1 (أو 4)، بينما الفهرس الموجب [1] يعد من البداية بعد 0 مباشرة.',
                 },
@@ -117,6 +117,15 @@ export const LESSON_3_1: LessonPack = {
                 backBody: 'دالة len() تعد كل رمز داخل علامتي التنصيص بما في ذلك المسافات الفارغة.',
                 code: 'print(len("Hi Ali"))  # 6',
               },
+              {
+                id: 'idx-upper',
+                frontLabel: 'التكبير upper() والبحث in',
+                frontTitle: 'text.upper() في "hello"',
+                frontHint: 'كيف نكبر الحروف أو نفحص وجود حرف؟',
+                backTitle: 'حروف كبيرة وفحص منطقي',
+                backBody: 'الدالة .upper() تحوّل جميع حروف السلسلة النصية إلى حروف كبيرة، ويفحص المعامل in وجود حرف داخل النص (True/False).',
+                code: 'text = "hello"\nprint(text.upper())  # HELLO\nprint("h" in text)   # True',
+              },
             ],
           },
         },
@@ -124,6 +133,23 @@ export const LESSON_3_1: LessonPack = {
     },
     {
       id: '3.1-c3',
+      title: 'مثال محلول: العمليات الخمس على النصوص',
+      role: 'example',
+      blocks: [
+        {
+          id: '3.1-code-ex',
+          type: 'codeView',
+          data: {
+            title: 'العمليات الخمس على السلاسل النصية (ص ٣٢–٣٣)',
+            code: 'text = "hello"\nprint(len(text))      # 5\nprint(text[0])        # h\nprint(text[-1])       # o\nprint("h" in text)    # True\nprint(text.upper())   # HELLO',
+            caption: 'الدالة len() تحسب الطول، وin ترجع True أو False، وupper() تكبّر كل الحروف.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '3.1-c4',
       title: 'توقّع قبل التشغيل: الفهرسة مع len()',
       role: 'example',
       requireInteraction: true,
@@ -168,23 +194,6 @@ export const LESSON_3_1: LessonPack = {
       ],
     },
     {
-      id: '3.1-c4',
-      title: 'مثال محلول: العمليات الخمس على النصوص',
-      role: 'example',
-      blocks: [
-        {
-          id: '3.1-code-ex',
-          type: 'codeView',
-          data: {
-            title: 'العمليات الخمس على السلاسل النصية (ص ٣٢–٣٣)',
-            code: 'text = "hello"\nprint(len(text))      # 5\nprint(text[0])        # h\nprint(text[-1])       # o\nprint("h" in text)    # True\nprint(text.upper())   # HELLO',
-            caption: 'الدالة len() تحسب الطول، وin ترجع True أو False، وupper() تكبّر كل الحروف.',
-            runnable: true,
-          },
-        },
-      ],
-    },
-    {
       id: '3.1-c5',
       title: 'نقطة فحص: استخراج أول حرف',
       role: 'concept',
@@ -201,9 +210,9 @@ export const LESSON_3_1: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: '"e"',
-                isCorrect: false,
-                feedback: '"e" هو الحرف الثاني ويقع عند الفهرس text[1] لأن الترقيم يبدأ من 0.',
+                text: '"h"',
+                isCorrect: true,
+                feedback: 'صح! الفهرس 0 يشير دائمًا إلى أول حرف من اليسار وهو "h".',
               },
               {
                 id: 'b',
@@ -213,9 +222,9 @@ export const LESSON_3_1: LessonPack = {
               },
               {
                 id: 'c',
-                text: '"h"',
-                isCorrect: true,
-                feedback: 'صح! الفهرس 0 يشير دائمًا إلى أول حرف من اليسار وهو "h".',
+                text: '"e"',
+                isCorrect: false,
+                feedback: '"e" هو الحرف الثاني ويقع عند الفهرس text[1] لأن الترقيم يبدأ من 0.',
               },
               {
                 id: 'd',
@@ -288,6 +297,34 @@ export const LESSON_3_1: LessonPack = {
       ],
     },
     {
+      id: '3.1-c7s',
+      title: 'تجميع جزئي · رتّب سطور بطاقة النص',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '3.1-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل التحدي المستقل، رتّب سطور Python التالية بالترتيب: تخزين `"Cairo"` في `city`، ثم طباعة الطول، ثم الحرف الأول، ثم الحرف الأخير:',
+            items: [
+              { id: 's1', label: '`city = "Cairo"`' },
+              { id: 's2', label: '`print("Length:", len(city))`' },
+              { id: 's3', label: '`print("First:", city[0])`' },
+              { id: 's4', label: '`print("Last:", city[-1])`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب متقن! عرّفت النص ثم استخدمت len و [0] و [-1] بالتسلسل الصحيح.',
+              incorrect: 'ابدأ بتعريف المتغير `city` أولًا، ثم طباعة `len(city)`، فالحرف الأول `[0]`، وأخيرًا الحرف الأخير `[-1]`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '3.1-c8',
       title: 'المرحلة ٣ · تحدي بطاقة الاسم "Sara"',
       role: 'tryIt',
@@ -303,14 +340,15 @@ export const LESSON_3_1: LessonPack = {
             starterCode: 'name = "Sara"\n',
             solutionCode: 'name = "Sara"\nprint(len(name))\nprint(name[0])\nprint(name[-1])',
             quickChips: [
+              'print(name[-1])',
+              'print(name[1])',
               'print(len(name))',
               'print(name[0])',
-              'print(name[-1])',
             ],
             checks: [
               { id: 'sara', label: 'النتيجة 4 و S و a', stdin: [], expectedOutputRegex: '^4\\nS\\na', contains: ['4', 'S', 'a'] },
             ],
-            hint: 'استخدم ثلاث جمل طباعة: len(name) ثم name[0] ثم name[-1].',
+            hint: 'اطبع عدد الحروف بدالة الطول، ثم أول حرف بفهرس البداية، ثم آخر حرف بالفهرس السالب.',
             hints: [
               'الهدف: إخراج ٣ سطور بالترتيب — عدد الحروف، ثم الحرف الأول، ثم الحرف الأخير.',
               'نحسب الطول بدالة len()، ونصل لأول حرف بالفهرس [0] ولآخر حرف بالفهرس السالب [-1].',
@@ -330,7 +368,8 @@ export const LESSON_3_1: LessonPack = {
           id: '3.1-q2',
           type: 'quizQuestion',
           data: {
-            question: 'ما النتيجة المتوقعة عند تشغيل الكود `text = "Python"; print(len(text))`؟',
+            question: 'ما النتيجة المتوقعة عند تشغيل الكود التالي؟',
+            code: 'text = "Python"\nprint(len(text))',
             multiple: false,
             scored: false,
             sourceTag: 'كتاب الوزارة ص ٣٨',

@@ -45,18 +45,18 @@ export const LESSON_6_3: LessonPack = {
                     'print بتعرض الرقم على الشاشة بس وبترجع None، فمش هتقدر تجمع 5 على النتيجة بعد الاستدعاء.',
                 },
                 {
-                  id: 'sc-err',
-                  text: 'هيحصل TypeError لأن الدالة بدون return بترجع None',
-                  isCorrect: true,
-                  feedback:
-                    'عين مبرمج! بدون return y بترجع الدالة None، وجمع None + 5 بيوقف البرنامج بخطأ TypeError.',
-                },
-                {
                   id: 'sc-skip',
                   text: 'هيطبع 25 ويتجاهل سطر + 5 تلقائيًا',
                   isCorrect: false,
                   feedback:
                     'بايثون هينفذ grade + 5 وهيتوقف لأن grade شايلة None مش 25.',
+                },
+                {
+                  id: 'sc-err',
+                  text: 'هيحصل TypeError لأن الدالة بدون return بترجع None',
+                  isCorrect: true,
+                  feedback:
+                    'عين مبرمج! بدون return y بترجع الدالة None، وجمع None + 5 بيوقف البرنامج بخطأ TypeError.',
                 },
               ],
               revealNote:
@@ -67,53 +67,17 @@ export const LESSON_6_3: LessonPack = {
       ],
     },
     {
-      id: '6.3-c2',
-      title: 'المرحلة ١ · توقّع مخرجات predict_grade قبل التشغيل',
-      role: 'example',
-      requireInteraction: true,
+      id: '6.3-c1b',
+      title: 'من المعادلة إلى دالة Python: خريطة predict_grade',
+      role: 'concept',
       blocks: [
         {
-          id: '6.3-predict',
-          type: 'predictOutput',
+          id: '6.3-bridge',
+          type: 'richText',
           data: {
-            title: 'توقّع مخرجات مثال ٢ (w = 5, b = 10, hours = 3)',
-            prompt:
-              'تتبّع الكود كأنك المفسّر واختر القيمة التي سيطبعها قبل ما تشغّله:',
-            code: 'def predict_grade(x):\n    w = 5\n    b = 10\n    y = w * x + b\n    return y\n\nhours = 3\ngrade = predict_grade(hours)\nprint("Predicted grade:", grade)',
-            runnable: true,
-            expectedOutput: 'Predicted grade: 25',
-            options: [
-              {
-                id: 'po-15',
-                text: 'Predicted grade: 15',
-                isCorrect: false,
-                feedback:
-                  'ضربت w * x = 5 * 3 = 15 بس نسيت تجمع الانحياز b = 10.',
-              },
-              {
-                id: 'po-25',
-                text: 'Predicted grade: 25',
-                isCorrect: true,
-                feedback:
-                  'حساب دقيق! الدالة حسبت 5 * 3 + 10 = 25 وأرجعتها عبر return y للمتغير grade.',
-              },
-              {
-                id: 'po-35',
-                text: 'Predicted grade: 35',
-                isCorrect: false,
-                feedback:
-                  'الوزن هنا w = 5 والانحياز b = 10 (وليس العكس)، فالناتج 5 * 3 + 10 = 25.',
-              },
-              {
-                id: 'po-none',
-                text: 'Predicted grade: None',
-                isCorrect: false,
-                feedback:
-                  'الدالة تحتوي return y في نهايتها، لذا ترجع القيمة 25 ولا ترجع None.',
-              },
-            ],
-            explanation:
-              'عند استدعاء predict_grade(3) يتم تعويض x = 3، فتُحسب y = 5 * 3 + 10 = 25 وتُخزن في grade.',
+            heading: 'كيف نترجم y = w * x + b إلى دالة Python؟',
+            calloutStyle: 'note',
+            body: 'قبل أن نتوقّع مخرجات الكود، تذكّر خطوات بناء أي دالة تنبؤ خطية في Python:\n• **١. تعريف الدالة والمعامل:** `def predict_grade(x):` حيث يستقبل `x` قيمة المدخل (ساعات المذاكرة).\n• **٢. ضبط المعاملين:** تحديد قيمة الوزن `w` والانحياز `b` داخل جسم الدالة.\n• **٣. حساب الناتج وإرجاعه:** كتابة `y = w * x + b` ثم **`return y`** لتعود الدرجة المتوقعة وتُخزَّن في متغير عند الاستدعاء (بخلاف `print` التي تعرض على الشاشة فقط وترجع `None`).',
           },
         },
       ],
@@ -160,6 +124,58 @@ export const LESSON_6_3: LessonPack = {
                 detail: 'مرّرنا `hours = 3` فحسبت الدالة `25` وحفظتها في `grade` ثم طبعتها.',
               },
             ],
+          },
+        },
+      ],
+    },
+    {
+      id: '6.3-c2',
+      title: 'المرحلة ١ · توقّع مخرجات predict_grade قبل التشغيل',
+      role: 'example',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '6.3-predict',
+          type: 'predictOutput',
+          data: {
+            title: 'توقّع مخرجات الاختبار الجديد (w = 5, b = 10, hours = 4)',
+            prompt:
+              'تتبّع الكود كأنك المفسّر واختر القيمة التي سيطبعها قبل ما تشغّله:',
+            code: 'def predict_grade(x):\n    w = 5\n    b = 10\n    y = w * x + b\n    return y\n\nhours = 4\ngrade = predict_grade(hours)\nprint("Predicted grade:", grade)',
+            runnable: true,
+            expectedOutput: 'Predicted grade: 30',
+            options: [
+              {
+                id: 'po-20',
+                text: 'Predicted grade: 20',
+                isCorrect: false,
+                feedback:
+                  'ضربت w * x = 5 * 4 = 20 بس نسيت تجمع الانحياز b = 10.',
+              },
+              {
+                id: 'po-30',
+                text: 'Predicted grade: 30',
+                isCorrect: true,
+                feedback:
+                  'حساب دقيق! الدالة حسبت 5 * 4 + 10 = 30 وأرجعتها عبر return y للمتغير grade.',
+              },
+              {
+                id: 'po-45',
+                text: 'Predicted grade: 45',
+                isCorrect: false,
+                feedback:
+                  'الوزن هنا w = 5 والانحياز b = 10 (وليس العكس)، فالناتج 5 * 4 + 10 = 30.',
+              },
+              {
+                id: 'po-none',
+                text: 'Predicted grade: None',
+                isCorrect: false,
+                feedback:
+                  'الدالة تحتوي return y في نهايتها، لذا ترجع القيمة 30 ولا ترجع None.',
+              },
+            ],
+            explanation:
+              'عند استدعاء predict_grade(4) يتم تعويض x = 4، فتُحسب y = 5 * 4 + 10 = 30 وتُخزن في grade.',
           },
         },
       ],
@@ -236,6 +252,8 @@ export const LESSON_6_3: LessonPack = {
             targetChallenge: {
               prompt: 'مع w = 10 و b = 40: حرّك الساعات (hours) للوصول لـ 90 درجة بالظبط!',
               targetY: 90,
+              expectedW: 10,
+              expectedB: 40,
               tolerance: 0,
               successFeedback:
                 'بالظبط! عند 5 ساعات: 10 * 5 + 40 = 90. افتكر النتيجة دي عشان تتأكد من كودك في المعمل الجاي!',
@@ -266,13 +284,42 @@ export const LESSON_6_3: LessonPack = {
               { id: 'pred-0', label: 'predict_grade(0) تطبع 40', stdin: [], expectedOutputRegex: '(^|\\D)40(\\D|$)' },
               { id: 'pred-4', label: 'predict_grade(4) تطبع 60', stdin: [], expectedOutputRegex: '(^|\\D)60(\\D|$)' },
             ],
-            quickChips: ['w * hours + b', 'w + hours * b', 'b * hours + w'],
-            hint: 'عوض مكان ___ بالصيغة w * hours + b.',
+            quickChips: ['w + hours * b', 'w * hours + b', 'b * hours + w'],
+            hint: 'تذكّر معادلة النموذج الخطي: اضرب الوزن في اسم معامل الساعات ثم اجمع عليه الانحياز.',
             hints: [
-              'الهدف في السطر ٤ إننا نحسب الدرجة المتوقعة y قبل ما الدالة ترجعها بـ return y.',
-              'في النموذج الخطي، الوزن w بيتضرب في المدخل (اسم المعامل هنا hours)، وبعدين بنجمع الانحياز b.',
-              'استبدل ___ بالصيغة w * hours + b علشان يبقى السطر y = w * hours + b.',
+              'الهدف في السطر ٤ هو حساب قيمة الدرجة المتوقعة قبل أن تُرجعها الدالة.',
+              'في النموذج الخطي نضرب معدل الزيادة لكل ساعة في متغير المدخل داخل الدالة، ثم نضيف القيمة الثابتة.',
+              'استبدل ___ بالصيغة w * hours + b علشان يكتمل حساب y.',
             ],
+          },
+        },
+      ],
+    },
+    {
+      id: '6.3-c6s',
+      title: 'تجميع جزئي · رتّب كتل دالة التنبؤ الخطي التفاعلية',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '6.3-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل بناء متنبئ الدرجات بنفسك، رتّب السطور بالترتيب: تعريف الدالة `predict_score(hours)` (حساب الوزن ثم إضافة الإزاحة بـ `return`)، ثم قراءة الساعات من المستخدم، وأخيرًا طباعة التوقع:',
+            items: [
+              { id: 's1', label: '`def predict_score(hours):`' },
+              { id: 's2', label: '`    base = 8 * hours`' },
+              { id: 's3', label: '`    return base + 25`' },
+              { id: 's4', label: '`hrs = int(input("Study hours: "))`' },
+              { id: 's5', label: '`print(predict_score(hrs))`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5'],
+            feedback: {
+              correct: 'ممتاز! طبّقت المعادلة الخطية `w * x + b` داخل دالة واستدعيتها بقيمة حقيقية من `input()`.',
+              incorrect: 'عرّف `predict_score(hours)` أولًا واحسب `base` ثم `return base + 25`، وبعدها اقرأ `hrs` واطبع النتيجة.',
+            },
           },
         },
       ],
@@ -290,9 +337,9 @@ export const LESSON_6_3: LessonPack = {
             mode: 'freeRun',
             title: 'تحدي المبرمج: متنبئ جدول الكتاب (y = 10 * hours + 40)',
             prompt:
-              'أكمل جسم دالة `predict_grade(hours)` بمعاملات جدول الكتاب (`w = 10` و `b = 40`) لتحسب وترجع الناتج `y = w * hours + b`، وتختبر أنها تعطي `40` لـ `0` ساعات و `90` لـ `5` ساعات.',
+              'اكتب برنامجًا كاملًا لجدول الكتاب: عرّف دالة `predict_grade(hours)` بمعاملات `w = 10` و `b = 40` لترجع الناتج `w * hours + b` عبر `return`، ثم اقرأ `hours` من المستخدم بـ `int(input())` واطبع `predict_grade(hours)`.',
             starterCode:
-              'def predict_grade(hours):\n    w = 10\n    b = 40\n    ___\n\nhours = int(input("Enter study hours: "))\nprint(predict_grade(hours))',
+              '# ١. عرّف دالة predict_grade(hours) بحيث w = 10 و b = 40 وأرجع y = w * hours + b\n\n# ٢. اقرأ hours كعدد صحيح من input() ثم اطبع predict_grade(hours)\n',
             solutionCode:
               'def predict_grade(hours):\n    w = 10\n    b = 40\n    y = w * hours + b\n    return y\n\nhours = int(input("Enter study hours: "))\nprint(predict_grade(hours))',
             checks: [
@@ -300,12 +347,12 @@ export const LESSON_6_3: LessonPack = {
               { id: 'h-3', label: '3 ساعات -> 70', stdin: ['3'], expectedOutputRegex: '(^|\\D)70(\\D|$)' },
               { id: 'h-5', label: '5 ساعات -> 90', stdin: ['5'], expectedOutputRegex: '(^|\\D)90(\\D|$)' },
             ],
-            quickChips: ['return w * hours + b', 'print(w * hours + b)', 'y = w * hours + b', 'return y'],
-            hint: 'مكان ___ أرجِع w * hours + b بـ return (وليس print).',
+            quickChips: ['def ', 'return ', 'w * hours + b', 'int(input())', 'print()'],
+            hint: 'عرّف الدالة بـ def predict_grade(hours): وبداخلها مسافة بادئة ٤ مسافات لحساب المعادلة وإرجاعها بـ return، ثم اقرأ hours خارج الدالة واطبع الناتج.',
             hints: [
-              'الهدف إن الدالة predict_grade(hours) تحسب الدرجة المتوقعة بمعاملات w = 10 و b = 40 وترجعها لسطر print في الأسفل.',
-              'افتكر فخ print: لو طبعت جوه الدالة من غير return هترجع None؛ لازم تستخدم return لإرجاع قيمة المعادلة.',
-              'مكان ___ اكتب return w * hours + b (أو اكتب y = w * hours + b وفي السطر التالي return y بمسافة بادئة ٤ مسافات).',
+              'الهدف: بناء دالة التنبؤ كاملة واستدعاؤها بمدخل يكتبه المستخدم في الطرفية.',
+              'افتكر فخ print: داخل الدالة نُرجع النتيجة بـ return (لا print)، وخارج الدالة نستخدم int(input()) لقراءة ساعات المذاكرة.',
+              'ابدأ بـ def predict_grade(hours): ثم مسافة بادئة و w = 10 و b = 40 و return w * hours + b، وبعدها hours = int(input()) ثم print(predict_grade(hours)).',
             ],
           },
         },
@@ -359,17 +406,17 @@ export const LESSON_6_3: LessonPack = {
               },
               {
                 id: 'c',
-                text: '40',
-                isCorrect: true,
-                feedback:
-                  'إجابة صحيحة! 5 * 0 + 40 = 40، و return y ترجع قيمة الانحياز b.',
-              },
-              {
-                id: 'd',
                 text: '45',
                 isCorrect: false,
                 feedback:
                   '45 دي النتيجة لما hours = 1 (5 * 1 + 40)، لكن هنا مررنا 0 ساعة.',
+              },
+              {
+                id: 'd',
+                text: '40',
+                isCorrect: true,
+                feedback:
+                  'إجابة دقيقة! لأن 5 * 0 + 40 = 40، و return y ترجع قيمة الانحياز b.',
               },
             ],
             explanation:

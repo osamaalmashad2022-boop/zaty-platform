@@ -2,12 +2,12 @@ import type { LessonPack } from '@/types/curriculum';
 
 const PODCAST_1_4_TRANSCRIPT =
   'تخيل معايا كده يا صاحبي إن فاتورة السوبرماركت بتاعتك طالعة 89.9 جنيه — لو الكود بتاعك مش دقيق الحساب كله هيضرب! أنا جاية أكشفلك ٣ فخاخ برمجية سريعة:\n' +
-  'أولًا فخ الكسر والمقص: دالة int() في بايثون عاملة زي المقص، بتبتر الجزء العشري تمامًا من غير أي تقريب، يعني 89.9 هتبقى 89 بس! الصح دايمًا نستخدم float() عشان نحفظ الكسور بأمان يا صديقي.\n' +
+  'أولًا فخ الكسر والمقص: دالة int() في بايثون عاملة زي المقص، بتبتر الجزء العشري تمامًا من غير أي تقريب، يعني 89.9 هتبقى 89 بس! الصح نستخدم float() لدعم الكسور بدل بترها (مع الانتباه لاحتمال فرق تمثيل عشري بسيط) يا صديقي.\n' +
   'ثانيًا فخ الأقواس: لو حسبت المتوسط وكتبت a + b + c / 3 من غير أقواس، بايثون هيقسم آخر رقم بس على 3 لأن القسمة أقوى من الجمع؛ الحل نحمي الجمع بين قوسين: (a + b + c) / 3.\n' +
   'أخيرًا فخ المقارنة: في if a > b لو الرقمين متساويين (10 و 10)، النتيجة بتطلع False فبايثون بيروح فورًا لفرع else. دقة الكسر وحماية القوس وفهمك للشرط هما اللي هيخلوا كودك دايمًا سليم يا صاحبي!';
 
 const VIDEO_1_4_TRANSCRIPT =
-  'يا صديقي، تخيل كده إننا في السوبرماركت بنشتري طلبات سريعة ولقينا الفاتورة طالعة 89.9 جنيه! بص يا صاحبي: دالة int() هنا عاملة بالظبط زي المقص، بتقص وتبتر الجزء العشري تمامًا من غير أي تقريب فتطلع 89 بس وده يخسّر المحل فلوس كتير — عشان كده دايمًا بنستخدم وعاء float() الدقيق اللي بيحفظ الأرقام الصحيحة والعشرية بأمان تام.\n' +
+  'يا صديقي، تخيل كده إننا في السوبرماركت بنشتري طلبات سريعة ولقينا الفاتورة طالعة 89.9 جنيه! بص يا صاحبي: دالة int() هنا عاملة بالظبط زي المقص، بتقص وتبتر الجزء العشري تمامًا من غير أي تقريب فتطلع 89 بس وده يخسّر المحل فلوس كتير — عشان كده دايمًا بنستخدم وعاء float() اللي بيدعم الكسور والأرقام العشرية بدل البتر، مع الانتباه لاحتمال فرق تمثيل عشري بسيط.\n' +
   'الفخ التاني: أولوية الأقواس؛ لو حسبت متوسط ٣ أرقام من غير أقواس، بايثون هيقسم آخر رقم بس على ٣ لأن القسمة أقوى من الجمع؛ الأقواس هي الحماية اللي بتضمن إننا نجمع الأول.\n' +
   'وأخيرًا فخ التساوي: في if a > b لو الرقمين متساويين (10 و 10)، الشرط بيكون False فالكود بيسيب if ويقع مباشرة في فرع else!';
 
@@ -55,15 +55,15 @@ export const LESSON_1_4: LessonPack = {
                 },
                 {
                   id: 'sc-2',
-                  text: '85 (قص الكسر العشري بالكامل)',
-                  isCorrect: true,
-                  feedback: 'صح ١٠٠٪ يا صاحبي! int() بتقطع الجزء العشري كله (Truncate) مهما كان قريب من الـ 86 فتطلع 85.',
-                },
-                {
-                  id: 'sc-3',
                   text: 'خطأ ValueError',
                   isCorrect: false,
                   feedback: 'ولا تشيل هم خالص، تخمين جميل! ValueError يحصل لو دخلنا نصًا عشريًا زي "85.9"، أما الرقم 85.9 فبتقصه عادي.',
+                },
+                {
+                  id: 'sc-3',
+                  text: '85 (قص الكسر العشري بالكامل)',
+                  isCorrect: true,
+                  feedback: 'صح ١٠٠٪ يا صاحبي! int() بتقطع الجزء العشري كله (Truncate) مهما كان قريب من الـ 86 فتطلع 85.',
                 },
               ],
               revealNote:
@@ -121,7 +121,7 @@ export const LESSON_1_4: LessonPack = {
                 badge: 'نتيجة دقيقة',
                 tone: 'emerald',
                 body: 'الأقواس بتجبر Python يجمع الثلاث درجات الأول وبعدين يقسم على ٣، و `float()` يحفظ الكسور.',
-                code: 'a, b, c = 80.0, 90.0, 86.0\navg = (a + b + c) / 3\nprint(avg)  # 85.333...',
+                code: 'a = 80.0\nb = 90.0\nc = 86.0\navg = (a + b + c) / 3\nprint(avg)  # 85.333...',
               },
               {
                 id: 'tab-parens-bug',
@@ -129,7 +129,7 @@ export const LESSON_1_4: LessonPack = {
                 badge: 'كارثة حسابية!',
                 tone: 'coral',
                 body: 'من غير أقواس، القسمة `/` ليها أولوية أعلى من `+`؛ فيقسم `c` لوحدها على ٣ وبعدين يجمع `a` و `b`!',
-                code: 'a, b, c = 80, 90, 90\nwrong = a + b + c / 3\nprint(wrong)  # 200.0 مش 86.6!',
+                code: 'a = 80\nb = 90\nc = 90\nwrong = a + b + c / 3\nprint(wrong)  # 200.0 مش 86.6!',
               },
             ],
           },
@@ -138,7 +138,24 @@ export const LESSON_1_4: LessonPack = {
     },
     {
       id: '1.4-c4',
-      title: 'توقّع قبل التشغيل: أولوية القسمة + مثال المتوسط',
+      title: 'مثال ٢ من الكتاب: متوسط ٣ أرقام بدقة float',
+      role: 'example',
+      blocks: [
+        {
+          id: '1.4-avg-code',
+          type: 'codeView',
+          data: {
+            title: 'مثال ٢ من الكتاب: متوسط ٣ أرقام (ص ٩)',
+            code: 'a = float(input("Enter first number: "))\nb = float(input("Enter second number: "))\nc = float(input("Enter third number: "))\navg = (a + b + c) / 3\nprint("Average =", avg)',
+            caption: 'جرّب تشغيل الكود وشوف إزاي الأقواس و float حفظوا الدقة، وبعدها توقّع اللي يحصل لو نسينا الأقواس.',
+            runnable: true,
+          },
+        },
+      ],
+    },
+    {
+      id: '1.4-c4b',
+      title: 'توقّع قبل التشغيل: أولوية القسمة بدون أقواس',
       role: 'example',
       requireInteraction: true,
       blocks: [
@@ -180,23 +197,12 @@ export const LESSON_1_4: LessonPack = {
             explanation: 'في Python القسمة `/` تسبق الجمع `+`؛ والأقواس وحدها هي اللي بتجمع الأرقام قبل القسمة.',
           },
         },
-        {
-          id: '1.4-avg-code',
-          type: 'codeView',
-          data: {
-            title: 'مثال ٢ من الكتاب: متوسط ٣ أرقام (ص ٩)',
-            code: 'a = float(input("Enter first number: "))\nb = float(input("Enter second number: "))\nc = float(input("Enter third number: "))\navg = (a + b + c) / 3\nprint("Average =", avg)',
-            caption: 'جرّب تشغيل الكود وشوف إزاي الأقواس و float حفظوا الدقة.',
-            runnable: true,
-          },
-        },
       ],
     },
     {
       id: '1.4-c5',
-      title: 'جرّب بنفسك: مساحة المستطيل والمربع',
-      role: 'tryIt',
-      requireInteraction: true,
+      title: 'مثال ٣ من الكتاب: مساحة المستطيل',
+      role: 'example',
       blocks: [
         {
           id: '1.4-rect-view',
@@ -208,6 +214,14 @@ export const LESSON_1_4: LessonPack = {
             runnable: true,
           },
         },
+      ],
+    },
+    {
+      id: '1.4-c5b',
+      title: 'جرّب بنفسك: مساحة المربع',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
         {
           id: '1.4-square-lab',
           type: 'codeLab',
@@ -217,19 +231,20 @@ export const LESSON_1_4: LessonPack = {
             prompt:
               'زي مساحة المستطيل، استبدل `___` في السطر ٢ بمعادلة مساحة المربع (الضلع × الضلع)، ثم اضغط «تحقق من الحل».',
             starterCode:
-              'side = int(input("Enter side: "))\narea = ___\nprint("Area =", area)',
+              'side = float(input("Enter side: "))\narea = ___\nprint("Area =", area)',
             solutionCode:
-              'side = int(input("Enter side: "))\narea = side * side\nprint("Area =", area)',
-            quickChips: ['side * side', 'side ** 2', 'side * 4', 'side + side'],
+              'side = float(input("Enter side: "))\narea = side * side\nprint("Area =", area)',
+            quickChips: ['side * 4', 'side * side', 'side + side', 'side * 2'],
             checks: [
-              { id: 'sq-1', label: 'ضلع طوله 6 (المساحة 36)', stdin: ['6'], expectedOutputRegex: '36' },
-              { id: 'sq-2', label: 'ضلع طوله 9 (المساحة 81)', stdin: ['9'], expectedOutputRegex: '81' },
+              { id: 'sq-1', label: 'ضلع طوله 6 (المساحة 36.0)', stdin: ['6'], expectedOutputRegex: '36' },
+              { id: 'sq-2', label: 'ضلع طوله 9 (المساحة 81.0)', stdin: ['9'], expectedOutputRegex: '81' },
+              { id: 'sq-3', label: 'ضلع عشري 2.5 (المساحة 6.25)', stdin: ['2.5'], expectedOutputRegex: '6\\.25' },
             ],
-            hint: 'اكتب side * side (أو side ** 2) مكان ___.',
+            hint: 'تذكّر قانون مساحة المربع (طول الضلع × نفسه) واكتبه باستخدام المتغير side مكان ___.',
             hints: [
               'الهدف: احسب مساحة المربع وخزّنها في المتغير area قبل سطر الطباعة.',
               'المبدأ: مساحة المربع = طول الضلع × نفسه (مش × 4 اللي بتحسب المحيط!).',
-              'الخطوة: استبدل ___ بـ side * side أو side ** 2.',
+              'الخطوة: استبدل ___ بـ side * side.',
             ],
           },
         },
@@ -288,15 +303,15 @@ export const LESSON_1_4: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: 'يتوقف البرنامج عن العمل تمامًا',
-                isCorrect: false,
-                feedback: 'False ليست خطأ برمجيًا؛ البرنامج ينتقل للمسار البديل ولا يتوقف.',
-              },
-              {
-                id: 'b',
                 text: 'يتم تنفيذ الجملة التابعة لـ else (إذا وُجدت)',
                 isCorrect: true,
                 feedback: 'صح! لما الشرط يكون False، بايثون يتجاوز كتلة if وينفّذ كتلة else فورًا.',
+              },
+              {
+                id: 'b',
+                text: 'يتوقف البرنامج عن العمل تمامًا',
+                isCorrect: false,
+                feedback: 'False ليست خطأ برمجيًا؛ البرنامج ينتقل للمسار البديل ولا يتوقف.',
               },
               {
                 id: 'c',
@@ -378,6 +393,34 @@ export const LESSON_1_4: LessonPack = {
       ],
     },
     {
+      id: '1.4-c9s',
+      title: 'تجميع جزئي · رتّب كتل حساب المتوسط بأولويات الأقواس',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '1.4-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل تحدي متوسط ٤ مواد، رتّب السطور بالترتيب: قراءة الدرجة الأولى `x` ثم الثانية `y` كأرقام عشرية، ثم حساب `(x + y) / 2`، وأخيرًا طباعة `avg`:',
+            items: [
+              { id: 's1', label: '`x = float(input("Grade 1: "))`' },
+              { id: 's2', label: '`y = float(input("Grade 2: "))`' },
+              { id: 's3', label: '`avg = (x + y) / 2`' },
+              { id: 's4', label: '`print("Average =", avg)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ترتيب متقن! وضعت الجمع بين قوسين `(x + y)` قبل القسمة على 2 وطبعت الناتج.',
+              incorrect: 'اقرأ `x` ثم `y` أولًا، بعدها احسب `avg = (x + y) / 2`، وأخيرًا اطبع `avg`.',
+            },
+          },
+        },
+      ],
+    },
+    {
       id: '1.4-c10',
       title: 'تحدي مستقل: متوسط ٤ مواد بدقة float',
       role: 'tryIt',
@@ -396,19 +439,19 @@ export const LESSON_1_4: LessonPack = {
             solutionCode:
               'a = float(input("Grade 1: "))\nb = float(input("Grade 2: "))\nc = float(input("Grade 3: "))\nd = float(input("Grade 4: "))\navg = (a + b + c + d) / 4\nprint("Average =", avg)',
             quickChips: [
-              'avg = (a + b + c + d) / 4',
-              'print("Average =", avg)',
               'avg = a + b + c + d / 4',
+              'print("Average =", avg)',
+              'avg = (a + b + c + d) / 4',
               'avg = int(a + b + c + d) / 4',
             ],
             checks: [
               { id: 'avg4-1', label: 'درجات 80, 90, 85, 87 (المتوسط 85.5)', stdin: ['80', '90', '85', '87'], expectedOutputRegex: '85\\.5' },
               { id: 'avg4-2', label: 'درجات 10, 20, 30, 40 (المتوسط 25)', stdin: ['10', '20', '30', '40'], expectedOutputRegex: '25' },
             ],
-            hint: 'تأكد من كتابة الأقواس: avg = (a + b + c + d) / 4 وبعدين print("Average =", avg).',
+            hint: 'اجمع الدرجات الأربع داخل أقواس أولًا قبل القسمة على 4 وخزّن الناتج في avg، ثم اطبع "Average =" مع قيمة avg.',
             hints: [
               'الهدف: اجمع الأربع درجات أولًا، ثم اقسم المجموع على 4، ثم اطبع قيمة avg.',
-              'المبدأ: بدون أقواس حول الجمع، القسمة على 4 تتنفذ على d فقط؛ وكمان استخدم avg بدون int() للحفاظ على الكسر.',
+              'المبدأ: بدون أقواس حول الجمع، القسمة على 4 تتنفذ على d فقط؛ وتجنب int() للحفاظ على الكسر.',
               'الخطوة: أضف السطرين: avg = (a + b + c + d) / 4 ثم print("Average =", avg).',
             ],
           },
@@ -439,9 +482,9 @@ export const LESSON_1_4: LessonPack = {
               },
               {
                 id: 'b',
-                text: 'B or Tie',
-                isCorrect: true,
-                feedback: 'ممتاز! لأن 10 > 10 قيمتها False، يتجه التنفيذ فورًا إلى مسار else.',
+                text: 'لا يطبع شيئًا',
+                isCorrect: false,
+                feedback: 'وجود كتلة else يضمن طباعة الرسالة البديلة كلما كان الشرط False.',
               },
               {
                 id: 'c',
@@ -451,9 +494,9 @@ export const LESSON_1_4: LessonPack = {
               },
               {
                 id: 'd',
-                text: 'لا يطبع شيئًا',
-                isCorrect: false,
-                feedback: 'وجود كتلة else يضمن طباعة الرسالة البديلة كلما كان الشرط False.',
+                text: 'B or Tie',
+                isCorrect: true,
+                feedback: 'ممتاز! لأن 10 > 10 قيمتها False، يتجه التنفيذ فورًا إلى مسار else.',
               },
             ],
             explanation: 'علامة > تختبر «أكبر تمامًا»؛ وعند التساوي (10 > 10) تكون النتيجة False فينفذ else.',
@@ -543,7 +586,7 @@ export const LESSON_1_4: LessonPack = {
             id: 'mm-1-4-f',
             label: 'الدالة float() مقابل int()',
             children: [
-              { id: 'mm-1-4-f1', label: 'float() تحفظ الدقة العشرية وتقبل الصحيح والعشري' },
+              { id: 'mm-1-4-f1', label: 'float() تدعم الصحيح والعشري مع احتمال فرق تمثيل عشري' },
               { id: 'mm-1-4-f2', label: 'int() تقص الجزء العشري دون تقريب: int(85.9) = 85' },
               { id: 'mm-1-4-f3', label: 'تطبيقان: متوسط ٣ أرقام ومساحة المستطيل' },
             ],

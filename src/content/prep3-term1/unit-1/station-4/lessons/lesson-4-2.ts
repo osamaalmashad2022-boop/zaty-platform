@@ -79,6 +79,7 @@ export const LESSON_4_2: LessonPack = {
             title: 'فيديو مرئي: سر return ومكبر صوت print والنطاق المحلي Local Scope',
             src: '/media/video-4-2.mp4',
             vttSrc: '/media/caption-4-2.vtt',
+            poster: '/media/video-4-2-thumb.png',
             durationSec: 304,
             transcript:
               'مقارنة بصرية بين print() ومكبر الصوت الذي يعرض الناتج للعين فقط ويرجع None للبرنامج، و return كظرف مغلق يسلم القيمة للمتغير في موضع الاستدعاء وينهي الدالة فورًا.\n' +
@@ -163,6 +164,67 @@ export const LESSON_4_2: LessonPack = {
     },
     {
       id: '4.2-c4',
+      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
+      role: 'example',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.2-scope-code',
+          type: 'codeView',
+          data: {
+            title: 'استقبال نواتج return وبناء حسابات جديدة',
+            code: 'def multiply(a, b):\n    return a * b\n\nx = multiply(4, 5)   # 20\ny = multiply(2, 3)   # 6\nprint(x + y)         # 26',
+            caption: 'بفضل return استقبلنا الناتجين في x و y وجمعناهما خارج الدالة.',
+            runnable: true,
+          },
+        },
+        {
+          id: '4.2-q2',
+          type: 'quizQuestion',
+          data: {
+            question:
+              'في المثال السابق، ماذا يحدث للسطر `x = multiply(4, 5)` ثم `print(x + 6)` لو بدّلنا `return a * b` إلى `print(a * b)`؟',
+            multiple: false,
+            scored: false,
+            sourceTag: 'كتاب الوزارة ص ٤٦–٤٧ · تحقق وسط الدرس',
+            options: [
+              {
+                id: 'a',
+                text: 'تُحفظ القيمة 20 في x ويطبع البرنامج 26 بشكل طبيعي',
+                isCorrect: false,
+                feedback:
+                  '`print()` تعرض `20` على الشاشة فقط ولا تعيد رقمًا للمتغير `x`، فتأخذ `x` القيمة `None`.',
+              },
+              {
+                id: 'b',
+                text: 'يتوقف البرنامج عند سطر print(a * b) فورًا بدون طباعة',
+                isCorrect: false,
+                feedback:
+                  '`print(a * b)` تنجح في طباعة `20`، لكن المشكلة تقع بعدها عند محاولة جمع `None + 6`.',
+              },
+              {
+                id: 'c',
+                text: 'تستقبل x القيمة None ويفشل جمع x + 6 بخطأ TypeError',
+                isCorrect: true,
+                feedback:
+                  'دقيق! لأن الدالة بدون `return` ترجع `None`، وجمع `None + 6` يسبب `TypeError`.',
+              },
+              {
+                id: 'd',
+                text: 'تتحول x تلقائيًا إلى قيمة نصية "20"',
+                isCorrect: false,
+                feedback:
+                  '`print()` لا تحفظ ناتجها كنص أو رقم في المتغير المستقبِل؛ دائمًا ترجع `None`.',
+              },
+            ],
+            explanation:
+              'استخدام `print()` داخل الدالة يجعلها ترجع `None`، بينما `return` ضرورية لتمرير النتيجة لمتغير خارجي.',
+          },
+        },
+      ],
+    },
+    {
+      id: '4.2-c5',
       title: 'توقّع قبل التشغيل · فخ السطر بعد return',
       role: 'example',
       requireInteraction: true,
@@ -208,67 +270,6 @@ export const LESSON_4_2: LessonPack = {
             ],
             explanation:
               'أمر `return` يُعيد القيمة ويُغلق تنفيذ الدالة فورًا، لذلك لا يصل التنفيذ أبدًا إلى `print(99)`.',
-          },
-        },
-      ],
-    },
-    {
-      id: '4.2-c5',
-      title: 'مثال الكتاب + سؤال التحقق في منتصف الدرس',
-      role: 'example',
-      requireInteraction: true,
-      blocks: [
-        {
-          id: '4.2-scope-code',
-          type: 'codeView',
-          data: {
-            title: 'استقبال نواتج return وبناء حسابات جديدة',
-            code: 'def multiply(a, b):\n    return a * b\n\nx = multiply(4, 5)   # 20\ny = multiply(2, 3)   # 6\nprint(x + y)         # 26',
-            caption: 'بفضل return استقبلنا الناتجين في x و y وجمعناهما خارج الدالة.',
-            runnable: true,
-          },
-        },
-        {
-          id: '4.2-q2',
-          type: 'quizQuestion',
-          data: {
-            question:
-              'في المثال السابق، ماذا يحدث للسطر `x = multiply(4, 5)` ثم `print(x + 6)` لو بدّلنا `return a * b` إلى `print(a * b)`؟',
-            multiple: false,
-            scored: false,
-            sourceTag: 'كتاب الوزارة ص ٤٦–٤٧ · تحقق وسط الدرس',
-            options: [
-              {
-                id: 'a',
-                text: 'تُحفظ القيمة 20 في x ويطبع البرنامج 26 بشكل طبيعي',
-                isCorrect: false,
-                feedback:
-                  '`print()` تعرض `20` على الشاشة فقط ولا تعيد رقمًا للمتغير `x`، فتأخذ `x` القيمة `None`.',
-              },
-              {
-                id: 'b',
-                text: 'تستقبل x القيمة None ويفشل جمع x + 6 بخطأ TypeError',
-                isCorrect: true,
-                feedback:
-                  'دقيق! لأن الدالة بدون `return` ترجع `None`، وجمع `None + 6` يسبب `TypeError`.',
-              },
-              {
-                id: 'c',
-                text: 'يتوقف البرنامج عند سطر print(a * b) فورًا بدون طباعة',
-                isCorrect: false,
-                feedback:
-                  '`print(a * b)` تنجح في طباعة `20`، لكن المشكلة تقع بعدها عند محاولة جمع `None + 6`.',
-              },
-              {
-                id: 'd',
-                text: 'تتحول x تلقائيًا إلى قيمة نصية "20"',
-                isCorrect: false,
-                feedback:
-                  '`print()` لا تحفظ ناتجها كنص أو رقم في المتغير المستقبِل؛ دائمًا ترجع `None`.',
-              },
-            ],
-            explanation:
-              'استخدام `print()` داخل الدالة يجعلها ترجع `None`، بينما `return` ضرورية لتمرير النتيجة لمتغير خارجي.',
           },
         },
       ],
@@ -335,12 +336,71 @@ export const LESSON_4_2: LessonPack = {
             checks: [
               { id: 'dbl-5', label: 'double(5) ترجع 10 إلى result', stdin: [], contains: 'Result: 10' },
             ],
-            quickChips: ['return x * 2', 'print(x * 2)', 'return x + 2'],
-            hint: 'استبدل ___ بالأمر return x * 2 مع الحفاظ على المسافة البادئة.',
+            quickChips: ['print(x * 2)', 'return x * 2', 'return x + 2', 'x * 2'],
+            hint: 'استخدم الكلمة المفتاحية التي ترجع ناتج ضرب x في 2 إلى المتغير المستقبِل مع الحفاظ على المسافة البادئة.',
             hints: [
-              'الهدف: إرجاع ضعف x من الدالة حتى يتخزن في المتغير result ولا يصبح None.',
-              'استخدم كلمة return وليس print لأننا نخزّن النتيجة في result = double(5).',
+              'الهدف: إرجاع ضعف x من الدالة حتى يتخزن في المتغير الخارجي ولا يصبح None.',
+              'المبدأ: عند حفظ ناتج الدالة في متغير بالخارج نستخدم أمر الإرجاع (وليس print) لحساب ضعف المعامل.',
               'استبدل ___ بالعبارة return x * 2.',
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: '4.2-c7s',
+      title: 'تجميع جزئي · رتّب كتل دالة تُرجِع قيمة بـ return',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.2-scaffold',
+          type: 'orderFlowBuilder',
+          data: {
+            mode: 'steps',
+            prompt:
+              'قبل كتابة دالة `square(n)` بنفسك، رتّب سطور Python التالية لتعريف دالة تُرجِع ضعف الرقم ثم استخدام الناتج في الجمع:',
+            items: [
+              { id: 's1', label: '`def double(n):`' },
+              { id: 's2', label: '`    return n * 2`' },
+              { id: 's3', label: '`res = double(5)`' },
+              { id: 's4', label: '`print(res + 3)`' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            feedback: {
+              correct: 'ممتاز! `return` أعادت القيمة لتُخزَّن في `res` وتُستخدم في عملية حسابية لاحقة.',
+              incorrect: 'ابدأ بتعريف الدالة وكتلة `return` داخلها، ثم استدعِ الدالة وخزّن الناتج في `res` قبل الطباعة.',
+            },
+          },
+        },
+      ],
+    },
+    {
+      id: '4.2-c7b',
+      title: 'تحدي مستقل: دالة square(n) وإعادة استخدام الناتج',
+      role: 'tryIt',
+      requireInteraction: true,
+      blocks: [
+        {
+          id: '4.2-free-lab',
+          type: 'codeLab',
+          data: {
+            mode: 'freeRun',
+            title: 'اكتب دالة square(n) واحسب ans + 4',
+            prompt:
+              'عرّف دالة اسمها `square(n)` تُرجع مربع العدد (`n * n`) باستخدام `return`، ثم خزّن ناتج `square(6)` في متغير `ans`، ثم اطبع `ans + 4` لتطبع `40`.',
+            starterCode:
+              '# ١. عرّف الدالة square(n) وأرجع n * n بـ return\n# ٢. خزّن ناتج square(6) في المتغير ans\n# ٣. اطبع قيمة ans + 4\n',
+            solutionCode: 'def square(n):\n    return n * n\n\nans = square(6)\nprint(ans + 4)',
+            checks: [
+              { id: 'sq-40', label: 'المخرجات النهائية تطبع 40', stdin: [], expectedOutputRegex: '^40$' },
+            ],
+            quickChips: ['print(ans + 4)', '    return n * n', 'ans = square(6)', 'def square(n):', '    print(n * n)'],
+            hint: 'استخدم return n * n داخل square(n) حتى لا يرجع None، ثم احفظ square(6) في ans واطبع ans + 4.',
+            hints: [
+              'الهدف: بناء دالة ترجع قيمة عددية صالحة للجمع مع 4 خارج الدالة.',
+              'المبدأ: استخدام print() داخل الدالة يجعل ans تساوي None ويسبب TypeError عند جمع ans + 4.',
+              'الخطوة: اكتب def square(n): وتحتها     return n * n، ثم ans = square(6) ثم print(ans + 4).',
             ],
           },
         },
@@ -364,17 +424,17 @@ export const LESSON_4_2: LessonPack = {
             options: [
               {
                 id: 'a',
-                text: '25',
-                isCorrect: false,
-                feedback:
-                  'القيمة `25` رجعت فعلًا واتخزنت في `final`، لكن سطر الطباعة طلب المتغير المحلي `bonus` مش `final`.',
-              },
-              {
-                id: 'b',
                 text: 'خطأ NameError لأن bonus متغير محلي غير معرف خارج الدالة',
                 isCorrect: true,
                 feedback:
                   'إجابة دقيقة! المتغير `bonus` محلي داخل `add_bonus` فقط؛ لطباعة النتيجة كان يجب استخدام `print(final)`.',
+              },
+              {
+                id: 'b',
+                text: '25',
+                isCorrect: false,
+                feedback:
+                  'القيمة `25` رجعت فعلًا واتخزنت في `final`، لكن سطر الطباعة طلب المتغير المحلي `bonus` مش `final`.',
               },
               {
                 id: 'c',
