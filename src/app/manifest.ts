@@ -45,12 +45,6 @@ export default function manifest(): MetadataRoute.Manifest {
         type: 'image/png',
         purpose: 'maskable',
       },
-      {
-        src: '/media/robot-puzzle.png',
-        sizes: '717x717',
-        type: 'image/png',
-        purpose: 'any',
-      },
     ],
   };
 }

@@ -2,239 +2,161 @@ import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LessonPlayerClient } from '@/app/_components/LessonPlayerClient';
-import { StationQuizClient } from '@/app/_components/StationQuizClient';
-import { ComparisonTabsBlock } from '@/components/blocks/ComparisonTabsBlock';
-import { InteractiveSimBlock } from '@/components/blocks/InteractiveSimBlock';
-import { PredictOutputBlock } from '@/components/blocks/PredictOutputBlock';
-import { QuizQuestionBlock } from '@/components/blocks/QuizQuestionBlock';
+import { MindsmithLessonPlayer } from '@/app/_components/MindsmithLessonPlayer';
+import { FormulaText } from '@/components/math/FormulaText';
+import {
+  MediaPlayerTileView,
+  StaircaseListTileView,
+  TabsTileView,
+} from '@/components/mindsmith/ContentTiles';
+import {
+  McqQuestionTileView,
+  ShortAnswerTileView,
+} from '@/components/mindsmith/InteractiveTiles';
 import { ZatyEmblem } from '@/components/brand/ZatyEmblem';
-import { getLessonById, getStationQuizItems } from '@/content';
+import { getCoursePackById, getExamBankForCourse, getLessonPack } from '@/content';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
-import type { LessonPack } from '@/types/curriculum';
 import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
-import { installSkulptWorkerPolyfill } from '../helpers/skulptHarness';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/lesson/prep3-term1-science/sci-p3t1-u1-l1',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
 }));
 
-describe('Tier 1 — FG7: LessonPlayer requireInteraction, InteractiveSims, Quiz Shuffle & A11y', () => {
-  let restoreWorker: (() => void) | null = null;
-
+describe('Tier 1 — FG7: Mindsmith Player, Interactive Tiles, RTL/KaTeX & A11y', () => {
   beforeEach(async () => {
     await resetBrowserState();
-    restoreWorker = installSkulptWorkerPolyfill();
   });
 
   afterEach(async () => {
-    restoreWorker?.();
-    restoreWorker = null;
     await cleanupBrowserState();
+    vi.restoreAllMocks();
   });
 
-  it('T1.7.1: LessonPlayerClient blocks Next on heroHook with starterChallenge and requireInteraction: true until role="radio" option is clicked; QuizQuestionBlock & PredictOutputBlock expose role="radio" + aria-checked', async () => {
-    const lesson11 = getLessonById('1.1')!;
-    const heroCard = lesson11.cards[0]!;
-    expect(heroCard.blocks[0]?.type).toBe('heroHook');
-    if (heroCard.blocks[0]?.type !== 'heroHook' || !heroCard.blocks[0].data.starterChallenge) {
-      throw new Error('Lesson 1.1 heroHook starterChallenge missing');
+  it('T1.7.1: MindsmithLessonPlayer keeps all sections freely navigable with SVG rings and no locking', async () => {
+    const pack = getCoursePackById('prep3-term1-science')!;
+    const lesson1 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')!;
+
+    render(<MindsmithLessonPlayer coursePack={pack} lesson={lesson1} />);
+
+    const nav = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    const buttons = nav.querySelectorAll('button');
+    expect(buttons).toHaveLength(lesson1.sections.length);
+    for (const btn of Array.from(buttons)) {
+      expect(btn).toBeEnabled();
     }
 
-    const gatedHeroLesson: LessonPack = {
-      ...lesson11,
-      cards: [
-        { ...heroCard, requireInteraction: true },
-        lesson11.cards[lesson11.cards.length - 1]!,
-      ],
-    };
-
-    const { unmount } = render(
-      <LessonPlayerClient lesson={gatedHeroLesson} stationTitle="المحطة 1" />,
-    );
-
-    const nextBtn = await screen.findByRole('button', { name: /التالي/ });
-    expect(nextBtn).toBeDisabled();
-
-    const firstOptionText = heroCard.blocks[0].data.starterChallenge.options[0]!.text;
-    const heroRadio = screen.getByRole('radio', { name: firstOptionText });
-    expect(heroRadio).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(heroRadio);
-    expect(heroRadio).toHaveAttribute('aria-checked', 'true');
-    expect(nextBtn).toBeEnabled();
-    unmount();
-
-    const lesson111 = getLessonById('11.1')!;
-    const quizBlock = lesson111.cards
-      .flatMap((c) => c.blocks)
-      .find((b) => b.type === 'quizQuestion');
-    if (!quizBlock || quizBlock.type !== 'quizQuestion') {
-      throw new Error('Lesson 11.1 quizQuestion missing');
-    }
-    const { unmount: unmountQuiz } = render(
-      <QuizQuestionBlock blockId={quizBlock.id} data={quizBlock.data} />,
-    );
-    const quizRadios = screen.getAllByRole('radio');
-    expect(quizRadios.length).toBe(quizBlock.data.options.length);
-    expect(quizRadios[0]).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(quizRadios[0]!);
-    expect(quizRadios[0]).toHaveAttribute('aria-checked', 'true');
-    unmountQuiz();
-
-    const predictBlock = lesson111.cards
-      .flatMap((c) => c.blocks)
-      .find((b) => b.type === 'predictOutput');
-    if (!predictBlock || predictBlock.type !== 'predictOutput') {
-      throw new Error('Lesson 11.1 predictOutput missing');
-    }
-    render(<PredictOutputBlock data={predictBlock.data} />);
-    const predictRadios = screen.getAllByRole('radio');
-    expect(predictRadios.length).toBe(predictBlock.data.options.length);
-    expect(predictRadios[0]).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(predictRadios[0]!);
-    expect(predictRadios[0]).toHaveAttribute('aria-checked', 'true');
-  });
-
-  it('T1.7.2: CodeLabBlock failing check keeps Next locked in LessonPlayerClient; passing solution unlocks Next via real Skulpt worker', async () => {
-    const lesson111 = getLessonById('11.1')!;
-    const fillCard = lesson111.cards.find((c) => c.id === '11.1-c6')!;
-    const summaryCard = lesson111.cards[lesson111.cards.length - 1]!;
-
-    render(
-      <LessonPlayerClient
-        lesson={{ ...lesson111, cards: [fillCard, summaryCard] }}
-        stationTitle="المحطة 11"
-        courseId="prep3-term2-ict"
-      />,
-    );
-
-    const nextBtn = await screen.findByRole('button', { name: /التالي/ });
-    expect(nextBtn).toBeDisabled();
-
-    // Starter code has `___` -> SyntaxError -> stays locked
-    fireEvent.click(screen.getByRole('button', { name: /تحقق من الحل/ }));
+    // Jump directly to Section 4 (Reactivity Series staircaseList) without completing Sections 1..3
+    fireEvent.click(buttons[3]!);
     await waitFor(() => {
-      expect(screen.getByText(/لم يطابق ✗/)).toBeInTheDocument();
+      expect(screen.getByText(`القسم 4 من ${lesson1.sections.length}`)).toBeInTheDocument();
     });
-    expect(nextBtn).toBeDisabled();
-
-    // Replace ___ with read() and check -> passes real Skulpt VFS & unlocks Next
-    const editor = screen.getByLabelText('محرر كود Python');
-    fireEvent.change(editor, {
-      target: {
-        value: 'f = open("notes.txt", "r")\ncontent = f.read()\nprint(content)\nf.close()',
-      },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /تحقق من الحل/ }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/كل الاختبارات نجحت/)).toBeInTheDocument();
-    });
-    expect(nextBtn).toBeEnabled();
+    expect(document.querySelectorAll('ol > li')).toHaveLength(17);
   });
 
-  it('T1.7.3: LinearModelSim (6.2-sim) rejects wrong (w, b) even when predicted y equals 40, and passes only when w=5, b=30, y=40', () => {
-    const lesson62 = getLessonById('6.2')!;
-    const simBlock = lesson62.cards
-      .flatMap((c) => c.blocks)
-      .find((b) => b.type === 'interactiveSim' && b.id === '6.2-sim');
-    if (simBlock?.type !== 'interactiveSim' || simBlock.data.mode !== 'linearModel') {
-      throw new Error('6.2-sim not found');
+  it('T1.7.2: FormulaText isolates all chemical equations strictly LTR inside RTL prose via bundled KaTeX', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <FormulaText
+          text={
+            'تفاعل الصوديوم:\n\n$$2\\text{Na}_{(s)} + 2\\text{H}_2\\text{O}_{(l)} \\rightarrow 2\\text{NaOH}_{(aq)} + \\text{H}_{2(g)}\\uparrow + \\text{heat}$$\n\nحيث يتصاعد غاز $\\text{H}_2$.'
+          }
+        />
+      </div>,
+    );
+
+    const spans = container.querySelectorAll('.formula-ltr');
+    expect(spans).toHaveLength(2);
+    for (const span of Array.from(spans)) {
+      expect(span).toHaveAttribute('dir', 'ltr');
+      expect((span as HTMLElement).style.unicodeBidi).toBe('isolate');
+      expect(span.querySelector('.katex')).not.toBeNull();
     }
-
-    const onComplete = vi.fn();
-    render(<InteractiveSimBlock data={simBlock.data} onComplete={onComplete} />);
-
-    const sliders = screen.getAllByRole('slider');
-    const wSlider = sliders[0]!;
-    const bSlider = sliders[1]!;
-
-    // At lockX = 2: w=15, b=10 gives y = 40 (matches targetY=40, but wrong w/b!)
-    fireEvent.change(wSlider, { target: { value: '15' } });
-    fireEvent.change(bSlider, { target: { value: '10' } });
-    fireEvent.click(screen.getByRole('button', { name: /تحقق من النموذج/ }));
-
-    expect(screen.getByText(/لا تطابقان معطيات التحدي المطلوبة/)).toBeInTheDocument();
-    expect(onComplete).not.toHaveBeenCalledWith(true);
-
-    // Correct parameters: w=5, b=30 -> y=40
-    fireEvent.change(wSlider, { target: { value: '5' } });
-    fireEvent.change(bSlider, { target: { value: '30' } });
-    fireEvent.click(screen.getByRole('button', { name: /تحقق من النموذج/ }));
-
-    expect(onComplete).toHaveBeenCalledWith(true);
   });
 
-  it('T1.7.4: GansArenaSim (9.1-gans-arena) hides visualHint before vote, reveals it after vote, and completes on accurate 3-round play', () => {
-    const lesson91 = getLessonById('9.1')!;
-    const ganBlock = lesson91.cards
-      .flatMap((c) => c.blocks)
-      .find((b) => b.type === 'interactiveSim' && b.id === '9.1-gans-arena');
-    if (ganBlock?.type !== 'interactiveSim' || ganBlock.data.mode !== 'gansArena') {
-      throw new Error('9.1-gans-arena not found');
-    }
+  it('T1.7.3: ShortAnswerTileView quick chemical chips insert symbols and /api/grade falls back locally on network failure', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
-    const onComplete = vi.fn();
-    render(<InteractiveSimBlock data={ganBlock.data} onComplete={onComplete} />);
-
-    // Round 1: visualHint must NOT be visible before voting
-    const r1Hint = ganBlock.data.rounds[0]!.visualHint!;
-    expect(screen.queryByText(r1Hint)).not.toBeInTheDocument();
-
-    // Vote round 1 (fooledDiscriminator: false)
-    fireEvent.click(screen.getByRole('button', { name: /مكشوف — فيه عيب واضح/ }));
-    expect(screen.getByText(r1Hint)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /الجولة التالية/ }));
-
-    // Vote round 2 (fooledDiscriminator: false)
-    expect(screen.queryByText(ganBlock.data.rounds[1]!.visualHint!)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /مكشوف — فيه عيب واضح/ }));
-    fireEvent.click(screen.getByRole('button', { name: /الجولة التالية/ }));
-
-    // Vote round 3 (fooledDiscriminator: true)
-    fireEvent.click(screen.getByRole('button', { name: /مقنع — خدع المحقّق/ }));
-    expect(onComplete).toHaveBeenCalledWith(true);
-  });
-
-  it('T1.7.5: Quiz shuffle is deterministic, ComparisonTabsBlock supports aria-controls + RTL keyboard nav, and ZatyEmblem produces unique SVG IDs', () => {
-    const s10Quiz = getStationQuizItems('station-10');
-    const firstMcq = s10Quiz.find((q) => q.kind === 'mcq')!;
     render(
-      <StationQuizClient
-        stationId="station-10"
-        stationTitle="المحطة 10"
-        courseId="prep3-term2-ict"
-        items={[firstMcq]}
-      />,
-    );
-    const expectedOrder = shuffleOptionsDeterministically(firstMcq.id, firstMcq.options).map(
-      (o) => o.text,
-    );
-    const article = screen.getByText(firstMcq.question).closest('article')!;
-    const renderedOrder = Array.from(article.querySelectorAll('button')).map((b) =>
-      b.textContent?.trim(),
-    );
-    expect(renderedOrder).toEqual(expectedOrder);
-
-    // ComparisonTabsBlock RTL keyboard navigation + aria-controls
-    render(
-      <ComparisonTabsBlock
+      <ShortAnswerTileView
+        tileId="l1-s2-sa"
+        courseId="prep3-term1-science"
+        lessonId="sci-p3t1-u1-l1"
         data={{
-          heading: 'مقارنة',
-          tabs: [
-            { id: 't1', label: 'الأول', body: 'محتوى 1' },
-            { id: 't2', label: 'الثاني', body: 'محتوى 2' },
-          ],
+          prompt: 'أكمل: $2\\text{HgO} \\rightarrow$',
+          quickChips: ['→', 'Δ', 'O₂'],
+          questionId: 'sci-q-l1-s2-hgo',
+          modelAnswer: '2Hg(l) + O2(g)↑',
+          localKeywords: ['زئبق', 'اكسجين'],
+          localFormulaTokens: ['2Hg', 'O2'],
         }}
       />,
     );
-    const tab1 = screen.getByRole('tab', { name: 'الأول' });
-    const tab2 = screen.getByRole('tab', { name: 'الثاني' });
-    expect(tab1).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id);
-    fireEvent.keyDown(tab1, { key: 'ArrowLeft' });
-    expect(tab2).toHaveAttribute('aria-selected', 'true');
 
-    // ZatyEmblem unique IDs across two instances
+    fireEvent.click(screen.getByRole('button', { name: 'O₂' }));
+    const textarea = screen.getByLabelText(/أكمل:/) as HTMLTextAreaElement;
+    expect(textarea.value).toContain('O₂');
+
+    fireEvent.change(textarea, { target: { value: '2Hg + O2 زئبق' } });
+    fireEvent.click(screen.getByRole('button', { name: /تحقق من الإجابة/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText('تقييم محلي فوري')).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole('button', { name: /اعرض الإجابة النموذجية/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('T1.7.4: StaircaseListTileView, McqQuestionTileView, TabsTileView & MediaPlayerTileView expose accessible roles & modals', () => {
+    const l1 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')!;
+    const staircase = l1.sections[3].tiles.find((t) => t.type === 'staircaseList')!;
+    if (staircase.type !== 'staircaseList') throw new Error('staircase missing');
+
+    const { unmount: unmountStair } = render(<StaircaseListTileView data={staircase.data} />);
+    expect(document.querySelectorAll('ol > li')).toHaveLength(17);
+    expect(document.querySelector('li[data-reference="true"]')?.textContent).toContain('الهيدروجين');
+    unmountStair();
+
+    const mcq = l1.sections[1].tiles.find((t) => t.type === 'mcqQuestion')!;
+    if (mcq.type !== 'mcqQuestion') throw new Error('mcq missing');
+    const { unmount: unmountMcq } = render(
+      <McqQuestionTileView tileId={mcq.id} data={mcq.data} />,
+    );
+    const radios = screen.getAllByRole('radio');
+    expect(radios.length).toBeGreaterThanOrEqual(4);
+    fireEvent.click(radios[0]!);
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+    unmountMcq();
+
+    const tabsTile = l1.sections[1].tiles.find((t) => t.type === 'tabs')!;
+    if (tabsTile.type !== 'tabs') throw new Error('tabs missing');
+    const { unmount: unmountTabs } = render(<TabsTileView data={tabsTile.data} />);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(tabs[1]!);
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+    unmountTabs();
+
+    const mediaTile = l1.sections[7].tiles.find((t) => t.type === 'mediaPlayer')!;
+    if (mediaTile.type !== 'mediaPlayer') throw new Error('mediaPlayer missing');
+    render(<MediaPlayerTileView data={mediaTile.data} />);
+    fireEvent.click(screen.getByRole('button', { name: /النص المكتوب/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('T1.7.5: Exam shuffle is deterministic and ZatyEmblem renders unique gradient IDs across multiple instances', () => {
+    const firstMcq = getExamBankForCourse('prep3-term1-science').find((q) => q.kind === 'mcq')!;
+    if (firstMcq.kind !== 'mcq') throw new Error('expected mcq');
+    const run1 = shuffleOptionsDeterministically(firstMcq.id, firstMcq.options);
+    const run2 = shuffleOptionsDeterministically(firstMcq.id, firstMcq.options);
+    expect(run1).toEqual(run2);
+
     const { container } = render(
       <div>
         <ZatyEmblem />

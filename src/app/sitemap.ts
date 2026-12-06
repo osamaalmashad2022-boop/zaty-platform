@@ -1,8 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { canonicalUrl } from '@/constants/seo';
-import { getAllLessons, getAllStations } from '@/content';
+import { getActivePhase1CoursePack } from '@/content';
 
-const CONTENT_LAST_MODIFIED = new Date('2026-11-25T00:00:00.000Z');
+const CONTENT_LAST_MODIFIED = new Date('2026-12-06T00:00:00.000Z');
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -32,28 +32,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  const stations = getAllStations();
-  const stationRoutes: MetadataRoute.Sitemap = stations.flatMap((station) => [
-    {
-      url: canonicalUrl(`/station/${encodeURIComponent(station.id)}`),
+  const activePack = getActivePhase1CoursePack();
+  const lessonRoutes: MetadataRoute.Sitemap = activePack.units.flatMap((unit) =>
+    unit.lessons.map((lesson) => ({
+      url: canonicalUrl(
+        `/lesson/${encodeURIComponent(activePack.courseId)}/${encodeURIComponent(lesson.id)}`,
+      ),
       lastModified: CONTENT_LAST_MODIFIED,
       changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: canonicalUrl(`/station/${encodeURIComponent(station.id)}/quiz`),
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    },
-  ]);
+      priority: 0.9,
+    })),
+  );
 
-  const lessonRoutes: MetadataRoute.Sitemap = getAllLessons().map((lesson) => ({
-    url: canonicalUrl(`/lesson/${encodeURIComponent(lesson.id)}`),
-    lastModified: CONTENT_LAST_MODIFIED,
-    changeFrequency: 'weekly',
-    priority: 0.9,
-  }));
-
-  return [...staticRoutes, ...stationRoutes, ...lessonRoutes];
+  return [...staticRoutes, ...lessonRoutes];
 }

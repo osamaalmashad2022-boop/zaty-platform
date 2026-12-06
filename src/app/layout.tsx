@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { IBM_Plex_Sans_Arabic, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-import { AppShell } from '@/components/layout/AppShell';
+import { ClientShellProvider } from '@/components/layout/ClientShellProvider';
 import { PostHogProvider } from '@/components/providers/PostHogProvider';
 import {
   SITE_URL,
@@ -142,7 +142,7 @@ export default function RootLayout({
         '@id': `${SITE_URL}/#course`,
         name: EDUCATIONAL_PROGRAM.courseName,
         educationalLevel: EDUCATIONAL_PROGRAM.grade,
-        learningResourceType: 'Interactive Resource / Coding Sandbox',
+        learningResourceType: 'Interactive Curriculum & Offline Science Lab',
         inLanguage: 'ar',
         isAccessibleForFree: true,
         offers: {
@@ -153,13 +153,13 @@ export default function RootLayout({
         hasPart: [
           {
             '@type': 'Course',
-            name: 'أساسيات البرمجة بلغة بايثون والذكاء الاصطناعي — الترم الأول',
-            courseCode: 'PREP3-COMP-T1',
+            name: 'العلوم — الصف الثالث الإعدادي (الوحدة الأولى: التفاعلات الكيميائية وآثارها البيئية)',
+            courseCode: 'PREP3-SCI-T1-U1',
           },
           {
             '@type': 'Course',
-            name: 'البرمجة كائنية التوجه وهياكل البيانات والذكاء الاصطناعي — الترم الثاني',
-            courseCode: 'PREP3-COMP-T2',
+            name: 'الكمبيوتر وتكنولوجيا المعلومات — الصف الثالث الإعدادي (المرحلة ٢)',
+            courseCode: 'PREP3-ICT-T1',
           },
         ],
       },
@@ -186,7 +186,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased bg-[#F6FAF9] text-[#3B5A58]">
         <PostHogProvider>
-          <AppShell>{children}</AppShell>
+          <ClientShellProvider>{children}</ClientShellProvider>
         </PostHogProvider>
       </body>
     </html>

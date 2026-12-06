@@ -14,7 +14,7 @@ export interface PreferenceRecord {
 export class IctDatabase extends Dexie {
   learningEvents!: Table<LearningEvent, number>;
   frictionEvents!: Table<FrictionEvent, number>;
-  cachedLessons!: Table<CachedLessonRecord, string>;
+  cachedLessons!: Table<CachedLessonRecord, [string, string]>;
   preferences!: Table<PreferenceRecord, string>;
 
   constructor(name = 'ict-prep3-db', options?: DexieOptions) {
@@ -33,6 +33,19 @@ export class IctDatabase extends Dexie {
       frictionEvents:
         '++id, &eventId, courseId, lessonId, stationId, blockId, blockType, createdAt',
       cachedLessons: '&lessonId, courseId, contentVersion, cachedAt',
+      preferences: '&key, updatedAt',
+    });
+
+    this.version(3).stores({
+      cachedLessons: null,
+    });
+
+    this.version(4).stores({
+      learningEvents:
+        '++id, &eventId, courseId, type, lessonId, stationId, cairoDate, createdAt',
+      frictionEvents:
+        '++id, &eventId, courseId, lessonId, stationId, blockId, blockType, createdAt',
+      cachedLessons: '[courseId+lessonId], courseId, lessonId, contentVersion, cachedAt',
       preferences: '&key, updatedAt',
     });
   }

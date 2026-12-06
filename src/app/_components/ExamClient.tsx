@@ -1,795 +1,528 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
   CheckCircle2,
   ClipboardCheck,
-  Clock,
-  Eye,
-  EyeOff,
   RotateCcw,
-  TrendingDown,
-  TrendingUp,
+  XCircle,
 } from 'lucide-react';
+import { InlineFormulaText } from '@/components/math/FormulaText';
+import { MindsmithLibrarySidebar } from '@/components/mindsmith/MindsmithLibrarySidebar';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
-import {
-  canonicalCourseId,
-  getLearnerStats,
-  recordQuizSubmitted,
-} from '@/lib/storage/progress';
-import {
-  DEFAULT_COURSE_ID,
-  getCourseManifest,
-  getStoredActiveCourseId,
-} from '@/content/catalog';
-import type { LearnerStats, LessonPack, QuizItem, StationPack } from '@/types/curriculum';
-import { isQuizItemCorrect } from './StationQuizClient';
-
-export interface ExamStationSummary {
-  id: string;
-  number: number;
-  title: string;
-  termId?: string;
-  packId?: string;
-  lessons: Array<Pick<LessonPack, 'id' | 'title'>>;
-}
+import { recordQuizSubmitted } from '@/lib/storage/progress';
+import type { CoursePack, ExamQuestion } from '@/types/curriculum';
 
 export interface ExamClientProps {
-  stations: Array<
-    Pick<StationPack, 'id' | 'number' | 'title'> & {
-      termId?: string;
-      packId?: string;
-      lessons: Array<Pick<LessonPack, 'id' | 'title'>>;
-    }
-  >;
-  quizPool: QuizItem[];
+  coursePack: CoursePack;
+  examBank: ExamQuestion[];
 }
 
-function buildBalancedExamItems(
-  pool: QuizItem[],
-  selectedStations: string[],
-  limit: number,
-): QuizItem[] {
-  const filtered = pool.filter((q) => selectedStations.includes(q.stationId));
-  if (filtered.length <= limit) return filtered;
+type McqAnswers = Record<string, string[]>;
+type MatchingAnswers = Record<string, Record<string, string>>;
+type SortingAnswers = Record<string, Record<string, string>>;
 
-  // Interleave across stations so the mixed exam covers all selected stations fairly
-  const byStation = new Map<string, QuizItem[]>();
-  for (const stId of selectedStations) {
-    byStation.set(
-      stId,
-      filtered.filter((q) => q.stationId === stId),
+function evaluateExamQuestion(
+  q: ExamQuestion,
+  mcqAns: McqAnswers,
+  matchAns: MatchingAnswers,
+  sortAns: SortingAnswers,
+): boolean {
+  if (q.kind === 'mcq') {
+    const selected = mcqAns[q.id] ?? [];
+    const correctIds = q.options.filter((o) => o.isCorrect).map((o) => o.id);
+    return (
+      selected.length === correctIds.length &&
+      selected.every((id) => correctIds.includes(id))
     );
   }
-
-  const queues = Array.from(byStation.values());
-  const picked: QuizItem[] = [];
-  let round = 0;
-
-  while (picked.length < limit) {
-    let added = false;
-    for (const q of queues) {
-      if (round < q.length && picked.length < limit) {
-        picked.push(q[round]);
-        added = true;
-      }
-    }
-    if (!added) break;
-    round += 1;
+  if (q.kind === 'matching') {
+    const chosen = matchAns[q.id] ?? {};
+    return q.pairs.every((p) => chosen[p.id] === p.id);
   }
-
-  return picked;
+  const chosen = sortAns[q.id] ?? {};
+  return q.items.every((it) => chosen[it.id] === it.bucketId);
 }
 
-function formatClock(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
+export function ExamClient({ coursePack, examBank }: ExamClientProps) {
+  const [mcqAnswers, setMcqAnswers] = useState<McqAnswers>({});
+  const [matchingAnswers, setMatchingAnswers] = useState<MatchingAnswers>({});
+  const [activeMatchLeft, setActiveMatchLeft] = useState<Record<string, string>>({});
+  const [sortingAnswers, setSortingAnswers] = useState<SortingAnswers>({});
+  const [submitted, setSubmitted] = useState(false);
 
-export function ExamClient({ stations, quizPool }: ExamClientProps) {
-  const [activeCourseId, setActiveCourseId] = useState<string>(DEFAULT_COURSE_ID);
-
-  const activeCourse = useMemo(
-    () => getCourseManifest(activeCourseId),
-    [activeCourseId],
-  );
-  const targetPack = activeCourse.packId || activeCourseId;
-
-  const scopedStations = useMemo(() => {
-    const hasTermMeta = stations.some((s) => s.termId || s.packId);
-    if (!hasTermMeta) return stations;
-    const filtered = stations.filter(
-      (s) =>
-        s.termId === targetPack ||
-        s.packId === targetPack ||
-        (targetPack === 'prep3-term1' && s.number <= 9) ||
-        (targetPack.includes('term2') && s.number >= 10),
-    );
-    return filtered.length > 0 ? filtered : stations;
-  }, [stations, targetPack]);
-
-  const scopedStationIds = useMemo(
-    () => new Set(scopedStations.map((s) => s.id)),
-    [scopedStations],
-  );
-
-  const scopedQuizPool = useMemo(() => {
-    return quizPool.filter((q) => scopedStationIds.has(q.stationId));
-  }, [quizPool, scopedStationIds]);
-
-  const availableStationIds = useMemo(
-    () =>
-      scopedStations
-        .filter((s) => scopedQuizPool.some((q) => q.stationId === s.id))
-        .map((s) => s.id),
-    [scopedStations, scopedQuizPool],
-  );
-
-  const [selectedStations, setSelectedStations] = useState<string[]>(
-    availableStationIds,
-  );
-  const [questionLimit, setQuestionLimit] = useState<number>(15);
-  const [durationMinutes, setDurationMinutes] = useState<number>(15);
-  const [phase, setPhase] = useState<'setup' | 'active' | 'report'>('setup');
-  const [examItems, setExamItems] = useState<QuizItem[]>([]);
-  const [answers, setAnswers] = useState<Record<string, string[]>>({});
-  const [secondsLeft, setSecondsLeft] = useState<number>(15 * 60);
-  const [showTimer, setShowTimer] = useState<boolean>(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [stats, setStats] = useState<LearnerStats | null>(null);
-
-  const lessonTitleMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const st of stations) {
-      for (const l of st.lessons) {
-        map.set(l.id, l.title);
-      }
-    }
-    return map;
-  }, [stations]);
-
-  const stationTitleMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const st of stations) {
-      map.set(st.id, `المحطة ${st.number}: ${st.title}`);
-    }
-    return map;
-  }, [stations]);
-
-  useEffect(() => {
-    const stored = getStoredActiveCourseId();
-    if (stored && stored !== DEFAULT_COURSE_ID) {
-      setActiveCourseId(stored);
-    }
-
-    const handleCourseChanged = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      const newCourseId = customEvent.detail || getStoredActiveCourseId();
-      setActiveCourseId(newCourseId);
-      setPhase('setup');
-      setExamItems([]);
-      setAnswers({});
-    };
-    window.addEventListener('sl-course-changed', handleCourseChanged);
-
-    return () => {
-      window.removeEventListener('sl-course-changed', handleCourseChanged);
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    const canonical = canonicalCourseId(activeCourseId);
-    setSelectedStations(availableStationIds);
-
-    getLearnerStats(undefined, { courseId: canonical })
-      .then((loaded) => {
-        if (cancelled) return;
-        setStats(loaded);
-        const completedStations = scopedStations
-          .filter((s) => {
-            const sum = loaded.stationProgress[s.id];
-            return (
-              sum &&
-              ((sum.totalLessons > 0 &&
-                sum.completedLessons >= sum.totalLessons) ||
-                sum.completedLessons > 0) &&
-              availableStationIds.includes(s.id)
-            );
-          })
-          .map((s) => s.id);
-        if (completedStations.length > 0) {
-          setSelectedStations(completedStations);
-        } else {
-          setSelectedStations(availableStationIds);
-        }
-      })
-      .catch(() => undefined);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeCourseId, scopedStations, availableStationIds]);
-
-  const submitExam = useCallback(async () => {
-    if (phase !== 'active' || submitting) return;
-    setSubmitting(true);
-
-    const stationBreakdown: Record<string, { correct: number; total: number }> =
-      {};
-    const wrongQuestionIds: string[] = [];
-    const wrongMicroLessonSet = new Set<string>();
-    let score = 0;
-
-    for (const item of examItems) {
-      if (!stationBreakdown[item.stationId]) {
-        stationBreakdown[item.stationId] = { correct: 0, total: 0 };
-      }
-      stationBreakdown[item.stationId].total += 1;
-
-      const selected = answers[item.id] ?? [];
-      if (isQuizItemCorrect(item, selected)) {
-        score += 1;
-        stationBreakdown[item.stationId].correct += 1;
-      } else {
-        wrongQuestionIds.push(item.id);
-        wrongMicroLessonSet.add(item.microLessonId);
-      }
-    }
-
-    const total = examItems.length;
-    const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
-
-    try {
-      await recordQuizSubmitted(
-        'exam',
-        undefined,
-        {
-          mode: 'exam',
-          score,
-          total,
-          percentage,
-          wrongQuestionIds,
-          wrongMicroLessonIds: Array.from(wrongMicroLessonSet),
-          stationBreakdown,
-        },
-        undefined,
-        undefined,
-        canonicalCourseId(activeCourseId),
-      );
-    } catch {
-      // Continue cleanly to report
-    } finally {
-      setPhase('report');
-      setSubmitting(false);
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }
-  }, [phase, submitting, examItems, answers, activeCourseId]);
-
-  const shuffledOptionsByItemId = useMemo(() => {
-    const map = new Map<string, QuizItem['options']>();
-    for (const item of examItems) {
-      map.set(
-        item.id,
-        item.kind === 'trueFalse'
-          ? item.options
-          : shuffleOptionsDeterministically(item.id, item.options),
-      );
-    }
-    return map;
-  }, [examItems]);
-
-  useEffect(() => {
-    if (phase !== 'active') return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === 'active' && secondsLeft === 0) {
-      void submitExam();
-    }
-  }, [phase, secondsLeft, submitExam]);
-
-  const toggleStation = (stationId: string) => {
-    setSelectedStations((prev) =>
-      prev.includes(stationId)
-        ? prev.filter((id) => id !== stationId)
-        : [...prev, stationId],
-    );
-  };
-
-  const handleStartExam = () => {
-    if (selectedStations.length === 0) return;
-    const picked = buildBalancedExamItems(
-      scopedQuizPool,
-      selectedStations,
-      questionLimit,
-    );
-    if (picked.length === 0) return;
-    setExamItems(picked);
-    setAnswers({});
-    setSecondsLeft(durationMinutes * 60);
-    setPhase('active');
-  };
-
-  const handleToggleOption = (item: QuizItem, optionId: string) => {
-    setAnswers((prev) => {
-      const current = prev[item.id] ?? [];
-      if (item.multiple) {
+  const preparedBank = useMemo(() => {
+    return examBank.map((q) => {
+      if (q.kind === 'mcq') {
         return {
-          ...prev,
-          [item.id]: current.includes(optionId)
-            ? current.filter((id) => id !== optionId)
-            : [...current, optionId],
+          ...q,
+          options: shuffleOptionsDeterministically(q.id, q.options),
         };
       }
-      return { ...prev, [item.id]: [optionId] };
+      if (q.kind === 'matching') {
+        return {
+          ...q,
+          shuffledRight: shuffleOptionsDeterministically(
+            `${q.id}:right`,
+            q.pairs.map((p) => ({ id: p.id, right: p.right })),
+          ),
+        };
+      }
+      return {
+        ...q,
+        shuffledItems: shuffleOptionsDeterministically(q.id, q.items),
+      };
     });
-  };
+  }, [examBank]);
 
-  const report = useMemo(() => {
-    if (phase !== 'report') return null;
+  const answeredCount = useMemo(() => {
+    return preparedBank.filter((q) => {
+      if (q.kind === 'mcq') {
+        return (mcqAnswers[q.id]?.length ?? 0) > 0;
+      }
+      if (q.kind === 'matching') {
+        const chosen = matchingAnswers[q.id] ?? {};
+        return q.pairs.every((p) => Boolean(chosen[p.id]));
+      }
+      const chosen = sortingAnswers[q.id] ?? {};
+      return q.items.every((it) => Boolean(chosen[it.id]));
+    }).length;
+  }, [preparedBank, mcqAnswers, matchingAnswers, sortingAnswers]);
 
-    const breakdown: Array<{
-      stationId: string;
-      label: string;
-      correct: number;
-      total: number;
-      pct: number;
-    }> = [];
-    const byStation = new Map<string, { correct: number; total: number }>();
-    const wrongLessonSet = new Set<string>();
+  const results = useMemo(() => {
+    if (!submitted) return null;
     let score = 0;
+    const byId: Record<string, boolean> = {};
+    const wrongIds: string[] = [];
+    const wrongLessonIds = new Set<string>();
 
-    for (const item of examItems) {
-      const entry = byStation.get(item.stationId) ?? { correct: 0, total: 0 };
-      entry.total += 1;
-      const ok = isQuizItemCorrect(item, answers[item.id] ?? []);
+    for (const q of examBank) {
+      const ok = evaluateExamQuestion(q, mcqAnswers, matchingAnswers, sortingAnswers);
+      byId[q.id] = ok;
       if (ok) {
         score += 1;
-        entry.correct += 1;
       } else {
-        wrongLessonSet.add(item.microLessonId);
+        wrongIds.push(q.id);
+        wrongLessonIds.add(q.lessonId);
       }
-      byStation.set(item.stationId, entry);
     }
 
-    for (const [stationId, data] of byStation.entries()) {
-      breakdown.push({
-        stationId,
-        label: stationTitleMap.get(stationId) ?? stationId,
-        correct: data.correct,
-        total: data.total,
-        pct: data.total > 0 ? Math.round((data.correct / data.total) * 100) : 0,
-      });
-    }
-
-    breakdown.sort((a, b) => b.pct - a.pct);
-    const strongest = breakdown[0] ?? null;
-    const weakest =
-      breakdown.length > 1
-        ? breakdown[breakdown.length - 1]
-        : breakdown[0] && breakdown[0].pct < 100
-          ? breakdown[0]
-          : null;
-
-    const total = examItems.length;
+    const total = examBank.length;
     const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
 
     return {
       score,
       total,
       percentage,
-      breakdown,
-      strongest,
-      weakest,
-      wrongLessonIds: Array.from(wrongLessonSet),
+      byId,
+      wrongIds,
+      wrongLessonIds: Array.from(wrongLessonIds),
     };
-  }, [phase, examItems, answers, stationTitleMap]);
+  }, [submitted, examBank, mcqAnswers, matchingAnswers, sortingAnswers]);
 
-  if (phase === 'setup') {
-    return (
+  const handleSubmitExam = async () => {
+    setSubmitted(true);
+    let score = 0;
+    const wrongQuestionIds: string[] = [];
+    const wrongMicroLessonIds = new Set<string>();
+
+    for (const q of examBank) {
+      const ok = evaluateExamQuestion(q, mcqAnswers, matchingAnswers, sortingAnswers);
+      if (ok) {
+        score += 1;
+      } else {
+        wrongQuestionIds.push(q.id);
+        wrongMicroLessonIds.add(q.lessonId);
+      }
+    }
+
+    const total = examBank.length;
+    const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+
+    await recordQuizSubmitted(
+      coursePack.units[0]?.id ?? 'sci-p3t1-u1',
+      coursePack.units[0]?.id ?? 'sci-p3t1-u1',
+      {
+        mode: 'exam',
+        score,
+        total,
+        percentage,
+        wrongQuestionIds,
+        wrongMicroLessonIds: Array.from(wrongMicroLessonIds),
+      },
+      undefined,
+      undefined,
+      coursePack.courseId,
+    ).catch(() => undefined);
+
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleReset = () => {
+    setMcqAnswers({});
+    setMatchingAnswers({});
+    setActiveMatchLeft({});
+    setSortingAnswers({});
+    setSubmitted(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  return (
+    <MindsmithLibrarySidebar
+      activeCourseId={coursePack.courseId}
+      pageTitle="اختبار الوحدة الأولى"
+    >
       <div className="space-y-6">
-        <section className="orchid-card p-5 sm:p-6 space-y-5">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F1EE] px-3 py-1 text-xs font-bold text-[#006E5A]">
-              <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>
-                وضع الامتحان المختلط · {activeCourse.gradeLabel} ({activeCourse.termLabel})
-              </span>
-            </span>
-            <h1 className="text-2xl font-bold text-[#163A3A]">
-              جهّز امتحانك التجريبي
-            </h1>
-            <p className="text-sm text-[#3B5A58]">
-              اختر المحطات اللي خلّصتها (أو أي محطات تحب تختبر نفسك فيها) مع مؤقت
-              هادئ يمكن إخفاؤه في أي وقت.
-            </p>
-          </div>
+        <header className="space-y-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
+            <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>اختبار موضوعي شامل — يعمل بدون إنترنت</span>
+          </span>
+          <h1 className="text-2xl sm:text-[30px] font-bold text-[#163A3A]">
+            اختبار الوحدة الأولى الشامل
+          </h1>
+          <p className="text-[15px] text-[#3B5A58]">
+            يغطي الدروس الثلاثة ({examBank.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.
+          </p>
+        </header>
 
-          {/* Station Multi-Select */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#163A3A]">
-                المحطات المشمولة ({selectedStations.length} من{' '}
-                {availableStationIds.length})
-              </h2>
-              <button
-                type="button"
-                onClick={() => setSelectedStations(availableStationIds)}
-                className="text-xs font-bold text-[#006E5A] hover:underline min-h-[36px] px-2"
-              >
-                تحديد الكل
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {scopedStations.map((st) => {
-                const qCount = scopedQuizPool.filter(
-                  (q) => q.stationId === st.id,
-                ).length;
-                if (qCount === 0) return null;
-                const checked = selectedStations.includes(st.id);
-                const sum = stats?.stationProgress[st.id];
-                const isDone =
-                  sum &&
-                  sum.totalLessons > 0 &&
-                  sum.completedLessons >= sum.totalLessons;
-
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    aria-pressed={checked}
-                    onClick={() => toggleStation(st.id)}
-                    className={`min-h-[54px] px-4 py-3 rounded-xl border text-right flex items-center justify-between gap-3 transition-colors ${
-                      checked
-                        ? 'bg-[#E5F1EE] border-[#006E5A] text-[#163A3A]'
-                        : 'bg-[#F6FAF9] border-[#E2ECE9] text-[#3B5A58]'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold truncate">
-                        المحطة {st.number}: {st.title}
-                      </div>
-                      <div className="text-xs text-[#3B5A58]">
-                        {qCount} سؤال {isDone ? '· مكتملة ✓' : ''}
-                      </div>
-                    </div>
-                    {checked && (
-                      <CheckCircle2 className="w-5 h-5 text-[#006E5A] shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Count & Timer Options */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <span className="block text-sm font-bold text-[#163A3A]">
-                عدد الأسئلة
-              </span>
-              <div className="flex gap-2" role="group" aria-label="عدد الأسئلة">
-                {[10, 15, 25].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-pressed={questionLimit === n}
-                    onClick={() => setQuestionLimit(n)}
-                    className={`flex-1 min-h-[48px] rounded-xl border text-sm font-bold ${
-                      questionLimit === n
-                        ? 'bg-[#006E5A] text-white border-[#006E5A]'
-                        : 'bg-[#F6FAF9] text-[#163A3A] border-[#E2ECE9]'
-                    }`}
-                  >
-                    {n} أسئلة
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <span className="block text-sm font-bold text-[#163A3A]">
-                مدة المؤقت الهادئ
-              </span>
-              <div className="flex gap-2" role="group" aria-label="مدة المؤقت الهادئ">
-                {[10, 15, 25].map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={durationMinutes === m}
-                    onClick={() => setDurationMinutes(m)}
-                    className={`flex-1 min-h-[48px] rounded-xl border text-sm font-bold ${
-                      durationMinutes === m
-                        ? 'bg-[#006E5A] text-white border-[#006E5A]'
-                        : 'bg-[#F6FAF9] text-[#163A3A] border-[#E2ECE9]'
-                    }`}
-                  >
-                    {m} د
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleStartExam}
-            disabled={selectedStations.length === 0}
-            className="orchid-btn-primary w-full sm:w-auto min-w-[240px] min-h-[54px] text-base"
+        {/* Score Summary Banner */}
+        {submitted && results && (
+          <section
+            role="status"
+            className="bg-white rounded-[12px] border-2 border-[#009179] p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
-            <span>ابدأ الامتحان</span>
-            <ArrowLeft className="w-5 h-5 shrink-0" />
-          </button>
-        </section>
-      </div>
-    );
-  }
-
-  if (phase === 'active') {
-    const answeredCount = examItems.filter(
-      (item) => (answers[item.id]?.length ?? 0) > 0,
-    ).length;
-
-    return (
-      <div className="space-y-5">
-        {/* Sticky Calm Timer Bar */}
-        <div className="orchid-card p-4 flex flex-wrap items-center justify-between gap-3 sticky top-[72px] z-20">
-          <div className="text-sm font-bold text-[#163A3A] tabular-nums">
-            أجبت على {answeredCount} من {examItems.length} سؤال
-          </div>
-
-          <div className="flex items-center gap-2">
-            {showTimer && (
-              <span
-                dir="ltr"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5F1EE] text-[#163A3A] px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
-              >
-                <Clock className="w-4 h-4 text-[#006E5A]" />
-                <span>{formatClock(secondsLeft)}</span>
-              </span>
-            )}
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-[#006E5A]">نتيجة التقييم الفوري</p>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#163A3A]">
+                حصلت على {results.score} من {results.total} ({results.percentage}٪)
+              </h2>
+              <p className="text-sm text-[#3B5A58]">
+                {results.wrongIds.length === 0
+                  ? 'أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدة الأولى ومعادلاتها.'
+                  : `لديك ${results.wrongIds.length} سؤالًا يحتاج إلى مراجعة؛ اضغط على «راجع القسم في الدرس» أسفل كل سؤال للتثبيت.`}
+              </p>
+            </div>
 
             <button
               type="button"
-              onClick={() => setShowTimer((s) => !s)}
-              className="orchid-btn-secondary text-xs sm:text-sm px-3"
+              onClick={handleReset}
+              className="orchid-btn-secondary text-sm shrink-0"
             >
-              {showTimer ? (
-                <>
-                  <EyeOff className="w-4 h-4 shrink-0" />
-                  <span>إخفاء المؤقت</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="w-4 h-4 shrink-0" />
-                  <span>إظهار المؤقت</span>
-                </>
-              )}
+              <RotateCcw className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
+              <span>إعادة الاختبار</span>
             </button>
-          </div>
-        </div>
+          </section>
+        )}
 
-        {/* Questions */}
-        <div className="space-y-4">
-          {examItems.map((item, idx) => {
-            const selected = answers[item.id] ?? [];
+        {/* Questions Stack */}
+        <div className="space-y-5">
+          {preparedBank.map((q, qIdx) => {
+            const isCorrect = results?.byId[q.id];
+            const sectionHref = `/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(q.lessonId)}?section=${encodeURIComponent(q.sectionId)}`;
+
             return (
-              <article key={item.id} className="orchid-card p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-[#006E5A]">
-                    سؤال {idx + 1} من {examItems.length}
+              <article
+                key={q.id}
+                className={`bg-white rounded-[12px] border p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4 ${
+                  submitted
+                    ? isCorrect
+                      ? 'border-[#009179]'
+                      : 'border-[#B91C3C]/60'
+                    : 'border-[#E2ECE9]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
+                    سؤال {qIdx + 1} من {preparedBank.length}
                   </span>
-                  <span className="text-[#3B5A58] bg-[#F6FAF9] px-2.5 py-0.5 rounded-full border border-[#E2ECE9]">
-                    {stationTitleMap.get(item.stationId) ?? item.stationId}
-                  </span>
+                  {q.sourceTag && (
+                    <span className="text-xs text-[#3B5A58]">{q.sourceTag}</span>
+                  )}
                 </div>
 
-                <h2 className="text-base sm:text-lg font-bold text-[#163A3A]">
-                  {item.question}
-                </h2>
-
-                {item.code && (
-                  <pre
-                    dir="ltr"
-                    className="rounded-xl bg-[#0F2929] text-[#F6FAF9] p-4 text-sm font-mono overflow-x-auto text-left"
-                  >
-                    <code>{item.code}</code>
-                  </pre>
+                {q.kind === 'mcq' && (
+                  <>
+                    <h2 className="text-lg font-bold text-[#163A3A] leading-snug">
+                      <InlineFormulaText text={q.question} />
+                    </h2>
+                    <div className="space-y-2">
+                      {q.options.map((opt) => {
+                        const selected = (mcqAnswers[q.id] ?? []).includes(opt.id);
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={submitted}
+                            onClick={() => {
+                              setMcqAnswers((prev) => {
+                                if (q.multiple) {
+                                  const curr = prev[q.id] ?? [];
+                                  return {
+                                    ...prev,
+                                    [q.id]: curr.includes(opt.id)
+                                      ? curr.filter((x) => x !== opt.id)
+                                      : [...curr, opt.id],
+                                  };
+                                }
+                                return { ...prev, [q.id]: [opt.id] };
+                              });
+                            }}
+                            aria-pressed={selected}
+                            className={`w-full min-h-[46px] text-right rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
+                              submitted && opt.isCorrect
+                                ? 'bg-[#E5F1EE] border-[#009179] text-[#163A3A]'
+                                : submitted && selected && !opt.isCorrect
+                                  ? 'bg-[#FBEAEC] border-[#B91C3C] text-[#B91C3C]'
+                                  : selected
+                                    ? 'bg-[#E5F1EE]/60 border-2 border-[#006E5A] text-[#163A3A]'
+                                    : 'bg-[#F6FAF9]/60 border-[#E2ECE9] text-[#163A3A] hover:bg-[#E5F1EE]/30'
+                            }`}
+                          >
+                            <span className="text-[15px] font-medium">
+                              <InlineFormulaText text={opt.text} />
+                            </span>
+                            {submitted && opt.isCorrect && (
+                              <CheckCircle2 className="w-4 h-4 text-[#006E5A] shrink-0" aria-hidden="true" />
+                            )}
+                            {submitted && selected && !opt.isCorrect && (
+                              <XCircle className="w-4 h-4 text-[#B91C3C] shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
 
-                <div className="space-y-2.5">
-                  {(shuffledOptionsByItemId.get(item.id) ?? item.options).map((opt) => {
-                    const isSelected = selected.includes(opt.id);
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => handleToggleOption(item, opt.id)}
-                        className={`w-full min-h-[48px] px-4 py-3 rounded-xl border text-right text-sm sm:text-base font-medium transition-colors flex items-center justify-between gap-3 ${
-                          isSelected
-                            ? 'bg-[#E5F1EE] border-[#006E5A] text-[#163A3A] font-bold'
-                            : 'bg-[#F6FAF9] border-[#E2ECE9] text-[#3B5A58] hover:border-[#006E5A] hover:bg-white'
-                        }`}
-                      >
-                        <span>{opt.text}</span>
-                        {isSelected && (
-                          <CheckCircle2 className="w-5 h-5 text-[#006E5A] shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                {q.kind === 'matching' && (
+                  <>
+                    <h2 className="text-lg font-bold text-[#163A3A] leading-snug">
+                      <InlineFormulaText text={q.prompt} />
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        {q.pairs.map((pair, idx) => {
+                          const currentLeft =
+                            activeMatchLeft[q.id] ?? q.pairs[0]?.id;
+                          const isSelected = !submitted && currentLeft === pair.id;
+                          const chosenRightId = matchingAnswers[q.id]?.[pair.id];
+                          const chosenRightText = q.shuffledRight.find(
+                            (r) => r.id === chosenRightId,
+                          )?.right;
+
+                          return (
+                            <button
+                              key={pair.id}
+                              type="button"
+                              disabled={submitted}
+                              onClick={() =>
+                                setActiveMatchLeft((prev) => ({
+                                  ...prev,
+                                  [q.id]: pair.id,
+                                }))
+                              }
+                              className={`w-full text-right rounded-lg border p-3 transition-colors space-y-1 ${
+                                submitted && chosenRightId === pair.id
+                                  ? 'bg-[#E5F1EE] border-[#009179]'
+                                  : submitted && chosenRightId !== pair.id
+                                    ? 'bg-[#FBEAEC] border-[#B91C3C]'
+                                    : isSelected
+                                      ? 'bg-[#E5F1EE]/60 border-2 border-[#006E5A]'
+                                      : 'bg-[#F6FAF9]/60 border-[#E2ECE9]'
+                              }`}
+                            >
+                              <p className="text-sm font-bold text-[#163A3A]">
+                                {idx + 1}. <InlineFormulaText text={pair.left} />
+                              </p>
+                              {chosenRightText && (
+                                <p className="text-xs font-semibold text-[#006E5A] bg-white rounded px-2 py-1 border border-[#E2ECE9]">
+                                  ← <InlineFormulaText text={chosenRightText} />
+                                </p>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="space-y-2">
+                        {q.shuffledRight.map((choice) => {
+                          const currentMap = matchingAnswers[q.id] ?? {};
+                          const ownerEntry = Object.entries(currentMap).find(
+                            ([, rId]) => rId === choice.id,
+                          );
+                          const ownerIdx = ownerEntry
+                            ? q.pairs.findIndex((p) => p.id === ownerEntry[0]) + 1
+                            : null;
+
+                          return (
+                            <button
+                              key={choice.id}
+                              type="button"
+                              disabled={submitted}
+                              onClick={() => {
+                                const currentLeft =
+                                  activeMatchLeft[q.id] ??
+                                  q.pairs.find((p) => !currentMap[p.id])?.id ??
+                                  q.pairs[0]?.id;
+                                if (!currentLeft) return;
+
+                                const nextMap = { ...currentMap };
+                                for (const [k, v] of Object.entries(nextMap)) {
+                                  if (v === choice.id) delete nextMap[k];
+                                }
+                                nextMap[currentLeft] = choice.id;
+
+                                setMatchingAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: nextMap,
+                                }));
+
+                                const nextLeft = q.pairs.find(
+                                  (p) => p.id !== currentLeft && !nextMap[p.id],
+                                );
+                                if (nextLeft) {
+                                  setActiveMatchLeft((prev) => ({
+                                    ...prev,
+                                    [q.id]: nextLeft.id,
+                                  }));
+                                }
+                              }}
+                              className={`w-full min-h-[46px] text-right rounded-lg border p-3 flex items-center justify-between gap-2 transition-colors ${
+                                ownerIdx
+                                  ? 'bg-[#E5F1EE] border-[#009179] text-[#163A3A]'
+                                  : 'bg-white border-[#E2ECE9] text-[#3B5A58] hover:bg-[#F6FAF9]'
+                              }`}
+                            >
+                              <span className="text-sm font-medium">
+                                <InlineFormulaText text={choice.right} />
+                              </span>
+                              {ownerIdx && (
+                                <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-full bg-[#006E5A] text-white">
+                                  {ownerIdx}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {q.kind === 'sorting' && (
+                  <>
+                    <h2 className="text-lg font-bold text-[#163A3A] leading-snug">
+                      <InlineFormulaText text={q.prompt} />
+                    </h2>
+                    <div className="space-y-2">
+                      {q.shuffledItems.map((item) => {
+                        const chosenBucket = sortingAnswers[q.id]?.[item.id];
+                        return (
+                          <div
+                            key={item.id}
+                            className={`rounded-lg border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                              submitted && chosenBucket === item.bucketId
+                                ? 'bg-[#E5F1EE]/60 border-[#009179]'
+                                : submitted && chosenBucket !== item.bucketId
+                                  ? 'bg-[#FBEAEC]/60 border-[#B91C3C]'
+                                  : 'bg-[#F6FAF9]/50 border-[#E2ECE9]'
+                            }`}
+                          >
+                            <span className="text-sm font-semibold text-[#163A3A]">
+                              <InlineFormulaText text={item.text} />
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {q.buckets.map((bucket) => {
+                                const isChosen = chosenBucket === bucket.id;
+                                return (
+                                  <button
+                                    key={`${item.id}-${bucket.id}`}
+                                    type="button"
+                                    disabled={submitted}
+                                    onClick={() =>
+                                      setSortingAnswers((prev) => ({
+                                        ...prev,
+                                        [q.id]: {
+                                          ...(prev[q.id] ?? {}),
+                                          [item.id]: bucket.id,
+                                        },
+                                      }))
+                                    }
+                                    className={`min-h-[38px] px-3 py-1 rounded-md text-xs font-bold transition-colors ${
+                                      isChosen
+                                        ? 'bg-[#006E5A] text-white'
+                                        : 'bg-white border border-[#E2ECE9] text-[#3B5A58] hover:bg-[#E5F1EE]'
+                                    }`}
+                                  >
+                                    <InlineFormulaText text={bucket.label} />
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {/* Diagnostic Feedback & Direct Section Link after Submission */}
+                {submitted && (
+                  <div
+                    className={`rounded-lg border p-4 space-y-2 text-sm ${
+                      isCorrect
+                        ? 'bg-[#E5F1EE]/60 border-[#009179] text-[#163A3A]'
+                        : 'bg-[#FBEAEC]/60 border-[#B91C3C]/40 text-[#163A3A]'
+                    }`}
+                  >
+                    <p className="font-bold">
+                      {isCorrect ? 'إجابة صحيحة' : 'تحتاج لمراجعة'}
+                    </p>
+                    <p className="leading-relaxed">
+                      <InlineFormulaText text={q.explanation} />
+                    </p>
+                    {!isCorrect && (
+                      <div className="pt-1">
+                        <Link
+                          href={sectionHref}
+                          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#006E5A] hover:underline"
+                        >
+                          <span>راجع القسم في الدرس</span>
+                          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}
         </div>
 
-        <div className="flex justify-end pt-2">
-          <button
-            type="button"
-            onClick={submitExam}
-            disabled={submitting}
-            className="orchid-btn-primary w-full sm:w-auto min-w-[220px] min-h-[54px] text-base"
-          >
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
-            <span>{submitting ? 'جاري إعداد التقرير...' : 'تسليم الامتحان'}</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      {report && (
-        <section className="orchid-card p-5 sm:p-7 space-y-6 animate-card-enter">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECE9] pb-4">
-            <div className="space-y-1">
-              <span className="text-xs font-bold text-[#006E5A]">
-                تقرير نتيجة الامتحان
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#163A3A]">
-                درجتك: {report.score} من {report.total} ({report.percentage}٪)
-              </h1>
-            </div>
-            <div className="w-20 h-20 rounded-2xl bg-[#E5F1EE] text-[#006E5A] flex items-center justify-center text-2xl font-bold tabular-nums">
-              {report.percentage}٪
-            </div>
-          </div>
-
-          {/* Strongest & Weakest Stations */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {report.strongest && (
-              <div className="rounded-xl border border-[#006E5A]/30 bg-[#E5F1EE]/60 p-4 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#006E5A]">
-                  <TrendingUp className="w-4 h-4" />
-                  <span>أقوى محطة</span>
-                </div>
-                <p className="text-base font-bold text-[#163A3A]">
-                  {report.strongest.label}
-                </p>
-                <p className="text-xs text-[#3B5A58] tabular-nums">
-                  {report.strongest.correct} من {report.strongest.total} (
-                  {report.strongest.pct}٪)
-                </p>
-              </div>
-            )}
-
-            {report.weakest && (
-              <div className="rounded-xl border border-[#B91C3C]/30 bg-[#FBEAEC]/70 p-4 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#B91C3C]">
-                  <TrendingDown className="w-4 h-4" />
-                  <span>أضعف محطة</span>
-                </div>
-                <p className="text-base font-bold text-[#163A3A]">
-                  {report.weakest.label}
-                </p>
-                <p className="text-xs text-[#3B5A58] tabular-nums">
-                  {report.weakest.correct} من {report.weakest.total} (
-                  {report.weakest.pct}٪)
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Station Breakdown */}
-          <div className="space-y-3">
-            <h2 className="text-base font-bold text-[#163A3A]">
-              الأداء حسب المحطة
-            </h2>
-            <ul className="space-y-2.5">
-              {report.breakdown.map((row) => (
-                <li
-                  key={row.stationId}
-                  className="rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-3.5 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#163A3A]">
-                    <span>{row.label}</span>
-                    <span className="tabular-nums text-[#006E5A]">
-                      {row.correct}/{row.total} ({row.pct}٪)
-                    </span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-[#E2ECE9] overflow-hidden">
-                    <div
-                      className="h-full bg-[#006E5A] rounded-full"
-                      style={{ width: `${row.pct}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Lessons to Review */}
-          <div className="space-y-3">
-            <h2 className="text-base font-bold text-[#163A3A]">
-              الدروس المقترح مراجعتها
-            </h2>
-            {report.wrongLessonIds.length === 0 ? (
-              <p className="text-sm text-[#006E5A] font-semibold bg-[#E5F1EE] rounded-xl p-4">
-                أداء رائع! لا توجد دروس تحتاج للمراجعة من هذا الامتحان.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {report.wrongLessonIds.map((lessonId) => (
-                  <li
-                    key={lessonId}
-                    className="rounded-xl border border-[#E2ECE9] bg-[#F6FAF9] p-3.5 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div>
-                      <span className="text-xs font-bold text-[#006E5A]">
-                        الدرس {lessonId}
-                      </span>
-                      <p className="text-sm font-bold text-[#163A3A]">
-                        {lessonTitleMap.get(lessonId) ?? `مراجعة الدرس ${lessonId}`}
-                      </p>
-                    </div>
-                    <Link
-                      href={`/lesson/${lessonId}`}
-                      className="inline-flex items-center gap-1.5 min-h-[48px] px-4 rounded-lg bg-white border border-[#006E5A] text-sm font-bold text-[#006E5A] hover:bg-[#E5F1EE]"
-                    >
-                      <span>راجع الدرس</span>
-                      <ArrowLeft className="w-4 h-4 shrink-0" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-2">
+        {/* Submit Bar */}
+        {!submitted && (
+          <div className="sticky bottom-4 z-10 bg-white/95 backdrop-blur rounded-[12px] border border-[#E2ECE9] px-4 py-3.5 shadow-md flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-[#163A3A]">
+              أجبت عن {answeredCount} من {preparedBank.length} سؤالًا
+            </span>
             <button
               type="button"
-              onClick={() => setPhase('setup')}
-              className="orchid-btn-primary"
+              disabled={answeredCount === 0}
+              onClick={handleSubmitExam}
+              className="orchid-btn-primary text-sm"
             >
-              <RotateCcw className="w-4 h-4 shrink-0" />
-              <span>امتحان جديد</span>
+              تصحيح الاختبار الفوري
             </button>
-            <Link href="/" className="orchid-btn-secondary">
-              العودة للرئيسية
-            </Link>
           </div>
-        </section>
-      )}
-    </div>
+        )}
+      </div>
+    </MindsmithLibrarySidebar>
   );
 }

@@ -1,23 +1,30 @@
 import type {
+  CoursePack,
+  ExamQuestion,
   FlashcardItem,
   LessonPack,
-  QuizItem,
-  StationPack,
-  TermPack,
   UnitPack,
 } from '@/types/curriculum';
-import { PREP3_TERM1_PACK } from './prep3-term1/term';
-import { PREP3_TERM2_PACK } from './prep3-term2/term';
-
-export { PREP3_TERM1_PACK, PREP3_TERM2_PACK };
+import { ACTIVE_PHASE1_COURSE_ID } from './catalog';
+import { ALL_UNIT1_FLASHCARDS } from './prep3-term1-science/flashcards';
+import { SCIENCE_LESSON_1 } from './prep3-term1-science/lesson1';
+import { SCIENCE_LESSON_2 } from './prep3-term1-science/lesson2';
+import { SCIENCE_LESSON_3 } from './prep3-term1-science/lesson3';
+import {
+  SCIENCE_PREP3_TERM1_PACK,
+  UNIT1_SCIENCE_PACK,
+} from './prep3-term1-science/unit1';
+import { UNIT1_EXAM_BANK } from './prep3-term1-science/examBank';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
+  ACTIVE_PHASE1_COURSE_ID,
   CATALOG_GRADES,
   CATALOG_TERMS_META,
   COURSE_CATALOG,
   DEFAULT_COURSE_ID,
   PLATFORM_BRAND,
+  getAllCourseManifests,
   getCourseCatalog,
   getCourseManifest,
   getCoursesByFilter,
@@ -25,126 +32,123 @@ export {
   setStoredActiveCourseId,
 } from './catalog';
 
-export const TERM_1_PACK: TermPack = PREP3_TERM1_PACK;
-export const TERM_2_PACK: TermPack = PREP3_TERM2_PACK;
-export const CATALOG_TERMS: TermPack[] = [PREP3_TERM1_PACK, PREP3_TERM2_PACK];
+export { COURSE_RUBRICS } from './rubrics';
 
-function normalizeLessonId(lessonId: string): string {
-  const trimmed = lessonId.trim();
-  if (/^\d+-\d+$/.test(trimmed)) {
-    return trimmed.replace('-', '.');
+export {
+  ALL_UNIT1_FLASHCARDS,
+  SCIENCE_LESSON_1,
+  SCIENCE_LESSON_2,
+  SCIENCE_LESSON_3,
+  SCIENCE_PREP3_TERM1_PACK,
+  UNIT1_EXAM_BANK,
+  UNIT1_SCIENCE_PACK,
+};
+
+const COURSE_PACK_REGISTRY: Record<string, CoursePack> = {
+  'prep3-term1-science': SCIENCE_PREP3_TERM1_PACK,
+};
+
+export function getAllCoursePacks(): CoursePack[] {
+  return Object.values(COURSE_PACK_REGISTRY);
+}
+
+export function getActivePhase1CoursePack(): CoursePack {
+  return SCIENCE_PREP3_TERM1_PACK;
+}
+
+export function getCoursePackById(courseId: string): CoursePack | undefined {
+  const normalized = typeof courseId === 'string' ? courseId.trim() : '';
+  if (!normalized) return undefined;
+  return Object.hasOwn(COURSE_PACK_REGISTRY, normalized)
+    ? COURSE_PACK_REGISTRY[normalized]
+    : undefined;
+}
+
+export function getAllUnits(
+  courseId: string = ACTIVE_PHASE1_COURSE_ID,
+): UnitPack[] {
+  return getCoursePackById(courseId)?.units ?? [];
+}
+
+export function getAllLessons(
+  courseId: string = ACTIVE_PHASE1_COURSE_ID,
+): LessonPack[] {
+  return getAllUnits(courseId).flatMap((u) => u.lessons);
+}
+
+export function getLessonPack(
+  courseId: string,
+  lessonId: string,
+): LessonPack | undefined {
+  const pack = getCoursePackById(courseId);
+  if (!pack) return undefined;
+  const trimmedLessonId = typeof lessonId === 'string' ? lessonId.trim() : '';
+  for (const unit of pack.units) {
+    const found = unit.lessons.find((l) => l.id === trimmedLessonId);
+    if (found) return found;
   }
-  return trimmed;
-}
-
-export function getTermPack(termId = 'prep3-term1'): TermPack {
-  return (
-    CATALOG_TERMS.find(
-      (t) =>
-        t.id === termId ||
-        t.courseId === termId ||
-        t.id === `prep3-${termId}` ||
-        (termId === 'term-2' && t.id === 'prep3-term2') ||
-        (termId === 'term-1' && t.id === 'prep3-term1'),
-    ) ?? TERM_1_PACK
-  );
-}
-
-export function getAllUnits(termId?: string): UnitPack[] {
-  if (termId) {
-    return getTermPack(termId).units;
-  }
-  return CATALOG_TERMS.flatMap((t) => t.units);
-}
-
-export function getUnitById(unitId: string): UnitPack | undefined {
-  return getAllUnits().find((u) => u.id === unitId);
-}
-
-export function getAllStations(termId?: string): StationPack[] {
-  return getAllUnits(termId).flatMap((u) => u.stations);
-}
-
-export function getStationById(stationId: string): StationPack | undefined {
-  return getAllStations().find((s) => s.id === stationId);
-}
-
-export function getAllLessons(termId?: string): LessonPack[] {
-  return getAllStations(termId).flatMap((s) => s.lessons);
+  return undefined;
 }
 
 export function getLessonById(lessonId: string): LessonPack | undefined {
-  const normalized = normalizeLessonId(lessonId);
-  return getAllLessons().find(
-    (lesson) => lesson.id === lessonId || lesson.id === normalized,
-  );
+  const trimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
+  for (const pack of getAllCoursePacks()) {
+    for (const unit of pack.units) {
+      const found = unit.lessons.find((l) => l.id === trimmed);
+      if (found) return found;
+    }
+  }
+  return undefined;
 }
 
-export function getStationLessons(stationId: string): LessonPack[] {
-  return getStationById(stationId)?.lessons ?? [];
-}
-
-export function getNextLesson(lessonId: string): LessonPack | undefined {
-  const current = getLessonById(lessonId);
-  if (!current) return undefined;
-  const currentTerm = CATALOG_TERMS.find((t) =>
-    t.units.some((u) => u.stations.some((s) => s.id === current.stationId)),
-  );
-  const lessons = currentTerm ? getAllLessons(currentTerm.id) : getAllLessons();
-  const idx = lessons.findIndex((l) => l.id === current.id);
+export function getNextLessonPack(
+  courseId: string,
+  lessonId: string,
+): LessonPack | undefined {
+  const lessons = getAllLessons(courseId);
+  const idx = lessons.findIndex((l) => l.id === lessonId);
   if (idx < 0 || idx >= lessons.length - 1) return undefined;
   return lessons[idx + 1];
 }
 
-export function getPreviousLesson(lessonId: string): LessonPack | undefined {
-  const current = getLessonById(lessonId);
-  if (!current) return undefined;
-  const currentTerm = CATALOG_TERMS.find((t) =>
-    t.units.some((u) => u.stations.some((s) => s.id === current.stationId)),
-  );
-  const lessons = currentTerm ? getAllLessons(currentTerm.id) : getAllLessons();
-  const idx = lessons.findIndex((l) => l.id === current.id);
+export function getPreviousLessonPack(
+  courseId: string,
+  lessonId: string,
+): LessonPack | undefined {
+  const lessons = getAllLessons(courseId);
+  const idx = lessons.findIndex((l) => l.id === lessonId);
   if (idx <= 0) return undefined;
   return lessons[idx - 1];
 }
 
-export function getStationQuizItems(stationId: string): QuizItem[] {
-  return getStationById(stationId)?.quizBank ?? [];
-}
-
-export function getLessonQuizItems(lessonId: string): QuizItem[] {
-  const normalized = normalizeLessonId(lessonId);
-  return getAllStations()
-    .flatMap((s) => s.quizBank)
-    .filter((q) => q.microLessonId === lessonId || q.microLessonId === normalized);
-}
-
-export function getExamQuizPool(
-  stationIds?: string[],
-  limit?: number,
-  termId?: string,
-): QuizItem[] {
-  const stations =
-    stationIds && stationIds.length > 0
-      ? getAllStations().filter((s) => stationIds.includes(s.id))
-      : getAllStations(termId);
-  const items = stations.flatMap((s) => s.quizBank);
-  if (typeof limit === 'number' && limit > 0) {
-    return items.slice(0, limit);
-  }
-  return items;
-}
-
-export function getFlashcardsByStation(
-  stationId?: string,
-  termId?: string,
+export function getFlashcardsForCourse(
+  courseId: string = ACTIVE_PHASE1_COURSE_ID,
+  lessonId?: string,
 ): FlashcardItem[] {
-  if (stationId) {
-    return getStationById(stationId)?.flashcards ?? [];
+  const lessons = getAllLessons(courseId);
+  if (lessonId) {
+    return lessons.find((l) => l.id === lessonId)?.flashcards ?? [];
   }
-  return getAllStations(termId).flatMap((s) => s.flashcards);
+  return lessons.flatMap((l) => l.flashcards);
 }
 
-export function getStationMediaAssets(stationId: string): string[] {
-  return getStationById(stationId)?.mediaAssets ?? [];
+export function getExamBankForCourse(
+  courseId: string = ACTIVE_PHASE1_COURSE_ID,
+): ExamQuestion[] {
+  return getAllUnits(courseId).flatMap((u) => u.examBank);
+}
+
+export function getCourseMediaAssets(
+  courseId: string = ACTIVE_PHASE1_COURSE_ID,
+): string[] {
+  const pack = getCoursePackById(courseId);
+  if (!pack) return [];
+  const all = new Set<string>(pack.mediaAssets ?? []);
+  for (const unit of pack.units) {
+    for (const asset of unit.mediaAssets ?? []) all.add(asset);
+    for (const lesson of unit.lessons) {
+      for (const asset of lesson.mediaAssets ?? []) all.add(asset);
+    }
+  }
+  return Array.from(all);
 }

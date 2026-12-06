@@ -89,10 +89,18 @@ const SCHEMA_STATEMENTS: InStatement[] = [
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (course_id, lesson_id, block_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS grade_rate_limits (
+    ip_key TEXT NOT NULL,
+    window_key TEXT NOT NULL,
+    request_count INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (ip_key, window_key)
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)`,
   `CREATE INDEX IF NOT EXISTS idx_learning_events_user_id ON learning_events(user_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_friction_events_user_id ON friction_events(user_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_grade_rate_limits_updated_at ON grade_rate_limits(updated_at)`,
 ];
 
 const globalForSchema = globalThis as typeof globalThis & {

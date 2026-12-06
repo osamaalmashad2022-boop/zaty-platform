@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 
 @theme inline {
   --color-orchid-page: #F6FAF9;
@@ -6,24 +7,23 @@
   --color-orchid-border: #E2ECE9;
   --color-orchid-header: #163A3A;
   --color-orchid-body: #3B5A58;
+  --color-orchid-ring: #009179;
   --color-orchid-accent: #006E5A;
   --color-orchid-accent-light: #E5F1EE;
+  --color-orchid-coral: #E14B63;
   --color-orchid-secondary: #B91C3C;
   --color-orchid-secondary-light: #FBEAEC;
   --color-orchid-code: #0F2929;
 
-  /* Zaty Modern Brand Tokens */
+  /* Zaty Brand Tokens */
   --color-zaty-primary: #006E5A;
   --color-zaty-primary-deep: #003D32;
   --color-zaty-primary-light: #E6F4F1;
-  --color-zaty-accent: #00D2B2;
-  --color-zaty-streak-from: #FF5A1F;
-  --color-zaty-streak-to: #FFA800;
+  --color-zaty-accent: #009179;
   --color-zaty-success: #10B981;
-  --color-zaty-code-bg: #0B131B;
-  --color-zaty-canvas: #F8FAF9;
-  --color-zaty-header: #112927;
-  --color-zaty-body: #334D4A;
+  --color-zaty-canvas: #F6FAF9;
+  --color-zaty-header: #163A3A;
+  --color-zaty-body: #3B5A58;
 
   --font-sans: var(--font-ibm-plex-sans-arabic), "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
@@ -36,8 +36,10 @@
   --orchid-border: #E2ECE9;
   --orchid-header: #163A3A;
   --orchid-body: #3B5A58;
+  --orchid-ring: #009179;
   --orchid-accent: #006E5A;
   --orchid-accent-light: #E5F1EE;
+  --orchid-coral: #E14B63;
   --orchid-secondary: #B91C3C;
   --orchid-secondary-light: #FBEAEC;
   --orchid-code: #0F2929;
@@ -46,17 +48,14 @@
   --zaty-primary: #006E5A;
   --zaty-primary-deep: #003D32;
   --zaty-primary-light: #E6F4F1;
-  --zaty-accent: #00D2B2;
-  --zaty-streak-from: #FF5A1F;
-  --zaty-streak-to: #FFA800;
+  --zaty-accent: #009179;
   --zaty-success: #10B981;
-  --zaty-code-bg: #0B131B;
-  --zaty-canvas: #F8FAF9;
-  --zaty-header: #112927;
-  --zaty-body: #334D4A;
+  --zaty-canvas: #F6FAF9;
+  --zaty-header: #163A3A;
+  --zaty-body: #3B5A58;
 
-  --card-shadow: 0 10px 25px -5px rgba(0, 110, 90, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
-  --clay-shadow: 0 10px 25px -5px rgba(0, 110, 90, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03), inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+  --clay-shadow: 0 2px 10px -2px rgba(22, 58, 58, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 @layer base {
@@ -79,7 +78,7 @@
     color: var(--orchid-body);
     font-family: var(--font-sans);
     font-size: 17px;
-    line-height: 1.75;
+    line-height: 1.7;
     min-height: 100dvh;
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
@@ -108,18 +107,41 @@
   }
 }
 
+/* Strictly isolate chemical & mathematical formulas LTR inside RTL prose */
+.formula-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+.formula-ltr .katex,
+.katex {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-size: 1.04em;
+}
+
+.formula-ltr .katex-display {
+  direction: ltr;
+  unicode-bidi: isolate;
+  margin: 0.65rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
 .orchid-card,
 .zaty-card-clay {
   background-color: var(--orchid-card);
   border: 1px solid var(--orchid-border);
-  border-radius: 1rem;
+  border-radius: 12px;
   box-shadow: var(--clay-shadow);
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease;
 }
 
 .orchid-card:hover,
 .zaty-card-clay:hover {
-  box-shadow: 0 14px 28px -6px rgba(0, 110, 90, 0.08), 0 10px 12px -5px rgba(0, 0, 0, 0.04), inset 0 1.5px 0 0 rgba(255, 255, 255, 1);
+  box-shadow: 0 8px 20px -4px rgba(0, 110, 90, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
 .orchid-btn-primary,
@@ -129,33 +151,29 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 48px;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.75rem;
+  padding: 0.75rem 1.35rem;
+  border-radius: 8px;
   background-color: var(--orchid-accent);
   color: #FFFFFF;
   font-weight: 700;
-  box-shadow: 0 4px 0 var(--zaty-primary-deep);
-  transition: all 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 150ms ease, transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms ease;
   user-select: none;
 }
 
 .orchid-btn-primary:hover:not(:disabled),
 .zaty-btn-primary:hover:not(:disabled) {
-  background-color: #007A66;
-  box-shadow: 0 4px 0 var(--zaty-primary-deep);
+  background-color: #005A49;
 }
 
 .orchid-btn-primary:active:not(:disabled),
 .zaty-btn-primary:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 var(--zaty-primary-deep);
+  transform: translateY(1px);
 }
 
 .orchid-btn-primary:disabled,
 .zaty-btn-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  box-shadow: none;
   transform: none;
 }
 
@@ -164,9 +182,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 48px;
-  padding: 0.75rem 1.25rem;
-  border-radius: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 1.2rem;
+  border-radius: 8px;
   background-color: var(--orchid-card);
   color: var(--orchid-header);
   border: 1px solid var(--orchid-border);
@@ -199,7 +217,7 @@
   animation: cardEnter 220ms ease-out both;
 }
 
-/* Perspective helper for flashcards */
+/* Perspective helpers for 3D flashcards */
 .perspective-1000 {
   perspective: 1000px;
 }
@@ -220,11 +238,9 @@
 @keyframes streakPulse {
   0%, 100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 4px rgba(255, 122, 89, 0.4));
   }
   50% {
-    transform: scale(1.08);
-    filter: drop-shadow(0 0 10px rgba(255, 122, 89, 0.75));
+    transform: scale(1.06);
   }
 }
 

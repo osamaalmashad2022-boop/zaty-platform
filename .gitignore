@@ -13,6 +13,7 @@ next-env.d.ts
 
 # Environment & local databases
 .env*
+!.env.example
 *.db
 *.sqlite*
 
@@ -31,3 +32,12 @@ _____________________________________________________________________/
 # Scratch directory
 scratch/
 scratch_downloads/
+
+# Raw captures, PDFs, and local tool state
+.superpowers/
+download.md
+download (*).md
+download (*)/
+*.pdf
+.idea/
+scripts/__pycache__/

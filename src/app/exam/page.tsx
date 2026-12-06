@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CATALOG_TERMS, getExamQuizPool } from '@/content';
+import { getActivePhase1CoursePack, getExamBankForCourse } from '@/content';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -13,9 +13,9 @@ import {
 import { ExamClient } from '@/app/_components/ExamClient';
 
 const EXAM_URL = canonicalUrl('/exam');
-const EXAM_TITLE = 'الامتحان الشامل';
+const EXAM_TITLE = 'اختبار الوحدة الأولى';
 const EXAM_DESCRIPTION =
-  'امتحان تجريبي مختلط بمؤقت هادئ يغطي محطات مقرر الكمبيوتر وتكنولوجيا المعلومات للصف الثالث الإعدادي مع تقرير نقاط القوة والضعف بدون إنترنت.';
+  'اختبار موضوعي شامل لوحدة التفاعلات الكيميائية وآثارها البيئية (الصف الثالث الإعدادي ٢٠٢٧) يعمل ١٠٠٪ بدون إنترنت مع تصحيح فوري وروابط مراجعة مباشرة.';
 
 export const metadata: Metadata = {
   title: EXAM_TITLE,
@@ -51,19 +51,8 @@ export const metadata: Metadata = {
 };
 
 export default function ExamPage() {
-  const stations = CATALOG_TERMS.flatMap((term) =>
-    term.units.flatMap((u) =>
-      u.stations.map((s) => ({
-        id: s.id,
-        number: s.number,
-        title: s.title,
-        termId: term.id,
-        packId: term.courseId || term.id,
-        lessons: s.lessons.map((l) => ({ id: l.id, title: l.title })),
-      })),
-    ),
-  );
-  const quizPool = getExamQuizPool();
+  const coursePack = getActivePhase1CoursePack();
+  const examBank = getExamBankForCourse(coursePack.courseId);
 
-  return <ExamClient stations={stations} quizPool={quizPool} />;
+  return <ExamClient coursePack={coursePack} examBank={examBank} />;
 }

@@ -5,24 +5,39 @@ import type {
   BlockType,
   CachedLessonRecord,
   CardViewedPayload,
+  CoursePack,
+  CourseProgressSummary,
   FlashcardReviewState,
   FlashcardReviewedPayload,
   FrictionEvent,
   FrictionSummary,
+  LastVisitedPointer,
   LearnerStats,
   LearningEvent,
   LearningEventType,
   LessonCompletedPayload,
   LessonPack,
+  LessonProgressSummary,
+  LessonTile,
   QuizAttemptSummary,
   QuizSubmittedPayload,
+  SectionProgressSummary,
   StationProgressSummary,
   StationUnlockedPayload,
 } from '@/types/curriculum';
-import { COURSE_CATALOG, DEFAULT_COURSE_ID } from '@/content/catalog';
 import { getDb, isIndexedDbAvailable, type IctDatabase } from './db';
 
+export const DEFAULT_COURSE_ID = 'prep3-term1';
+export const ACTIVE_PHASE1_COURSE_ID = 'prep3-term1-science';
 export const TERM2_COURSE_ID = 'prep3-term2-ict';
+export const SCIENCE_PHASE1_COURSE_ID = 'prep3-term1-science';
+export const ICT_TERM1_COURSE_ID = 'prep3-term1-ict';
+
+const BACKUP_PREFIX = 'SL1:';
+const REFLECTION_PREF_PREFIX = 'reflection:';
+const REFLECTION_LS_PREFIX = 'zaty_reflection_';
+const LAST_VISITED_PREF_PREFIX = 'last_visited_';
+const MAX_REFLECTION_LENGTH = 4000;
 
 export const VALID_LEARNING_EVENT_TYPES: ReadonlySet<LearningEventType> = new Set([
   'card_viewed',
@@ -34,11 +49,26 @@ export const VALID_LEARNING_EVENT_TYPES: ReadonlySet<LearningEventType> = new Se
 ]);
 
 export const VALID_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set([
-  'heroHook',
+  // Phase 1 Mindsmith tiles
+  'heroBanner',
   'richText',
+  'imageTile',
+  'mediaPlayer',
+  'dataTable',
+  'accordion',
+  'tabs',
+  'staircaseList',
+  'checklist',
+  'flashcards',
+  'sortingBuckets',
+  'matchingPairs',
+  'mcqQuestion',
+  'shortAnswer',
+  'reflectionRecall',
+  // Legacy ICT block identifiers (preserved for sync/backup compatibility)
+  'heroHook',
   'listBlock',
   'imageBlock',
-  'mediaPlayer',
   'codeView',
   'processStepper',
   'tableBlock',
@@ -47,8 +77,6 @@ export const VALID_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set([
   'comparisonTabs',
   'calloutWarning',
   'quizQuestion',
-  'sortingBuckets',
-  'matchingPairs',
   'orderFlowBuilder',
   'codeLab',
   'predictOutput',
@@ -73,6 +101,8 @@ export const normalizeCourseId = canonicalCourseId;
 
 export function resolveCourseIdForStation(stationId?: string | null): string {
   const trimmed = typeof stationId === 'string' ? stationId.trim() : '';
+  if (/^sci-p3t1-/i.test(trimmed)) return SCIENCE_PHASE1_COURSE_ID;
+  if (/^ict-p3t1-/i.test(trimmed)) return ICT_TERM1_COURSE_ID;
   const match = /^station-(\d+)$/i.exec(trimmed);
   if (match) {
     const num = Number.parseInt(match[1], 10);
@@ -84,6 +114,8 @@ export function resolveCourseIdForStation(stationId?: string | null): string {
 
 export function resolveCourseIdForLesson(lessonId?: string | null): string {
   const trimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
+  if (/^sci-p3t1-/i.test(trimmed)) return SCIENCE_PHASE1_COURSE_ID;
+  if (/^ict-p3t1-/i.test(trimmed)) return ICT_TERM1_COURSE_ID;
   const lessonMatch = /^(\d+)\./.exec(trimmed);
   if (lessonMatch) {
     const stationNum = Number.parseInt(lessonMatch[1], 10);
@@ -100,7 +132,14 @@ export function inferCourseIdFromIds(
   stationId?: string | null,
   lessonId?: string | null,
 ): string | null {
+  const lsTrimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
+  if (/^sci-p3t1-/i.test(lsTrimmed)) return SCIENCE_PHASE1_COURSE_ID;
+  if (/^ict-p3t1-/i.test(lsTrimmed)) return ICT_TERM1_COURSE_ID;
+
   const stTrimmed = typeof stationId === 'string' ? stationId.trim() : '';
+  if (/^sci-p3t1-/i.test(stTrimmed)) return SCIENCE_PHASE1_COURSE_ID;
+  if (/^ict-p3t1-/i.test(stTrimmed)) return ICT_TERM1_COURSE_ID;
+
   const stMatch = /^station-(\d+)$/i.exec(stTrimmed);
   if (stMatch) {
     const num = Number.parseInt(stMatch[1], 10);
@@ -108,7 +147,6 @@ export function inferCourseIdFromIds(
     if (num >= 1 && num <= 9) return DEFAULT_COURSE_ID;
   }
 
-  const lsTrimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
   const lsMatch = /^(\d+)\./.exec(lsTrimmed);
   if (lsMatch) {
     const num = Number.parseInt(lsMatch[1], 10);
@@ -195,20 +233,20 @@ export interface BadgeDefinition {
 export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: 'first_lesson',
-    title: 'بداية المبرمج',
-    description: 'أكمل أول درس مصغّر لك في المنصة',
+    title: 'بداية المتعلم',
+    description: 'أكمل أول درس لك في المنصة',
     icon: 'Rocket',
   },
   {
     id: 'first_station',
-    title: 'أول محطة',
-    description: 'أنهِ جميع الدروس المصغّرة لأول محطة كاملة',
+    title: 'أول وحدة',
+    description: 'أنهِ جميع دروس أول محطة كاملة',
     icon: 'Flag',
   },
   {
     id: 'perfect_quiz',
     title: 'علامة كاملة',
-    description: 'احصل على ١٠٠٪ في اختبار محطة أو امتحان',
+    description: 'احصل على ١٠٠٪ في اختبار وحدة أو تقييم',
     icon: 'Award',
   },
   {
@@ -220,13 +258,13 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: 'unit_1_hero',
     title: 'بطل الوحدة الأولى',
-    description: 'أكمل جميع دروس الوحدة الأولى (١٩ درسًا)',
+    description: 'أكمل جميع دروس الوحدة الأولى',
     icon: 'Trophy',
   },
   {
     id: 'term_1_complete',
     title: 'ختام الترم الأول',
-    description: 'أكمل جميع دروس الترم الأول (٢٩ درسًا)',
+    description: 'أكمل جميع دروس الترم الأول',
     icon: 'Crown',
   },
 ];
@@ -249,21 +287,23 @@ export function getBadgeDefinitions(
       return {
         ...def,
         title: 'بطل الوحدة الثالثة',
-        description: 'أكمل جميع دروس الوحدة الثالثة (٩ دروس)',
+        description: 'أكمل جميع دروس الوحدة الثالثة',
       };
     }
     if (def.id === 'term_1_complete') {
       return {
         ...def,
         title: 'ختام الترم الثاني',
-        description: 'أكمل جميع دروس الترم الثاني (١٨ درسًا)',
+        description: 'أكمل جميع دروس الترم الثاني',
       };
     }
     return def;
   });
 }
 
-const BACKUP_PREFIX = 'SL1:';
+// ---------------------------------------------------------------------------
+// Date, ID & Safety Helpers
+// ---------------------------------------------------------------------------
 
 export function getCairoDate(timestamp: number | Date = Date.now()): string {
   const dateObj = timestamp instanceof Date ? timestamp : new Date(timestamp);
@@ -292,7 +332,10 @@ export function addDaysToCairoDate(cairoDate: string, deltaDays: number): string
 }
 
 export function createEventId(prefix = 'evt'): string {
-  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function') {
+  if (
+    typeof globalThis.crypto !== 'undefined' &&
+    typeof globalThis.crypto.randomUUID === 'function'
+  ) {
     return `${prefix}_${globalThis.crypto.randomUUID()}`;
   }
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -309,6 +352,158 @@ function safeParseJson<T>(raw: string): T | null {
 function resolveDb(dbOverride?: IctDatabase): IctDatabase {
   return dbOverride ?? getDb();
 }
+
+const MAX_IMPORTED_METRIC_VALUE = 1_000_000;
+const MAX_IMPORTED_XP_AWARDED = 100_000;
+const MAX_TOTAL_XP = 1_000_000_000;
+export const MAX_TIMESTAMP_MS = 8_640_000_000_000_000;
+
+export function isValidTimestampMs(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= MAX_TIMESTAMP_MS
+  );
+}
+
+export const FORBIDDEN_PROTOTYPE_KEYS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'toString',
+  'valueOf',
+  'hasOwnProperty',
+  'toLocaleString',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  '__defineGetter__',
+  '__defineSetter__',
+  '__lookupGetter__',
+  '__lookupSetter__',
+]);
+
+const KNOWN_BACKUP_COURSE_IDS = new Set([
+  'prep3-term1',
+  'prep3-term2',
+  'prep3-term2-ict',
+  'term-1',
+  'term-2',
+  'prep3-term1-science',
+  'prep3-term1-ict',
+]);
+
+const MAX_BACKUP_CODE_LENGTH = 2_000_000;
+const MAX_BACKUP_EVENTS = 10_000;
+const MAX_PAYLOAD_JSON_BYTES = 16_384;
+const SAFE_EVENT_ID_RE = /^[a-zA-Z0-9._:-]{1,128}$/;
+const SAFE_CURRICULUM_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+const SAFE_BLOCK_ID_RE = /^[a-zA-Z0-9._:-]{1,64}$/;
+const CAIRO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function sanitizeJsonValue(value: unknown): unknown {
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(sanitizeJsonValue);
+  }
+  if (typeof value === 'object') {
+    const out = Object.create(null) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(value)) {
+      if (FORBIDDEN_PROTOTYPE_KEYS.has(k) || v === undefined) continue;
+      out[k] = sanitizeJsonValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+export function sanitizePlainObject(
+  input: Record<string, unknown>,
+): Record<string, unknown> {
+  return sanitizeJsonValue(input) as Record<string, unknown>;
+}
+
+export function isSafeEventId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    SAFE_EVENT_ID_RE.test(value) &&
+    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
+  );
+}
+
+export function isSafeCurriculumId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    SAFE_CURRICULUM_ID_RE.test(value) &&
+    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
+  );
+}
+
+export function isSafeBlockId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    SAFE_BLOCK_ID_RE.test(value) &&
+    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
+  );
+}
+
+export function resolveBackupCourseId(
+  rawCourseId: unknown,
+  stationId?: string,
+  lessonId?: string,
+): string | null {
+  if (rawCourseId === undefined || rawCourseId === null) {
+    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
+  }
+  if (typeof rawCourseId !== 'string') {
+    return null;
+  }
+  const trimmed = rawCourseId.trim();
+  if (!trimmed) {
+    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
+  }
+  if (FORBIDDEN_PROTOTYPE_KEYS.has(trimmed) || !KNOWN_BACKUP_COURSE_IDS.has(trimmed)) {
+    return null;
+  }
+  return canonicalCourseId(trimmed);
+}
+
+export function isValidCairoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !CAIRO_DATE_RE.test(value)) {
+    return false;
+  }
+  const [y, m, d] = value.split('-').map((n) => Number.parseInt(n, 10));
+  if (m < 1 || m > 12 || d < 1 || d > 31) {
+    return false;
+  }
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  return (
+    probe.getUTCFullYear() === y &&
+    probe.getUTCMonth() + 1 === m &&
+    probe.getUTCDate() === d
+  );
+}
+
+export function sanitizeErrorKind(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value
+    .replace(/[<>]/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, 64);
+  return cleaned || undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Weak Spots & CoursePack Progress Derivation (Phase 1 Mindsmith Engine)
+// ---------------------------------------------------------------------------
 
 export function deriveWeakSpots(frictionEvents: FrictionEvent[]): FrictionSummary[] {
   const uniqueMap = new Map<string, FrictionEvent>();
@@ -356,19 +551,231 @@ export function deriveWeakSpots(frictionEvents: FrictionEvent[]): FrictionSummar
     });
 }
 
-const MAX_IMPORTED_METRIC_VALUE = 1_000_000;
-const MAX_IMPORTED_XP_AWARDED = 100_000;
-const MAX_TOTAL_XP = 1_000_000_000;
-export const MAX_TIMESTAMP_MS = 8_640_000_000_000_000;
-
-export function isValidTimestampMs(value: unknown): value is number {
+export function isTrackedTile(tile: LessonTile): boolean {
+  if (tile.trackProgress === false) return false;
+  if (tile.trackProgress === true) return true;
+  if (tile.type === 'shortAnswer') {
+    return !tile.data.ungraded;
+  }
   return (
-    typeof value === 'number' &&
-    Number.isFinite(value) &&
-    value >= 0 &&
-    value <= MAX_TIMESTAMP_MS
+    tile.type === 'mcqQuestion' ||
+    tile.type === 'sortingBuckets' ||
+    tile.type === 'matchingPairs'
   );
 }
+
+export function deriveCourseProgressSummary(
+  coursePack: CoursePack,
+  events: LearningEvent[],
+  frictionEvents: FrictionEvent[] = [],
+  storedLastVisited?: LastVisitedPointer | null,
+): CourseProgressSummary {
+  const targetCourseId = canonicalCourseId(coursePack.courseId || coursePack.id);
+  const filteredEvents = events.filter(
+    (e) =>
+      canonicalCourseId(
+        e.courseId ?? inferCourseIdFromIds(e.stationId, e.lessonId) ?? DEFAULT_COURSE_ID,
+      ) === targetCourseId,
+  );
+  const filteredFriction = frictionEvents.filter(
+    (f) =>
+      canonicalCourseId(
+        f.courseId ?? inferCourseIdFromIds(f.stationId, f.lessonId) ?? DEFAULT_COURSE_ID,
+      ) === targetCourseId,
+  );
+
+  const dedupedEvents = new Map<string, LearningEvent>();
+  for (const evt of filteredEvents) {
+    if (!dedupedEvents.has(evt.eventId)) {
+      dedupedEvents.set(evt.eventId, evt);
+    }
+  }
+  const orderedEvents = Array.from(dedupedEvents.values()).sort((a, b) => {
+    if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+    return a.eventId.localeCompare(b.eventId);
+  });
+
+  const visitedSectionsByLesson = new Map<string, Set<string>>();
+  const completedTilesByLesson = new Map<string, Set<string>>();
+  const completedLessonSet = new Set<string>();
+  const flashcardStates: Record<string, FlashcardReviewState> = Object.create(null);
+  let latestEventVisited: LastVisitedPointer | null = null;
+
+  for (const evt of orderedEvents) {
+    if (evt.type === 'card_viewed') {
+      const payload = safeParseJson<CardViewedPayload>(evt.payloadJson);
+      if (!payload || typeof payload.cardId !== 'string' || !payload.cardId) continue;
+      let set = visitedSectionsByLesson.get(evt.lessonId);
+      if (!set) {
+        set = new Set<string>();
+        visitedSectionsByLesson.set(evt.lessonId, set);
+      }
+      set.add(payload.cardId);
+      latestEventVisited = {
+        courseId: targetCourseId,
+        lessonId: evt.lessonId,
+        sectionId: payload.cardId,
+        updatedAt: evt.createdAt,
+      };
+    } else if (evt.type === 'activity_attempt') {
+      const payload = safeParseJson<ActivityAttemptPayload>(evt.payloadJson);
+      if (!payload || typeof payload.blockId !== 'string' || !payload.blockId) continue;
+      if (payload.isCorrect) {
+        let set = completedTilesByLesson.get(evt.lessonId);
+        if (!set) {
+          set = new Set<string>();
+          completedTilesByLesson.set(evt.lessonId, set);
+        }
+        set.add(payload.blockId);
+      }
+    } else if (evt.type === 'lesson_completed') {
+      completedLessonSet.add(evt.lessonId);
+    } else if (evt.type === 'flashcard_reviewed') {
+      const payload = safeParseJson<FlashcardReviewedPayload>(evt.payloadJson);
+      if (!payload || typeof payload.cardId !== 'string' || !payload.cardId) continue;
+      const prev = Object.hasOwn(flashcardStates, payload.cardId)
+        ? flashcardStates[payload.cardId]
+        : undefined;
+      flashcardStates[payload.cardId] = {
+        cardId: payload.cardId,
+        status: payload.result === 'known' ? 'known' : 'review_again',
+        reviewCount: (prev?.reviewCount ?? 0) + 1,
+        lastReviewedAt: evt.createdAt,
+      };
+    }
+  }
+
+  const allLessons = coursePack.units.flatMap((u) => u.lessons);
+  const lessons: Record<string, LessonProgressSummary> = Object.create(null);
+  let lessonPercentSum = 0;
+
+  for (const lesson of allLessons) {
+    const visitedSet = visitedSectionsByLesson.get(lesson.id) ?? new Set<string>();
+    const completedTileSet = completedTilesByLesson.get(lesson.id) ?? new Set<string>();
+    const sections: Record<string, SectionProgressSummary> = Object.create(null);
+
+    let sectionPercentSum = 0;
+    let visitedSectionsCount = 0;
+    let lessonCompletedTracked = 0;
+    let lessonTotalTracked = 0;
+
+    for (const section of lesson.sections) {
+      const trackedTiles = section.tiles.filter(isTrackedTile);
+      const totalTracked = trackedTiles.length;
+      const completedTracked = trackedTiles.filter((t) =>
+        completedTileSet.has(t.id),
+      ).length;
+      const visited = visitedSet.has(section.id);
+
+      const rawPct =
+        totalTracked === 0
+          ? visited
+            ? 100
+            : 0
+          : Math.round((((visited ? 1 : 0) + completedTracked) / (1 + totalTracked)) * 100);
+      const percent = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
+
+      sections[section.id] = {
+        sectionId: section.id,
+        visited,
+        completedTrackedTiles: completedTracked,
+        totalTrackedTiles: totalTracked,
+        percent,
+      };
+
+      if (visited) visitedSectionsCount += 1;
+      lessonCompletedTracked += completedTracked;
+      lessonTotalTracked += totalTracked;
+      sectionPercentSum += percent;
+    }
+
+    const totalSections = lesson.sections.length;
+    const lessonPercent =
+      totalSections > 0 ? Math.round(sectionPercentSum / totalSections) : 0;
+    const isCompleted =
+      completedLessonSet.has(lesson.id) ||
+      (totalSections > 0 &&
+        lesson.sections.every((s) => sections[s.id]?.percent === 100));
+
+    lessons[lesson.id] = {
+      lessonId: lesson.id,
+      percent: lessonPercent,
+      visitedSections: visitedSectionsCount,
+      totalSections,
+      completedTrackedTiles: lessonCompletedTracked,
+      totalTrackedTiles: lessonTotalTracked,
+      isCompleted,
+      sections,
+    };
+    lessonPercentSum += lessonPercent;
+  }
+
+  const overallPercent =
+    allLessons.length > 0 ? Math.round(lessonPercentSum / allLessons.length) : 0;
+
+  const isValidPointer = (ptr: LastVisitedPointer | null | undefined): ptr is LastVisitedPointer => {
+    if (!ptr) return false;
+    const targetLesson = allLessons.find((l) => l.id === ptr.lessonId);
+    if (!targetLesson) return false;
+    return targetLesson.sections.some((s) => s.id === ptr.sectionId);
+  };
+
+  const lastVisited = isValidPointer(storedLastVisited)
+    ? storedLastVisited
+    : isValidPointer(latestEventVisited)
+      ? latestEventVisited
+      : null;
+
+  return {
+    courseId: targetCourseId,
+    overallPercent,
+    lessons,
+    lastVisited,
+    flashcardStates,
+    weakSpots: deriveWeakSpots(filteredFriction),
+  };
+}
+
+export async function getCourseProgressSummary(
+  coursePack: CoursePack,
+  dbOverride?: IctDatabase,
+): Promise<CourseProgressSummary> {
+  const targetCourseId = canonicalCourseId(coursePack.courseId || coursePack.id);
+  if (!dbOverride && !isIndexedDbAvailable()) {
+    return deriveCourseProgressSummary(coursePack, [], [], null);
+  }
+  const db = resolveDb(dbOverride);
+  const [events, friction, lastVisitedPref] = await Promise.all([
+    db.learningEvents.toArray(),
+    db.frictionEvents.toArray(),
+    db.preferences
+      ? db.preferences.get(`${LAST_VISITED_PREF_PREFIX}${targetCourseId}`).catch(() => undefined)
+      : Promise.resolve(undefined),
+  ]);
+
+  let storedLastVisited: LastVisitedPointer | null = null;
+  if (lastVisitedPref?.value) {
+    const parsed = safeParseJson<LastVisitedPointer>(lastVisitedPref.value);
+    if (
+      parsed &&
+      typeof parsed.lessonId === 'string' &&
+      typeof parsed.sectionId === 'string'
+    ) {
+      storedLastVisited = {
+        courseId: targetCourseId,
+        lessonId: parsed.lessonId,
+        sectionId: parsed.sectionId,
+        updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : lastVisitedPref.updatedAt,
+      };
+    }
+  }
+
+  return deriveCourseProgressSummary(coursePack, events, friction, storedLastVisited);
+}
+
+// ---------------------------------------------------------------------------
+// Preserved Backend Compatibility Stats Derivation (syncAndAuth / cloudSync)
+// ---------------------------------------------------------------------------
 
 export function deriveLearnerStats(
   events: LearningEvent[],
@@ -549,7 +956,8 @@ export function deriveLearnerStats(
           typeof payload.stationBreakdown === 'object' &&
           !Array.isArray(payload.stationBreakdown)
         ) {
-          const cleanedBreakdown: Record<string, { correct: number; total: number }> = Object.create(null);
+          const cleanedBreakdown: Record<string, { correct: number; total: number }> =
+            Object.create(null);
           for (const [key, val] of Object.entries(payload.stationBreakdown)) {
             if (FORBIDDEN_PROTOTYPE_KEYS.has(key)) continue;
             if (val && typeof val === 'object' && !Array.isArray(val)) {
@@ -627,7 +1035,6 @@ export function deriveLearnerStats(
     }
   }
 
-  // Station progress derivation
   const stationProgress: Record<string, StationProgressSummary> = Object.create(null);
   let firstStationCompletedAt: number | null = null;
 
@@ -666,7 +1073,6 @@ export function deriveLearnerStats(
     }
   }
 
-  // Streak derivation using Cairo calendar dates
   const sortedDates = Array.from(activeDates.keys()).sort();
   let longestStreakDays = 0;
   let threeDayStreakAt: number | null = null;
@@ -704,7 +1110,6 @@ export function deriveLearnerStats(
   const lastActiveCairoDate =
     sortedDates.length > 0 ? sortedDates[sortedDates.length - 1] : null;
 
-  // Unit 1 & Term 1 completion timestamps
   const unit1Lessons = topology.unit1Stations.flatMap(
     (s) => topology.stationLessons[s] ?? [],
   );
@@ -849,6 +1254,82 @@ export async function recordLearningEvent(
   return event;
 }
 
+export async function recordSectionViewed(
+  courseId: string,
+  lessonId: string,
+  sectionId: string,
+  sectionIndex: number,
+  totalSections: number,
+  dbOverride?: IctDatabase,
+  createdAt?: number,
+): Promise<LearningEvent> {
+  const resolvedCourseId = canonicalCourseId(courseId);
+  const ts = createdAt ?? Date.now();
+  const event = await recordLearningEvent(
+    {
+      type: 'card_viewed',
+      courseId: resolvedCourseId,
+      lessonId,
+      stationId: lessonId,
+      payload: {
+        cardId: sectionId,
+        cardIndex: sectionIndex,
+        totalCards: totalSections,
+      } satisfies CardViewedPayload,
+      createdAt: ts,
+    },
+    dbOverride,
+  );
+
+  try {
+    const db = resolveDb(dbOverride);
+    if (db.preferences && typeof db.preferences.put === 'function') {
+      await db.preferences.put({
+        key: `${LAST_VISITED_PREF_PREFIX}${resolvedCourseId}`,
+        value: JSON.stringify({
+          courseId: resolvedCourseId,
+          lessonId,
+          sectionId,
+          updatedAt: ts,
+        } satisfies LastVisitedPointer),
+        updatedAt: ts,
+      });
+    }
+  } catch {
+    // Non-fatal: event log still preserves last-visited fallback
+  }
+
+  return event;
+}
+
+export async function recordTileAttempt(
+  courseId: string,
+  lessonId: string,
+  sectionId: string,
+  tileId: string,
+  tileType: BlockType | 'quiz',
+  isCorrect: boolean,
+  attemptNumber: number,
+  errorKind?: string,
+  dbOverride?: IctDatabase,
+  createdAt?: number,
+): Promise<LearningEvent> {
+  return recordActivityAttempt(
+    lessonId,
+    sectionId,
+    {
+      blockId: tileId,
+      blockType: tileType,
+      isCorrect,
+      attemptNumber,
+      errorKind,
+    },
+    dbOverride,
+    createdAt,
+    courseId,
+  );
+}
+
 export async function recordCardViewed(
   lessonId: string,
   stationId: string,
@@ -973,6 +1454,86 @@ export async function recordStationUnlocked(
   );
 }
 
+// ---------------------------------------------------------------------------
+// Reflection Persistence (Opening -> Closing Stance Recall)
+// ---------------------------------------------------------------------------
+
+export async function saveReflectionResponse(
+  key: string,
+  text: string,
+  dbOverride?: IctDatabase,
+): Promise<void> {
+  if (!isSafeBlockId(key)) {
+    throw new Error('معرّف التأمل غير صالح.');
+  }
+  const normalizedText = String(text ?? '').trim().slice(0, MAX_REFLECTION_LENGTH);
+  const now = Date.now();
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      if (normalizedText) {
+        window.localStorage.setItem(`${REFLECTION_LS_PREFIX}${key}`, normalizedText);
+      } else {
+        window.localStorage.removeItem(`${REFLECTION_LS_PREFIX}${key}`);
+      }
+    } catch {
+      // Ignore storage quota or private mode failures
+    }
+  }
+
+  if (!dbOverride && !isIndexedDbAvailable()) {
+    return;
+  }
+
+  const db = resolveDb(dbOverride);
+  if (db.preferences) {
+    const prefKey = `${REFLECTION_PREF_PREFIX}${key}`;
+    if (normalizedText) {
+      await db.preferences.put({
+        key: prefKey,
+        value: normalizedText,
+        updatedAt: now,
+      });
+    } else {
+      await db.preferences.delete(prefKey);
+    }
+  }
+}
+
+export async function getReflectionResponse(
+  key: string,
+  dbOverride?: IctDatabase,
+): Promise<string | null> {
+  if (!isSafeBlockId(key)) return null;
+
+  if (dbOverride || isIndexedDbAvailable()) {
+    try {
+      const db = resolveDb(dbOverride);
+      if (db.preferences) {
+        const record = await db.preferences.get(`${REFLECTION_PREF_PREFIX}${key}`);
+        if (record && typeof record.value === 'string' && record.value.trim()) {
+          return record.value;
+        }
+      }
+    } catch {
+      // Fall back to localStorage
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const raw = window.localStorage.getItem(`${REFLECTION_LS_PREFIX}${key}`);
+      if (raw && raw.trim()) {
+        return raw;
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }
+
+  return null;
+}
+
 export async function getAllLearningEvents(
   dbOverride?: IctDatabase,
 ): Promise<LearningEvent[]> {
@@ -1045,8 +1606,26 @@ export async function clearAllProgress(dbOverride?: IctDatabase): Promise<void> 
         await db.learningEvents.clear();
         await db.frictionEvents.clear();
         await db.preferences.where('key').startsWith('cloud_sync_').delete();
+        await db.preferences.where('key').startsWith(LAST_VISITED_PREF_PREFIX).delete();
+        await db.preferences.where('key').startsWith(REFLECTION_PREF_PREFIX).delete();
       },
     );
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i += 1) {
+          const k = window.localStorage.key(i);
+          if (k && k.startsWith(REFLECTION_LS_PREFIX)) {
+            keysToRemove.push(k);
+          }
+        }
+        for (const k of keysToRemove) {
+          window.localStorage.removeItem(k);
+        }
+      } catch {
+        // Ignore storage cleanup errors
+      }
+    }
     progressClearGeneration += 1;
     return;
   }
@@ -1058,19 +1637,23 @@ export async function clearAllProgress(dbOverride?: IctDatabase): Promise<void> 
 }
 
 // ---------------------------------------------------------------------------
-// ContentVersion-Aware Lesson Caching
+// ContentVersion-Aware Lesson Caching (Dexie v4 Composite Key [courseId+lessonId])
 // ---------------------------------------------------------------------------
 
 export async function getCachedLesson(
   lessonId: string,
   expectedVersion?: number,
   dbOverride?: IctDatabase,
+  courseId?: string,
 ): Promise<LessonPack | null> {
   if (!dbOverride && !isIndexedDbAvailable()) {
     return null;
   }
   const db = resolveDb(dbOverride);
-  const record = await db.cachedLessons.get(lessonId);
+  const resolvedCourseId = courseId?.trim()
+    ? canonicalCourseId(courseId)
+    : resolveCourseIdForLesson(lessonId);
+  const record = await db.cachedLessons.get([resolvedCourseId, lessonId]);
   if (!record) return null;
   if (expectedVersion !== undefined && record.contentVersion !== expectedVersion) {
     return null;
@@ -1084,10 +1667,14 @@ export async function syncLessonCache(
   courseId?: string,
 ): Promise<{ updated: boolean; record: CachedLessonRecord }> {
   const db = resolveDb(dbOverride);
+  const legacyStationId = (pack as { stationId?: string }).stationId;
   const resolvedCourseId = courseId?.trim()
     ? canonicalCourseId(courseId)
-    : inferCourseIdFromIds(pack.stationId, pack.id) ?? DEFAULT_COURSE_ID;
-  const existing = await db.cachedLessons.get(pack.id);
+    : pack.courseId?.trim()
+      ? canonicalCourseId(pack.courseId)
+      : inferCourseIdFromIds(legacyStationId, pack.id) ?? DEFAULT_COURSE_ID;
+
+  const existing = await db.cachedLessons.get([resolvedCourseId, pack.id]);
   if (
     existing &&
     existing.contentVersion === pack.contentVersion &&
@@ -1149,6 +1736,7 @@ interface ProgressBackupPayload {
   exportedAt: number;
   events: LearningEvent[];
   frictionEvents: FrictionEvent[];
+  reflections?: Record<string, string>;
 }
 
 function encodeUtf8Base64(text: string): string {
@@ -1171,9 +1759,12 @@ function decodeUtf8Base64(base64: string): string {
 
 export async function exportProgressBackup(dbOverride?: IctDatabase): Promise<string> {
   const db = resolveDb(dbOverride);
-  const [rawEvents, rawFriction] = await Promise.all([
+  const [rawEvents, rawFriction, reflectionPrefs] = await Promise.all([
     db.learningEvents.orderBy('createdAt').toArray(),
     db.frictionEvents.orderBy('createdAt').toArray(),
+    db.preferences
+      ? db.preferences.where('key').startsWith(REFLECTION_PREF_PREFIX).toArray()
+      : Promise.resolve([]),
   ]);
 
   const events = rawEvents.map(({ id: _id, ...rest }) => rest);
@@ -1181,8 +1772,16 @@ export async function exportProgressBackup(dbOverride?: IctDatabase): Promise<st
 
   if (events.length > MAX_BACKUP_EVENTS || frictionEvents.length > MAX_BACKUP_EVENTS) {
     throw new Error(
-      'عدد السجلات المحلية يتجاوز الحد الأقصى لكود النسخ الاحتياطي الواحد. استخدم المزامنة السحابية لحفظ جميع سجلاتك.',
+      'عدد السجلات المحلية يتجاوز الحد الأقصى لكود النسخ الاحتياطي الواحد.',
     );
+  }
+
+  const reflections: Record<string, string> = {};
+  for (const pref of reflectionPrefs) {
+    const key = pref.key.slice(REFLECTION_PREF_PREFIX.length);
+    if (isSafeBlockId(key) && typeof pref.value === 'string' && pref.value.trim()) {
+      reflections[key] = pref.value.slice(0, MAX_REFLECTION_LENGTH);
+    }
   }
 
   const payload: ProgressBackupPayload = {
@@ -1190,146 +1789,16 @@ export async function exportProgressBackup(dbOverride?: IctDatabase): Promise<st
     exportedAt: Date.now(),
     events,
     frictionEvents,
+    ...(Object.keys(reflections).length > 0 ? { reflections } : {}),
   };
 
   const encoded = `${BACKUP_PREFIX}${encodeUtf8Base64(JSON.stringify(payload))}`;
   if (encoded.length > MAX_BACKUP_CODE_LENGTH) {
     throw new Error(
-      'حجم النسخة الاحتياطية يتجاوز الحد الأقصى المسموح به للاستيراد. استخدم المزامنة السحابية لحفظ جميع سجلاتك.',
+      'حجم النسخة الاحتياطية يتجاوز الحد الأقصى المسموح به للاستيراد.',
     );
   }
   return encoded;
-}
-
-const MAX_BACKUP_CODE_LENGTH = 2_000_000;
-const MAX_BACKUP_EVENTS = 10_000;
-const MAX_PAYLOAD_JSON_BYTES = 16_384;
-const SAFE_EVENT_ID_RE = /^[a-zA-Z0-9._:-]{1,128}$/;
-const SAFE_CURRICULUM_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
-const SAFE_BLOCK_ID_RE = /^[a-zA-Z0-9._:-]{1,64}$/;
-const CAIRO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-export const FORBIDDEN_PROTOTYPE_KEYS = new Set([
-  '__proto__',
-  'constructor',
-  'prototype',
-  'toString',
-  'valueOf',
-  'hasOwnProperty',
-  'toLocaleString',
-  'isPrototypeOf',
-  'propertyIsEnumerable',
-  '__defineGetter__',
-  '__defineSetter__',
-  '__lookupGetter__',
-  '__lookupSetter__',
-]);
-
-const KNOWN_BACKUP_COURSE_IDS = new Set([
-  ...COURSE_CATALOG.map((c) => c.id),
-  'prep3-term2',
-  'term-1',
-  'term-2',
-]);
-
-function sanitizeJsonValue(value: unknown): unknown {
-  if (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  ) {
-    return value;
-  }
-  if (Array.isArray(value)) {
-    return value.map(sanitizeJsonValue);
-  }
-  if (typeof value === 'object') {
-    const out = Object.create(null) as Record<string, unknown>;
-    for (const [k, v] of Object.entries(value)) {
-      if (FORBIDDEN_PROTOTYPE_KEYS.has(k) || v === undefined) continue;
-      out[k] = sanitizeJsonValue(v);
-    }
-    return out;
-  }
-  return undefined;
-}
-
-/**
- * Recursively clones a plain JSON object onto a null-prototype object while stripping forbidden prototype keys.
- */
-export function sanitizePlainObject(
-  input: Record<string, unknown>,
-): Record<string, unknown> {
-  return sanitizeJsonValue(input) as Record<string, unknown>;
-}
-
-export function isSafeEventId(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    SAFE_EVENT_ID_RE.test(value) &&
-    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
-  );
-}
-
-export function isSafeCurriculumId(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    SAFE_CURRICULUM_ID_RE.test(value) &&
-    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
-  );
-}
-
-export function isSafeBlockId(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    SAFE_BLOCK_ID_RE.test(value) &&
-    !FORBIDDEN_PROTOTYPE_KEYS.has(value)
-  );
-}
-
-export function resolveBackupCourseId(
-  rawCourseId: unknown,
-  stationId?: string,
-  lessonId?: string,
-): string | null {
-  if (rawCourseId === undefined || rawCourseId === null) {
-    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
-  }
-  if (typeof rawCourseId !== 'string') {
-    return null;
-  }
-  const trimmed = rawCourseId.trim();
-  if (!trimmed) {
-    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
-  }
-  if (FORBIDDEN_PROTOTYPE_KEYS.has(trimmed) || !KNOWN_BACKUP_COURSE_IDS.has(trimmed)) {
-    return null;
-  }
-  return canonicalCourseId(trimmed);
-}
-
-function isNonNegFiniteNumber(
-  value: unknown,
-  max = MAX_IMPORTED_METRIC_VALUE,
-): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max;
-}
-
-export function isValidCairoDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !CAIRO_DATE_RE.test(value)) {
-    return false;
-  }
-  const [y, m, d] = value.split('-').map((n) => Number.parseInt(n, 10));
-  if (m < 1 || m > 12 || d < 1 || d > 31) {
-    return false;
-  }
-  const probe = new Date(Date.UTC(y, m - 1, d));
-  return (
-    probe.getUTCFullYear() === y &&
-    probe.getUTCMonth() + 1 === m &&
-    probe.getUTCDate() === d
-  );
 }
 
 function copyOptionalCurriculumId(
@@ -1357,6 +1826,13 @@ function copyOptionalMetric(
   if (!isNonNegFiniteNumber(src[key], max)) return false;
   dest[key] = src[key];
   return true;
+}
+
+function isNonNegFiniteNumber(
+  value: unknown,
+  max = MAX_IMPORTED_METRIC_VALUE,
+): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max;
 }
 
 function sanitizePayloadJsonForEvent(type: LearningEventType, value: unknown): string | null {
@@ -1529,22 +2005,13 @@ function sanitizePayloadJsonForEvent(type: LearningEventType, value: unknown): s
   return serialized;
 }
 
-export function sanitizeErrorKind(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const cleaned = value
-    .replace(/[<>]/g, '')
-    .replace(/[\u0000-\u001F\u007F]/g, '')
-    .trim()
-    .slice(0, 64);
-  return cleaned || undefined;
-}
-
 export async function importProgressBackup(
   backupCode: string,
   dbOverride?: IctDatabase,
 ): Promise<{
   importedEvents: number;
   importedFriction: number;
+  importedReflections: number;
   stats: LearnerStats;
 }> {
   if (typeof backupCode !== 'string' || backupCode.length > MAX_BACKUP_CODE_LENGTH) {
@@ -1583,11 +2050,34 @@ export async function importProgressBackup(
     throw new Error('عدد السجلات في النسخة الاحتياطية يتجاوز الحد الأقصى المسموح.');
   }
 
+  const cleanReflections = Object.create(null) as Record<string, string>;
+  let reflectionCount = 0;
+  if (
+    parsed.reflections &&
+    typeof parsed.reflections === 'object' &&
+    !Array.isArray(parsed.reflections)
+  ) {
+    for (const [k, v] of Object.entries(parsed.reflections)) {
+      if (reflectionCount >= 100) break;
+      if (!isSafeBlockId(k) || FORBIDDEN_PROTOTYPE_KEYS.has(k)) continue;
+      if (typeof v !== 'string') continue;
+      const trimmedVal = v.trim().slice(0, MAX_REFLECTION_LENGTH);
+      if (!trimmedVal) continue;
+      cleanReflections[k] = trimmedVal;
+      reflectionCount += 1;
+    }
+  }
+
   const db = resolveDb(dbOverride);
   let importedEvents = 0;
   let importedFriction = 0;
+  let importedReflections = 0;
 
-  await db.transaction('rw', db.learningEvents, db.frictionEvents, async () => {
+  const tables = db.preferences
+    ? [db.learningEvents, db.frictionEvents, db.preferences]
+    : [db.learningEvents, db.frictionEvents];
+
+  await db.transaction('rw', tables, async () => {
     const existingEventIds = new Set(
       (await db.learningEvents.toArray()).map((e) => e.eventId),
     );
@@ -1684,12 +2174,7 @@ export async function importProgressBackup(
       if (!isValidCairoDate(fe.cairoDate)) {
         continue;
       }
-      if (
-        typeof fe.createdAt !== 'number' ||
-        !Number.isFinite(fe.createdAt) ||
-        fe.createdAt < 0 ||
-        fe.createdAt > MAX_TIMESTAMP_MS
-      ) {
+      if (!isValidTimestampMs(fe.createdAt)) {
         continue;
       }
 
@@ -1731,8 +2216,30 @@ export async function importProgressBackup(
       await db.frictionEvents.bulkAdd(newFriction);
       importedFriction = newFriction.length;
     }
+
+    if (db.preferences && reflectionCount > 0) {
+      const now = Date.now();
+      for (const [k, v] of Object.entries(cleanReflections)) {
+        await db.preferences.put({
+          key: `${REFLECTION_PREF_PREFIX}${k}`,
+          value: v,
+          updatedAt: now,
+        });
+        importedReflections += 1;
+      }
+    }
   });
 
+  if (typeof window !== 'undefined' && window.localStorage && reflectionCount > 0) {
+    try {
+      for (const [k, v] of Object.entries(cleanReflections)) {
+        window.localStorage.setItem(`${REFLECTION_LS_PREFIX}${k}`, v);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   const stats = await getLearnerStats(db);
-  return { importedEvents, importedFriction, stats };
+  return { importedEvents, importedFriction, importedReflections, stats };
 }

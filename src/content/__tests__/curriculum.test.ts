@@ -1,784 +1,455 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { composeCodeWithPrefix, evaluateStdoutCheck } from '@/lib/python/skulptRunner';
-import { createSkulptVfs, type SkulptRuntimeLike } from '@/lib/python/skulptVfs';
-import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import {
+  ACTIVE_PHASE1_COURSE_ID,
   CATALOG_GRADES,
   CATALOG_TERMS_META,
   COURSE_CATALOG,
+  COURSE_RUBRICS,
   PLATFORM_BRAND,
+  SCIENCE_PREP3_TERM1_PACK,
+  getAllCoursePacks,
   getAllLessons,
-  getAllStations,
   getAllUnits,
   getCourseManifest,
+  getCourseMediaAssets,
+  getCoursePackById,
   getCoursesByFilter,
-  getExamQuizPool,
-  getFlashcardsByStation,
+  getExamBankForCourse,
+  getFlashcardsForCourse,
   getLessonById,
-  getNextLesson,
-  getStationById,
-  getStationQuizItems,
-  TERM_1_PACK,
-  TERM_2_PACK,
+  getLessonPack,
+  getNextLessonPack,
+  getPreviousLessonPack,
 } from '../index';
-import {
-  convertExportToDraft,
-  decodeLessonDataFile,
-} from '../../../scripts/import-mindsmith.mjs';
+import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 
-const INTERACTIVE_BLOCK_TYPES = new Set([
-  'quizQuestion',
-  'sortingBuckets',
-  'matchingPairs',
-  'orderFlowBuilder',
-  'codeLab',
-  'flipCards',
-  'comparisonTabs',
-  'predictOutput',
-  'spotBug',
-  'interactiveSim',
-]);
+const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+const LOOKBEHIND_POSITIVE = '(' + '?<=';
+const LOOKBEHIND_NEGATIVE = '(' + '?<!';
 
-const EXPECTED_PYTHON_EXCEPTIONS = new Set([
-  'ValueError',
-  'ZeroDivisionError',
-  'NameError',
-  'TypeError',
-  'KeyError',
-  'IndexError',
-  'FileNotFoundError',
-  'IndentationError',
-  'SyntaxError',
-  'AttributeError',
-  'RuntimeError',
-]);
+const LOCKED_PHASE1_MEDIA_FILES = [
+  'science/u1/cover-l1.png',
+  'science/u1/cover-l2.png',
+  'science/u1/cover-l3.png',
+  'science/u1/fig-mg-burning.png',
+  'science/u1/fig-sodium-water.png',
+  'science/u1/fig-combustion-triangle.png',
+  'science/u1/fig-lungs-comparison.png',
+  'science/u1/mindmap-l1.png',
+  'science/u1/mindmap-l2.png',
+  'science/u1/mindmap-l3.png',
+  'science/u1/summary-l1.mp3',
+  'science/u1/summary-l1.vtt',
+  'science/u1/summary-l2.mp3',
+  'science/u1/summary-l2.vtt',
+  'science/u1/summary-l3.mp3',
+  'science/u1/summary-l3.vtt',
+];
 
-let cachedLocalSkulpt:
-  | (SkulptRuntimeLike & {
-      configure: (opts: Record<string, unknown>) => void;
-      python3: unknown;
-      execStart?: Date;
-      misceval: { asyncToPromise: (fn: () => unknown) => Promise<unknown> };
-      importMainWithBody: (name: string, dump: boolean, body: string, canSuspend: boolean) => unknown;
-    })
-  | null = null;
-
-function getLocalSkulpt() {
-  if (cachedLocalSkulpt) return cachedLocalSkulpt;
-  const ctx: Record<string, unknown> = {
-    console,
-    setTimeout,
-    clearTimeout,
-    setInterval,
-    clearInterval,
-    Date,
-    Promise,
-    Error,
-    Math,
-    RegExp,
-    Array,
-    Object,
-    String,
-    Number,
-    Boolean,
-    JSON,
-    Map,
-    Set,
-    Uint8Array,
-  };
-  ctx.global = ctx;
-  ctx.self = ctx;
-  vm.createContext(ctx);
-  const skulptCode = fs.readFileSync(path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt.min.js'), 'utf8');
-  const stdlibCode = fs.readFileSync(path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt-stdlib.js'), 'utf8');
-  vm.runInContext(skulptCode, ctx);
-  vm.runInContext(stdlibCode, ctx);
-  cachedLocalSkulpt = ctx.Sk as typeof cachedLocalSkulpt;
-  return cachedLocalSkulpt!;
-}
-
-async function runCodeInLocalSkulpt(
-  code: string,
-  stdinQueue: string[] = [],
-  files?: Record<string, string>,
-  label = 'unknown',
-): Promise<string> {
-  const Sk = getLocalSkulpt();
-  const vfs = createSkulptVfs(Sk, files);
-  let stdout = '';
-  let idx = 0;
-  Sk.configure({
-    output: (text: string) => {
-      stdout += text;
-    },
-    nonreadopen: vfs.nonreadopen,
-    read: vfs.read,
-    fileopen: vfs.fileopen,
-    filewrite: vfs.filewrite,
-    __future__: Sk.python3,
-    execLimit: 3000,
-    inputfunTakesPrompt: true,
-    inputfun: () => Promise.resolve(idx < stdinQueue.length ? String(stdinQueue[idx++]) : ''),
-  });
-  Sk.execStart = new Date();
-  try {
-    await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true));
-  } catch (err) {
-    const skErr = err as { tp$name?: string; args?: { v?: Array<{ v?: unknown }> } };
-    if (skErr?.tp$name) {
-      const wrapped = new Error(
-        `[${label}] ${skErr.tp$name}: ${String(skErr.args?.v?.[0]?.v ?? '')}`,
-      ) as Error & { tp$name?: string };
-      wrapped.tp$name = skErr.tp$name;
-      throw wrapped;
+function walkFiles(dir: string, exts: ReadonlySet<string>): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.next') continue;
+      out.push(...walkFiles(full, exts));
+    } else if (exts.has(path.extname(entry.name).toLowerCase())) {
+      out.push(full);
     }
-    throw err;
   }
-  return stdout;
+  return out;
 }
 
-describe('ICT Prep 3 Term 1 curriculum integrity & importer', () => {
-  it('decodes Export A, B, and C via scripts/import-mindsmith.mjs cleanly when local exports exist', () => {
-    const exportADir = path.resolve(process.cwd(), '_______________');
-    const exportBDir = path.resolve(process.cwd(), '_____________________________');
-    const exportCDir = path.resolve(
-      process.cwd(),
-      '_____________________________________________________________________',
-    );
-
-    if (!fs.existsSync(exportADir) || !fs.existsSync(exportBDir) || !fs.existsSync(exportCDir)) {
-      return;
-    }
-
-    const rawA = decodeLessonDataFile(path.join(exportADir, 'lesson-data.js'));
-    expect(rawA).toHaveProperty('blocks');
-    expect(rawA).toHaveProperty('blockOrder');
-
-    const draftA = convertExportToDraft(exportADir);
-    expect(draftA.pages).toHaveLength(11);
-
-    const draftB = convertExportToDraft(exportBDir);
-    expect(draftB.pages).toHaveLength(21);
-    expect((draftB.blocksCount as Record<string, number>).questionTile).toBe(40);
-
-    const draftC = convertExportToDraft(exportCDir);
-    expect(draftC.pages).toHaveLength(13);
-    expect((draftC.blocksCount as Record<string, number>).codeTile).toBe(15);
-    expect((draftC.blocksCount as Record<string, number>).tableTile).toBe(5);
-    expect((draftC.blocksCount as Record<string, number>).accordionTile).toBe(1);
-  });
-
-  it('contains exactly 2 units, 9 stations, 29 micro-lessons, and 295 official quiz items', () => {
-    expect(TERM_1_PACK.id).toBe('prep3-term1');
-    const units = getAllUnits('prep3-term1');
-    const stations = getAllStations('prep3-term1');
-    const lessons = getAllLessons('prep3-term1');
-    const allQuiz = getExamQuizPool(undefined, undefined, 'prep3-term1');
-
-    expect(units).toHaveLength(2);
-    expect(stations).toHaveLength(9);
-    expect(lessons).toHaveLength(29);
-    expect(allQuiz).toHaveLength(295);
-
-    const expectedCounts: Record<string, number> = {
-      'station-1': 40,
-      'station-2': 39,
-      'station-3': 39,
-      'station-4': 40,
-      'station-5': 40,
-      'station-6': 40,
-      'station-7': 10,
-      'station-8': 10,
-      'station-9': 37,
-    };
-    for (const [stationId, count] of Object.entries(expectedCounts)) {
-      expect(getStationQuizItems(stationId)).toHaveLength(count);
-    }
-  });
-
-  it('has Station 1 fully ready with 5 lessons, 40 quiz questions, media, and NotebookLM additionalSources', () => {
-    const s1 = getStationById('station-1')!;
-    expect(s1.status).toBe('ready');
-    expect(s1.access).toBe('free');
-    expect(s1.lessons).toHaveLength(5);
-    expect(s1.quizBank).toHaveLength(40);
-    expect(s1.mediaAssets).toContain('/media/video-1-1.mp4');
-    expect(s1.mediaAssets).toContain('/media/caption-1-1.vtt');
-    expect(s1.mediaAssets).toContain('/media/robot-puzzle.png');
-
-    for (const lesson of s1.lessons) {
-      expect(lesson.status).toBe('ready');
-      expect(lesson.access).toBe('free');
-      expect(lesson.cards[0]?.blocks[0]?.type).toBe('heroHook');
-      expect(lesson.additionalSources.length).toBeGreaterThanOrEqual(5);
-      expect(lesson.additionalSources.some((s) => s.type === 'audio')).toBe(true);
-      expect(lesson.sources.length).toBeGreaterThanOrEqual(2);
-      expect(lesson.objectives.length).toBeGreaterThanOrEqual(2);
-
-      const blocks = lesson.cards.flatMap((c) => c.blocks);
-      expect(blocks.some((b) => b.type === 'mediaPlayer' && b.data.kind === 'video')).toBe(true);
-      expect(blocks.some((b) => b.type === 'mediaPlayer' && b.data.kind === 'audio')).toBe(true);
-      expect(
-        blocks.some((b) => b.type === 'imageBlock') ||
-        Boolean(lesson.cards[0]?.blocks[0]?.type === 'heroHook' && lesson.cards[0].blocks[0].data.image),
-      ).toBe(true);
-      expect(
-        blocks.some((b) => b.type === 'flipCards' || b.type === 'comparisonTabs'),
-      ).toBe(true);
-      expect(
-        blocks.some(
-          (b) => b.type === 'quizQuestion' && b.data.sourceTag?.includes('خارج الكتاب'),
-        ),
-      ).toBe(true);
-    }
-
-    // Verify all declared Station 1 media files actually exist on disk under public/
-    for (const asset of s1.mediaAssets ?? []) {
-      const diskPath = path.resolve(process.cwd(), 'public', asset.replace(/^\//, ''));
-      expect(fs.existsSync(diskPath), `Missing Station 1 media asset on disk: ${diskPath}`).toBe(true);
-    }
-  });
-
-  it('marks all 9 stations and all 29 micro-lessons (1.1..9.3) as ready with 4 rich NotebookLM additionalSources and 10-part template cards', () => {
-    const stations = getAllStations('prep3-term1');
-    const lessons = getAllLessons('prep3-term1');
-    expect(stations).toHaveLength(9);
-    expect(lessons).toHaveLength(29);
-
-    for (const station of stations) {
-      expect(station.status, `Station ${station.id} must be ready`).toBe('ready');
-      expect(station.lessons.length).toBeGreaterThanOrEqual(2);
-      expect(station.flashcards.length).toBeGreaterThanOrEqual(3);
-    }
-
-    for (const lesson of lessons) {
-      expect(lesson.status, `Lesson ${lesson.id} must be ready`).toBe('ready');
-      expect(lesson.cards[0]?.blocks[0]?.type, `Lesson ${lesson.id} must start with heroHook`).toBe('heroHook');
-      expect(lesson.cards.some((c) => c.role === 'summary')).toBe(true);
-      expect(lesson.cards.some((c) => c.role === 'warning')).toBe(true);
-      expect(lesson.cards.some((c) => c.role === 'quickCheck')).toBe(true);
-      expect(lesson.objectives.length).toBeGreaterThanOrEqual(2);
-      expect(lesson.sources.length).toBeGreaterThanOrEqual(2);
-      expect(lesson.summary.trim().length).toBeGreaterThan(10);
-
-      expect(
-        lesson.additionalSources.length,
-        `Lesson ${lesson.id} must have at least 4 additionalSources`,
-      ).toBeGreaterThanOrEqual(4);
-      const sourceTypes = new Set(lesson.additionalSources.map((s) => s.type));
-      for (const expectedType of ['summary', 'faq', 'mindmap', 'glossary'] as const) {
-        expect(sourceTypes.has(expectedType), `Lesson ${lesson.id} missing additionalSource type ${expectedType}`).toBe(true);
-      }
-
-      const serialized = JSON.stringify(lesson);
-      expect(serialized, `Placeholder text in lesson ${lesson.id}`).not.toMatch(/مسودة هيكلية|Awaiting Pack/);
-    }
-
-    // Verify Unit 2 Stations 6-9 include rich interactive blocks and Station 6 includes predict_grade codeLabs
-    for (const stationId of ['station-6', 'station-7', 'station-8', 'station-9']) {
-      const station = getStationById(stationId)!;
-      const blockTypes = new Set(
-        station.lessons.flatMap((l) => l.cards.flatMap((c) => c.blocks.map((b) => b.type))),
-      );
-      const hasInteractive =
-        blockTypes.has('sortingBuckets') ||
-        blockTypes.has('matchingPairs') ||
-        blockTypes.has('orderFlowBuilder') ||
-        blockTypes.has('codeLab');
-      expect(hasInteractive, `${stationId} must contain interactive blocks`).toBe(true);
-    }
-
-    const s6CodeLabs = getStationById('station-6')!
-      .lessons.flatMap((l) => l.cards.flatMap((c) => c.blocks))
-      .filter((b) => b.type === 'codeLab');
-    expect(s6CodeLabs.length).toBeGreaterThanOrEqual(2);
-    expect(s6CodeLabs.some((b) => b.type === 'codeLab' && b.data.solutionCode.includes('predict_grade'))).toBe(true);
-  });
-
-  it('maps every QuizItem and FlashcardItem microLessonId and lookup helper accurately', () => {
-    const lessonIds = new Set(getAllLessons().map((l) => l.id));
-    for (const q of getExamQuizPool()) {
-      expect(lessonIds.has(q.microLessonId), `Invalid microLessonId ${q.microLessonId} on ${q.id}`).toBe(true);
-      expect(q.options.some((o) => o.isCorrect)).toBe(true);
-      expect(q.explanation.trim().length).toBeGreaterThan(3);
-    }
-    for (const f of getFlashcardsByStation()) {
-      expect(lessonIds.has(f.microLessonId), `Invalid flashcard microLessonId ${f.microLessonId}`).toBe(true);
-    }
-    expect(getLessonById('1.1')?.id).toBe('1.1');
-    expect(getLessonById('1-1')?.id).toBe('1.1');
-    expect(getNextLesson('1.1')?.id).toBe('1.2');
-    expect(getNextLesson('9.3')).toBeUndefined();
-  });
-
-  it('never uses the forbidden word "طالب" or "الطالب" anywhere in src/content/', () => {
-    const contentDir = path.resolve(process.cwd(), 'src/content');
-    const walk = (dir: string): string[] =>
-      fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
-        d.isDirectory()
-          ? walk(path.join(dir, d.name))
-          : d.name.endsWith('.ts')
-            ? [path.join(dir, d.name)]
-            : [],
-      );
-    for (const file of walk(contentDir)) {
-      if (file.includes('__tests__')) continue;
-      const text = fs.readFileSync(file, 'utf8');
-      expect(text, `Forbidden word found in ${file}`).not.toMatch(/طالب/);
-    }
-  });
-
-  it('executes every codeLab solutionCode, runnable codeView, and runnable predictOutput cleanly in local Skulpt with VFS and passes all checks', async () => {
-    let codeLabCount = 0;
-    let codeViewCount = 0;
-    let predictCount = 0;
-    let station11VfsLabCount = 0;
-
-    for (const lesson of getAllLessons()) {
-      for (const card of lesson.cards) {
-        for (const block of card.blocks) {
-          if (block.type === 'codeLab') {
-            codeLabCount += 1;
-            expect(block.data.checks.length).toBeGreaterThanOrEqual(1);
-            const { fullCode } = composeCodeWithPrefix(
-              block.data.solutionCode,
-              block.data.hiddenPrefix,
-            );
-            for (const check of block.data.checks) {
-              if (check.expectedOutputRegex) {
-                expect(
-                  check.expectedOutputRegex,
-                  `${lesson.id}/${block.id}/${check.id} must avoid regex lookbehind for Safari <16.4 compatibility`,
-                ).not.toMatch(/\(\?</);
-              }
-              const stdout = await runCodeInLocalSkulpt(
-                fullCode,
-                check.stdin,
-                block.data.files,
-                `${lesson.id}/codeLab/${block.id}/${check.id}`,
-              );
-              const res = evaluateStdoutCheck(stdout, check, true);
-              expect(
-                res.passed,
-                `CodeLab ${lesson.id}/${block.id}/${check.id} failed (with files). stdout=${JSON.stringify(stdout)} reason=${res.reasonAr}`,
-              ).toBe(true);
-
-              if (lesson.stationId === 'station-11') {
-                station11VfsLabCount += 1;
-                expect(
-                  block.data.solutionCode.includes('open('),
-                  `Station 11 CodeLab ${lesson.id}/${block.id} must execute real open()`,
-                ).toBe(true);
-                const browserParityStdout = await runCodeInLocalSkulpt(
-                  fullCode,
-                  check.stdin,
-                  undefined,
-                  `${lesson.id}/codeLab-parity/${block.id}/${check.id}`,
-                );
-                const parityRes = evaluateStdoutCheck(browserParityStdout, check, true);
-                expect(
-                  parityRes.passed,
-                  `Station 11 CodeLab ${lesson.id}/${block.id}/${check.id} failed browser parity (hiddenPrefix without data.files). stdout=${JSON.stringify(browserParityStdout)} reason=${parityRes.reasonAr}`,
-                ).toBe(true);
-              }
-            }
-          } else if (block.type === 'codeView' && block.data.runnable) {
-            codeViewCount += 1;
-            const { fullCode } = composeCodeWithPrefix(
-              block.data.code,
-              block.data.hiddenPrefix,
-            );
-            const stdout = await runCodeInLocalSkulpt(
-              fullCode,
-              ['5', '3', '8', 'Pass@123'],
-              block.data.files,
-              `${lesson.id}/codeView/${block.id}`,
-            );
-            expect(typeof stdout).toBe('string');
-
-            if (
-              lesson.stationId === 'station-11' &&
-              (block.data.files || block.data.hiddenPrefix)
-            ) {
-              const browserParityStdout = await runCodeInLocalSkulpt(
-                fullCode,
-                ['5', '3', '8', 'Pass@123'],
-                undefined,
-                `${lesson.id}/codeView-parity/${block.id}`,
-              );
-              expect(
-                browserParityStdout,
-                `Station 11 CodeView ${lesson.id}/${block.id} failed browser parity (hiddenPrefix without data.files). stdout=${JSON.stringify(browserParityStdout)}`,
-              ).toBe(stdout);
-            }
-          } else if (
-            block.type === 'predictOutput' &&
-            block.data.runnable &&
-            block.data.code &&
-            block.data.expectedOutput !== undefined
-          ) {
-            predictCount += 1;
-            const { fullCode } = composeCodeWithPrefix(
-              block.data.code,
-              block.data.hiddenPrefix,
-            );
-            const hasStation11Seed =
-              lesson.stationId === 'station-11' &&
-              Boolean(block.data.files || block.data.hiddenPrefix);
-            const normExpected = block.data.expectedOutput.replace(/\r\n/g, '\n').trim();
-            if (EXPECTED_PYTHON_EXCEPTIONS.has(normExpected)) {
-              const runExpectingError = async (
-                filesArg: Record<string, string> | undefined,
-                runLabel: string,
-                failMsg: string,
-              ) => {
-                let caught: unknown;
-                try {
-                  await runCodeInLocalSkulpt(
-                    fullCode,
-                    block.data.stdin ?? [],
-                    filesArg,
-                    runLabel,
-                  );
-                } catch (err) {
-                  caught = err;
-                }
-                expect((caught as { tp$name?: string } | undefined)?.tp$name, failMsg).toBe(
-                  normExpected,
-                );
-              };
-
-              await runExpectingError(
-                block.data.files,
-                `${lesson.id}/predictOutput/${block.id}`,
-                `PredictOutput ${lesson.id}/${block.id} expected error ${normExpected}`,
-              );
-              if (hasStation11Seed) {
-                await runExpectingError(
-                  undefined,
-                  `${lesson.id}/predictOutput-parity/${block.id}`,
-                  `Station 11 PredictOutput ${lesson.id}/${block.id} failed browser parity (hiddenPrefix without data.files)`,
-                );
-              }
-            } else {
-              const stdout = await runCodeInLocalSkulpt(
-                fullCode,
-                block.data.stdin ?? [],
-                block.data.files,
-                `${lesson.id}/predictOutput/${block.id}`,
-              );
-              expect(typeof stdout).toBe('string');
-              const normStdout = stdout.replace(/\r\n/g, '\n').trim();
-              if (lesson.unitId === 'unit-3' || lesson.unitId === 'unit-4') {
-                expect(
-                  normStdout,
-                  `PredictOutput ${lesson.id}/${block.id} expected ${JSON.stringify(normExpected)}`,
-                ).toBe(normExpected);
-              }
-              if (hasStation11Seed) {
-                const browserParityStdout = await runCodeInLocalSkulpt(
-                  fullCode,
-                  block.data.stdin ?? [],
-                  undefined,
-                  `${lesson.id}/predictOutput-parity/${block.id}`,
-                );
-                expect(
-                  browserParityStdout,
-                  `Station 11 PredictOutput ${lesson.id}/${block.id} failed browser parity (hiddenPrefix without data.files). stdout=${JSON.stringify(browserParityStdout)}`,
-                ).toBe(stdout);
-              }
-            }
-          }
-        }
-      }
-    }
-
-    expect(codeLabCount).toBeGreaterThanOrEqual(24);
-    expect(codeViewCount).toBeGreaterThanOrEqual(18);
-    expect(predictCount).toBeGreaterThanOrEqual(18);
-    expect(station11VfsLabCount).toBeGreaterThanOrEqual(6);
-  }, 30_000);
-
-  it('rejects f.read() on 11.1-codelab while passing f.readline() solutionCode', async () => {
-    const lesson111 = getLessonById('11.1')!;
-    const codelab111 = lesson111.cards
-      .flatMap((c) => c.blocks)
-      .find((b) => b.type === 'codeLab' && b.id === '11.1-codelab');
-    expect(codelab111?.type).toBe('codeLab');
-    if (codelab111?.type !== 'codeLab') return;
-
-    const check = codelab111.data.checks[0];
-    const fReadAttempt = 'f = open("scores.txt", "r")\nprint(f.read())\nf.close()';
-    const { fullCode: wrongCode } = composeCodeWithPrefix(
-      fReadAttempt,
-      codelab111.data.hiddenPrefix,
-    );
-    const wrongStdout = await runCodeInLocalSkulpt(
-      wrongCode,
-      check.stdin,
-      codelab111.data.files,
-      '11.1-codelab/negative-fread',
-    );
-    const wrongResult = evaluateStdoutCheck(wrongStdout, check, true);
-    expect(wrongResult.passed).toBe(false);
-
-    const { fullCode: rightCode } = composeCodeWithPrefix(
-      codelab111.data.solutionCode,
-      codelab111.data.hiddenPrefix,
-    );
-    const rightStdout = await runCodeInLocalSkulpt(
-      rightCode,
-      check.stdin,
-      codelab111.data.files,
-      '11.1-codelab/positive-readline',
-    );
-    const rightResult = evaluateStdoutCheck(rightStdout, check, true);
-    expect(rightResult.passed).toBe(true);
-  }, 15_000);
-
-  it('exposes the multi-grade/multi-subject Zaty (ذاتي) catalog and filtering helpers', () => {
+describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS.md Audits', () => {
+  it('exposes the dynamic multi-subject topology and lookup helpers accurately', () => {
     expect(PLATFORM_BRAND.nameAr).toBe('ذاتي');
     expect(PLATFORM_BRAND.nameEn).toBe('Zaty');
-    expect(PLATFORM_BRAND.repoSlug).toBe('zaty-platform');
-    expect(CATALOG_GRADES.map((g) => g.id)).toEqual([
-      'prep-1',
-      'prep-2',
-      'prep-3',
-      'sec-1',
-    ]);
+    expect(CATALOG_GRADES.map((g) => g.id)).toEqual(['prep-1', 'prep-2', 'prep-3', 'sec-1']);
     expect(CATALOG_TERMS_META.map((t) => t.id)).toEqual(['term-1', 'term-2']);
-    expect(COURSE_CATALOG).toHaveLength(8);
 
-    const active = getCourseManifest('prep3-term1');
-    expect(active.status).toBe('available');
-    expect(active.hasCodeLab).toBe(true);
-    expect(getCourseManifest('unknown-course-id').id).toBe('prep3-term1');
+    const scienceManifest = getCourseManifest('prep3-term1-science');
+    expect(scienceManifest).toMatchObject({
+      id: 'prep3-term1-science',
+      status: 'available',
+      unitsCount: 1,
+      lessonsCount: 3,
+      packId: 'prep3-term1-science',
+    });
 
-    const prep3Courses = getCoursesByFilter('prep-3');
-    expect(prep3Courses.length).toBeGreaterThanOrEqual(5);
-    expect(getCoursesByFilter('prep-3', 'term-1').length).toBe(4);
-    expect(getCoursesByFilter('prep-3', 'term-2').some((c) => c.id === 'prep3-term2-ict')).toBe(
-      true,
+    const ictManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict');
+    expect(ictManifest).toMatchObject({
+      status: 'coming_soon',
+      badgeText: 'المرحلة ٢',
+    });
+
+    expect(getCoursesByFilter('prep-3', 'term-1').length).toBeGreaterThanOrEqual(4);
+    expect(getAllCoursePacks().map((p) => p.id)).toEqual(['prep3-term1-science']);
+    expect(getCoursePackById('prep3-term1-science')?.id).toBe('prep3-term1-science');
+    expect(getCoursePackById('__proto__')).toBeUndefined();
+
+    const units = getAllUnits(ACTIVE_PHASE1_COURSE_ID);
+    const lessons = getAllLessons(ACTIVE_PHASE1_COURSE_ID);
+    expect(units).toHaveLength(1);
+    expect(lessons).toHaveLength(3);
+    expect(lessons.map((l) => l.id)).toEqual([
+      'sci-p3t1-u1-l1',
+      'sci-p3t1-u1-l2',
+      'sci-p3t1-u1-l3',
+    ]);
+
+    expect(getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')?.order).toBe(1);
+    expect(getLessonById('sci-p3t1-u1-l2')?.order).toBe(2);
+    expect(getNextLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')?.id).toBe('sci-p3t1-u1-l2');
+    expect(getNextLessonPack('prep3-term1-science', 'sci-p3t1-u1-l3')).toBeUndefined();
+    expect(getPreviousLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')).toBeUndefined();
+    expect(getPreviousLessonPack('prep3-term1-science', 'sci-p3t1-u1-l2')?.id).toBe(
+      'sci-p3t1-u1-l1',
     );
-    expect(getCoursesByFilter('sec-1', 'term-1')[0]?.id).toBe('sec1-term1-ict');
+    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(20);
+    expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u1-l1').length).toBeGreaterThanOrEqual(6);
   });
 
-  it('contains Prep 3 Term 2 with 2 units, 6 stations (10-15), 18 micro-lessons (10.1-15.3), full pedagogical cycle, and 4+ additionalSources', () => {
-    expect(TERM_2_PACK.id).toBe('prep3-term2');
-    const units = getAllUnits('prep3-term2');
-    const stations = getAllStations('prep3-term2');
-    const lessons = getAllLessons('prep3-term2');
-    const allQuiz = getExamQuizPool(undefined, undefined, 'prep3-term2');
+  it('enforces ASCII <= 64 char namespaced IDs and global uniqueness across CoursePack, Flashcards, ExamBank & Rubrics', () => {
+    const pack = SCIENCE_PREP3_TERM1_PACK;
+    expect(isSafeCurriculumId(pack.id)).toBe(true);
+    expect(isSafeCurriculumId(pack.courseId)).toBe(true);
 
-    expect(units).toHaveLength(2);
-    expect(stations).toHaveLength(6);
-    expect(lessons).toHaveLength(18);
-    expect(allQuiz).toHaveLength(92);
+    const seenLessonIds = new Set<string>();
+    const seenSectionIds = new Set<string>();
+    const seenTileIds = new Set<string>();
+    const seenFlashcardIds = new Set<string>();
 
-    for (const station of stations) {
-      expect(station.status).toBe('ready');
-      expect(station.lessons).toHaveLength(3);
-      expect(station.flashcards.length).toBeGreaterThanOrEqual(10);
-      expect(station.quizBank.length).toBeGreaterThanOrEqual(10);
-      expect(station.mediaAssets?.length).toBeGreaterThanOrEqual(6);
+    for (const unit of pack.units) {
+      expect(isSafeCurriculumId(unit.id)).toBe(true);
+      expect(unit.id.length).toBeLessThanOrEqual(64);
 
-      // Verify all declared media assets exist on disk under public/
-      for (const asset of station.mediaAssets ?? []) {
-        const diskPath = path.resolve(process.cwd(), 'public', asset.replace(/^\//, ''));
-        expect(fs.existsSync(diskPath), `Missing media asset on disk: ${diskPath}`).toBe(true);
-      }
-    }
+      for (const lesson of unit.lessons) {
+        expect(isSafeCurriculumId(lesson.id)).toBe(true);
+        expect(lesson.id.length).toBeLessThanOrEqual(64);
+        expect(seenLessonIds.has(lesson.id)).toBe(false);
+        seenLessonIds.add(lesson.id);
 
-    for (const lesson of lessons) {
-      expect(lesson.status).toBe('ready');
-      expect(getLessonById(lesson.id)?.id).toBe(lesson.id);
-      expect(lesson.cards[0]?.blocks[0]?.type).toBe('heroHook');
-      expect(lesson.cards.length).toBeGreaterThanOrEqual(9);
-      expect(lesson.cards.some((c) => c.role === 'summary')).toBe(true);
-      expect(lesson.cards.some((c) => c.role === 'warning')).toBe(true);
-      expect(lesson.cards.some((c) => c.role === 'quickCheck')).toBe(true);
-      expect(lesson.objectives.length).toBeGreaterThanOrEqual(2);
-      expect(lesson.sources).toEqual([]);
-      expect(lesson.sources.some((s) => s.kind === 'textbook')).toBe(false);
+        for (const section of lesson.sections) {
+          expect(isSafeCurriculumId(section.id)).toBe(true);
+          expect(section.id.length).toBeLessThanOrEqual(64);
+          expect(seenSectionIds.has(section.id)).toBe(false);
+          seenSectionIds.add(section.id);
 
-      expect(
-        lesson.additionalSources.length,
-        `Term 2 Lesson ${lesson.id} must have at least 4 additionalSources`,
-      ).toBeGreaterThanOrEqual(4);
-      const sourceTypes = new Set(lesson.additionalSources.map((s) => s.type));
-      for (const expectedType of ['summary', 'faq', 'mindmap', 'glossary'] as const) {
-        expect(
-          sourceTypes.has(expectedType),
-          `Term 2 Lesson ${lesson.id} missing additionalSource type ${expectedType}`,
-        ).toBe(true);
-      }
+          for (const tile of section.tiles) {
+            expect(isSafeBlockId(tile.id)).toBe(true);
+            expect(tile.id.length).toBeLessThanOrEqual(64);
+            expect(seenTileIds.has(tile.id)).toBe(false);
+            seenTileIds.add(tile.id);
 
-      const blocks = lesson.cards.flatMap((c) => c.blocks);
-      expect(blocks.some((b) => b.type === 'codeView'), `${lesson.id} missing codeView`).toBe(true);
-      expect(blocks.some((b) => b.type === 'predictOutput'), `${lesson.id} missing predictOutput`).toBe(true);
-      expect(blocks.some((b) => b.type === 'spotBug'), `${lesson.id} missing spotBug`).toBe(true);
-      expect(blocks.some((b) => b.type === 'calloutWarning'), `${lesson.id} missing calloutWarning`).toBe(true);
-      expect(blocks.some((b) => b.type === 'quizQuestion'), `${lesson.id} missing quizQuestion`).toBe(true);
-      expect(
-        blocks.some((b) => b.type === 'codeLab' && b.data.mode === 'fillLine'),
-        `${lesson.id} missing fillLine codeLab`,
-      ).toBe(true);
-      if (lesson.id !== '10.1') {
-        expect(
-          blocks.some((b) => b.type === 'codeLab' && b.data.mode === 'freeRun'),
-          `${lesson.id} missing freeRun codeLab`,
-        ).toBe(true);
-      }
-    }
-  });
-
-  it('never sets requireInteraction: true on a card lacking an interactive completer block across all 47 lessons', () => {
-    for (const lesson of getAllLessons()) {
-      for (const card of lesson.cards) {
-        if (!card.requireInteraction) continue;
-        const hasInteractive = card.blocks.some(
-          (block) =>
-            (block.type === 'heroHook' && Boolean(block.data.starterChallenge?.options.length)) ||
-            INTERACTIVE_BLOCK_TYPES.has(block.type) ||
-            (block.type === 'listBlock' && block.data.mode === 'checkbox'),
-        );
-        expect(
-          hasInteractive,
-          `Card ${lesson.id}/${card.id} sets requireInteraction: true without an interactive block`,
-        ).toBe(true);
-      }
-    }
-  });
-
-  it('enforces balanced MCQ answer positions (static and runtime <= 40%) and rich >= 25-char feedbacks across all 15 station quiz banks and Term 2 lessons', () => {
-    const assertBalancedCounts = (counts: number[], total: number, label: string) => {
-      if (total < 3) return;
-      const maxShare = Math.max(...counts) / total;
-      expect(
-        maxShare,
-        `${label} answer distribution skewed (${JSON.stringify(counts)} / ${total} = ${(maxShare * 100).toFixed(1)}%)`,
-      ).toBeLessThanOrEqual(0.4);
-    };
-
-    for (const station of getAllStations()) {
-      const staticCounts = [0, 0, 0, 0];
-      const runtimeCounts = [0, 0, 0, 0];
-      let mcqCount = 0;
-
-      for (const item of station.quizBank) {
-        expect(
-          item.explanation.trim().length,
-          `Short explanation on ${station.id}/${item.id}: ${JSON.stringify(item.explanation)}`,
-        ).toBeGreaterThanOrEqual(25);
-        for (const opt of item.options) {
-          expect(
-            opt.feedback.trim().length,
-            `Short feedback on ${station.id}/${item.id}/${opt.id}: ${JSON.stringify(opt.feedback)}`,
-          ).toBeGreaterThanOrEqual(25);
-        }
-
-        if (item.kind !== 'trueFalse') {
-          mcqCount += 1;
-          const staticIdx = item.options.findIndex((o) => o.isCorrect);
-          expect(staticIdx, `${station.id}/${item.id} must have a correct option`).toBeGreaterThanOrEqual(0);
-          staticCounts[staticIdx] += 1;
-
-          const shuffled = shuffleOptionsDeterministically(item.id, item.options);
-          const runtimeIdx = shuffled.findIndex((o) => o.isCorrect);
-          runtimeCounts[runtimeIdx] += 1;
-        }
-      }
-
-      assertBalancedCounts(staticCounts, mcqCount, `${station.id} static quizBank`);
-      assertBalancedCounts(runtimeCounts, mcqCount, `${station.id} runtime quizBank`);
-    }
-
-    for (const station of getAllStations('prep3-term2')) {
-      const starterCounts = [0, 0, 0];
-      const predictCounts = [0, 0, 0, 0];
-      const qqStaticCounts = [0, 0, 0, 0];
-      const qqRuntimeCounts = [0, 0, 0, 0];
-      let starterTotal = 0;
-      let predictTotal = 0;
-      let qqTotal = 0;
-
-      for (const lesson of station.lessons) {
-        for (const card of lesson.cards) {
-          for (const block of card.blocks) {
-            if (block.type === 'heroHook' && block.data.starterChallenge) {
-              starterTotal += 1;
-              const idx = block.data.starterChallenge.options.findIndex((o) => o.isCorrect);
-              expect(idx, `${lesson.id} starterChallenge must have a correct option`).toBeGreaterThanOrEqual(0);
-              starterCounts[idx] += 1;
-              for (const opt of block.data.starterChallenge.options) {
-                expect(
-                  opt.feedback.trim().length,
-                  `Short starterChallenge feedback on ${lesson.id}/${opt.id}`,
-                ).toBeGreaterThanOrEqual(25);
+            if (tile.type === 'shortAnswer') {
+              if (tile.data.questionId) {
+                expect(isSafeBlockId(tile.data.questionId)).toBe(true);
+                expect(tile.data.questionId.length).toBeLessThanOrEqual(64);
               }
-            } else if (block.type === 'predictOutput') {
-              predictTotal += 1;
-              const idx = block.data.options.findIndex((o) => o.isCorrect);
-              expect(idx, `${lesson.id}/${block.id} predictOutput must have a correct option`).toBeGreaterThanOrEqual(0);
-              predictCounts[idx] += 1;
-              expect(
-                block.data.explanation.trim().length,
-                `Short predictOutput explanation on ${lesson.id}/${block.id}`,
-              ).toBeGreaterThanOrEqual(25);
-              for (const opt of block.data.options) {
-                expect(
-                  opt.feedback.trim().length,
-                  `Short predictOutput feedback on ${lesson.id}/${block.id}/${opt.id}`,
-                ).toBeGreaterThanOrEqual(25);
-              }
-            } else if (block.type === 'quizQuestion') {
-              qqTotal += 1;
-              const staticIdx = block.data.options.findIndex((o) => o.isCorrect);
-              expect(staticIdx, `${lesson.id}/${block.id} quizQuestion must have a correct option`).toBeGreaterThanOrEqual(0);
-              qqStaticCounts[staticIdx] += 1;
-              const shuffled = shuffleOptionsDeterministically(
-                block.id || block.data.question,
-                block.data.options,
-              );
-              const runtimeIdx = shuffled.findIndex((o) => o.isCorrect);
-              expect(runtimeIdx, `${lesson.id}/${block.id} shuffled quizQuestion must have a correct option`).toBeGreaterThanOrEqual(0);
-              qqRuntimeCounts[runtimeIdx] += 1;
-              expect(
-                (block.data.explanation ?? '').trim().length,
-                `Short quizQuestion explanation on ${lesson.id}/${block.id}`,
-              ).toBeGreaterThanOrEqual(25);
-              for (const opt of block.data.options) {
-                expect(
-                  opt.feedback.trim().length,
-                  `Short quizQuestion feedback on ${lesson.id}/${block.id}/${opt.id}`,
-                ).toBeGreaterThanOrEqual(25);
+              if (tile.data.reflectionKey) {
+                expect(isSafeBlockId(tile.data.reflectionKey)).toBe(true);
+                expect(tile.data.reflectionKey.length).toBeLessThanOrEqual(64);
               }
             }
           }
         }
+
+        for (const fc of lesson.flashcards) {
+          expect(isSafeBlockId(fc.id)).toBe(true);
+          expect(fc.id.length).toBeLessThanOrEqual(64);
+          expect(seenFlashcardIds.has(fc.id)).toBe(false);
+          seenFlashcardIds.add(fc.id);
+        }
       }
 
-      assertBalancedCounts(starterCounts, starterTotal, `${station.id} starterChallenge`);
-      assertBalancedCounts(predictCounts, predictTotal, `${station.id} predictOutput`);
-      assertBalancedCounts(qqStaticCounts, qqTotal, `${station.id} in-lesson quizQuestion static`);
-      assertBalancedCounts(qqRuntimeCounts, qqTotal, `${station.id} in-lesson quizQuestion runtime`);
+      const seenExamIds = new Set<string>();
+      for (const q of unit.examBank) {
+        expect(isSafeBlockId(q.id)).toBe(true);
+        expect(q.id.length).toBeLessThanOrEqual(64);
+        expect(seenExamIds.has(q.id)).toBe(false);
+        seenExamIds.add(q.id);
+      }
+    }
+
+    for (const [key, rubric] of Object.entries(COURSE_RUBRICS)) {
+      expect(rubric.questionId).toBe(key);
+      expect(isSafeBlockId(key)).toBe(true);
+      expect(key.length).toBeLessThanOrEqual(64);
+      expect(isSafeCurriculumId(rubric.courseId)).toBe(true);
+      expect(isSafeCurriculumId(rubric.lessonId)).toBe(true);
+      expect(isSafeCurriculumId(rubric.sectionId)).toBe(true);
     }
   });
 
-  it('resolves all 15 stations and all 47 lessons globally through getLessonById and getStationById', () => {
-    const allStations = getAllStations();
-    const allLessons = getAllLessons();
-    expect(allStations).toHaveLength(15);
-    expect(allLessons).toHaveLength(47);
+  it('satisfies AGENTS.md Known-to-Unknown ordering, Worked-Example Fading, and SPEC §6 scientific accuracy invariants', () => {
+    const l1 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')!;
+    const l2 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l2')!;
+    const l3 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l3')!;
 
-    for (const st of allStations) {
-      expect(getStationById(st.id)?.id).toBe(st.id);
+    // 1. Opening reflection in L1-S1 and closing recall in L3-S6
+    const l1s1 = l1.sections[0];
+    expect(l1s1.id).toBe('sci-p3t1-u1-l1-s1');
+    const openingReflection = l1s1.tiles.find(
+      (t) => t.type === 'shortAnswer' && t.data.reflectionKey === 'sci-p3t1-u1-smoking-stance',
+    );
+    expect(openingReflection).toBeDefined();
+    expect(openingReflection?.trackProgress).toBe(false);
+    if (openingReflection?.type === 'shortAnswer') {
+      expect(openingReflection.data.ungraded).toBe(true);
     }
-    for (const ls of allLessons) {
-      expect(getLessonById(ls.id)?.id).toBe(ls.id);
+
+    const l3Closing = l3.sections[l3.sections.length - 1];
+    expect(l3Closing.id).toBe('sci-p3t1-u1-l3-s6');
+    const closingRecall = l3Closing.tiles.find((t) => t.type === 'reflectionRecall');
+    expect(closingRecall?.type).toBe('reflectionRecall');
+    if (closingRecall?.type === 'reflectionRecall') {
+      expect(closingRecall.data.reflectionKey).toBe('sci-p3t1-u1-smoking-stance');
+    }
+
+    // 2. Known-to-Unknown: HgO decomposition is taught in L1-S2 BEFORE L1-S2 assessment tiles
+    const l1s2 = l1.sections[1];
+    expect(l1s2.id).toBe('sci-p3t1-u1-l1-s2');
+    const l1s2TeachIdx = l1s2.tiles.findIndex(
+      (t) => t.type === 'tabs' && JSON.stringify(t).includes('HgO'),
+    );
+    const l1s2McqIdx = l1s2.tiles.findIndex((t) => t.type === 'mcqQuestion');
+    const l1s2SaIdx = l1s2.tiles.findIndex((t) => t.type === 'shortAnswer');
+    expect(l1s2TeachIdx).toBeGreaterThanOrEqual(0);
+    expect(l1s2McqIdx).toBeGreaterThan(l1s2TeachIdx);
+    expect(l1s2SaIdx).toBeGreaterThan(l1s2TeachIdx);
+
+    // 3. Known-to-Unknown: 17-element staircaseList appears in L1-S4 BEFORE reactivity prediction exercises
+    const l1s4Idx = l1.sections.findIndex((s) => s.id === 'sci-p3t1-u1-l1-s4');
+    const l1s4 = l1.sections[l1s4Idx];
+    const staircaseIdx = l1s4.tiles.findIndex((t) => t.type === 'staircaseList');
+    const s4SortIdx = l1s4.tiles.findIndex((t) => t.type === 'sortingBuckets');
+    const s4McqIdx = l1s4.tiles.findIndex((t) => t.type === 'mcqQuestion');
+    expect(staircaseIdx).toBeGreaterThanOrEqual(0);
+    expect(s4SortIdx).toBeGreaterThan(staircaseIdx);
+    expect(s4McqIdx).toBeGreaterThan(staircaseIdx);
+
+    const staircaseTile = l1s4.tiles[staircaseIdx];
+    if (staircaseTile.type === 'staircaseList') {
+      expect(staircaseTile.data.items).toHaveLength(17);
+      expect(staircaseTile.data.items.map((i) => i.symbol)).toEqual([
+        'K', 'Na', 'Li', 'Ba', 'Ca', 'Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb', 'H', 'Cu', 'Hg', 'Ag', 'Pt', 'Au',
+      ]);
+      const hydrogen = staircaseTile.data.items.find((i) => i.symbol === 'H');
+      expect(hydrogen?.isReference).toBe(true);
+    }
+
+    // No reactivity-series prediction question appears in sections earlier than L1-S4
+    for (let i = 0; i < l1s4Idx; i += 1) {
+      const serializedEarlier = JSON.stringify(l1.sections[i]);
+      expect(serializedEarlier).not.toMatch(/تلي الهيدروجين|تسبق الهيدروجين/);
+    }
+
+    // 4. Scientific accuracy checks across Lesson 1, Lesson 2, Lesson 3
+    const l1Text = JSON.stringify(l1);
+    const l2Text = JSON.stringify(l2);
+    const l3Text = JSON.stringify(l3);
+
+    // 2Na + 2H2O -> 2NaOH + H2 + heat & dry sand extinguishing
+    const l1s3Text = JSON.stringify(l1.sections[2]);
+    expect(l1s3Text).toContain('2\\\\text{Na}_{(s)} + 2\\\\text{H}_2\\\\text{O}_{(l)} \\\\rightarrow 2\\\\text{NaOH}_{(aq)} + \\\\text{H}_{2(g)}\\\\uparrow + \\\\text{heat}');
+    expect(l1Text).toContain('الرمل الجاف');
+
+    // Limewater turbidity explicitly states insoluble white precipitate CaCO3
+    expect(l1Text).toMatch(/CaCO\}?_?\{?3/);
+    expect(l1Text).toContain('راسب أبيض غير ذائب');
+    expect(l2Text).toMatch(/CaCO\}?_?\{?3/);
+
+    // Colorless AgNO3 solution
+    expect(l1Text).toContain('نترات الفضة **عديم اللون**');
+    expect(l1Text).toMatch(/AgNO\}?_?3/);
+
+    // Exact textbook terms: متسلسلة النشاط الكيميائي & مثلث الاحتراق
+    expect(l1Text).toContain('متسلسلة النشاط الكيميائي');
+    expect(l2Text).toContain('مثلث الاحتراق');
+    expect(l2Text).toMatch(/CoCl\}?_?2/);
+    expect(l3Text).toContain('البولونيوم-٢١٠');
+
+    // 5. Worked-Example Fading presence across Lesson 1 (worked example -> partial completion -> scaffolded -> independent)
+    expect(l1s2.tiles.some((t) => t.type === 'richText' && t.data.heading?.includes('مثال محلول'))).toBe(true);
+    expect(l1s2.tiles.some((t) => t.type === 'shortAnswer' && t.data.prompt.includes('أكمل المعادلة'))).toBe(true);
+    expect(l1.sections.some((s) => s.tiles.some((t) => t.type === 'sortingBuckets'))).toBe(true);
+    expect(l1.sections.some((s) => s.tiles.some((t) => t.type === 'matchingPairs'))).toBe(true);
+    expect(l1.sections[4].tiles.some((t) => t.type === 'shortAnswer' && t.data.prompt.includes('اكتب المعادلة'))).toBe(true);
+  });
+
+  it('has >= 15 objective examBank items spanning all 3 lessons & mcq/matching/sorting with >= 25-char diagnostic feedback', () => {
+    const examBank = getExamBankForCourse('prep3-term1-science');
+    expect(examBank.length).toBeGreaterThanOrEqual(15);
+
+    const kinds = new Set(examBank.map((q) => q.kind));
+    expect(kinds.has('mcq')).toBe(true);
+    expect(kinds.has('matching')).toBe(true);
+    expect(kinds.has('sorting')).toBe(true);
+
+    const lessonsCovered = new Set(examBank.map((q) => q.lessonId));
+    expect(lessonsCovered).toEqual(
+      new Set(['sci-p3t1-u1-l1', 'sci-p3t1-u1-l2', 'sci-p3t1-u1-l3']),
+    );
+
+    const validSectionsByLesson = new Map<string, Set<string>>();
+    for (const lesson of getAllLessons('prep3-term1-science')) {
+      validSectionsByLesson.set(
+        lesson.id,
+        new Set(lesson.sections.map((s) => s.id)),
+      );
+    }
+
+    for (const q of examBank) {
+      const sectionSet = validSectionsByLesson.get(q.lessonId);
+      expect(sectionSet, `Unknown lessonId ${q.lessonId} on exam question ${q.id}`).toBeDefined();
+      expect(
+        sectionSet!.has(q.sectionId),
+        `Unknown sectionId ${q.sectionId} for lesson ${q.lessonId} on ${q.id}`,
+      ).toBe(true);
+      expect(q.sourceTag?.trim().length).toBeGreaterThan(3);
+      expect(
+        q.explanation.trim().length,
+        `Short explanation on exam question ${q.id}`,
+      ).toBeGreaterThanOrEqual(25);
+
+      if (q.kind === 'mcq') {
+        expect(q.options.length).toBeGreaterThanOrEqual(4);
+        expect(q.options.some((o) => o.isCorrect)).toBe(true);
+        for (const opt of q.options) {
+          expect(
+            opt.feedback.trim().length,
+            `Short feedback on ${q.id}/${opt.id}`,
+          ).toBeGreaterThanOrEqual(25);
+        }
+      } else if (q.kind === 'matching') {
+        expect(q.pairs.length).toBeGreaterThanOrEqual(3);
+      } else if (q.kind === 'sorting') {
+        expect(q.buckets.length).toBeGreaterThanOrEqual(2);
+        expect(q.items.length).toBeGreaterThanOrEqual(4);
+        const bucketIds = new Set(q.buckets.map((b) => b.id));
+        for (const item of q.items) {
+          expect(bucketIds.has(item.bucketId)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('maintains 100% parity between every graded shortAnswer tile and server-side COURSE_RUBRICS', () => {
+    const lessons = getAllLessons('prep3-term1-science');
+    const referencedRubricIds = new Set<string>();
+
+    for (const lesson of lessons) {
+      for (const section of lesson.sections) {
+        for (const tile of section.tiles) {
+          if (tile.type !== 'shortAnswer' || tile.data.ungraded) continue;
+
+          const qId = tile.data.questionId;
+          expect(qId, `Graded shortAnswer tile ${tile.id} must define questionId`).toBeTruthy();
+          const rubric = COURSE_RUBRICS[qId!];
+          expect(rubric, `Missing COURSE_RUBRICS entry for ${qId}`).toBeDefined();
+          expect(rubric.courseId).toBe(lesson.courseId);
+          expect(rubric.lessonId).toBe(lesson.id);
+          expect(rubric.sectionId).toBe(section.id);
+          expect(rubric.modelAnswer.trim().length).toBeGreaterThan(10);
+          expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
+          referencedRubricIds.add(qId!);
+        }
+      }
+    }
+
+    expect(new Set(Object.keys(COURSE_RUBRICS))).toEqual(referencedRubricIds);
+  });
+
+  it('uses "متعلم" exclusively with zero occurrences of banned learner terms in src/content/, public/media/science/u1/*.vtt, and src/ (excluding historical docs)', () => {
+    const contentFiles = walkFiles(path.resolve(process.cwd(), 'src/content'), new Set(['.ts', '.tsx'])).filter(
+      (f) => !f.includes('__tests__'),
+    );
+    let learnerTermCount = 0;
+    for (const file of contentFiles) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
+      const matches = text.match(/متعلم/g);
+      if (matches) learnerTermCount += matches.length;
+    }
+    expect(learnerTermCount).toBeGreaterThanOrEqual(20);
+
+    const vttFiles = walkFiles(
+      path.resolve(process.cwd(), 'public/media/science/u1'),
+      new Set(['.vtt']),
+    );
+    expect(vttFiles).toHaveLength(3);
+    for (const file of vttFiles) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text, `Banned term found in VTT ${file}`).not.toMatch(BANNED_TERM_RE);
+    }
+
+    const srcAndPublicFiles = [
+      ...walkFiles(path.resolve(process.cwd(), 'src'), new Set(['.ts', '.tsx', '.js', '.mjs'])),
+      ...walkFiles(path.resolve(process.cwd(), 'public'), new Set(['.js', '.mjs', '.vtt', '.webmanifest', '.html', '.svg'])),
+    ].filter((f) => !f.includes('__tests__'));
+    for (const file of srcAndPublicFiles) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
+    }
+  });
+
+  it('has all 16 locked Phase 1 Science media files present on disk and declared consistently', () => {
+    const declaredAssets = getCourseMediaAssets('prep3-term1-science');
+    expect(new Set(declaredAssets)).toEqual(new Set(LOCKED_PHASE1_MEDIA_FILES));
+
+    for (const lesson of getAllLessons('prep3-term1-science')) {
+      expect(LOCKED_PHASE1_MEDIA_FILES).toContain(lesson.coverImage);
+      for (const section of lesson.sections) {
+        for (const tile of section.tiles) {
+          if (tile.type === 'imageTile') {
+            expect(declaredAssets).toContain(tile.data.src);
+          } else if (tile.type === 'mediaPlayer') {
+            expect(declaredAssets).toContain(tile.data.src);
+            if (tile.data.vttSrc) {
+              expect(declaredAssets).toContain(tile.data.vttSrc);
+            }
+          }
+        }
+      }
+    }
+
+    const mediaDir = path.resolve(process.cwd(), 'public/media/science/u1');
+    const diskFiles = fs.readdirSync(mediaDir).map((name) => `science/u1/${name}`);
+    expect(new Set(diskFiles)).toEqual(new Set(LOCKED_PHASE1_MEDIA_FILES));
+
+    for (const relPath of LOCKED_PHASE1_MEDIA_FILES) {
+      const fullPath = path.resolve(process.cwd(), 'public/media', relPath);
+      expect(fs.existsSync(fullPath), `Missing Phase 1 media file: ${fullPath}`).toBe(true);
+      const stat = fs.statSync(fullPath);
+      expect(stat.size).toBeGreaterThan(0);
+      expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+    }
+  });
+
+  it('contains zero Safari-incompatible regex lookbehinds anywhere in src/ or public/', () => {
+    const codeFiles = [
+      ...walkFiles(path.resolve(process.cwd(), 'src'), new Set(['.ts', '.tsx', '.js', '.mjs'])),
+      ...walkFiles(path.resolve(process.cwd(), 'public'), new Set(['.js', '.mjs'])),
+    ];
+
+    for (const file of codeFiles) {
+      if (file.includes(`${path.sep}vendor${path.sep}`) || file.endsWith('curriculum.test.ts')) continue;
+      const rawText = fs.readFileSync(file, 'utf8');
+      // Strip block and line comments so JSDoc warnings explaining lookbehind avoidance do not false-positive
+      const codeWithoutComments = rawText
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
+      expect(
+        codeWithoutComments.includes(LOOKBEHIND_POSITIVE),
+        `Safari-incompatible positive lookbehind found in ${file}`,
+      ).toBe(false);
+      expect(
+        codeWithoutComments.includes(LOOKBEHIND_NEGATIVE),
+        `Safari-incompatible negative lookbehind found in ${file}`,
+      ).toBe(false);
     }
   });
 });

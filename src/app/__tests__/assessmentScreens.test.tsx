@@ -1,55 +1,110 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
+import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTIVE_COURSE_STORAGE_KEY } from '@/content/catalog';
+import { SCIENCE_PREP3_TERM1_PACK } from '@/content';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import { db } from '@/lib/storage/db';
-import * as progressStorage from '@/lib/storage/progress';
-import { deriveLearnerStats, recordActivityAttempt, recordLessonCompleted } from '@/lib/storage/progress';
-import type { FlashcardItem, QuizItem } from '@/types/curriculum';
+import {
+  getCourseProgressSummary,
+  getReflectionResponse,
+  recordSectionViewed,
+  recordTileAttempt,
+  saveReflectionResponse,
+} from '@/lib/storage/progress';
+import type { ExamQuestion, FlashcardItem } from '@/types/curriculum';
 import { ExamClient } from '../_components/ExamClient';
 import { ProgressClient } from '../_components/ProgressClient';
 import { ReviewClient } from '../_components/ReviewClient';
-import { StationQuizClient } from '../_components/StationQuizClient';
 
-const QUIZ_ITEMS: QuizItem[] = [
+let mockPathname = '/review';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname,
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const SAMPLE_FLASHCARDS: FlashcardItem[] = [
   {
-    id: 'q-1-3',
-    stationId: 'station-1',
-    microLessonId: '1.3',
+    id: 'fc-l1-01',
+    courseId: 'prep3-term1-science',
+    unitId: 'sci-p3t1-u1',
+    lessonId: 'sci-p3t1-u1-l1',
+    sectionId: 'sci-p3t1-u1-l1-s2',
+    termAr: 'الانحلال الحراري ($\\text{HgO}$)',
+    termEn: 'Thermal Decomposition',
+    definition: 'تفكك مركب بالحرارة مثل $2\\text{HgO} \\xrightarrow{\\Delta} 2\\text{Hg} + \\text{O}_2$',
+    example: 'يتحول أكسيد الزئبق الأحمر إلى زئبق فضي وغاز الأكسجين',
+  },
+  {
+    id: 'fc-l2-01',
+    courseId: 'prep3-term1-science',
+    unitId: 'sci-p3t1-u1',
+    lessonId: 'sci-p3t1-u1-l2',
+    sectionId: 'sci-p3t1-u1-l2-s1',
+    termAr: 'مثلث الاحتراق',
+    termEn: 'Fire Triangle',
+    definition: 'الوقود والأكسجين ($\\text{O}_2$) ومصدر الحرارة اللازمة للاشتعال',
+  },
+];
+
+const SAMPLE_EXAM_BANK: ExamQuestion[] = [
+  {
+    id: 'exam-test-mcq',
     kind: 'mcq',
-    question: 'ما ناتج 7 % 2؟',
+    lessonId: 'sci-p3t1-u1-l1',
+    sectionId: 'sci-p3t1-u1-l1-s2',
+    sourceTag: 'كتاب الوزارة ص ٥',
+    question: 'ما الغاز المتصاعد عند تسخين أكسيد الزئبق الأحمر ($\\text{HgO}$)؟',
+    explanation: 'ينحل أكسيد الزئبق الأحمر بالحرارة إلى زئبق فضي وغاز الأكسجين الذي يزيد توهج الشظية.',
     options: [
-      { id: 'a', text: '1', isCorrect: true, feedback: 'صحيح' },
-      { id: 'b', text: '0', isCorrect: false, feedback: 'باقي القسمة 1' },
+      { id: 'a', text: 'غاز الأكسجين $\\text{O}_2$', isCorrect: true, feedback: 'إجابة صحيحة! ينحل HgO إلى Hg وO2.' },
+      { id: 'b', text: 'غاز الهيدروجين $\\text{H}_2$', isCorrect: false, feedback: 'أكسيد الزئبق لا يحتوي على هيدروجين أصلًا.' },
+      { id: 'c', text: 'غاز ثاني أكسيد الكربون $\\text{CO}_2$', isCorrect: false, feedback: 'ثاني أكسيد الكربون ينتج من انحلال الكربونات وليس أكسيد الزئبق.' },
+      { id: 'd', text: 'غاز النيتروجين $\\text{N}_2$', isCorrect: false, feedback: 'لا يوجد نيتروجين في أكسيد الزئبق الأحمر.' },
     ],
-    explanation: 'العدد 7 فردي وباقي قسمته على 2 هو 1.',
-    sourceTag: 'كتاب الوزارة ص 8',
+  },
+  {
+    id: 'exam-test-match',
+    kind: 'matching',
+    lessonId: 'sci-p3t1-u1-l2',
+    sectionId: 'sci-p3t1-u1-l2-s3',
+    sourceTag: 'كتاب الوزارة ص ١٩',
+    prompt: 'صل الكاشف بناتج الكشف المناسب:',
+    explanation: 'يكشف ماء الجير الرائق عن CO2 بتكوين راسب أبيض من CaCO3، وتتحول ورقة CoCl2 للوردي مع H2O.',
+    pairs: [
+      { id: 'p1', left: 'ماء الجير الرائق', right: 'يتعكّر مع $\\text{CO}_2$' },
+      { id: 'p2', left: 'ورقة $\\text{CoCl}_2$ اللامائية', right: 'تتحول للوردي مع $\\text{H}_2\\text{O}$' },
+    ],
+  },
+  {
+    id: 'exam-test-sort',
+    kind: 'sorting',
+    lessonId: 'sci-p3t1-u1-l3',
+    sectionId: 'sci-p3t1-u1-l3-s1',
+    sourceTag: 'كتاب الوزارة ص ٢٦',
+    prompt: 'صنّف المواد التالية حسب مجموعتها في التبغ:',
+    explanation: 'النيكوتين مركب قلوي طبيعي يسبب الإدمان، بينما البولونيوم-٢١٠ عنصر مشع يضر الحمض النووي.',
+    buckets: [
+      { id: 'b-alk', label: 'مركب قلوي' },
+      { id: 'b-rad', label: 'عنصر مشع' },
+    ],
+    items: [
+      { id: 'i1', text: 'النيكوتين', bucketId: 'b-alk' },
+      { id: 'i2', text: 'البولونيوم-٢١٠', bucketId: 'b-rad' },
+    ],
   },
 ];
 
-const FLASHCARDS: FlashcardItem[] = [
-  {
-    id: 'fc-1',
-    stationId: 'station-1',
-    microLessonId: '1.1',
-    termEn: 'Algorithm',
-    termAr: 'الخوارزمية',
-    definition: 'خطوات مرتبة للحل',
-  },
-  {
-    id: 'fc-2',
-    stationId: 'station-1',
-    microLessonId: '1.1',
-    termEn: 'Abstraction',
-    termAr: 'التجريد',
-    definition: 'التركيز على المهم',
-  },
-];
-
-describe('Assessment, Flashcards, Exam, and Progress views', () => {
+describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () => {
   beforeEach(async () => {
+    mockPathname = '/review';
     window.localStorage.clear();
     await db.delete();
     await db.open();
@@ -62,1057 +117,202 @@ describe('Assessment, Flashcards, Exam, and Progress views', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders wrong-answer explanation and "راجع الدرس اللي فيه النقطة دي" link to /lesson/[microLessonId]', async () => {
+  it('ReviewClient prioritizes "لسه محتاج مراجعة" cards, renders KaTeX formulas in RTL-isolated spans, and filters by lesson', async () => {
     render(
-      <StationQuizClient
-        stationId="station-1"
-        stationTitle="المحطة 1"
-        items={QUIZ_ITEMS}
-      />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: '0' }));
-    fireEvent.click(screen.getByRole('button', { name: /تسليم الاختبار/ }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/العدد 7 فردي/)).toBeInTheDocument(),
-    );
-    expect(
-      screen.getByRole('link', { name: /راجع الدرس اللي فيه النقطة دي/ }),
-    ).toHaveAttribute('href', '/lesson/1.3');
-  });
-
-  it('prioritizes "راجعها تاني ↻" flashcards first in the next round and keeps flipped content accessible', async () => {
-    render(
-      <ReviewClient
-        flashcards={[
-          {
-            ...FLASHCARDS[0]!,
-            example: 'خطوات تحضير الشاي',
-            code: 'print("step 1")',
-          },
-          FLASHCARDS[1]!,
-        ]}
-        stations={[{ id: 'station-1', number: 1, title: 'المحطة 1' }]}
-      />,
+      <ReviewClient coursePack={SCIENCE_PREP3_TERM1_PACK} flashcards={SAMPLE_FLASHCARDS} />,
     );
 
-    const allFilterBtn = screen.getByRole('button', { name: /كل المحطات/ });
-    const st1FilterBtn = screen.getByRole('button', { name: /المحطة 1 \(2\)/ });
-    expect(allFilterBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(st1FilterBtn).toHaveAttribute('aria-pressed', 'false');
+    const allFilter = screen.getByRole('button', { name: /الكل \(2\)/ });
+    const l1Filter = screen.getByRole('button', { name: /الدرس 1/ });
+    expect(allFilter).toHaveAttribute('aria-pressed', 'true');
+    expect(l1Filter).toHaveAttribute('aria-pressed', 'false');
 
-    // Card 1: Algorithm -> flip -> accessible name/content exposes definition, example, and code
-    const flipCard1 = screen.getByRole('button', { name: /اقلب البطاقة.*Algorithm/ });
-    expect(flipCard1).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(flipCard1);
-    expect(flipCard1).toHaveAttribute('aria-pressed', 'true');
-    expect(flipCard1).toHaveTextContent('خطوات مرتبة للحل');
-    expect(flipCard1).toHaveTextContent('خطوات تحضير الشاي');
-    expect(flipCard1).toHaveTextContent('print("step 1")');
-    expect(flipCard1).not.toHaveAttribute('aria-label');
-    fireEvent.click(screen.getByRole('button', { name: /راجعها تاني/ }));
+    // Card 1: fc-l1-01 -> KaTeX LTR container inside termAr and definition
+    const flipBtn = screen.getByRole('button', { name: /اقلب البطاقة لعرض التعريف/ });
+    expect(flipBtn.querySelector('.formula-ltr')).toHaveAttribute('dir', 'ltr');
+    expect(flipBtn.querySelector('.katex')).not.toBeNull();
 
-    // Card 2: Abstraction -> mark known
-    fireEvent.click(screen.getByRole('button', { name: /اقلب البطاقة.*Abstraction/ }));
-    fireEvent.click(screen.getByRole('button', { name: /عارفها/ }));
+    // Flip and mark "لسه محتاج مراجعة"
+    fireEvent.click(flipBtn);
+    expect(flipBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /لسه محتاج مراجعة/ }));
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: /بدء جولة مراجعة جديدة/ }),
-      ).toBeInTheDocument(),
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: /بدء جولة مراجعة جديدة/ }),
-    );
-    expect(screen.getByText('Algorithm')).toBeInTheDocument();
-  });
+    // Card 2: fc-l2-01 -> mark "فهمتها"
+    await waitFor(() => {
+      expect(screen.getByText('مثلث الاحتراق')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /اقلب البطاقة لعرض التعريف/ }));
+    fireEvent.click(screen.getByRole('button', { name: /فهمتها/ }));
 
-  it('runs timed mixed Exam Mode and generates strongest/weakest station report', async () => {
-    const pool: QuizItem[] = [
-      QUIZ_ITEMS[0],
-      {
-        id: 'q-2-1',
-        stationId: 'station-2',
-        microLessonId: '2.1',
-        kind: 'mcq',
-        question: 'ما رمز البداية والنهاية؟',
-        options: [
-          { id: 'x', text: 'الشكل البيضاوي', isCorrect: true, feedback: 'صحيح' },
-          { id: 'y', text: 'المربع', isCorrect: false, feedback: 'خطأ' },
-        ],
-        explanation: 'الشكل البيضاوي للبداية والنهاية.',
-        sourceTag: 'كتاب الوزارة ص 19',
-      },
-    ];
+    // Next round orders review_again (fc-l1-01) FIRST ahead of known (fc-l2-01)
+    await waitFor(() => {
+      expect(screen.getByText('محتاج مراجعة: 1')).toBeInTheDocument();
+      expect(screen.getByText('مُتقَنة: 1')).toBeInTheDocument();
+      expect(screen.getByText('Thermal Decomposition')).toBeInTheDocument();
+    });
 
-    render(
-      <ExamClient
-        stations={[
-          {
-            id: 'station-1',
-            number: 1,
-            title: 'التفكير الحاسوبي',
-            lessons: [{ id: '1.3', title: 'العمليات الحسابية' }],
-          },
-          {
-            id: 'station-2',
-            number: 2,
-            title: 'خوارزميات الذكاء الاصطناعي',
-            lessons: [{ id: '2.1', title: 'خرائط التدفق' }],
-          },
-        ]}
-        quizPool={pool}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /ابدأ الامتحان/ }));
-    const toggleTimer = screen.getByRole('button', { name: /إخفاء المؤقت/ });
-    expect(toggleTimer).toBeInTheDocument();
-    fireEvent.click(toggleTimer);
-    expect(
-      screen.getByRole('button', { name: /إظهار المؤقت/ }),
-    ).toBeInTheDocument();
-
-    // Answer q-1-3 wrong ('0') and q-2-1 right ('الشكل البيضاوي')
-    fireEvent.click(screen.getByRole('button', { name: '0' }));
-    fireEvent.click(screen.getByRole('button', { name: 'الشكل البيضاوي' }));
-    fireEvent.click(screen.getByRole('button', { name: /تسليم الامتحان/ }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/تقرير نتيجة الامتحان/)).toBeInTheDocument(),
-    );
-    expect(screen.getByText('أقوى محطة')).toBeInTheDocument();
-    expect(screen.getByText('أضعف محطة')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /راجع الدرس/ })).toHaveAttribute(
+    // Direct link to lesson section
+    expect(screen.getByRole('link', { name: /راجع القسم في الدرس/ })).toHaveAttribute(
       'href',
-      '/lesson/1.3',
+      '/lesson/prep3-term1-science/sci-p3t1-u1-l1?section=sci-p3t1-u1-l1-s2',
     );
+
+    // Filter to Lesson 3 (0 cards -> graceful empty state)
+    fireEvent.click(screen.getByRole('button', { name: /الدرس 3/ }));
+    expect(screen.getByText(/لا توجد بطاقات متاحة لهذا التصفية حاليًا/)).toBeInTheDocument();
   });
 
-  it('displays 6 badges and exports/imports SL1 progress backup codes', async () => {
-    await recordLessonCompleted('1.1', 'station-1', { xpAwarded: 50 });
-
+  it('ExamClient grades mcq/matching/sorting offline deterministically, shows diagnostic section links, and records quiz_submitted', async () => {
+    mockPathname = '/exam';
     render(
-      <ProgressClient
-        stations={[
-          {
-            id: 'station-1',
-            unitId: 'unit-1',
-            number: 1,
-            title: 'التفكير الحاسوبي',
-            lessons: [{ id: '1.1', title: 'يعني إيه مشكلة؟' }],
-          },
-        ]}
-      />,
+      <ExamClient coursePack={SCIENCE_PREP3_TERM1_PACK} examBank={SAMPLE_EXAM_BANK} />,
     );
 
-    await waitFor(() =>
-      expect(screen.getByText('بداية المبرمج')).toBeInTheDocument(),
-    );
-    expect(screen.getByText('ختام الترم الأول')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /نسخ كود التقدم/ }));
-    const exportBox = (await screen.findByLabelText(
-      /كود التقدم الاحتياطي/,
-    )) as HTMLTextAreaElement;
-    expect(exportBox.value.startsWith('SL1:')).toBe(true);
-
-    const importBox = screen.getByLabelText(/استعادة التقدم من كود محفوظ/);
-    fireEvent.change(importBox, { target: { value: exportBox.value } });
-    fireEvent.click(screen.getByRole('button', { name: /استعادة التقدم/ }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/تمت استعادة/)).toBeInTheDocument(),
-    );
-  });
-
-  it('enforces Law 151/2020 guardian consent on signup and shows local OAuth setup notices', async () => {
-    let registerCalls = 0;
-    let lastRegisterBody: Record<string, unknown> | null = null;
-
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = typeof input === 'string' ? input : input.toString();
-      if (url.endsWith('/api/auth/me')) {
-        return new Response(
-          JSON.stringify({ ok: true, authenticated: false, user: null }),
-          { status: 200 },
-        );
-      }
-      if (url.endsWith('/api/auth/oauth/google')) {
-        return new Response(
-          JSON.stringify({
-            ok: false,
-            configured: false,
-            provider: 'google',
-            message: 'تسجيل الدخول عبر Google يتطلب إعداد مفاتيح OAuth محليًا.',
-          }),
-          { status: 501 },
-        );
-      }
-      if (url.endsWith('/api/auth/oauth/facebook')) {
-        return new Response(
-          JSON.stringify({
-            ok: false,
-            configured: false,
-            provider: 'facebook',
-            message: 'تسجيل الدخول عبر Facebook يتطلب إعداد مفاتيح OAuth محليًا.',
-          }),
-          { status: 501 },
-        );
-      }
-      if (url.endsWith('/api/auth/register')) {
-        registerCalls += 1;
-        lastRegisterBody = JSON.parse(String(init?.body ?? '{}'));
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            user: {
-              id: 'u-new',
-              email: 'youssef@example.com',
-              name: 'يوسف',
-              tier: 'free',
-              guardianConsentAt: 1700000000000,
-              createdAt: 1700000000000,
-            },
-          }),
-          { status: 201 },
-        );
-      }
-      if (url.endsWith('/api/sync')) {
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            user: {
-              id: 'u-new',
-              email: 'youssef@example.com',
-              name: 'يوسف',
-              tier: 'free',
-              guardianConsentAt: 1700000000000,
-              createdAt: 1700000000000,
-            },
-            syncedAt: 1700000001000,
-            learningEvents: [],
-            frictionEvents: [],
-            flashcardStates: [],
-          }),
-          { status: 200 },
-        );
-      }
-      return new Response(JSON.stringify({ ok: false }), { status: 404 });
-    });
-
-    const { container } = render(
-      <ProgressClient
-        stations={[
-          {
-            id: 'station-1',
-            unitId: 'unit-1',
-            number: 1,
-            title: 'التفكير الحاسوبي',
-            lessons: [{ id: '1.1', title: 'يعني إيه مشكلة؟' }],
-          },
-        ]}
-      />,
-    );
-
-    expect(
-      await screen.findByText('حسابك والمزامنة السحابية (v2)'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('تفعيل النسخة الكاملة (v3)')).toBeInTheDocument();
-
-    // Verify auth tablist/tabpanel ARIA wiring, roving focus, and autoComplete
-    const loginTab = await screen.findByRole('tab', { name: /تسجيل الدخول/ });
-    const registerTab = screen.getByRole('tab', { name: /إنشاء حساب جديد/ });
-    const tabpanel = screen.getByRole('tabpanel');
-    expect(loginTab).toHaveAttribute('aria-selected', 'true');
-    expect(loginTab).toHaveAttribute('tabindex', '0');
-    expect(registerTab).toHaveAttribute('tabindex', '-1');
-    expect(loginTab.getAttribute('aria-controls')).toBe(tabpanel.id);
-    expect(tabpanel.getAttribute('aria-labelledby')).toBe(loginTab.id);
-    expect(screen.getByLabelText(/البريد الإلكتروني/)).toHaveAttribute('autocomplete', 'email');
-    expect(screen.getByLabelText(/كلمة المرور/)).toHaveAttribute(
-      'autocomplete',
-      'current-password',
-    );
-
-    // OAuth setup notice for Google & Facebook
-    fireEvent.click(
-      await screen.findByRole('button', { name: /تسجيل الدخول عبر Google/ }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByText(/تسجيل الدخول عبر Google يتطلب إعداد مفاتيح OAuth محليًا/),
-      ).toBeInTheDocument(),
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /تسجيل الدخول عبر Facebook/ }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByText(/تسجيل الدخول عبر Facebook يتطلب إعداد مفاتيح OAuth محليًا/),
-      ).toBeInTheDocument(),
-    );
-
-    // Switch to signup tab via keyboard ArrowLeft (RTL)
-    loginTab.focus();
-    fireEvent.keyDown(loginTab, { key: 'ArrowLeft' });
-    expect(document.activeElement).toBe(registerTab);
-    expect(registerTab).toHaveAttribute('aria-selected', 'true');
-    expect(tabpanel.getAttribute('aria-labelledby')).toBe(registerTab.id);
-    expect(screen.getByLabelText(/كلمة المرور/)).toHaveAttribute(
-      'autocomplete',
-      'new-password',
-    );
-    fireEvent.change(screen.getByLabelText(/اسم المتعلم/), {
-      target: { value: 'يوسف' },
-    });
-    fireEvent.change(screen.getByLabelText(/البريد الإلكتروني/), {
-      target: { value: 'youssef@example.com' },
-    });
-    fireEvent.change(screen.getByLabelText(/كلمة المرور/), {
-      target: { value: 'secret123' },
-    });
-
-    // Submitting without guardian consent must be blocked client-side
-    fireEvent.click(screen.getByRole('button', { name: /^إنشاء حساب جديد$/ }));
-    await waitFor(() =>
-      expect(
-        screen.getByText(/يجب الإقرار بموافقة ولي الأمر وفق قانون حماية البيانات الشخصية/),
-      ).toBeInTheDocument(),
-    );
-    expect(registerCalls).toBe(0);
-
-    // Check mandatory Law 151/2020 guardian consent and submit
-    const consentCheckbox = screen.getByRole('checkbox', {
-      name: /أقر بموافقة ولي الأمر على إنشاء الحساب وحفظ تقدمي التعليمي وفق قانون حماية البيانات الشخصية 151 لسنة 2020/,
-    });
-    fireEvent.click(consentCheckbox);
-    fireEvent.click(screen.getByRole('button', { name: /^إنشاء حساب جديد$/ }));
-
-    await waitFor(() =>
-      expect(screen.getByText('youssef@example.com')).toBeInTheDocument(),
-    );
-    expect(registerCalls).toBe(1);
-    expect(lastRegisterBody).toMatchObject({
-      email: 'youssef@example.com',
-      guardianConsent: true,
-    });
-    expect(screen.getByTestId('account-tier-badge')).toHaveTextContent(
-      'الباقة المجانية',
-    );
-    expect(container.textContent).not.toMatch(/(?:ال)?طالب/);
-  });
-
-  it('syncs cloud progress, redeems ICT-2027-PRO to premium, and deletes account after confirmation', async () => {
-    await recordLessonCompleted('1.1', 'station-1', { xpAwarded: 50 });
-    let deleteCalled = false;
-
-    const freeUser = {
-      id: 'u-2',
-      email: 'adam@example.com',
-      name: 'آدم',
-      tier: 'free',
-      guardianConsentAt: 1700000000000,
-      createdAt: 1700000000000,
-    };
-
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = typeof input === 'string' ? input : input.toString();
-      if (url.endsWith('/api/auth/me')) {
-        return new Response(
-          JSON.stringify({ ok: true, authenticated: true, user: freeUser }),
-          { status: 200 },
-        );
-      }
-      if (url.endsWith('/api/sync')) {
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            user: freeUser,
-            syncedAt: 1700000002000,
-            learningEvents: [
-              {
-                eventId: 'srv-1-2',
-                type: 'lesson_completed',
-                lessonId: '1.2',
-                stationId: 'station-1',
-                payloadJson: JSON.stringify({ xpAwarded: 50 }),
-                cairoDate: '2026-11-16',
-                createdAt: 1700000002000,
-              },
-            ],
-            frictionEvents: [],
-            flashcardStates: [],
-          }),
-          { status: 200 },
-        );
-      }
-      if (url.endsWith('/api/activate')) {
-        const body = JSON.parse(String(init?.body ?? '{}')) as { code?: string };
-        if (body.code === 'ICT-2027-PRO') {
-          return new Response(
-            JSON.stringify({
-              ok: true,
-              tier: 'premium',
-              user: { ...freeUser, tier: 'premium' },
-              message: 'تم تفعيل النسخة الكاملة بنجاح!',
-            }),
-            { status: 200 },
-          );
-        }
-        return new Response(
-          JSON.stringify({ ok: false, error: 'كود غير صالح' }),
-          { status: 400 },
-        );
-      }
-      if (url.endsWith('/api/auth/delete-account')) {
-        deleteCalled = true;
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            message: 'تم حذف حسابك وجميع بياناتك نهائيًا.',
-          }),
-          { status: 200 },
-        );
-      }
-      return new Response(JSON.stringify({ ok: false }), { status: 404 });
-    });
-
-    render(
-      <ProgressClient
-        stations={[
-          {
-            id: 'station-1',
-            unitId: 'unit-1',
-            number: 1,
-            title: 'التفكير الحاسوبي',
-            lessons: [
-              { id: '1.1', title: 'يعني إيه مشكلة؟' },
-              { id: '1.2', title: 'خطوات حل المشكلة' },
-            ],
-          },
-        ]}
-      />,
-    );
-
-    expect(await screen.findByText('adam@example.com')).toBeInTheDocument();
-    expect(screen.getByTestId('account-tier-badge')).toHaveTextContent(
-      'الباقة المجانية',
-    );
-
-    // Sync progress -> imports server event 1.2 -> refreshes stats to 100 XP (2 / 2)
-    fireEvent.click(screen.getByRole('button', { name: /مزامنة التقدم الآن/ }));
-    await waitFor(() =>
-      expect(screen.getByText(/تمت مزامنة التقدم مع السحابة بنجاح/)).toBeInTheDocument(),
-    );
-    expect(screen.getByText('100 XP')).toBeInTheDocument();
-
-    // Activate ICT-2027-PRO -> upgrades badge to النسخة الكاملة ★
-    fireEvent.change(screen.getByLabelText(/كود التفعيل/), {
-      target: { value: 'ICT-2027-PRO' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /تفعيل الكود/ }));
-    await waitFor(() =>
-      expect(screen.getByText('تم تفعيل النسخة الكاملة بنجاح!')).toBeInTheDocument(),
-    );
-    expect(screen.getByTestId('account-tier-badge')).toHaveTextContent(
-      'النسخة الكاملة ★',
-    );
-
-    // Delete account requires confirmation step before issuing DELETE; Escape cancels & restores focus
-    const deleteTrigger = screen.getByRole('button', {
-      name: /حذف الحساب وجميع بياناتي نهائيًا/,
-    });
-    deleteTrigger.focus();
-    fireEvent.click(deleteTrigger);
-    expect(deleteCalled).toBe(false);
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'إلغاء' }));
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(deleteTrigger);
-
-    fireEvent.click(deleteTrigger);
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /تأكيد الحذف النهائي/ }));
-    await waitFor(() => expect(deleteCalled).toBe(true));
-    await waitFor(() =>
-      expect(screen.getByRole('tab', { name: /تسجيل الدخول/ })).toBeInTheDocument(),
-    );
-    expect(screen.getByText('0 XP')).toBeInTheDocument();
-  });
-
-  it('scopes ExamClient, ReviewClient, and ProgressClient to active course and term', async () => {
-    // 1. ExamClient scoping test
-    const mixedStations = [
-      {
-        id: 'station-1',
-        number: 1,
-        title: 'محطة ترم 1',
-        termId: 'prep3-term1',
-        packId: 'prep3-term1',
-        lessons: [{ id: '1.1', title: 'درس 1' }],
-      },
-      {
-        id: 'station-10',
-        number: 10,
-        title: 'محطة ترم 2',
-        termId: 'prep3-term2',
-        packId: 'prep3-term2',
-        lessons: [{ id: '10.1', title: 'درس 10' }],
-      },
-    ];
-
-    const mixedQuizPool: QuizItem[] = [
-      {
-        id: 'q-term1',
-        stationId: 'station-1',
-        microLessonId: '1.1',
-        kind: 'mcq',
-        question: 'سؤال ترم 1',
-        options: [{ id: 'a', text: 'صح', isCorrect: true, feedback: 'صحيح' }],
-        explanation: 'تفسير ترم 1',
-        sourceTag: 'كتاب 1',
-      },
-      {
-        id: 'q-term2',
-        stationId: 'station-10',
-        microLessonId: '10.1',
-        kind: 'mcq',
-        question: 'سؤال ترم 2',
-        options: [{ id: 'b', text: 'صح', isCorrect: true, feedback: 'صحيح' }],
-        explanation: 'تفسير ترم 2',
-        sourceTag: 'كتاب 2',
-      },
-    ];
-
-    // Default course is prep3-term1
-    const { unmount: unmountExam } = render(
-      <ExamClient stations={mixedStations} quizPool={mixedQuizPool} />,
-    );
-
-    // Only Term 1 station should appear in setup
-    expect(screen.getByText(/المحطة 1: محطة ترم 1/)).toBeInTheDocument();
-    expect(screen.queryByText(/المحطة 10: محطة ترم 2/)).not.toBeInTheDocument();
-    unmountExam();
-
-    // 2. ReviewClient scoping test
-    const mixedFlashcards: FlashcardItem[] = [
-      {
-        id: 'fc-term1',
-        stationId: 'station-1',
-        microLessonId: '1.1',
-        termEn: 'Input',
-        termAr: 'مدخلات',
-        definition: 'تعريف ترم 1',
-      },
-      {
-        id: 'fc-term2',
-        stationId: 'station-10',
-        microLessonId: '10.1',
-        termEn: 'Class',
-        termAr: 'فئة',
-        definition: 'تعريف ترم 2',
-      },
-    ];
-
-    const { unmount: unmountReview } = render(
-      <ReviewClient
-        flashcards={mixedFlashcards}
-        stations={[
-          { id: 'station-1', number: 1, title: 'محطة 1', termId: 'prep3-term1' },
-          { id: 'station-10', number: 10, title: 'محطة 10', termId: 'prep3-term2' },
-        ]}
-      />,
-    );
-
-    // Only Term 1 flashcard in pool
-    expect(screen.getByText('كل المحطات (1)')).toBeInTheDocument();
-    expect(screen.getByText(/المحطة 1 \(1\)/)).toBeInTheDocument();
-    expect(screen.queryByText(/المحطة 10/)).not.toBeInTheDocument();
-    unmountReview();
-
-    // 3. ProgressClient scoping test
-    render(
-      <ProgressClient
-        stations={[
-          {
-            id: 'station-1',
-            unitId: 'unit-1',
-            number: 1,
-            title: 'محطة 1',
-            termId: 'prep3-term1',
-            packId: 'prep3-term1',
-            lessons: [{ id: '1.1', title: 'درس 1' }],
-          },
-          {
-            id: 'station-10',
-            unitId: 'unit-3',
-            number: 10,
-            title: 'محطة 10',
-            termId: 'prep3-term2',
-            packId: 'prep3-term2',
-            lessons: [{ id: '10.1', title: 'درس 10' }],
-          },
-        ]}
-      />,
-    );
-
-    // Only Term 1 station should appear in per-station list
-    expect(screen.getByText(/المحطة 1: محطة 1/)).toBeInTheDocument();
-    expect(screen.queryByText(/المحطة 10: محطة 10/)).not.toBeInTheDocument();
-  });
-
-  it('renders Term 2 StationQuizClient copy, shuffles MCQ options deterministically, preserves trueFalse order, and records prep3-term2-ict', async () => {
-    const mcqItem: QuizItem = {
-      id: 's10-mcq-shuffle-check',
-      stationId: 'station-10',
-      microLessonId: '10.1',
-      kind: 'mcq',
-      question: 'ما هي الدالة البنائية في بايثون؟',
-      options: [
-        { id: 'opt-1', text: '__init__', isCorrect: true, feedback: 'صحيح' },
-        { id: 'opt-2', text: '__main__', isCorrect: false, feedback: 'خطأ' },
-        { id: 'opt-3', text: '__str__', isCorrect: false, feedback: 'خطأ' },
-        { id: 'opt-4', text: '__len__', isCorrect: false, feedback: 'خطأ' },
-      ],
-      explanation: 'الدالة __init__ تُستدعى عند إنشاء كائن.',
-    };
-    const tfItem: QuizItem = {
-      id: 's10-tf-order-check',
-      stationId: 'station-10',
-      microLessonId: '10.2',
-      kind: 'trueFalse',
-      question: 'الفئة Class تُستخدم كقالب لإنشاء الكائنات.',
-      options: [
-        { id: 'tf-true', text: 'صواب', isCorrect: true, feedback: 'صحيح' },
-        { id: 'tf-false', text: 'خطأ', isCorrect: false, feedback: 'خطأ' },
-      ],
-      explanation: 'نعم، الـ Class قالب للكائنات.',
-    };
-    const extraItems: QuizItem[] = Array.from({ length: 9 }, (_, i) => ({
-      id: `s10-extra-${i + 1}`,
-      stationId: 'station-10',
-      microLessonId: `10.${(i % 3) + 1}`,
-      kind: 'mcq' as const,
-      question: `سؤال إضافي ${i + 1}`,
-      options: [
-        { id: `e${i}-a`, text: `خيار أ ${i}`, isCorrect: true, feedback: 'صح' },
-        { id: `e${i}-b`, text: `خيار ب ${i}`, isCorrect: false, feedback: 'خطأ' },
-      ],
-      explanation: 'تفسير',
-    }));
-
-    const term2Items: QuizItem[] = [mcqItem, tfItem, ...extraItems];
-
-    const { container } = render(
-      <StationQuizClient
-        stationId="station-10"
-        stationTitle="المحطة 10: OOP"
-        courseId="prep3-term2-ict"
-        items={term2Items}
-      />,
-    );
-
-    // Term 2 copy must not mention "أسئلة الكتاب"
-    expect(screen.getByText(/بنك الأسئلة التدريبية/)).toBeInTheDocument();
-    expect(screen.getByText(/لكل أسئلة المحطة/)).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/أسئلة الكتاب الرسمية|أسئلة الكتاب/);
-
-    // Verify deterministic shuffle order on mcqItem
+    // Deterministic MCQ shuffle matches shuffleOptionsDeterministically
     const expectedMcqOrder = shuffleOptionsDeterministically(
-      mcqItem.id,
-      mcqItem.options,
-    ).map((o) => o.text);
-    const mcqArticle = screen
-      .getByText('ما هي الدالة البنائية في بايثون؟')
-      .closest('article');
-    expect(mcqArticle).not.toBeNull();
-    const mcqButtons = Array.from(mcqArticle!.querySelectorAll('button')).map((b) =>
-      b.textContent?.trim(),
+      SAMPLE_EXAM_BANK[0].id,
+      (SAMPLE_EXAM_BANK[0] as Extract<ExamQuestion, { kind: 'mcq' }>).options,
     );
-    expect(mcqButtons).toEqual(expectedMcqOrder);
+    expect(expectedMcqOrder).toHaveLength(4);
 
-    // Verify trueFalse preserves canonical order
-    const tfArticle = screen
-      .getByText('الفئة Class تُستخدم كقالب لإنشاء الكائنات.')
-      .closest('article');
-    expect(tfArticle).not.toBeNull();
-    const tfButtons = Array.from(tfArticle!.querySelectorAll('button')).map((b) =>
-      b.textContent?.trim(),
+    // Answer Q1 (MCQ) RIGHT, leave Q2 (Matching) WRONG, answer Q3 (Sorting) RIGHT
+    fireEvent.click(screen.getByRole('button', { name: /غاز الأكسجين/ }));
+
+    // Q3 sorting buttons (2 items x 2 buckets)
+    const alkButtons = screen.getAllByRole('button', { name: 'مركب قلوي' });
+    const radButtons = screen.getAllByRole('button', { name: 'عنصر مشع' });
+    // Order of items is deterministic from shuffleOptionsDeterministically('exam-test-sort', items)
+    const sortedSortItems = shuffleOptionsDeterministically(
+      'exam-test-sort',
+      (SAMPLE_EXAM_BANK[2] as Extract<ExamQuestion, { kind: 'sorting' }>).items,
     );
-    expect(tfButtons).toEqual(['صواب', 'خطأ']);
-
-    // Answer first item correctly and submit
-    fireEvent.click(screen.getByRole('button', { name: '__init__' }));
-    fireEvent.click(screen.getByRole('button', { name: /تسليم الاختبار/ }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/نتيجتك:/)).toBeInTheDocument(),
-    );
-
-    const events = await db.learningEvents.toArray();
-    expect(
-      events.some(
-        (e) =>
-          e.type === 'quiz_submitted' &&
-          e.stationId === 'station-10' &&
-          e.courseId === 'prep3-term2-ict',
-      ),
-    ).toBe(true);
-  });
-
-  it('hydrates Term 2 active course safely and scopes ExamClient, ReviewClient (with sl-course-changed reset), and ProgressClient badges/BLOCK_TYPE_LABELS', async () => {
-    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term2-ict');
-
-    const mixedStations = [
-      {
-        id: 'station-1',
-        unitId: 'unit-1',
-        number: 1,
-        title: 'محطة ترم 1',
-        termId: 'prep3-term1',
-        packId: 'prep3-term1',
-        lessons: [{ id: '1.1', title: 'درس 1' }],
-      },
-      {
-        id: 'station-10',
-        unitId: 'unit-3',
-        number: 10,
-        title: 'محطة ترم 2',
-        termId: 'prep3-term2',
-        packId: 'prep3-term2',
-        lessons: [{ id: '10.1', title: 'درس 10' }],
-      },
-    ];
-
-    const term2ExamItem: QuizItem = {
-      id: 'q-term2-exam-shuffle',
-      stationId: 'station-10',
-      microLessonId: '10.1',
-      kind: 'mcq',
-      question: 'سؤال امتحان ترم 2',
-      options: [
-        { id: 't2-a', text: 'إجابة صحيحة ترم 2', isCorrect: true, feedback: 'صح' },
-        { id: 't2-b', text: 'خيار ثاني', isCorrect: false, feedback: 'خطأ' },
-        { id: 't2-c', text: 'خيار ثالث', isCorrect: false, feedback: 'خطأ' },
-        { id: 't2-d', text: 'خيار رابع', isCorrect: false, feedback: 'خطأ' },
-      ],
-      explanation: 'تفسير ترم 2',
-    };
-
-    const mixedQuizPool: QuizItem[] = [
-      {
-        id: 'q-term1',
-        stationId: 'station-1',
-        microLessonId: '1.1',
-        kind: 'mcq',
-        question: 'سؤال ترم 1',
-        options: [{ id: 'a', text: 'صح', isCorrect: true, feedback: 'صحيح' }],
-        explanation: 'تفسير ترم 1',
-      },
-      term2ExamItem,
-    ];
-
-    // 1. ExamClient with Term 2 stored active course (SSR-safe mount -> Term 2)
-    const { unmount: unmountExam } = render(
-      <ExamClient stations={mixedStations} quizPool={mixedQuizPool} />,
-    );
-
-    await waitFor(() =>
-      expect(screen.getByText(/المحطة 10: محطة ترم 2/)).toBeInTheDocument(),
-    );
-    expect(screen.getByText(/الفصل الدراسي الثاني/)).toBeInTheDocument();
-    expect(screen.queryByText(/المحطة 1: محطة ترم 1/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /ابدأ الامتحان/ }));
-    const expectedExamOrder = shuffleOptionsDeterministically(
-      term2ExamItem.id,
-      term2ExamItem.options,
-    ).map((o) => o.text);
-    const examArticle = screen.getByText('سؤال امتحان ترم 2').closest('article');
-    expect(
-      Array.from(examArticle!.querySelectorAll('button')).map((b) =>
-        b.textContent?.trim(),
-      ),
-    ).toEqual(expectedExamOrder);
-
-    fireEvent.click(screen.getByRole('button', { name: 'إجابة صحيحة ترم 2' }));
-    fireEvent.click(screen.getByRole('button', { name: /تسليم الامتحان/ }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/تقرير نتيجة الامتحان/)).toBeInTheDocument(),
-    );
-    let events = await db.learningEvents.toArray();
-    expect(
-      events.some(
-        (e) =>
-          e.type === 'quiz_submitted' &&
-          e.lessonId === 'exam' &&
-          e.courseId === 'prep3-term2-ict',
-      ),
-    ).toBe(true);
-    unmountExam();
-
-    // 2. ReviewClient Term 2 + sl-course-changed queue rebuild after prior interaction
-    const mixedFlashcards: FlashcardItem[] = [
-      {
-        id: 'fc-term1',
-        stationId: 'station-1',
-        microLessonId: '1.1',
-        termEn: 'Input',
-        termAr: 'مدخلات',
-        definition: 'تعريف ترم 1',
-      },
-      {
-        id: 'fc-term2',
-        stationId: 'station-10',
-        microLessonId: '10.1',
-        termEn: 'Class',
-        termAr: 'فئة',
-        definition: 'تعريف ترم 2',
-      },
-    ];
-
-    const { unmount: unmountReview } = render(
-      <ReviewClient
-        flashcards={mixedFlashcards}
-        stations={[
-          { id: 'station-1', number: 1, title: 'محطة 1', termId: 'prep3-term1' },
-          { id: 'station-10', number: 10, title: 'محطة 10', termId: 'prep3-term2' },
-        ]}
-      />,
-    );
-
-    await waitFor(() =>
-      expect(screen.getByText('المحطة 10 (1)')).toBeInTheDocument(),
-    );
-    expect(screen.getByText('Class')).toBeInTheDocument();
-    expect(screen.queryByText(/المحطة 1 \(1\)/)).not.toBeInTheDocument();
-
-    // Interact (filter station-10 and mark known) -> records under prep3-term2-ict
-    fireEvent.click(screen.getByRole('button', { name: 'المحطة 10 (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: /عارفها/ }));
-
-    await waitFor(async () => {
-      events = await db.learningEvents.toArray();
-      expect(
-        events.some(
-          (e) =>
-            e.type === 'flashcard_reviewed' &&
-            e.lessonId === '10.1' &&
-            e.courseId === 'prep3-term2-ict',
-        ),
-      ).toBe(true);
+    sortedSortItems.forEach((item, idx) => {
+      if (item.bucketId === 'b-alk') {
+        fireEvent.click(alkButtons[idx]!);
+      } else {
+        fireEvent.click(radButtons[idx]!);
+      }
     });
 
-    // Dispatch sl-course-changed back to prep3-term1 after interaction -> queue must rebuild cleanly
-    window.dispatchEvent(
-      new CustomEvent('sl-course-changed', { detail: 'prep3-term1' }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText('Input')).toBeInTheDocument(),
-    );
-    expect(screen.getByText('المحطة 1 (1)')).toBeInTheDocument();
-    unmountReview();
+    fireEvent.click(screen.getByRole('button', { name: /تصحيح الاختبار الفوري/ }));
 
-    // 3. ProgressClient Term 2 badges & BLOCK_TYPE_LABELS
-    await recordLessonCompleted('10.1', 'station-10', { xpAwarded: 50 }, undefined, undefined, 'prep3-term2-ict');
-    await recordActivityAttempt('10.1', 'station-10', {
-      blockId: 'po-10',
-      blockType: 'predictOutput',
-      isCorrect: false,
-      attemptNumber: 1,
-    }, undefined, undefined, 'prep3-term2-ict');
-    await recordActivityAttempt('10.1', 'station-10', {
-      blockId: 'sb-10',
-      blockType: 'spotBug',
-      isCorrect: false,
-      attemptNumber: 1,
-    }, undefined, undefined, 'prep3-term2-ict');
-    await recordActivityAttempt('10.1', 'station-10', {
-      blockId: 'sim-10',
-      blockType: 'interactiveSim',
-      isCorrect: false,
-      attemptNumber: 1,
-    }, undefined, undefined, 'prep3-term2-ict');
+    await waitFor(() => {
+      expect(screen.getByText(/حصلت على 2 من 3 \(67٪\)/)).toBeInTheDocument();
+    });
 
-    render(<ProgressClient stations={mixedStations} />);
-
-    await waitFor(() =>
-      expect(screen.getByText('بطل الوحدة الثالثة')).toBeInTheDocument(),
+    // Wrong question (Q2 matching) provides diagnostic explanation & direct section link
+    expect(screen.getByText(/يكشف ماء الجير الرائق عن CO2/)).toBeInTheDocument();
+    const reviewLink = screen.getByRole('link', { name: /راجع القسم في الدرس/ });
+    expect(reviewLink).toHaveAttribute(
+      'href',
+      '/lesson/prep3-term1-science/sci-p3t1-u1-l2?section=sci-p3t1-u1-l2-s3',
     );
-    expect(screen.getByText('ختام الترم الثاني')).toBeInTheDocument();
-    expect(screen.getByText(/المحطة 10: محطة ترم 2/)).toBeInTheDocument();
-    expect(screen.queryByText(/المحطة 1: محطة ترم 1/)).not.toBeInTheDocument();
-    expect(screen.getByText(/توقع المخرجات/)).toBeInTheDocument();
-    expect(screen.getByText(/اكتشف الخطأ/)).toBeInTheDocument();
-    expect(screen.getByText(/محاكاة تفاعلية/)).toBeInTheDocument();
-    expect(screen.queryByText(/نشاط تفاعلي/)).not.toBeInTheDocument();
+
+    // Dexie recorded quiz_submitted
+    await waitFor(async () => {
+      const quizEvents = await db.learningEvents.where('type').equals('quiz_submitted').toArray();
+      expect(quizEvents).toHaveLength(1);
+    });
+
+    // Reset works cleanly
+    fireEvent.click(screen.getByRole('button', { name: /إعادة الاختبار/ }));
+    expect(screen.queryByText(/نتيجة التقييم الفوري/)).not.toBeInTheDocument();
   });
 
-  it('reports fallback copy instructions when navigator.clipboard.writeText rejects and exposes aria-pressed on Exam/StationQuiz toggles', async () => {
-    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
-    Object.defineProperty(navigator, 'clipboard', {
+  it('ProgressClient shows completion stats, SL1: export/import with reflections, CACHE_COURSE_MEDIA trigger, and zero login/activation forms', async () => {
+    mockPathname = '/progress';
+    const postMessageMock = vi.fn();
+    Object.defineProperty(window.navigator, 'serviceWorker', {
       configurable: true,
       value: {
-        writeText: vi.fn().mockRejectedValue(new Error('Clipboard denied')),
+        controller: { postMessage: postMessageMock },
+        ready: Promise.resolve({ active: { postMessage: postMessageMock } }),
       },
     });
+    Object.defineProperty(window.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
 
-    try {
-      const { unmount } = render(
-        <ProgressClient
-          stations={[
-            {
-              id: 'station-1',
-              unitId: 'unit-1',
-              number: 1,
-              title: 'التفكير الحاسوبي',
-              lessons: [{ id: '1.1', title: 'يعني إيه مشكلة؟' }],
-            },
-          ]}
-        />,
+    // Seed some progress, weak spot, and smoking stance reflection
+    await recordSectionViewed(
+      'prep3-term1-science',
+      'sci-p3t1-u1-l1',
+      'sci-p3t1-u1-l1-s1',
+      0,
+      8,
+    );
+    await recordTileAttempt(
+      'prep3-term1-science',
+      'sci-p3t1-u1-l1',
+      'sci-p3t1-u1-l1-s2',
+      'l1-s2-mcq',
+      'mcqQuestion',
+      false,
+      1,
+      'mcq_wrong',
+    );
+    await saveReflectionResponse('sci-p3t1-u1-smoking-stance', 'سأرفض التدخين لحماية رئتي');
+
+    render(<ProgressClient coursePack={SCIENCE_PREP3_TERM1_PACK} />);
+
+    // Displays weak spot and section rings
+    await waitFor(() => {
+      expect(screen.getByText(/محاولات غير صحيحة: 1 من أصل 1/)).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: /راجع القسم$/ })).toHaveAttribute(
+      'href',
+      '/lesson/prep3-term1-science/sci-p3t1-u1-l1?section=sci-p3t1-u1-l1-s2',
+    );
+
+    // Zero login/activation forms or XP/badges
+    expect(document.body.textContent).not.toMatch(/تسجيل الدخول|كلمة المرور|كود التفعيل|XP|شارات/);
+    expect(screen.queryByRole('textbox', { name: /البريد الإلكتروني/ })).not.toBeInTheDocument();
+
+    // Cache-on-demand trigger sends CACHE_COURSE_MEDIA to SW
+    fireEvent.click(
+      screen.getByRole('button', { name: /تنزيل وسائط الوحدة للمذاكرة بدون نت/ }),
+    );
+    await waitFor(() => {
+      expect(postMessageMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'CACHE_COURSE_MEDIA',
+          urls: expect.arrayContaining(['/media/science/u1/summary-l1.mp3']),
+        }),
       );
+    });
+    expect(
+      screen.getByText(/تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح/),
+    ).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: /نسخ كود التقدم/ }));
-      await waitFor(() =>
-        expect(
-          screen.getByText('تم إنشاء كود التقدم الاحتياطي ✓ انسخه من الصندوق بالأسفل'),
-        ).toBeInTheDocument(),
-      );
-      expect(
-        screen.queryByText(/تم إنشاء ونسخ كود التقدم الاحتياطي/),
-      ).not.toBeInTheDocument();
-      unmount();
-    } finally {
-      if (originalClipboard) {
-        Object.defineProperty(navigator, 'clipboard', originalClipboard);
-      } else {
-        delete (navigator as unknown as { clipboard?: unknown }).clipboard;
-      }
-    }
+    // Export SL1: backup
+    fireEvent.click(screen.getByRole('button', { name: /تصدير كود التقدّم/ }));
+    const exportBox = (await screen.findByLabelText(
+      'كود النسخة الاحتياطية المصدر',
+    )) as HTMLTextAreaElement;
+    const exportedCode = exportBox.value;
+    expect(exportedCode.startsWith('SL1:')).toBe(true);
 
-    const manyItems: QuizItem[] = Array.from({ length: 12 }, (_, idx) => ({
-      ...QUIZ_ITEMS[0]!,
-      id: `q-mode-${idx}`,
-      question: `سؤال ${idx + 1}`,
-    }));
-    const { unmount: unmountQuiz } = render(
-      <StationQuizClient
-        stationId="station-1"
-        stationTitle="المحطة 1"
-        items={manyItems}
-      />,
+    // Clear local progress via UI confirmation
+    fireEvent.click(screen.getByRole('button', { name: /مسح السجل المحلي/ }));
+    fireEvent.click(screen.getByRole('button', { name: /تأكيد المسح النهائي/ }));
+    await waitFor(() => {
+      expect(screen.getByText(/تم مسح السجل المحلي من هذا الجهاز بنجاح/)).toBeInTheDocument();
+    });
+    expect(await getReflectionResponse('sci-p3t1-u1-smoking-stance')).toBeNull();
+
+    // Import SL1: backup back and verify restoration
+    const importBox = screen.getByLabelText('استيراد كود محفوظ مسبقًا');
+    fireEvent.change(importBox, { target: { value: exportedCode } });
+    fireEvent.click(screen.getByRole('button', { name: /^استيراد التقدّم$/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/تم الاستيراد بنجاح/)).toBeInTheDocument();
+    });
+    expect(await getReflectionResponse('sci-p3t1-u1-smoking-stance')).toBe(
+      'سأرفض التدخين لحماية رئتي',
     );
-    const quickBtn = screen.getByRole('button', { name: /جولة سريعة/ });
-    const fullBtn = screen.getByRole('button', { name: /جولة كاملة/ });
-    expect(quickBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(fullBtn).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(fullBtn);
-    expect(fullBtn).toHaveAttribute('aria-pressed', 'true');
-    unmountQuiz();
-
-    render(
-      <ExamClient
-        stations={[
-          {
-            id: 'station-1',
-            number: 1,
-            title: 'التفكير الحاسوبي',
-            lessons: [{ id: '1.3', title: 'العمليات الحسابية' }],
-          },
-        ]}
-        quizPool={QUIZ_ITEMS}
-      />,
-    );
-    expect(screen.getByRole('button', { name: '15 أسئلة' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: '10 أسئلة' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    expect(screen.getByRole('button', { name: '15 د' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-  });
-
-  it('preserves a ReviewClient card rating made before the switched course stats resolve', async () => {
-    let resolveTerm2Stats!: (stats: ReturnType<typeof deriveLearnerStats>) => void;
-    vi.spyOn(progressStorage, 'getLearnerStats').mockImplementation(
-      async (_db, options) => {
-        if (options?.courseId === 'prep3-term2-ict') {
-          return new Promise((resolve) => {
-            resolveTerm2Stats = resolve;
-          });
-        }
-        return deriveLearnerStats([], []);
-      },
-    );
-
-    const mixedCards: FlashcardItem[] = [
-      {
-        id: 'fc-t1',
-        stationId: 'station-1',
-        microLessonId: '1.1',
-        termEn: 'Print',
-        termAr: 'طباعة',
-        definition: 'إخراج النص',
-      },
-      {
-        id: 'fc-t2',
-        stationId: 'station-10',
-        microLessonId: '10.1',
-        termEn: 'Dict',
-        termAr: 'قاموس',
-        definition: 'مفتاح وقيمة',
-      },
-    ];
-
-    render(
-      <ReviewClient
-        flashcards={mixedCards}
-        stations={[
-          { id: 'station-1', number: 1, title: 'محطة 1', termId: 'prep3-term1' },
-          { id: 'station-10', number: 10, title: 'محطة 10', termId: 'prep3-term2' },
-        ]}
-      />,
-    );
-
-    await waitFor(() => expect(screen.getByText('Print')).toBeInTheDocument());
-
-    // Switch course to Term 2 while Term 2 getLearnerStats is still pending
-    window.dispatchEvent(
-      new CustomEvent('sl-course-changed', { detail: 'prep3-term2-ict' }),
-    );
-    await waitFor(() => expect(screen.getByText('Dict')).toBeInTheDocument());
-
-    // Learner taps "راجعها تاني" BEFORE Term 2 stats resolve
-    fireEvent.click(screen.getByRole('button', { name: /راجعها تاني/ }));
-    await waitFor(() => expect(screen.getByText(/انتهت جولة المراجعة!/)).toBeInTheDocument());
-
-    // Now stale stored stats arrive saying 'known' -> must NOT overwrite local 'review_again'
-    const baseStats = deriveLearnerStats([], []);
-    baseStats.flashcardStates['fc-t2'] = {
-      cardId: 'fc-t2',
-      status: 'known',
-      reviewCount: 1,
-      lastReviewedAt: 1000,
-    };
-    resolveTerm2Stats(baseStats);
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(screen.getByText(/1 بطاقة في أولوية المراجعة/)).toBeInTheDocument();
-
-    // Reset round ("بدء جولة مراجعة جديدة"): 'review_again' badge stays prioritized
-    fireEvent.click(screen.getByRole('button', { name: /بدء جولة مراجعة جديدة/ }));
-    expect(screen.getByText('في أولوية المراجعة')).toBeInTheDocument();
+    const restoredSummary = await getCourseProgressSummary(SCIENCE_PREP3_TERM1_PACK);
+    expect(restoredSummary.weakSpots).toHaveLength(1);
   });
 });

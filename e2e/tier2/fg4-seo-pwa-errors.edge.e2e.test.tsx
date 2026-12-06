@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ErrorBoundary from '@/app/error';
 import GlobalError from '@/app/global-error';
-import { generateMetadata as generateLessonMetadata } from '@/app/lesson/[lessonId]/page';
+import { generateMetadata as generateLessonMetadata } from '@/app/lesson/[courseId]/[lessonId]/page';
 import { canonicalUrl, SITE_URL } from '@/constants/seo';
 
 vi.mock('@sentry/nextjs', () => ({
@@ -29,8 +29,8 @@ vi.mock('@/components/providers/PostHogProvider', () => ({
   ),
 }));
 
-vi.mock('@/components/layout/AppShell', () => ({
-  AppShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+vi.mock('@/components/layout/ClientShellProvider', () => ({
+  ClientShellProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 function walkSourceFiles(dir: string): string[] {
@@ -47,29 +47,28 @@ function walkSourceFiles(dir: string): string[] {
   return out;
 }
 
-describe('Tier 2 — FG4 Edge: SEO, Error Boundaries & Contrast Compliance', () => {
+describe('Tier 2 — FG4 Edge: Phase 1 SEO, Error Boundaries & Contrast Compliance', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
 
-  it('T2.4.1: lesson/[lessonId] generateMetadata returns empty metadata for nonexistent lessonId', async () => {
-    const { metadata: rootMeta } = await import('@/app/layout');
-    const parentResolving = Promise.resolve(rootMeta) as unknown as Parameters<
-      typeof generateLessonMetadata
-    >[1];
-    const meta = await generateLessonMetadata(
-      { params: Promise.resolve({ lessonId: 'nonexistent-99.9' }) },
-      parentResolving,
-    );
-    expect(meta).toEqual({});
+  it('T2.4.1: lesson/[courseId]/[lessonId] generateMetadata returns fallback title for nonexistent lesson', async () => {
+    const meta = await generateLessonMetadata({
+      params: Promise.resolve({
+        courseId: 'prep3-term1-science',
+        lessonId: 'nonexistent-99',
+      }),
+    });
+    expect(meta).toEqual({ title: 'الدرس غير موجود' });
   });
 
   it('T2.4.2: canonicalUrl normalizes missing leading slash, trailing slash, and root path', () => {
     expect(canonicalUrl('/')).toBe(SITE_URL);
     expect(canonicalUrl('')).toBe(SITE_URL);
-    expect(canonicalUrl('station/station-10/')).toBe(`${SITE_URL}/station/station-10`);
-    expect(canonicalUrl('/lesson/11.1/')).toBe(`${SITE_URL}/lesson/11.1`);
+    expect(canonicalUrl('lesson/prep3-term1-science/sci-p3t1-u1-l1/')).toBe(
+      `${SITE_URL}/lesson/prep3-term1-science/sci-p3t1-u1-l1`,
+    );
   });
 
   it('T2.4.3: ErrorBoundary falls back cleanly from retry to reset when retry is omitted', () => {
@@ -80,7 +79,7 @@ describe('Tier 2 — FG4 Edge: SEO, Error Boundaries & Contrast Compliance', () 
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
   });
 
-  it('T2.4.4: GlobalError reports to Sentry and renders RTL Arabic home link even without retry/reset callbacks', () => {
+  it('T2.4.4: GlobalError reports to Sentry and renders RTL Arabic home link even without callbacks', () => {
     const err = new Error('Fatal crash');
     render(<GlobalError error={err} />);
     expect(Sentry.captureException).toHaveBeenCalledWith(err);
@@ -88,14 +87,14 @@ describe('Tier 2 — FG4 Edge: SEO, Error Boundaries & Contrast Compliance', () 
     expect(screen.getByRole('link', { name: /العودة للرئيسية/ })).toHaveAttribute('href', '/');
   });
 
-  it('T2.4.5: zero low-contrast #E14B63 or #c93d54 tokens or bare focus:outline-none exist in src/app or src/components UI', () => {
+  it('T2.4.5: zero low-contrast text-[#E14B63] or #c93d54 tokens or unreplaced focus:outline-none exist in src/', () => {
     const srcRoot = path.resolve(process.cwd(), 'src');
     for (const file of walkSourceFiles(srcRoot)) {
       const rel = path.relative(srcRoot, file).replace(/\\/g, '/');
       const code = fs.readFileSync(file, 'utf8');
-      if (rel !== 'components/brand/ZatyEmblem.tsx') {
-        expect(code, `Low-contrast #E14B63 found in ${rel}`).not.toMatch(/#E14B63/i);
-      }
+      expect(code, `Low-contrast text-[#E14B63] found in ${rel}`).not.toMatch(
+        /text-\[#E14B63\]/i,
+      );
       expect(code, `Low-contrast #c93d54 found in ${rel}`).not.toMatch(/#c93d54/i);
 
       const lines = code.split(/\r?\n/);

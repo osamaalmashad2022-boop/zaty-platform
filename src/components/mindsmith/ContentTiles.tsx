@@ -1,0 +1,734 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Info,
+  Lightbulb,
+  Quote,
+  RotateCw,
+  Volume2,
+  ZoomIn,
+} from 'lucide-react';
+import { FormulaText, InlineFormulaText } from '@/components/math/FormulaText';
+import { resolveMediaUrl } from '@/lib/storage/media';
+import type {
+  AccordionTileData,
+  ChecklistTileData,
+  DataTableTileData,
+  FlashcardsTileData,
+  ImageTileData,
+  MediaPlayerTileData,
+  RichTextTileData,
+  StaircaseListTileData,
+  TabsTileData,
+} from '@/types/curriculum';
+import { MediaLightbox } from './MediaLightbox';
+import { TranscriptModal } from './TranscriptModal';
+
+// ---------------------------------------------------------------------------
+// 2. richText Tile
+// ---------------------------------------------------------------------------
+
+export function RichTextTileView({ data }: { data: RichTextTileData }) {
+  const variant = data.variant ?? 'default';
+
+  const variantStyles: Record<
+    NonNullable<RichTextTileData['variant']>,
+    {
+      container: string;
+      badgeBg: string;
+      icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+      iconColor: string;
+    }
+  > = {
+    default: {
+      container: 'bg-white border-[#E2ECE9]',
+      badgeBg: 'bg-[#E5F1EE]',
+      icon: Info,
+      iconColor: 'text-[#006E5A]',
+    },
+    callout: {
+      container: 'bg-[#FFFFFF] border-[#009179]/35 border-r-4 border-r-[#009179]',
+      badgeBg: 'bg-[#E5F1EE]',
+      icon: Info,
+      iconColor: 'text-[#006E5A]',
+    },
+    quote: {
+      container: 'bg-[#F6FAF9] border-[#E2ECE9] border-r-4 border-r-[#163A3A]',
+      badgeBg: 'bg-white',
+      icon: Quote,
+      iconColor: 'text-[#163A3A]',
+    },
+    warning: {
+      container: 'bg-[#FBEAEC]/55 border-[#B91C3C]/30 border-r-4 border-r-[#B91C3C]',
+      badgeBg: 'bg-[#FBEAEC]',
+      icon: AlertTriangle,
+      iconColor: 'text-[#B91C3C]',
+    },
+    tip: {
+      container: 'bg-[#E5F1EE]/55 border-[#009179]/30 border-r-4 border-r-[#006E5A]',
+      badgeBg: 'bg-white',
+      icon: Lightbulb,
+      iconColor: 'text-[#006E5A]',
+    },
+  };
+
+  const style = variantStyles[variant];
+  const Icon = style.icon;
+
+  return (
+    <article
+      className={`rounded-[12px] border p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] ${style.container}`}
+    >
+      {data.heading && (
+        <div className="flex items-start gap-3 mb-3">
+          {variant !== 'default' && (
+            <span
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${style.badgeBg}`}
+            >
+              <Icon className={`w-5 h-5 ${style.iconColor}`} aria-hidden="true" />
+            </span>
+          )}
+          <h2 className="text-xl sm:text-[22px] font-bold text-[#163A3A] leading-snug pt-0.5">
+            <InlineFormulaText text={data.heading} />
+          </h2>
+        </div>
+      )}
+      <div className="text-[17px] text-[#3B5A58] leading-[1.75]">
+        <FormulaText text={data.body} />
+      </div>
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 3. imageTile (with Lightbox)
+// ---------------------------------------------------------------------------
+
+export function ImageTileView({ data }: { data: ImageTileData }) {
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const resolvedSrc = resolveMediaUrl(data.src);
+  const zoomable = data.zoomable !== false;
+
+  return (
+    <figure className="bg-white rounded-[12px] border border-[#E2ECE9] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="relative bg-[#F6FAF9]">
+        {zoomable ? (
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label={`تكبير الصورة: ${data.alt}`}
+            className="group relative block w-full text-right cursor-zoom-in"
+          >
+            <img
+              src={resolvedSrc}
+              alt={data.alt}
+              className="w-full max-h-[460px] object-contain mx-auto bg-white"
+            />
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#163A3A]/85 text-white text-xs font-semibold shadow-sm group-hover:bg-[#006E5A] transition-colors">
+              <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>تكبير</span>
+            </span>
+          </button>
+        ) : (
+          <img
+            src={resolvedSrc}
+            alt={data.alt}
+            className="w-full max-h-[460px] object-contain mx-auto bg-white"
+          />
+        )}
+      </div>
+
+      {data.caption && (
+        <figcaption className="px-5 py-3.5 border-t border-[#E2ECE9] text-sm sm:text-[15px] text-[#3B5A58] bg-[#F6FAF9]/70">
+          <InlineFormulaText text={data.caption} />
+        </figcaption>
+      )}
+
+      {zoomable && (
+        <MediaLightbox
+          isOpen={lightboxOpen}
+          src={resolvedSrc}
+          alt={data.alt}
+          caption={data.caption}
+          onClose={() => setLightboxOpen(false)}
+        />
+      )}
+    </figure>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4. mediaPlayer Tile (Audio/Video + .vtt + Transcript Modal + Offline Fallback)
+// ---------------------------------------------------------------------------
+
+export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [mediaError, setMediaError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  const resolvedSrc = resolveMediaUrl(data.src);
+  const resolvedVtt = data.vttSrc ? resolveMediaUrl(data.vttSrc) : '';
+  const resolvedPoster = data.poster ? resolveMediaUrl(data.poster) : undefined;
+  const title = data.title ?? 'الملخص الصوتي للدرس';
+
+  const mins = Math.floor((data.durationSec || 0) / 60);
+  const secs = Math.round((data.durationSec || 0) % 60);
+  const durationLabel = `${mins}:${String(secs).padStart(2, '0')}`;
+
+  const handleMediaError = (e: React.SyntheticEvent<HTMLMediaElement>) => {
+    if (e.currentTarget.error?.code === 1 /* MEDIA_ERR_ABORTED */) return;
+    setMediaError(true);
+  };
+
+  return (
+    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 rounded-lg bg-[#E5F1EE] text-[#006E5A] flex items-center justify-center shrink-0">
+            <Volume2 className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-[#163A3A] truncate">
+              <InlineFormulaText text={title} />
+            </h3>
+            <p className="text-xs text-[#3B5A58]">المدة التقريبية: {durationLabel}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setTranscriptOpen(true)}
+          className="orchid-btn-secondary text-sm"
+        >
+          <FileText className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
+          <span>النص المكتوب</span>
+        </button>
+      </div>
+
+      {!mediaError ? (
+        data.kind === 'video' ? (
+          <video
+            key={retryKey}
+            src={resolvedSrc}
+            controls
+            preload="metadata"
+            poster={resolvedPoster}
+            onError={handleMediaError}
+            className="w-full rounded-lg bg-[#0F2929] max-h-[420px]"
+          >
+            {resolvedVtt && (
+              <track
+                kind="captions"
+                src={resolvedVtt}
+                srcLang="ar"
+                label="الترجمة العربية"
+                default
+              />
+            )}
+          </video>
+        ) : (
+          <audio
+            key={retryKey}
+            src={resolvedSrc}
+            controls
+            preload="metadata"
+            onError={handleMediaError}
+            className="w-full"
+          >
+            {resolvedVtt && (
+              <track
+                kind="captions"
+                src={resolvedVtt}
+                srcLang="ar"
+                label="النص العربي"
+                default
+              />
+            )}
+          </audio>
+        )
+      ) : (
+        <div className="rounded-lg bg-[#F6FAF9] border border-[#E2ECE9] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-[#163A3A]">
+              الملف الصوتي غير محمّل بعد على جهازك في وضع عدم الاتصال؛ يمكنك قراءة النص المكتوب كاملًا أدناه:
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setMediaError(false);
+                setRetryKey((k) => k + 1);
+              }}
+              className="orchid-btn-secondary text-sm shrink-0"
+            >
+              <RotateCw className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+          <div className="text-sm text-[#3B5A58] bg-white rounded-lg p-3.5 border border-[#E2ECE9]">
+            <FormulaText text={data.transcript} />
+          </div>
+        </div>
+      )}
+
+      <TranscriptModal
+        isOpen={transcriptOpen}
+        title={title}
+        transcript={data.transcript}
+        onClose={() => setTranscriptOpen(false)}
+      />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 5. dataTable Tile
+// ---------------------------------------------------------------------------
+
+export function DataTableTileView({ data }: { data: DataTableTileData }) {
+  return (
+    <section className="bg-white rounded-[12px] border border-[#E2ECE9] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      {data.heading && (
+        <div className="px-5 py-4 border-b border-[#E2ECE9] bg-[#F6FAF9]">
+          <h3 className="text-lg font-bold text-[#163A3A]">
+            <InlineFormulaText text={data.heading} />
+          </h3>
+          {data.caption && (
+            <p className="text-xs sm:text-sm text-[#3B5A58] mt-1">
+              <InlineFormulaText text={data.caption} />
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-right text-sm sm:text-[15px]">
+          <thead>
+            <tr className="bg-[#E5F1EE]/70 border-b border-[#E2ECE9]">
+              {data.headers.map((header, idx) => (
+                <th
+                  key={`th-${idx}`}
+                  scope="col"
+                  className="px-4 py-3 font-bold text-[#163A3A] whitespace-nowrap"
+                >
+                  <InlineFormulaText text={header} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E2ECE9]">
+            {data.rows.map((row, rowIdx) => (
+              <tr
+                key={`row-${rowIdx}`}
+                className={rowIdx % 2 === 1 ? 'bg-[#F6FAF9]/50' : 'bg-white'}
+              >
+                {row.map((cell, cellIdx) => (
+                  <td
+                    key={`cell-${rowIdx}-${cellIdx}`}
+                    className={`px-4 py-3 text-[#3B5A58] align-top ${
+                      data.highlightColumn === cellIdx
+                        ? 'font-semibold text-[#163A3A] bg-[#E5F1EE]/30'
+                        : ''
+                    }`}
+                  >
+                    <InlineFormulaText text={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 6. accordion Tile
+// ---------------------------------------------------------------------------
+
+export function AccordionTileView({ data }: { data: AccordionTileData }) {
+  const [openIds, setOpenIds] = useState<string[]>(() =>
+    data.items[0] ? [data.items[0].id] : [],
+  );
+
+  const toggleItem = (id: string) => {
+    setOpenIds((prev) => {
+      const isOpen = prev.includes(id);
+      if (data.openMode === 'single') {
+        return isOpen ? [] : [id];
+      }
+      return isOpen ? prev.filter((item) => item !== id) : [...prev, id];
+    });
+  };
+
+  return (
+    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+      {data.heading && (
+        <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
+          <InlineFormulaText text={data.heading} />
+        </h3>
+      )}
+
+      <div className="space-y-2.5">
+        {data.items.map((item) => {
+          const isOpen = openIds.includes(item.id);
+          return (
+            <div
+              key={item.id}
+              className="rounded-lg border border-[#E2ECE9] overflow-hidden bg-[#F6FAF9]/40"
+            >
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => toggleItem(item.id)}
+                className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-right font-bold text-[#163A3A] hover:bg-[#E5F1EE]/55 transition-colors"
+              >
+                <span className="text-[16px]">
+                  <InlineFormulaText text={item.title} />
+                </span>
+                <ChevronDown
+                  className={`w-5 h-5 text-[#009179] shrink-0 transition-transform duration-200 ${
+                    isOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isOpen && (
+                <div className="px-4 py-4 bg-white border-t border-[#E2ECE9] text-[16px] text-[#3B5A58]">
+                  <FormulaText text={item.body} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 7. tabs Tile
+// ---------------------------------------------------------------------------
+
+export function TabsTileView({ data }: { data: TabsTileData }) {
+  const [activeId, setActiveId] = useState<string>(data.tabs[0]?.id ?? '');
+  const activeTab = data.tabs.find((t) => t.id === activeId) ?? data.tabs[0];
+
+  if (!activeTab) return null;
+
+  const toneAccent =
+    activeTab.tone === 'coral'
+      ? 'border-t-4 border-t-[#E14B63]'
+      : activeTab.tone === 'emerald'
+        ? 'border-t-4 border-t-[#009179]'
+        : '';
+
+  return (
+    <section
+      className={`bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4 ${toneAccent}`}
+    >
+      {data.heading && (
+        <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
+          <InlineFormulaText text={data.heading} />
+        </h3>
+      )}
+
+      <div
+        role="tablist"
+        aria-label={data.heading ?? 'تبويبات المقارنة'}
+        className="flex flex-wrap gap-2 border-b border-[#E2ECE9] pb-3"
+      >
+        {data.tabs.map((tab) => {
+          const isSelected = tab.id === activeTab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setActiveId(tab.id)}
+              className={`min-h-[44px] px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
+                isSelected
+                  ? tab.tone === 'coral'
+                    ? 'bg-[#FBEAEC] text-[#B91C3C] border border-[#B91C3C]/30'
+                    : 'bg-[#006E5A] text-white'
+                  : 'bg-[#F6FAF9] text-[#3B5A58] border border-[#E2ECE9] hover:bg-[#E5F1EE]'
+              }`}
+            >
+              <InlineFormulaText text={tab.label} />
+            </button>
+          );
+        })}
+      </div>
+
+      <div role="tabpanel" className="text-[16px] text-[#3B5A58] space-y-3">
+        <FormulaText text={activeTab.body} />
+        {activeTab.bullets && activeTab.bullets.length > 0 && (
+          <ul className="space-y-1.5 pr-5 list-disc marker:text-[#009179] bg-[#F6FAF9] rounded-lg p-4 border border-[#E2ECE9]">
+            {activeTab.bullets.map((bullet, idx) => (
+              <li key={`tb-${idx}`} className="text-[15px] text-[#163A3A]">
+                <InlineFormulaText text={bullet} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 8. staircaseList Tile (17-element Reactivity Series with H Reference)
+// ---------------------------------------------------------------------------
+
+export function StaircaseListTileView({ data }: { data: StaircaseListTileData }) {
+  return (
+    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+      <div>
+        {data.heading && (
+          <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
+            <InlineFormulaText text={data.heading} />
+          </h3>
+        )}
+        {data.description && (
+          <p className="text-sm sm:text-[15px] text-[#3B5A58] mt-1">
+            <InlineFormulaText text={data.description} />
+          </p>
+        )}
+      </div>
+
+      <ol className="space-y-2">
+        {data.items.map((item) => {
+          const isRef = item.isReference || item.id === data.highlightId;
+          return (
+            <li
+              key={item.id}
+              data-reference={isRef ? 'true' : undefined}
+              className={`rounded-lg border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors ${
+                isRef
+                  ? 'bg-[#E5F1EE] border-2 border-[#009179] shadow-xs'
+                  : 'bg-[#F6FAF9]/60 border-[#E2ECE9]'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                    isRef
+                      ? 'bg-[#006E5A] text-white'
+                      : 'bg-white border border-[#E2ECE9] text-[#163A3A]'
+                  }`}
+                >
+                  {item.rank}
+                </span>
+
+                <span
+                  className={`min-w-[3rem] px-2 py-1 rounded-md text-center font-bold ${
+                    isRef
+                      ? 'bg-white text-[#006E5A] border border-[#009179]/40'
+                      : 'bg-white text-[#163A3A] border border-[#E2ECE9]'
+                  }`}
+                >
+                  <InlineFormulaText text={`$\\text{${item.symbol}}$`} />
+                </span>
+
+                <div className="min-w-0">
+                  <p className="font-bold text-[#163A3A] text-sm sm:text-base">
+                    {item.nameAr}
+                  </p>
+                  {item.note && (
+                    <p className="text-xs text-[#3B5A58]">
+                      <InlineFormulaText text={item.note} />
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${
+                  isRef
+                    ? 'bg-[#006E5A] text-white'
+                    : 'bg-white text-[#3B5A58] border border-[#E2ECE9]'
+                }`}
+              >
+                {item.groupLabel}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 9. checklist Tile
+// ---------------------------------------------------------------------------
+
+export function ChecklistTileView({ data }: { data: ChecklistTileData }) {
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+
+  const toggle = (id: string) => {
+    setCheckedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  return (
+    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+      {data.heading && (
+        <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
+          <InlineFormulaText text={data.heading} />
+        </h3>
+      )}
+      {data.intro && (
+        <p className="text-[15px] text-[#3B5A58]">
+          <InlineFormulaText text={data.intro} />
+        </p>
+      )}
+
+      <ul className="space-y-2.5">
+        {data.items.map((item) => {
+          const checked = checkedIds.includes(item.id);
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                onClick={() => toggle(item.id)}
+                className={`w-full min-h-[44px] text-right rounded-lg border px-4 py-3 flex items-start gap-3 transition-colors ${
+                  checked
+                    ? 'bg-[#E5F1EE]/65 border-[#009179]/40 text-[#163A3A]'
+                    : 'bg-[#F6FAF9]/60 border-[#E2ECE9] text-[#3B5A58] hover:bg-[#E5F1EE]/30'
+                }`}
+              >
+                <CheckCircle2
+                  className={`w-5 h-5 mt-0.5 shrink-0 ${
+                    checked ? 'text-[#009179]' : 'text-[#3B5A58]/40'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="space-y-1">
+                  <span className="block font-semibold text-[15px] sm:text-[16px] text-[#163A3A]">
+                    <InlineFormulaText text={item.text} />
+                  </span>
+                  {item.detail && (
+                    <span className="block text-sm text-[#3B5A58]">
+                      <InlineFormulaText text={item.detail} />
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 10. flashcards Tile (Interactive 3D Flip Deck Inside Lesson)
+// ---------------------------------------------------------------------------
+
+export function FlashcardsTileView({ data }: { data: FlashcardsTileData }) {
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+
+  const cards = data.cards;
+  const current = cards[index];
+  if (!current) return null;
+
+  const goTo = (nextIdx: number) => {
+    setFlipped(false);
+    setIndex(nextIdx);
+  };
+
+  return (
+    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
+          <InlineFormulaText text={data.heading ?? 'بطاقات المراجعة السريعة'} />
+        </h3>
+        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
+          {index + 1} / {cards.length}
+        </span>
+      </div>
+
+      <div className="perspective-1000">
+        <button
+          type="button"
+          onClick={() => setFlipped((prev) => !prev)}
+          aria-pressed={flipped}
+          aria-label={flipped ? 'إظهار وجه البطاقة' : 'اقلب البطاقة لعرض التعريف'}
+          className="relative w-full min-h-[210px] text-center cursor-pointer rounded-[12px]"
+        >
+          <div
+            className={`relative w-full min-h-[210px] transition-transform duration-300 preserve-3d ${
+              flipped ? 'rotate-y-180' : ''
+            }`}
+          >
+            {/* Front */}
+            <div className="absolute inset-0 backface-hidden rounded-[12px] border-2 border-[#009179]/30 bg-[#F6FAF9] p-6 flex flex-col items-center justify-center gap-3">
+              <span className="text-xs font-bold text-[#006E5A] bg-[#E5F1EE] px-3 py-1 rounded-full">
+                المصطلح العلمي — اضغط لقلب البطاقة
+              </span>
+              <p className="text-xl sm:text-2xl font-bold text-[#163A3A]">
+                <InlineFormulaText text={current.front} />
+              </p>
+            </div>
+
+            {/* Back */}
+            <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-[12px] border-2 border-[#006E5A] bg-white p-5 sm:p-6 flex flex-col items-center justify-center gap-3 text-right overflow-y-auto">
+              <div className="w-full text-[15px] sm:text-[16px] text-[#163A3A] leading-relaxed">
+                <InlineFormulaText text={current.back} />
+              </div>
+              {current.example && (
+                <div className="w-full text-xs sm:text-sm text-[#3B5A58] bg-[#F6FAF9] rounded-lg p-3 border border-[#E2ECE9]">
+                  <span className="font-bold text-[#006E5A]">مثال: </span>
+                  <InlineFormulaText text={current.example} />
+                </div>
+              )}
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => goTo((index - 1 + cards.length) % cards.length)}
+          className="orchid-btn-secondary text-sm"
+        >
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          <span>السابقة</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFlipped((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-lg bg-[#E5F1EE] text-[#006E5A] text-sm font-bold hover:bg-[#d5eae4] transition-colors"
+        >
+          <RotateCw className="w-4 h-4" aria-hidden="true" />
+          <span>اقلب البطاقة</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => goTo((index + 1) % cards.length)}
+          className="orchid-btn-secondary text-sm"
+        >
+          <span>التالية</span>
+          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  );
+}
