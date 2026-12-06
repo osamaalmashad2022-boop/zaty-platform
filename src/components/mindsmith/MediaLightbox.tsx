@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { InlineFormulaText } from '@/components/math/FormulaText';
 
@@ -33,7 +34,7 @@ export function MediaLightbox({
 
   if (!isOpen) return null;
 
-  return (
+  const modal = (
     <div
       role="dialog"
       aria-modal="true"
@@ -73,4 +74,6 @@ export function MediaLightbox({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

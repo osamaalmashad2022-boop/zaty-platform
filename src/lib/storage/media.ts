@@ -73,6 +73,16 @@ function isSafeDataMediaUrl(url: string): boolean {
   return true;
 }
 
+function readMediaBaseUrl(): string {
+  try {
+    // Do NOT guard `process.env.NEXT_PUBLIC_*` with `typeof process !== 'undefined'`:
+    // Next.js / Vite inline the literal string in browser bundles where `process` is undefined.
+    return process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Resolves relative curriculum media paths to local `/media/...` in v1 offline mode
  * or a configured Cloudflare R2 base URL (`NEXT_PUBLIC_MEDIA_BASE_URL`).
@@ -100,8 +110,7 @@ export function resolveMediaUrl(assetPath: string): string {
     return '';
   }
 
-  const baseUrl =
-    typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim() : '';
+  const baseUrl = readMediaBaseUrl();
 
   if (baseUrl) {
     const cleanBase = baseUrl.replace(/\/+$/, '');

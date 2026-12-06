@@ -209,12 +209,12 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .animate-card-enter {
-  animation: cardEnter 220ms ease-out both;
+  animation: cardEnter 220ms ease-out;
 }
 
 /* Perspective helpers for 3D flashcards */

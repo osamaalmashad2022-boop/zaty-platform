@@ -95,7 +95,7 @@ export function LibraryClient({ coursePack }: LibraryClientProps) {
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-[#009179] shrink-0" aria-hidden="true" />
             {resumeLesson && resumeSection ? (
-              <p className="text-sm sm:text-[15px] text-[#163A3A] truncate">
+              <p className="text-sm sm:text-[15px] text-[#163A3A] leading-relaxed sm:truncate">
                 <span className="font-bold">آخر ما توقفت عنده: </span>
                 <span className="font-semibold text-[#006E5A]">
                   {resumeLesson.title}
@@ -104,7 +104,7 @@ export function LibraryClient({ coursePack }: LibraryClientProps) {
                 <span className="text-[#3B5A58]">{resumeSection.title}</span>
               </p>
             ) : (
-              <p className="text-sm sm:text-[15px] text-[#163A3A] truncate">
+              <p className="text-sm sm:text-[15px] text-[#163A3A] leading-relaxed sm:truncate">
                 <span className="font-bold">مرحبًا بك يا متعلم: </span>
                 <span className="text-[#3B5A58]">
                   الوحدة الأولى جاهزة بدون إنترنت وبدون قيود.
@@ -172,6 +172,8 @@ export function LibraryClient({ coursePack }: LibraryClientProps) {
               aria-hidden="true"
             />
             <input
+              id="library-search"
+              name="librarySearch"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

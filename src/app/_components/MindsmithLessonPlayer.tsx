@@ -267,6 +267,8 @@ export function MindsmithLessonPlayer({
             aria-hidden="true"
           />
           <input
+            id="lesson-section-search"
+            name="sectionSearch"
             type="search"
             value={sectionSearch}
             onChange={(e) => setSectionSearch(e.target.value)}

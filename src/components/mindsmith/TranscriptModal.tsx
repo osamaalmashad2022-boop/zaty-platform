@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { FileText, X } from 'lucide-react';
 import { FormulaText } from '@/components/math/FormulaText';
 
@@ -31,7 +32,7 @@ export function TranscriptModal({
 
   if (!isOpen) return null;
 
-  return (
+  const modal = (
     <div
       role="dialog"
       aria-modal="true"
@@ -66,4 +67,6 @@ export function TranscriptModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }
