@@ -8,17 +8,23 @@
  * Modes:
  *   - S3-compatible API (`R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`)
  *     Includes ETag/Content-Length idempotency check (HEAD before PUT) and `--apply-cors`.
- *   - Wrangler CLI fallback (`R2_BUCKET_NAME` + authenticated `wrangler` session)
+ *   - Wrangler CLI (`R2_BUCKET_NAME` + `CLOUDFLARE_API_TOKEN` or `wrangler login`)
+ *   - `--check-quota` (inspect current remote bucket usage against Cloudflare's 10 GB free tier)
  *   - `--dry-run` (default-safe preview without network calls or credentials)
+ *
+ * Quota safety:
+ *   Refuses uploads that would push projected storage above `DEFAULT_SAFE_QUOTA_BYTES` (8.5 GB,
+ *   leaving 1.5 GB safety margin below Cloudflare's 10 GB/month free storage cap).
  *
  * Usage:
  *   node scripts/upload-r2-media.mjs --dry-run
- *   node scripts/upload-r2-media.mjs --apply-cors
- *   node scripts/upload-r2-media.mjs --mode=wrangler
+ *   node scripts/upload-r2-media.mjs --check-quota
+ *   node scripts/upload-r2-media.mjs --mode=wrangler --apply-cors
  */
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +36,9 @@ const DEFAULT_MEDIA_ROOT = path.join(REPO_ROOT, 'public', 'media');
 const DEFAULT_TARGET_DIR = path.join(DEFAULT_MEDIA_ROOT, 'science', 'u1');
 
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
+const R2_FREE_TIER_BYTES = 10_000_000_000; // 10 GB/month Cloudflare R2 free storage
+const DEFAULT_SAFE_QUOTA_BYTES = 8_500_000_000; // 8.5 GB safety guard (1.5 GB margin)
+const R2_FREE_CLASS_A_LIMIT = 1_000_000; // 1 million/month
 
 const MIME_MAP = new Map([
   ['.mp3', 'audio/mpeg'],
@@ -46,8 +55,11 @@ function parseArgs(argv) {
   const opts = {
     dryRun: false,
     force: false,
+    forceQuota: false,
+    checkQuota: false,
     applyCors: false,
     printCors: false,
+    maxBytes: DEFAULT_SAFE_QUOTA_BYTES,
     mode: 'auto',
     dir: DEFAULT_TARGET_DIR,
     bucket: process.env.R2_BUCKET_NAME?.trim() || 'zaty-media',
@@ -56,15 +68,27 @@ function parseArgs(argv) {
   for (const arg of argv) {
     if (arg === '--dry-run') opts.dryRun = true;
     else if (arg === '--force') opts.force = true;
+    else if (arg === '--force-quota') opts.forceQuota = true;
+    else if (arg === '--check-quota') opts.checkQuota = true;
     else if (arg === '--apply-cors') opts.applyCors = true;
     else if (arg === '--print-cors') opts.printCors = true;
+    else if (arg.startsWith('--max-gb=')) {
+      const gb = Number.parseFloat(arg.slice('--max-gb='.length).trim());
+      if (!Number.isFinite(gb) || gb <= 0) {
+        throw new Error(`Invalid --max-gb value: ${arg}`);
+      }
+      opts.maxBytes = Math.floor(gb * 1_000_000_000);
+    }
     else if (arg.startsWith('--mode=')) opts.mode = arg.slice('--mode='.length).trim();
     else if (arg.startsWith('--dir=')) opts.dir = path.resolve(REPO_ROOT, arg.slice('--dir='.length).trim());
     else if (arg.startsWith('--bucket=')) opts.bucket = arg.slice('--bucket='.length).trim();
     else if (arg === '--help' || arg === '-h') {
       console.log(`Usage: node scripts/upload-r2-media.mjs [options]
   --dry-run          Print planned uploads, headers, and CORS policy without uploading
-  --force            Upload even if remote ETag matches local MD5
+  --check-quota      Inspect remote R2 bucket usage vs Cloudflare's 10 GB free tier
+  --force            Upload even if remote ETag matches local MD5 (S3 mode)
+  --force-quota      Bypass the 8.5 GB safety ceiling guard (not recommended)
+  --max-gb=<n>       Override safety ceiling in GB (default: 8.5 GB below 10 GB free tier)
   --apply-cors       Apply R2 CORS policy (supports Range 206 audio streaming)
   --print-cors       Print R2 CORS JSON policy and exit
   --mode=auto|s3|wrangler  Upload transport (default: auto)
@@ -94,6 +118,20 @@ function getCorsPolicyObject() {
       MaxAgeSeconds: 86400,
     },
   ];
+}
+
+function buildWranglerCorsConfig(rules) {
+  return {
+    rules: rules.map((r) => ({
+      allowed: {
+        origins: r.AllowedOrigins,
+        methods: r.AllowedMethods,
+        headers: r.AllowedHeaders,
+      },
+      exposeHeaders: r.ExposeHeaders,
+      maxAgeSeconds: r.MaxAgeSeconds,
+    })),
+  };
 }
 
 function buildS3CorsXml(rules) {
@@ -249,28 +287,145 @@ function hasS3Creds() {
   );
 }
 
-function uploadViaWrangler(bucket, objectKey, filePath, contentType) {
-  const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-  const res = spawnSync(
-    npxCmd,
-    [
-      'wrangler',
-      'r2',
-      'object',
-      'put',
-      `${bucket}/${objectKey}`,
-      '--file',
-      filePath,
-      '--content-type',
-      contentType,
-      '--cache-control',
-      CACHE_CONTROL,
-      '--remote',
-    ],
-    { cwd: REPO_ROOT, stdio: 'inherit' },
+function normalizeDigits(text) {
+  return String(text || '')
+    .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0))
+    .replace(/\u066B/g, '.')
+    .replace(/,/g, '');
+}
+
+function parseSizeToBytes(rawSize) {
+  const norm = normalizeDigits(rawSize).trim();
+  const match = /^([0-9]+(?:\.[0-9]+)?)\s*(B|KB|KIB|MB|MIB|GB|GIB|TB|TIB)$/i.exec(norm);
+  if (!match) return null;
+  const val = Number.parseFloat(match[1]);
+  const unit = match[2].toUpperCase();
+  const multipliers = {
+    B: 1,
+    KB: 1e3,
+    KIB: 1024,
+    MB: 1e6,
+    MIB: 1024 ** 2,
+    GB: 1e9,
+    GIB: 1024 ** 3,
+    TB: 1e12,
+    TIB: 1024 ** 4,
+  };
+  return Math.round(val * (multipliers[unit] ?? 1));
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 1000) return `${Math.round(bytes || 0)} B`;
+  if (bytes < 1e6) return `${(bytes / 1e3).toFixed(2)} KB`;
+  if (bytes < 1e9) return `${(bytes / 1e6).toFixed(2)} MB`;
+  return `${(bytes / 1e9).toFixed(3)} GB`;
+}
+
+function resolveWranglerRunner(args) {
+  const localWranglerBin = path.join(REPO_ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+  if (fs.existsSync(localWranglerBin)) {
+    return {
+      cmd: process.execPath,
+      args: [localWranglerBin, ...args],
+      shell: false,
+    };
+  }
+  return {
+    cmd: process.platform === 'win32' ? 'npx.cmd' : 'npx',
+    args: ['wrangler', ...args],
+    shell: process.platform === 'win32',
+  };
+}
+
+function runWrangler(args, { capture = false } = {}) {
+  const spec = resolveWranglerRunner(args);
+  const res = spawnSync(spec.cmd, spec.args, {
+    cwd: REPO_ROOT,
+    shell: spec.shell,
+    encoding: capture ? 'utf8' : undefined,
+    stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+  });
+  if (res.error) {
+    throw res.error;
+  }
+  return res;
+}
+
+function getRemoteBucketUsageWrangler(bucket) {
+  const res = runWrangler(['r2', 'bucket', 'info', bucket], { capture: true });
+  const combined = `${res.stdout || ''}\n${res.stderr || ''}`;
+  if (res.status !== 0) {
+    return { available: false, bucketSizeBytes: 0, objectCount: 0, raw: combined.trim() };
+  }
+  const sizeMatch = /bucket_size:\s*([^\r\n]+)/i.exec(combined);
+  const countMatch = /object_count:\s*([^\r\n]+)/i.exec(combined);
+  const bucketSizeBytes = sizeMatch ? (parseSizeToBytes(sizeMatch[1]) ?? 0) : 0;
+  const objectCount = countMatch
+    ? Number.parseInt(normalizeDigits(countMatch[1]).replace(/\D+/g, ''), 10) || 0
+    : 0;
+  return { available: true, bucketSizeBytes, objectCount, raw: combined.trim() };
+}
+
+function assertWithinQuota({
+  localBytes,
+  remoteBytes,
+  maxBytes,
+  plannedClassAOps,
+  forceQuota,
+}) {
+  const projectedBytes = (remoteBytes || 0) + localBytes;
+  const freePct = ((projectedBytes / R2_FREE_TIER_BYTES) * 100).toFixed(3);
+  const opsPct = ((plannedClassAOps / R2_FREE_CLASS_A_LIMIT) * 100).toFixed(4);
+
+  console.log(
+    `Quota check: current=${formatBytes(remoteBytes)} + batch=${formatBytes(localBytes)} => projected=${formatBytes(projectedBytes)} (${freePct}% of 10.0 GB free tier; safe guard=${formatBytes(maxBytes)})`,
   );
+  console.log(
+    `Operations:  planned Class A PUTs=${plannedClassAOps} (${opsPct}% of 1,000,000/month free)`,
+  );
+
+  if (projectedBytes > maxBytes && !forceQuota) {
+    throw new Error(
+      `Aborted to protect Cloudflare R2 $0 free tier: projected bucket size (${formatBytes(projectedBytes)}) exceeds safety ceiling (${formatBytes(maxBytes)} / 10 GB limit). Pass --force-quota only if intended.`,
+    );
+  }
+}
+
+function uploadViaWrangler(bucket, objectKey, filePath, contentType) {
+  const res = runWrangler([
+    'r2',
+    'object',
+    'put',
+    `${bucket}/${objectKey}`,
+    '--file',
+    filePath,
+    '--content-type',
+    contentType,
+    '--cache-control',
+    CACHE_CONTROL,
+    '--remote',
+  ]);
   if (res.status !== 0) {
     throw new Error(`wrangler r2 object put failed for ${objectKey} (exit ${res.status})`);
+  }
+}
+
+function applyCorsViaWrangler(bucket, corsPolicy) {
+  const wranglerCors = buildWranglerCorsConfig(corsPolicy);
+  const tmpFile = path.join(os.tmpdir(), `zaty-r2-cors-${Date.now()}.json`);
+  fs.writeFileSync(tmpFile, JSON.stringify(wranglerCors, null, 2), 'utf8');
+  try {
+    const res = runWrangler(['r2', 'bucket', 'cors', 'set', bucket, '--file', tmpFile, '-y']);
+    if (res.status !== 0) {
+      throw new Error(`wrangler r2 bucket cors set failed for ${bucket} (exit ${res.status})`);
+    }
+  } finally {
+    try {
+      fs.unlinkSync(tmpFile);
+    } catch {
+      // Ignore temp cleanup failures
+    }
   }
 }
 
@@ -279,7 +434,30 @@ async function main() {
   const corsPolicy = getCorsPolicyObject();
 
   if (opts.printCors) {
-    console.log(JSON.stringify(corsPolicy, null, 2));
+    console.log(JSON.stringify(buildWranglerCorsConfig(corsPolicy), null, 2));
+    return;
+  }
+
+  if (opts.checkQuota) {
+    const usage = getRemoteBucketUsageWrangler(opts.bucket);
+    if (!usage.available) {
+      console.error(`Unable to read bucket info for '${opts.bucket}': ${usage.raw}`);
+      process.exit(1);
+    }
+    const localAll = collectFiles(DEFAULT_MEDIA_ROOT);
+    const localAllBytes = localAll.reduce((sum, f) => sum + fs.statSync(f).size, 0);
+    const effectiveBytes = Math.max(usage.bucketSizeBytes, localAllBytes);
+    const pct = ((effectiveBytes / R2_FREE_TIER_BYTES) * 100).toFixed(4);
+    const remaining = Math.max(0, R2_FREE_TIER_BYTES - effectiveBytes);
+    console.log(`R2 Bucket Quota Report (${opts.bucket})`);
+    console.log(`  Remote metrics: ${usage.objectCount} objects, ${formatBytes(usage.bucketSizeBytes)} (Cloudflare metrics can lag a few minutes after upload)`);
+    console.log(`  Local media:    ${localAll.length} files, ${formatBytes(localAllBytes)} under public/media`);
+    console.log(`  Effective load: ${formatBytes(effectiveBytes)} (${pct}% of 10.0 GB free tier)`);
+    console.log(`  Remaining:      ${formatBytes(remaining)} until 10.0 GB cap (safe guard=${formatBytes(opts.maxBytes)})`);
+    if (effectiveBytes > opts.maxBytes) {
+      console.error('  WARNING: Media footprint exceeds configured safety guard!');
+      process.exit(2);
+    }
     return;
   }
 
@@ -289,6 +467,14 @@ async function main() {
     process.exit(1);
   }
 
+  const fileEntries = files.map((filePath) => ({
+    filePath,
+    key: toObjectKey(filePath),
+    size: fs.statSync(filePath).size,
+    contentType: getContentType(filePath),
+  }));
+  const localTotalBytes = fileEntries.reduce((sum, entry) => sum + entry.size, 0);
+
   let transport = opts.mode;
   if (transport === 'auto') {
     transport = hasS3Creds() ? 's3' : 'wrangler';
@@ -296,19 +482,23 @@ async function main() {
 
   console.log(`Zaty R2 Media Sync (${opts.dryRun ? 'DRY RUN' : transport.toUpperCase()})`);
   console.log(`Bucket: ${opts.bucket}`);
-  console.log(`Files:  ${files.length} from ${path.relative(REPO_ROOT, opts.dir)}`);
+  console.log(`Files:  ${fileEntries.length} (${formatBytes(localTotalBytes)}) from ${path.relative(REPO_ROOT, opts.dir)}`);
 
   if (opts.dryRun) {
-    for (const filePath of files) {
-      const key = toObjectKey(filePath);
-      const stat = fs.statSync(filePath);
-      const contentType = getContentType(filePath);
+    assertWithinQuota({
+      localBytes: localTotalBytes,
+      remoteBytes: 0,
+      maxBytes: opts.maxBytes,
+      plannedClassAOps: fileEntries.length,
+      forceQuota: opts.forceQuota,
+    });
+    for (const entry of fileEntries) {
       console.log(
-        `  [dry-run] PUT ${opts.bucket}/${key} (${stat.size} B) | Content-Type: ${contentType} | Cache-Control: ${CACHE_CONTROL}`,
+        `  [dry-run] PUT ${opts.bucket}/${entry.key} (${entry.size} B) | Content-Type: ${entry.contentType} | Cache-Control: ${CACHE_CONTROL}`,
       );
     }
-    console.log('\nCORS Policy (R2 Range 206 + Offline Cache Ready):');
-    console.log(JSON.stringify(corsPolicy, null, 2));
+    console.log('\nCORS Policy (Wrangler R2 API Format, Range 206 + Offline Cache Ready):');
+    console.log(JSON.stringify(buildWranglerCorsConfig(corsPolicy), null, 2));
     return;
   }
 
@@ -320,6 +510,14 @@ async function main() {
       process.exit(1);
     }
 
+    assertWithinQuota({
+      localBytes: localTotalBytes,
+      remoteBytes: 0,
+      maxBytes: opts.maxBytes,
+      plannedClassAOps: fileEntries.length,
+      forceQuota: opts.forceQuota,
+    });
+
     const accountId = process.env.R2_ACCOUNT_ID.trim();
     const accessKeyId = process.env.R2_ACCESS_KEY_ID.trim();
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY.trim();
@@ -327,11 +525,10 @@ async function main() {
     let uploaded = 0;
     let skipped = 0;
 
-    for (const filePath of files) {
-      const key = toObjectKey(filePath);
+    for (const entry of fileEntries) {
+      const { filePath, key, contentType } = entry;
       const buf = fs.readFileSync(filePath);
       const localMd5 = md5Hex(buf);
-      const contentType = getContentType(filePath);
 
       if (!opts.force) {
         const headRes = await s3Request({
@@ -403,14 +600,29 @@ async function main() {
   }
 
   if (transport === 'wrangler') {
-    for (const filePath of files) {
-      const key = toObjectKey(filePath);
-      const contentType = getContentType(filePath);
-      uploadViaWrangler(opts.bucket, key, filePath, contentType);
+    const usage = getRemoteBucketUsageWrangler(opts.bucket);
+    assertWithinQuota({
+      localBytes: localTotalBytes,
+      remoteBytes: usage.available ? usage.bucketSizeBytes : 0,
+      maxBytes: opts.maxBytes,
+      plannedClassAOps: fileEntries.length,
+      forceQuota: opts.forceQuota,
+    });
+
+    for (const entry of fileEntries) {
+      uploadViaWrangler(opts.bucket, entry.key, entry.filePath, entry.contentType);
     }
     if (opts.applyCors) {
-      console.log('\nApply this CORS JSON via Cloudflare Dashboard -> R2 -> Bucket Settings -> CORS Policy:');
-      console.log(JSON.stringify(corsPolicy, null, 2));
+      applyCorsViaWrangler(opts.bucket, corsPolicy);
+      console.log(`  [cors] Applied CORS policy to bucket ${opts.bucket}`);
+    }
+
+    const after = getRemoteBucketUsageWrangler(opts.bucket);
+    if (after.available) {
+      const afterPct = ((after.bucketSizeBytes / R2_FREE_TIER_BYTES) * 100).toFixed(4);
+      console.log(
+        `Post-upload quota: objects=${after.objectCount}, size=${formatBytes(after.bucketSizeBytes)} (${afterPct}% of 10.0 GB free tier)`,
+      );
     }
     return;
   }
