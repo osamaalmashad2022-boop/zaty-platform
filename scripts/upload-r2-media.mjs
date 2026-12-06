@@ -9,6 +9,7 @@
  *   - S3-compatible API (`R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`)
  *     Includes ETag/Content-Length idempotency check (HEAD before PUT) and `--apply-cors`.
  *   - Wrangler CLI (`R2_BUCKET_NAME` + `CLOUDFLARE_API_TOKEN` or `wrangler login`)
+ *   - `--cors-only` (apply R2 CORS policy without re-uploading objects)
  *   - `--check-quota` (inspect current remote bucket usage against Cloudflare's 10 GB free tier)
  *   - `--dry-run` (default-safe preview without network calls or credentials)
  *
@@ -19,6 +20,7 @@
  * Usage:
  *   node scripts/upload-r2-media.mjs --dry-run
  *   node scripts/upload-r2-media.mjs --check-quota
+ *   node scripts/upload-r2-media.mjs --mode=wrangler --cors-only
  *   node scripts/upload-r2-media.mjs --mode=wrangler --apply-cors
  */
 
@@ -58,6 +60,7 @@ function parseArgs(argv) {
     forceQuota: false,
     checkQuota: false,
     applyCors: false,
+    corsOnly: false,
     printCors: false,
     maxBytes: DEFAULT_SAFE_QUOTA_BYTES,
     mode: 'auto',
@@ -71,6 +74,10 @@ function parseArgs(argv) {
     else if (arg === '--force-quota') opts.forceQuota = true;
     else if (arg === '--check-quota') opts.checkQuota = true;
     else if (arg === '--apply-cors') opts.applyCors = true;
+    else if (arg === '--cors-only') {
+      opts.corsOnly = true;
+      opts.applyCors = true;
+    }
     else if (arg === '--print-cors') opts.printCors = true;
     else if (arg.startsWith('--max-gb=')) {
       const gb = Number.parseFloat(arg.slice('--max-gb='.length).trim());
@@ -90,6 +97,7 @@ function parseArgs(argv) {
   --force-quota      Bypass the 8.5 GB safety ceiling guard (not recommended)
   --max-gb=<n>       Override safety ceiling in GB (default: 8.5 GB below 10 GB free tier)
   --apply-cors       Apply R2 CORS policy (supports Range 206 audio streaming)
+  --cors-only        Apply R2 CORS policy without re-uploading media objects
   --print-cors       Print R2 CORS JSON policy and exit
   --mode=auto|s3|wrangler  Upload transport (default: auto)
   --dir=<path>       Source directory (default: public/media/science/u1)
@@ -459,6 +467,56 @@ async function main() {
       process.exit(2);
     }
     return;
+  }
+
+  if (opts.corsOnly) {
+    let transport = opts.mode;
+    if (transport === 'auto') {
+      transport = hasS3Creds() ? 's3' : 'wrangler';
+    }
+    if (opts.dryRun) {
+      console.log(JSON.stringify(buildWranglerCorsConfig(corsPolicy), null, 2));
+      return;
+    }
+    if (transport === 's3') {
+      if (!hasS3Creds()) {
+        console.error(
+          'Missing R2 S3 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY). Run with --dry-run or --mode=wrangler.',
+        );
+        process.exit(1);
+      }
+      const accountId = process.env.R2_ACCOUNT_ID.trim();
+      const accessKeyId = process.env.R2_ACCESS_KEY_ID.trim();
+      const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY.trim();
+      const corsXml = buildS3CorsXml(corsPolicy);
+      const corsMd5 = crypto.createHash('md5').update(corsXml).digest('base64');
+      const corsRes = await s3Request({
+        method: 'PUT',
+        accountId,
+        bucket: opts.bucket,
+        query: 'cors=',
+        accessKeyId,
+        secretAccessKey,
+        headers: {
+          'content-type': 'application/xml',
+          'content-md5': corsMd5,
+        },
+        body: corsXml,
+      });
+      if (!corsRes.ok) {
+        const errText = await corsRes.text();
+        throw new Error(`Failed to apply R2 CORS policy: HTTP ${corsRes.status} ${errText}`);
+      }
+      console.log(`  [cors] Applied CORS policy to bucket ${opts.bucket} via S3 API`);
+      return;
+    }
+    if (transport === 'wrangler') {
+      applyCorsViaWrangler(opts.bucket, corsPolicy);
+      console.log(`  [cors] Applied CORS policy to bucket ${opts.bucket} via Wrangler`);
+      return;
+    }
+    console.error(`Unknown mode: ${transport}`);
+    process.exit(1);
   }
 
   const files = collectFiles(opts.dir);
