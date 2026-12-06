@@ -286,7 +286,7 @@ describe('POST /api/grade & grading subsystem', () => {
           questionId: 'sci-q-l1-s2-hgo',
           answer: '2Hg + O2 زئبق فضي',
         },
-        { 'x-forwarded-for': `${ipB}, 10.0.0.2` },
+        { 'x-forwarded-for': `192.0.2.254, ${ipB}` },
       ),
     );
     expect(otherIpRes.status).toBe(200);
@@ -647,6 +647,106 @@ describe('POST /api/grade & grading subsystem', () => {
     } finally {
       vi.doUnmock('cloudflare:workers');
       vi.resetModules();
+    }
+  });
+
+  it('prevents attackers from bypassing rate limits by rotating spoofed proxy headers in production Node and Cloudflare Workers', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      status: 'correct',
+                      score: 1,
+                      feedback: 'إجابة ممتازة يا متعلم!',
+                      matchedConcepts: ['2Hg', 'O2'],
+                      missingConcepts: [],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const validPayload = {
+      courseId: 'prep3-term1-science',
+      lessonId: 'sci-p3t1-u1-l1',
+      questionId: 'sci-q-l1-s2-hgo',
+      answer: '2Hg + O2 زئبق فضي',
+    };
+
+    try {
+      // Scenario A: Direct production Node without proxy trust ignores rotating headers
+      vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('VITEST', '');
+
+      for (let i = 0; i < GRADE_LIMIT_PER_MIN; i += 1) {
+        const res = await gradeRoute(
+          makeGradeRequest(validPayload, {
+            'cf-connecting-ip': `198.51.100.${i + 1}`,
+            'x-forwarded-for': `203.0.113.${i + 1}`,
+            'x-real-ip': `192.0.2.${i + 1}`,
+          }),
+        );
+        expect(res.status).toBe(200);
+      }
+
+      const prodBypassAttempt = await gradeRoute(
+        makeGradeRequest(validPayload, {
+          'cf-connecting-ip': '198.51.100.250',
+          'x-forwarded-for': '203.0.113.250',
+          'x-real-ip': '192.0.2.250',
+        }),
+      );
+      expect(prodBypassAttempt.status).toBe(429);
+
+      // Scenario B: Cloudflare Workers ignores rotating x-forwarded-for / x-real-ip for the same cf-connecting-ip
+      vi.unstubAllEnvs();
+      vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+      vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
+      const workerClientIp = '198.51.100.88';
+
+      for (let i = 0; i < GRADE_LIMIT_PER_MIN; i += 1) {
+        const res = await gradeRoute(
+          makeGradeRequest(validPayload, {
+            'cf-connecting-ip': workerClientIp,
+            'x-forwarded-for': `203.0.113.${i + 10}`,
+            'x-real-ip': `192.0.2.${i + 10}`,
+          }),
+        );
+        expect(res.status).toBe(200);
+      }
+
+      const workerBypassAttempt = await gradeRoute(
+        makeGradeRequest(validPayload, {
+          'cf-connecting-ip': workerClientIp,
+          'x-forwarded-for': '203.0.113.249',
+          'x-real-ip': '192.0.2.249',
+        }),
+      );
+      expect(workerBypassAttempt.status).toBe(429);
+
+      // And only one hashed row is stored per bucket for workerClientIp + unknown
+      const { rows } = await client.execute(
+        'SELECT COUNT(*) AS cnt FROM grade_rate_limits',
+      );
+      // 1 unknown minute + 1 unknown day + 1 workerClientIp minute + 1 workerClientIp day = 4 rows max
+      expect(Number(rows[0].cnt)).toBeLessThanOrEqual(4);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
     }
   });
 });

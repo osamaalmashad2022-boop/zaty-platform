@@ -12,6 +12,7 @@ import {
   SYNC_MAX_PAYLOAD_JSON_BYTES,
   TELEMETRY_MAX_BODY_BYTES,
   TELEMETRY_MAX_ITEMS,
+  getClientIp,
   resetRateLimiter,
 } from '@/lib/api/security';
 import {
@@ -742,5 +743,94 @@ describe('API route hardening: rate limits, payload bounds, telemetry courseId &
     const errBody = await errRes.json();
     expect(errBody.ok).toBe(false);
     expect(typeof errBody.error).toBe('string');
+  });
+
+  it('T6: getClientIp enforces Cloudflare-Workers and explicit proxy trust boundaries against header spoofing', () => {
+    try {
+      // 1. Cloudflare Workers runtime: trusts only cf-connecting-ip, never x-forwarded-for / x-real-ip
+      vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
+      expect(
+        getClientIp(
+          new Request('http://localhost/api/grade', {
+            headers: {
+              'cf-connecting-ip': '203.0.113.40',
+              'x-forwarded-for': '198.51.100.1',
+              'x-real-ip': '198.51.100.2',
+            },
+          }),
+        ),
+      ).toBe('203.0.113.40');
+
+      expect(
+        getClientIp(
+          new Request('http://localhost/api/grade', {
+            headers: {
+              'x-forwarded-for': '198.51.100.1',
+              'x-real-ip': '198.51.100.2',
+            },
+          }),
+        ),
+      ).toBe('unknown');
+
+      // Malformed / non-IP tokens in cf-connecting-ip are rejected
+      expect(
+        getClientIp(
+          new Request('http://localhost/api/grade', {
+            headers: { 'cf-connecting-ip': 'spoofed-arbitrary-token' },
+          }),
+        ),
+      ).toBe('unknown');
+
+      // 2. Production Node without proxy opt-in: rejects all forwarded headers, keeps platform request.ip
+      vi.unstubAllGlobals();
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('VITEST', '');
+
+      expect(
+        getClientIp(
+          new Request('http://localhost/api/grade', {
+            headers: {
+              'cf-connecting-ip': '203.0.113.50',
+              'x-forwarded-for': '198.51.100.50',
+              'x-real-ip': '198.51.100.51',
+            },
+          }),
+        ),
+      ).toBe('unknown');
+
+      const withPlatformIp = Object.assign(
+        new Request('http://localhost/api/grade', {
+          headers: { 'x-forwarded-for': '198.51.100.50' },
+        }),
+        { ip: '[2001:db8::42]:443' },
+      );
+      expect(getClientIp(withPlatformIp)).toBe('2001:db8::42');
+
+      // 3. Explicit proxy opt-in extracts right-most XFF hop (ignores client-prepended fake hop)
+      vi.stubEnv('TRUST_PROXY_HEADERS', '1');
+      expect(
+        getClientIp(
+          new Request('http://localhost/api/grade', {
+            headers: {
+              'cf-connecting-ip': '203.0.113.99',
+              'x-forwarded-for': '198.51.100.77, 203.0.113.12',
+            },
+          }),
+        ),
+      ).toBe('203.0.113.12');
+
+      // 4. Explicit Cloudflare header opt-in honors valid IPv6 cf-connecting-ip
+      vi.stubEnv('TRUST_CLOUDFLARE_HEADERS', '1');
+      expect(
+        getClientIp(
+          new Request('http://localhost/api/grade', {
+            headers: { 'cf-connecting-ip': '2a06:98c0::1' },
+          }),
+        ),
+      ).toBe('2a06:98c0::1');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

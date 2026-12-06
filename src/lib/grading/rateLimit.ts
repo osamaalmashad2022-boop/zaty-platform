@@ -83,6 +83,8 @@ export async function checkGradeRateLimit(
   options?: CheckGradeRateLimitOptions,
 ): Promise<GradeRateLimitResult> {
   const nowMs = options?.nowMs ?? Date.now();
+  // getClientIp enforces Cloudflare-Workers / explicit trusted-proxy guarantees
+  // so spoofed forwarded headers cannot rotate rate-limit buckets.
   const rawIp = options?.ipOverride ?? getClientIp(request);
   const ipKey = await hashIpKey(rawIp);
 
