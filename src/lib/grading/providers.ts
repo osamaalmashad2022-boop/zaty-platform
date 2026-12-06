@@ -198,47 +198,120 @@ async function fetchWithTimeout(
   }
 }
 
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_INTERACTIONS_ENDPOINT =
+  'https://generativelanguage.googleapis.com/v1/interactions';
+const GEMINI_API_REVISION = '2026-05-20';
+
+async function getCloudflareWorkerEnv(): Promise<Record<string, unknown> | undefined> {
+  try {
+    const cfModule = 'cloudflare:' + 'workers';
+    const cf = (await import(
+      /* webpackIgnore: true */ /* @vite-ignore */ cfModule
+    )) as { env?: Record<string, unknown> };
+    return cf?.env;
+  } catch {
+    return undefined;
+  }
+}
+
+function readSecretFromEnv(
+  cfEnv: Record<string, unknown> | undefined,
+  ...keys: string[]
+): string | undefined {
+  for (const key of keys) {
+    const processVal = process.env[key]?.trim();
+    if (processVal) return processVal;
+    const cfVal = cfEnv?.[key];
+    if (typeof cfVal === 'string' && cfVal.trim()) {
+      return cfVal.trim();
+    }
+  }
+  return undefined;
+}
+
+function extractGeminiInteractionText(data: {
+  output_text?: unknown;
+  steps?: Array<{
+    type?: unknown;
+    content?: Array<{ type?: unknown; text?: unknown }>;
+  }>;
+  candidates?: Array<{
+    content?: { parts?: Array<{ text?: unknown }> };
+  }>;
+}): string | null {
+  if (Array.isArray(data.steps)) {
+    for (let i = data.steps.length - 1; i >= 0; i -= 1) {
+      const step = data.steps[i];
+      if (step?.type !== 'model_output' || !Array.isArray(step.content)) continue;
+      const texts = step.content
+        .filter((part) => part?.type === 'text' && typeof part.text === 'string')
+        .map((part) => String(part.text));
+      if (texts.length > 0) {
+        return texts.join('\n');
+      }
+    }
+  }
+  if (typeof data.output_text === 'string' && data.output_text.trim()) {
+    return data.output_text;
+  }
+  const legacyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  return typeof legacyText === 'string' ? legacyText : null;
+}
+
 async function tryGeminiFlash(
   rubric: QuestionRubric,
   prompts: { systemPrompt: string; userPrompt: string },
+  cfEnv?: Record<string, unknown>,
 ): Promise<GradeResponse | null> {
-  const apiKey =
-    process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
+  const apiKey = readSecretFromEnv(cfEnv, 'GEMINI_API_KEY', 'GOOGLE_API_KEY');
   if (!apiKey) return null;
 
-  const res = await fetchWithTimeout(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: prompts.systemPrompt }],
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: prompts.userPrompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
+  const model = readSecretFromEnv(cfEnv, 'GEMINI_MODEL') || DEFAULT_GEMINI_MODEL;
+
+  const res = await fetchWithTimeout(GEMINI_INTERACTIONS_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+      'Api-Revision': GEMINI_API_REVISION,
     },
-  );
+    body: JSON.stringify({
+      model,
+      store: false,
+      system_instruction: prompts.systemPrompt,
+      input: prompts.userPrompt,
+      generation_config: {
+        thinking_level: model.startsWith('gemini-4-') ? 'low' : 'minimal',
+        max_output_tokens: 1024,
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            status: { type: 'string', enum: ['correct', 'partial', 'incorrect'] },
+            score: { type: 'number' },
+            feedback: { type: 'string' },
+            matchedConcepts: { type: 'array', items: { type: 'string' } },
+            missingConcepts: { type: 'array', items: { type: 'string' } },
+          },
+          required: [
+            'status',
+            'score',
+            'feedback',
+            'matchedConcepts',
+            'missingConcepts',
+          ],
+        },
+      },
+    }),
+  });
 
   if (!res.ok) return null;
-  const data = (await res.json()) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-  };
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const data = (await res.json()) as Parameters<typeof extractGeminiInteractionText>[0];
+  const text = extractGeminiInteractionText(data);
   if (typeof text !== 'string') return null;
   return parseAndClampProviderOutput(text, 'gemini', rubric);
 }
@@ -333,11 +406,12 @@ export async function gradeWithProviders(
   answer: string,
 ): Promise<ProviderChainResult> {
   const prompts = buildPrompts(rubric, answer);
+  const cfEnv = await getCloudflareWorkerEnv();
 
   const attempts: Array<() => Promise<GradeResponse | null>> = [
-    () => tryGeminiFlash(rubric, prompts),
+    () => tryGeminiFlash(rubric, prompts, cfEnv),
     () => {
-      const key = process.env.GROQ_API_KEY?.trim();
+      const key = readSecretFromEnv(cfEnv, 'GROQ_API_KEY');
       if (!key) return Promise.resolve(null);
       return tryOpenAiCompatibleProvider(
         'groq',
@@ -349,7 +423,7 @@ export async function gradeWithProviders(
       );
     },
     () => {
-      const key = process.env.MISTRAL_API_KEY?.trim();
+      const key = readSecretFromEnv(cfEnv, 'MISTRAL_API_KEY');
       if (!key) return Promise.resolve(null);
       return tryOpenAiCompatibleProvider(
         'mistral',
@@ -362,10 +436,10 @@ export async function gradeWithProviders(
     },
     () => tryCloudflareWorkersAi(rubric, prompts),
     () => {
-      const key = process.env.OPENROUTER_API_KEY?.trim();
+      const key = readSecretFromEnv(cfEnv, 'OPENROUTER_API_KEY');
       if (!key) return Promise.resolve(null);
       const model =
-        process.env.OPENROUTER_MODEL?.trim() ||
+        readSecretFromEnv(cfEnv, 'OPENROUTER_MODEL') ||
         'meta-llama/llama-3.3-70b-instruct:free';
       return tryOpenAiCompatibleProvider(
         'openrouter',
