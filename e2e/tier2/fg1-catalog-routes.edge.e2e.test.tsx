@@ -92,9 +92,11 @@ describe('Tier 2 — FG1 Edge: Catalog Fallbacks, Route 404 Boundaries & Empty A
     await waitFor(() => {
       expect(screen.getByText(/حصلت على 1 من 1 \(100٪\)/)).toBeInTheDocument();
     });
-    const events = await db.learningEvents.where('type').equals('quiz_submitted').toArray();
-    expect(events).toHaveLength(1);
-    expect(events[0]?.courseId).toBe('prep3-term1-science');
+    await waitFor(async () => {
+      const events = await db.learningEvents.where('type').equals('quiz_submitted').toArray();
+      expect(events).toHaveLength(1);
+      expect(events[0]?.courseId).toBe('prep3-term1-science');
+    });
   });
 
   it('T2.1.4: ReviewClient handles empty flashcard pool gracefully', async () => {

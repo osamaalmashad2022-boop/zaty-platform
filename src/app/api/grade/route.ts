@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { readJsonObjectBounded } from '@/lib/api/security';
 import {
+  GRADE_MAX_ANSWER_LENGTH,
+  GRADE_MAX_BODY_BYTES,
   RateLimitUnavailableError,
   checkGradeRateLimit,
   gradeWithProviders,
@@ -9,9 +11,6 @@ import {
 import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 
 export const dynamic = 'force-dynamic';
-
-export const GRADE_MAX_BODY_BYTES = 8 * 1024;
-export const GRADE_MAX_ANSWER_LENGTH = 1500;
 
 export async function POST(request: Request) {
   try {

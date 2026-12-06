@@ -10,14 +10,12 @@ import {
   setDbClientOverride,
 } from '@/db/client';
 import { ensureSchema } from '@/db/schema';
-import {
-  GRADE_MAX_ANSWER_LENGTH,
-  GRADE_MAX_BODY_BYTES,
-  POST as gradeRoute,
-} from '@/app/api/grade/route';
+import { POST as gradeRoute } from '@/app/api/grade/route';
 import {
   GRADE_LIMIT_PER_DAY,
   GRADE_LIMIT_PER_MIN,
+  GRADE_MAX_ANSWER_LENGTH,
+  GRADE_MAX_BODY_BYTES,
   checkGradeRateLimit,
   evaluateShortAnswerLocally,
   getQuestionRubricById,
@@ -589,5 +587,66 @@ describe('POST /api/grade & grading subsystem', () => {
     expect(incorrectLocal.status).toBe('incorrect');
     expect(incorrectLocal.score).toBe(0);
     expect(incorrectLocal.modelAnswer).toBe(COURSE_RUBRICS['sci-q-l2-s5-co-danger'].modelAnswer);
+  });
+
+  it('invokes cloudflare:workers env.AI.run with this === env.AI so bound methods do not throw Illegal invocation', async () => {
+    vi.stubEnv('GEMINI_API_KEY', '');
+    vi.stubEnv('GOOGLE_API_KEY', '');
+    vi.stubEnv('GROQ_API_KEY', '');
+    vi.stubEnv('MISTRAL_API_KEY', '');
+    vi.stubEnv('OPENROUTER_API_KEY', '');
+
+    let observedThis: unknown;
+    let callCount = 0;
+
+    const aiObj = {
+      async run(
+        this: unknown,
+        model: string,
+        input: Record<string, unknown>,
+      ): Promise<{ response: string }> {
+        observedThis = this;
+        callCount += 1;
+        if (this !== aiObj) {
+          throw new TypeError('Illegal invocation');
+        }
+        expect(model).toBe('@cf/meta/llama-3.1-8b-instruct');
+        expect(input).toHaveProperty('messages');
+        return {
+          response: JSON.stringify({
+            status: 'correct',
+            score: 1,
+            feedback: 'إجابة دقيقة يا متعلم!',
+            matchedConcepts: ['2Hg', 'O2'],
+            missingConcepts: [],
+          }),
+        };
+      },
+    };
+
+    vi.resetModules();
+    vi.doMock('cloudflare:workers', () => ({
+      env: { AI: aiObj },
+    }));
+
+    try {
+      const { gradeWithProviders } = await import('@/lib/grading');
+      const graded = await gradeWithProviders(
+        COURSE_RUBRICS['sci-q-l1-s2-hgo'],
+        '2Hg + O2',
+      );
+
+      expect(callCount).toBe(1);
+      expect(observedThis).toBe(aiObj);
+      expect(graded.ok).toBe(true);
+      if (graded.ok) {
+        expect(graded.result.provider).toBe('cloudflare-ai');
+        expect(graded.result.status).toBe('correct');
+        expect(graded.result.score).toBe(1);
+      }
+    } finally {
+      vi.doUnmock('cloudflare:workers');
+      vi.resetModules();
+    }
   });
 });

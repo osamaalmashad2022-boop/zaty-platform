@@ -294,8 +294,8 @@ async function tryCloudflareWorkersAi(
     };
   };
 
-  const aiRunner = cf?.env?.AI?.run;
-  if (typeof aiRunner !== 'function') {
+  const aiBinding = cf?.env?.AI;
+  if (!aiBinding || typeof aiBinding.run !== 'function') {
     return null;
   }
 
@@ -306,7 +306,7 @@ async function tryCloudflareWorkersAi(
 
   try {
     const rawResult = await Promise.race([
-      aiRunner('@cf/meta/llama-3.1-8b-instruct', {
+      aiBinding.run('@cf/meta/llama-3.1-8b-instruct', {
         messages: [
           { role: 'system', content: prompts.systemPrompt },
           { role: 'user', content: prompts.userPrompt },

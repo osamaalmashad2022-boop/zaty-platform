@@ -1,3 +1,6 @@
+export const GRADE_MAX_BODY_BYTES = 8 * 1024;
+export const GRADE_MAX_ANSWER_LENGTH = 1500;
+
 export type GradeStatus = 'correct' | 'partial' | 'incorrect';
 
 export type GradeProviderName =
