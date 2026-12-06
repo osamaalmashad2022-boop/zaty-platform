@@ -836,6 +836,8 @@ export function ShortAnswerTileView({
       )}
 
       <textarea
+        id={`short-answer-${tileId}`}
+        name={`shortAnswer-${tileId}`}
         ref={textareaRef}
         rows={3}
         value={answer}
@@ -1047,6 +1049,8 @@ export function ReflectionRecallTileView({
                 <InlineFormulaText text={data.closingPrompt} />
               </p>
               <textarea
+                id={`reflection-update-${data.reflectionKey}`}
+                name={`reflectionUpdate-${data.reflectionKey}`}
                 rows={2}
                 value={draft}
                 onChange={(e) => {
@@ -1076,6 +1080,8 @@ export function ReflectionRecallTileView({
           </p>
 
           <textarea
+            id={`reflection-initial-${data.reflectionKey}`}
+            name={`reflectionInitial-${data.reflectionKey}`}
             rows={2}
             value={draft}
             onChange={(e) => {

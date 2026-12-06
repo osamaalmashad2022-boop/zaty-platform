@@ -432,6 +432,7 @@ describe('Mindsmith Interactive & Content Tiles', () => {
     const audio = container.querySelector('audio')!;
     expect(audio).toBeTruthy();
     expect(audio).toHaveAttribute('src', '/media/science/u1/summary-l1.mp3');
+    expect(audio).toHaveAttribute('crossorigin', 'anonymous');
     expect(audio.querySelectorAll('source')).toHaveLength(0);
 
     // 1. MEDIA_ERR_ABORTED (code 1) must be ignored without entering fallback

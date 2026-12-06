@@ -216,6 +216,7 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
           <video
             key={retryKey}
             src={resolvedSrc}
+            crossOrigin="anonymous"
             controls
             preload="metadata"
             poster={resolvedPoster}
@@ -236,6 +237,7 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
           <audio
             key={retryKey}
             src={resolvedSrc}
+            crossOrigin="anonymous"
             controls
             preload="metadata"
             onError={handleMediaError}
