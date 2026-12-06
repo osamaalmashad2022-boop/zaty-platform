@@ -4,6 +4,9 @@
   "compatibility_date": "2026-11-16",
   "compatibility_flags": ["nodejs_compat"],
   "main": "vinext/server/fetch-handler",
+  "vars": {
+    "NEXT_PUBLIC_MEDIA_BASE_URL": "https://pub-eef3e06377964320a7d399b66870a699.r2.dev"
+  },
   "assets": {
     "directory": "dist/client",
     "html_handling": "none",

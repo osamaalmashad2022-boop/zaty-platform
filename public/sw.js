@@ -1,14 +1,14 @@
-// Service Worker for ICT Prep 3 Term 1 & Term 2 PWA (Orchid RTL)
+// Service Worker for Zaty (ذاتي) Multi-Subject PWA (Mindsmith Orchid RTL)
 // Strategy:
-// 1. Precache core app shell, offline Skulpt Python engine, and robot illustrations.
+// 1. Precache core app shell, Phase 1 Science routes, and offline Skulpt Python engine.
 // 2. Cache-on-demand for heavy media (/media/*.mp4, *.mp3, *.vtt, and cross-origin R2 media URLs)
 //    with bounded LRU + byte-cap eviction — NO auto-download on install.
 // 3. RFC 7233 HTTP Range Request (206 Partial Content) support from Cache Storage using
 //    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
-const SHELL_CACHE = 'ict-prep3-shell-v2';
-const PAGES_CACHE = 'ict-prep3-pages-v3';
-const MEDIA_CACHE = 'ict-prep3-media-v2';
+const SHELL_CACHE = 'zaty-shell-v3';
+const PAGES_CACHE = 'zaty-pages-v4';
+const MEDIA_CACHE = 'zaty-media-v3';
 
 const MAX_MEDIA_CACHE_ENTRIES = 24;
 const MAX_MEDIA_CACHE_BYTES = 120 * 1024 * 1024;
@@ -18,14 +18,14 @@ const PRECACHE_URLS = [
   '/review',
   '/exam',
   '/progress',
+  '/lesson/prep3-term1-science/sci-p3t1-u1-l1',
+  '/lesson/prep3-term1-science/sci-p3t1-u1-l2',
+  '/lesson/prep3-term1-science/sci-p3t1-u1-l3',
   '/manifest.webmanifest',
   '/icon.svg',
   '/vendor/skulpt/skulpt.min.js',
   '/vendor/skulpt/skulpt-stdlib.js',
   '/workers/skulpt-worker.js',
-  '/media/robot-puzzle.png',
-  '/media/robot-path.png',
-  '/media/robot-shield.png',
 ];
 
 const MEDIA_ORIGINS_META_KEY = '/__seraj_media_origins__';
@@ -335,7 +335,11 @@ self.addEventListener('message', (event) => {
     }
     return;
   }
-  if (event.data.type === 'CACHE_STATION_MEDIA' && Array.isArray(event.data.urls)) {
+  if (
+    (event.data.type === 'CACHE_COURSE_MEDIA' ||
+      event.data.type === 'CACHE_STATION_MEDIA') &&
+    Array.isArray(event.data.urls)
+  ) {
     const urls = event.data.urls;
     const cacheWork = caches.open(MEDIA_CACHE).then(async (cache) => {
       let originsAdded = false;
@@ -621,32 +625,67 @@ async function handleMediaRequest(request, url, event) {
     });
   }
 
-  // Not yet cached & online: stream from network while warming MEDIA_CACHE cleanly in the background
+  const ensureFullMediaCached = () => {
+    let bgPromise = inFlightMediaCaches.get(url.href);
+    if (!bgPromise) {
+      // Cache API does not allow storing 206 responses directly.
+      // Fetch full 200 resource once (preserving cross-origin URL) and share across concurrent callers.
+      bgPromise = (async () => {
+        try {
+          const existing = await mediaCache.match(cacheKey);
+          if (existing) return;
+          const fullRes = await fetch(new Request(url.href));
+          if (fullRes.ok && fullRes.status === 200) {
+            await putInMediaCache(mediaCache, cacheKey, fullRes);
+          }
+        } catch {
+          // Ignore background cache warming failures
+        } finally {
+          inFlightMediaCaches.delete(url.href);
+        }
+      })();
+      inFlightMediaCaches.set(url.href, bgPromise);
+    }
+    if (event && typeof event.waitUntil === 'function') {
+      event.waitUntil(bgPromise);
+    }
+    return bgPromise;
+  };
+
+  // Not yet cached & online:
+  // For Range requests, download full 200 once via inFlightMediaCaches and serve independent 206 streams
+  // from MEDIA_CACHE so Chromium does not abort concurrent Range preloads (MEDIA_ELEMENT_ERROR code 4).
   try {
+    const rangeHeader =
+      request.headers && typeof request.headers.get === 'function'
+        ? request.headers.get('range')
+        : null;
+
+    if (rangeHeader) {
+      const bgPromise = ensureFullMediaCached();
+      try {
+        await bgPromise;
+      } catch {
+        // Ignore shared cache warming errors and fall back to network Range fetch
+      }
+      const cachedNow = await serveFromMediaCache(mediaCache, request, cacheKey, url.pathname);
+      if (cachedNow) {
+        return cachedNow;
+      }
+      return await fetch(request);
+    }
+
     const networkResponse = await fetch(request);
 
     if (networkResponse.ok) {
       if (networkResponse.status === 200) {
-        event.waitUntil(putInMediaCache(mediaCache, cacheKey, networkResponse.clone()));
-      } else if (networkResponse.status === 206 && !inFlightMediaCaches.has(url.href)) {
-        // Cache API does not allow storing 206 responses directly.
-        // Fetch full 200 resource cleanly in the background (preserving cross-origin URL) so future offline plays succeed.
-        const bgPromise = (async () => {
-          try {
-            const existing = await mediaCache.match(cacheKey);
-            if (existing) return;
-            const fullRes = await fetch(new Request(url.href));
-            if (fullRes.ok && fullRes.status === 200) {
-              await putInMediaCache(mediaCache, cacheKey, fullRes);
-            }
-          } catch {
-            // Ignore background cache warming failures
-          } finally {
-            inFlightMediaCaches.delete(url.href);
-          }
-        })();
-        inFlightMediaCaches.set(url.href, bgPromise);
-        event.waitUntil(bgPromise);
+        if (event && typeof event.waitUntil === 'function') {
+          event.waitUntil(putInMediaCache(mediaCache, cacheKey, networkResponse.clone()));
+        } else {
+          void putInMediaCache(mediaCache, cacheKey, networkResponse.clone());
+        }
+      } else if (networkResponse.status === 206) {
+        ensureFullMediaCached();
       }
     }
 
@@ -770,7 +809,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static shell / scripts / fonts / images -> MEDIA_CACHE (for station images) then SHELL_CACHE
+  // 3. Static shell / scripts / fonts / images -> MEDIA_CACHE (for course images) then SHELL_CACHE
   if (isStaticAsset(url.pathname)) {
     event.respondWith(
       (async () => {

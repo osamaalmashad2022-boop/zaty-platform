@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CATALOG_TERMS, getFlashcardsByStation } from '@/content';
+import { getActivePhase1CoursePack, getFlashcardsForCourse } from '@/content';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -15,7 +15,7 @@ import { ReviewClient } from '@/app/_components/ReviewClient';
 const REVIEW_URL = canonicalUrl('/review');
 const REVIEW_TITLE = 'المراجعة بالبطاقات';
 const REVIEW_DESCRIPTION =
-  'بطاقات المراجعة الذكية (Flashcards) لمصطلحات وتعريفات مقرر الكمبيوتر وتكنولوجيا المعلومات والبايثون والذكاء الاصطناعي للصف الثالث الإعدادي بدون إنترنت.';
+  'بطاقات المراجعة التفاعلية لمفاهيم ومعادلات الوحدة الأولى في العلوم للصف الثالث الإعدادي ٢٠٢٧ (التفاعلات الكيميائية وآثارها البيئية) بدون إنترنت.';
 
 export const metadata: Metadata = {
   title: REVIEW_TITLE,
@@ -51,18 +51,8 @@ export const metadata: Metadata = {
 };
 
 export default function ReviewPage() {
-  const flashcards = getFlashcardsByStation();
-  const stations = CATALOG_TERMS.flatMap((term) =>
-    term.units.flatMap((u) =>
-      u.stations.map((s) => ({
-        id: s.id,
-        number: s.number,
-        title: s.title,
-        termId: term.id,
-        packId: term.courseId || term.id,
-      })),
-    ),
-  );
+  const coursePack = getActivePhase1CoursePack();
+  const flashcards = getFlashcardsForCourse(coursePack.courseId);
 
-  return <ReviewClient flashcards={flashcards} stations={stations} />;
+  return <ReviewClient coursePack={coursePack} flashcards={flashcards} />;
 }

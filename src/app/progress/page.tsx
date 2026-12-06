@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CATALOG_TERMS } from '@/content';
+import { getActivePhase1CoursePack } from '@/content';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -13,9 +13,9 @@ import {
 import { ProgressClient } from '@/app/_components/ProgressClient';
 
 const PROGRESS_URL = canonicalUrl('/progress');
-const PROGRESS_TITLE = 'تقدمي والشارات';
+const PROGRESS_TITLE = 'حفظ التقدم والأوفلاين';
 const PROGRESS_DESCRIPTION =
-  'سجل إنجاز المتعلم، السلسلة اليومية، الشارات، المزامنة السحابية، والنسخ الاحتياطي لتقدمك التعليمي في منصة ذاتي.';
+  'سجل إنجاز المتعلم في الوحدة الأولى للعلوم وتصدير واستيراد النسخ الاحتياطية (SL1:) وتنزيل الوسائط للمذاكرة بدون إنترنت.';
 
 export const metadata: Metadata = {
   title: PROGRESS_TITLE,
@@ -51,19 +51,6 @@ export const metadata: Metadata = {
 };
 
 export default function ProgressPage() {
-  const stations = CATALOG_TERMS.flatMap((term) =>
-    term.units.flatMap((u) =>
-      u.stations.map((s) => ({
-        id: s.id,
-        unitId: s.unitId,
-        number: s.number,
-        title: s.title,
-        termId: term.id,
-        packId: term.courseId || term.id,
-        lessons: s.lessons.map((l) => ({ id: l.id, title: l.title })),
-      })),
-    ),
-  );
-
-  return <ProgressClient stations={stations} />;
+  const coursePack = getActivePhase1CoursePack();
+  return <ProgressClient coursePack={coursePack} />;
 }

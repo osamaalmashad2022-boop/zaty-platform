@@ -24,7 +24,7 @@ function getGlobalDbState(): GlobalDbState {
   return globalForDb.__slDbState;
 }
 
-function isCloudflareWorkersRuntime(): boolean {
+export function isCloudflareWorkersRuntime(): boolean {
   return (
     typeof navigator !== 'undefined' &&
     navigator.userAgent === 'Cloudflare-Workers'

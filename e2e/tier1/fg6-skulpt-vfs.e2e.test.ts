@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAllLessons, getLessonById } from '@/content';
+import { getAllLessons, getCoursePackById, getLessonPack } from '@/content';
 import {
   composeCodeWithPrefix,
   evaluateStdoutCheck,
@@ -7,7 +7,7 @@ import {
 } from '@/lib/python/skulptRunner';
 import { createSkulptWorkerHarness } from '../helpers/skulptHarness';
 
-describe('Tier 1 — FG6: Skulpt Python VFS open() & Arabic Errors', () => {
+describe('Tier 1 — FG6: Preserved Skulpt Python VFS Engine & Phase 1 LessonPack Topology', () => {
   const worker = createSkulptWorkerHarness();
 
   it('T1.6.1: real Skulpt worker executes open("w") -> write() -> close() -> open("r").read() cleanly', async () => {
@@ -16,7 +16,7 @@ describe('Tier 1 — FG6: Skulpt Python VFS open() & Arabic Errors', () => {
       [
         'f = open("notes.txt", "w")',
         'f.write("Hello\\n")',
-        'f.write("Seraj")',
+        'f.write("Zaty")',
         'f.close()',
         'r = open("notes.txt", "r")',
         'print(r.read())',
@@ -24,7 +24,7 @@ describe('Tier 1 — FG6: Skulpt Python VFS open() & Arabic Errors', () => {
       ].join('\n'),
     );
     expect(res.ok).toBe(true);
-    expect(res.stdout).toBe('Hello\nSeraj\n');
+    expect(res.stdout).toBe('Hello\nZaty\n');
   });
 
   it('T1.6.2: real Skulpt worker executes with open(..., "a") appending to seeded files and preserves final line without trailing newline', async () => {
@@ -62,91 +62,27 @@ describe('Tier 1 — FG6: Skulpt Python VFS open() & Arabic Errors', () => {
     expect(attrAr.friendlyMessageAr.length).toBeGreaterThan(10);
   });
 
-  it('T1.6.4: all Station 11 file-handling codeLab exercises (11.1, 11.2, 11.3) solutionCode pass all checks via real worker', async () => {
-    let checkedLabs = 0;
-    for (const id of ['11.1', '11.2', '11.3']) {
-      const lesson = getLessonById(id)!;
-      for (const card of lesson.cards) {
-        for (const block of card.blocks) {
-          if (block.type !== 'codeLab') continue;
-          checkedLabs += 1;
-          expect(block.data.solutionCode).toContain('open(');
-          const { fullCode } = composeCodeWithPrefix(
-            block.data.solutionCode,
-            block.data.hiddenPrefix,
-          );
-          for (const check of block.data.checks) {
-            const res = await worker.runSkulptWorker(fullCode, {
-              stdinQueue: check.stdin,
-              files: block.data.files,
-            });
-            expect(res.ok, `${id}/${block.id}: ${res.errorRaw}`).toBe(true);
-            const evaluation = evaluateStdoutCheck(res.stdout, check, res.ok);
-            expect(evaluation.passed, `${id}/${block.id}/${check.id}: ${evaluation.reasonAr}`).toBe(
-              true,
-            );
-          }
-        }
-      }
-    }
-    expect(checkedLabs).toBeGreaterThanOrEqual(6);
+  it('T1.6.4: composeCodeWithPrefix & evaluateStdoutCheck integrate cleanly with Skulpt worker', async () => {
+    const { fullCode } = composeCodeWithPrefix('print(x * 2)', 'x = 21');
+    const res = await worker.runSkulptWorker(fullCode);
+    expect(res.ok).toBe(true);
+    const evaluation = evaluateStdoutCheck(
+      res.stdout,
+      { id: 'c1', stdin: [], contains: '42' },
+      res.ok,
+    );
+    expect(evaluation.passed).toBe(true);
   });
 
-  it('T1.6.5: representative Term 1 & Term 2 codeLab, codeView, and predictOutput exercises execute cleanly in real Skulpt worker', async () => {
-    const sampleLessons = ['1.3', '4.2', '5.3', '6.2', '10.1', '12.2', '14.1', '15.2'];
-    let executed = 0;
-
-    for (const id of sampleLessons) {
-      const lesson = getLessonById(id);
-      expect(lesson).toBeDefined();
-      for (const card of lesson!.cards) {
-        for (const block of card.blocks) {
-          if (block.type === 'codeLab') {
-            executed += 1;
-            const { fullCode } = composeCodeWithPrefix(
-              block.data.solutionCode,
-              block.data.hiddenPrefix,
-            );
-            for (const check of block.data.checks) {
-              const res = await worker.runSkulptWorker(fullCode, {
-                stdinQueue: check.stdin,
-                files: block.data.files,
-              });
-              expect(res.ok, `${id}/${block.id}: ${res.errorRaw}`).toBe(true);
-              expect(evaluateStdoutCheck(res.stdout, check, res.ok).passed).toBe(true);
-            }
-          } else if (block.type === 'codeView' && block.data.runnable) {
-            executed += 1;
-            const { fullCode } = composeCodeWithPrefix(
-              block.data.code,
-              block.data.hiddenPrefix,
-            );
-            const res = await worker.runSkulptWorker(fullCode, {
-              stdinQueue: ['10', '5', 'Pass@123'],
-              files: block.data.files,
-            });
-            expect(res.ok, `${id}/${block.id}: ${res.errorRaw}`).toBe(true);
-          } else if (
-            block.type === 'predictOutput' &&
-            block.data.code &&
-            block.data.runnable !== false
-          ) {
-            executed += 1;
-            const { fullCode } = composeCodeWithPrefix(
-              block.data.code,
-              block.data.hiddenPrefix,
-            );
-            const res = await worker.runSkulptWorker(fullCode, {
-              stdinQueue: block.data.stdin ?? ['10', '5', 'Pass@123'],
-              files: block.data.files,
-            });
-            expect(res.ok, `${id}/${block.id}: ${res.errorRaw}`).toBe(true);
-          }
-        }
-      }
+  it('T1.6.5: CoursePack & LessonPack.sections topology exposes Phase 1 Science lessons cleanly', () => {
+    const pack = getCoursePackById('prep3-term1-science');
+    expect(pack).toBeDefined();
+    const lessons = getAllLessons('prep3-term1-science');
+    expect(lessons).toHaveLength(3);
+    for (const lesson of lessons) {
+      const resolved = getLessonPack('prep3-term1-science', lesson.id);
+      expect(resolved?.sections.length).toBeGreaterThanOrEqual(6);
+      expect(resolved?.sections.every((s) => s.tiles.length >= 1)).toBe(true);
     }
-
-    expect(executed).toBeGreaterThanOrEqual(10);
-    expect(getAllLessons()).toHaveLength(47);
   });
 });

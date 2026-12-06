@@ -3,25 +3,47 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '@/app/page';
-import StationPage from '@/app/station/[stationId]/page';
-import LessonPage from '@/app/lesson/[lessonId]/page';
-import StationQuizPage from '@/app/station/[stationId]/quiz/page';
+import LessonPage from '@/app/lesson/[courseId]/[lessonId]/page';
 import ExamPage from '@/app/exam/page';
 import ReviewPage from '@/app/review/page';
 import ProgressPage from '@/app/progress/page';
-import { ACTIVE_COURSE_STORAGE_KEY } from '@/content/catalog';
+import { COURSE_CATALOG, getAllLessons } from '@/content';
 import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
-import { createTempSqliteDb, installApiFetchBridge, type ApiFetchBridge, type TempDbContext } from '../helpers/dbHarness';
+import {
+  createTempSqliteDb,
+  installApiFetchBridge,
+  type ApiFetchBridge,
+  type TempDbContext,
+} from '../helpers/dbHarness';
+
+let mockPathname = '/';
+let mockSearchParams = new URLSearchParams();
+
+vi.mock('next/navigation', async () => {
+  const actual = await vi.importActual<typeof import('next/navigation')>('next/navigation');
+  return {
+    ...actual,
+    usePathname: () => mockPathname,
+    useRouter: () => ({
+      push: vi.fn(),
+      replace: vi.fn(),
+      prefetch: vi.fn(),
+    }),
+    useSearchParams: () => mockSearchParams,
+  };
+});
 
 vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
 }));
 
-describe('Tier 1 — FG1: Catalog, Routes & Term 1 / Term 2 Structure', () => {
+describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes & Mindsmith Shell', () => {
   let dbCtx: TempDbContext;
   let apiBridge: ApiFetchBridge;
 
   beforeEach(async () => {
+    mockPathname = '/';
+    mockSearchParams = new URLSearchParams();
     await resetBrowserState();
     dbCtx = await createTempSqliteDb();
     apiBridge = installApiFetchBridge();
@@ -33,109 +55,85 @@ describe('Tier 1 — FG1: Catalog, Routes & Term 1 / Term 2 Structure', () => {
     await cleanupBrowserState();
   });
 
-  it('T1.1.1: HomePage renders Term 1 (9 stations, 29 lessons) by default and switches cleanly to Term 2 (6 stations, 18 lessons, 92 quiz items)', async () => {
-    const { unmount } = render(<HomePage />);
+  it('T1.1.1: HomePage renders Phase 1 Science Unit 1 (3 lessons) and dynamic ICT Phase 2 catalog topology without XP/login UI', async () => {
+    render(<HomePage />);
 
     await waitFor(() => {
       expect(screen.getByRole('link', { name: /ابدأ الدرس الأول/ })).toHaveAttribute(
         'href',
-        '/lesson/1.1',
+        '/lesson/prep3-term1-science/sci-p3t1-u1-l1',
       );
     });
-    expect(
-      screen.getByRole('heading', { name: /التفكير الحاسوبي وحل المشكلات/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /الذكاء الاصطناعي والتزييف العميق Deepfake/ }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/القواميس \(Dictionaries\)/)).not.toBeInTheDocument();
-    unmount();
 
-    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term2-ict');
-    render(<HomePage />);
-
-    await waitFor(() => {
-      expect(screen.getByText(/المسار المرئي للترم الثاني/)).toBeInTheDocument();
+    // Dynamic course manifest checks
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')?.status).toBe('available');
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')).toMatchObject({
+      status: 'coming_soon',
+      badgeText: 'المرحلة ٢',
     });
-    expect(screen.getByText(/القواميس \(Dictionaries\)/)).toBeInTheDocument();
-    expect(screen.queryByText(/التفكير الحاسوبي وحل المشكلات/)).not.toBeInTheDocument();
+
+    expect(screen.getAllByText('العلوم (الترم الأول)').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('التكنولوجيا (ICT)').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('المرحلة ٢').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: /التفاعلات الكيميائية وآثارها البيئية/ })).toBeInTheDocument();
+
+    for (const lesson of getAllLessons('prep3-term1-science')) {
+      expect(
+        screen.getByRole('link', { name: new RegExp(lesson.title) }),
+      ).toHaveAttribute('href', `/lesson/prep3-term1-science/${lesson.id}`);
+    }
+
+    expect(document.body.textContent).not.toMatch(/XP|تسجيل الدخول|كود التفعيل|سلسلة الأيام/);
   });
 
-  it('T1.1.2: StationPage renders Term 1 official question copy on station-1 and Term 2 training copy on station-10', async () => {
-    const s1El = await StationPage({ params: Promise.resolve({ stationId: 'station-1' }) });
-    const { unmount } = render(s1El);
-    await waitFor(() => {
-      expect(screen.getByText(/40 سؤالًا رسميًا/)).toBeInTheDocument();
-    });
-    expect(screen.getByRole('button', { name: /تنزيل وسائط المحطة للمذاكرة بدون نت/ })).toBeInTheDocument();
-    unmount();
+  it('T1.1.2: LessonPage renders standalone MindsmithLessonPlayer for all 3 Science Unit 1 lessons with open navigation', async () => {
+    const lessons = getAllLessons('prep3-term1-science');
+    expect(lessons).toHaveLength(3);
 
-    const s10El = await StationPage({ params: Promise.resolve({ stationId: 'station-10' }) });
-    const { container } = render(s10El);
-    await waitFor(() => {
-      expect(screen.getByText(/32 سؤالًا تدريبيًا/)).toBeInTheDocument();
-    });
-    expect(container.textContent).not.toContain('سؤالًا رسميًا');
+    for (const lesson of lessons) {
+      mockPathname = `/lesson/prep3-term1-science/${lesson.id}`;
+      const el = await LessonPage({
+        params: Promise.resolve({
+          courseId: 'prep3-term1-science',
+          lessonId: lesson.id,
+        }),
+      });
+      const { unmount } = render(el);
+      await waitFor(() => {
+        expect(screen.getByText(`القسم 1 من ${lesson.sections.length}`)).toBeInTheDocument();
+      });
+      expect(screen.getAllByRole('link', { name: /العودة للمكتبة|المكتبة/ })[0]).toHaveAttribute(
+        'href',
+        '/',
+      );
+      unmount();
+    }
   });
 
-  it('T1.1.3: LessonPage renders LessonPlayerClient for Term 1 (1.1) and Term 2 (11.1) with RTL header, card counter, and Sources button', async () => {
-    const l1El = await LessonPage({ params: Promise.resolve({ lessonId: '1.1' }) });
-    const { unmount } = render(l1El);
-    await waitFor(() => {
-      expect(screen.getByText(/البطاقة 1 من/)).toBeInTheDocument();
-    });
-    expect(screen.getByRole('button', { name: /المصادر/ })).toBeInTheDocument();
-    unmount();
-
-    const l11El = await LessonPage({ params: Promise.resolve({ lessonId: '11.1' }) });
-    render(l11El);
-    await waitFor(() => {
-      expect(screen.getByText(/البطاقة 1 من/)).toBeInTheDocument();
-    });
-    expect(screen.getByRole('button', { name: /المصادر/ })).toBeInTheDocument();
-  });
-
-  it('T1.1.4: StationQuizPage loads Term-appropriate quiz headers for station-1 and station-10 without fake textbook claims on Term 2', async () => {
-    const q1El = await StationQuizPage({ params: Promise.resolve({ stationId: 'station-1' }) });
-    const { unmount } = render(q1El);
-    await waitFor(() => {
-      expect(screen.getByText(/اختبار المحطة · أسئلة الكتاب الرسمية/)).toBeInTheDocument();
-    });
-    unmount();
-
-    const q10El = await StationQuizPage({ params: Promise.resolve({ stationId: 'station-10' }) });
-    const { container } = render(q10El);
-    await waitFor(() => {
-      expect(screen.getByText(/اختبار المحطة · بنك الأسئلة التدريبية/)).toBeInTheDocument();
-    });
-    expect(screen.getByText(/جولة كاملة لكل أسئلة المحطة/)).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/أسئلة الكتاب الرسمية/);
-  });
-
-  it('T1.1.5: ExamPage, ReviewPage, and ProgressPage render Term 1 by default and scope to Term 2 when prep3-term2-ict is active', async () => {
-    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term2-ict');
-
+  it('T1.1.3: ExamPage, ReviewPage, and ProgressPage render Science Unit 1 pools cleanly in RTL without login or XP UI', async () => {
+    mockPathname = '/exam';
     const { unmount: unmountExam } = render(<ExamPage />);
     await waitFor(() => {
-      expect(screen.getByText(/المحطة 10:/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /اختبار الوحدة الأولى الشامل/ })).toBeInTheDocument();
     });
-    expect(screen.queryByText(/المحطة 1:/)).not.toBeInTheDocument();
+    expect(screen.getByText(/18 سؤالًا موضوعيًا/)).toBeInTheDocument();
     unmountExam();
 
+    mockPathname = '/review';
     const { unmount: unmountReview } = render(<ReviewPage />);
     await waitFor(() => {
-      expect(screen.getByText(/المحطة 10 \(/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /المراجعة بالبطاقات/ })).toBeInTheDocument();
     });
-    expect(screen.queryByText(/المحطة 1 \(/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /الكل \(/ })).toBeInTheDocument();
     unmountReview();
 
+    mockPathname = '/progress';
     render(<ProgressPage />);
     await waitFor(() => {
-      expect(screen.getByText(/المحطة 10:/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /حفظ التقدم والأوفلاين/ })).toBeInTheDocument();
     });
-    await waitFor(() => {
-      expect(screen.getByText('ختام الترم الثاني')).toBeInTheDocument();
-    });
-    expect(screen.queryByText(/المحطة 1:/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /تنزيل وسائط الوحدة للمذاكرة بدون نت/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /تصدير كود التقدّم/ })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/تسجيل الدخول|إنشاء حساب|كود التفعيل/);
   });
 });

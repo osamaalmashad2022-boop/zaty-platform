@@ -14,6 +14,7 @@ import { GET as meRoute } from '@/app/api/auth/me/route';
 import { GET as oauthCallbackRoute } from '@/app/api/auth/oauth/[provider]/callback/route';
 import { GET as oauthRoute } from '@/app/api/auth/oauth/[provider]/route';
 import { POST as registerRoute } from '@/app/api/auth/register/route';
+import { POST as gradeRoute } from '@/app/api/grade/route';
 import { POST as syncRoute } from '@/app/api/sync/route';
 import { POST as frictionRoute } from '@/app/api/telemetry/friction/route';
 
@@ -171,6 +172,8 @@ export function installApiFetchBridge(
         res = await deleteAccountRoute(req);
       } else if (p === '/api/activate' && method === 'POST') {
         res = await activateRoute(req);
+      } else if (p === '/api/grade' && method === 'POST') {
+        res = await gradeRoute(req);
       } else if (p === '/api/sync' && method === 'POST') {
         res = await syncRoute(req);
       } else if (p === '/api/telemetry/friction' && method === 'POST') {

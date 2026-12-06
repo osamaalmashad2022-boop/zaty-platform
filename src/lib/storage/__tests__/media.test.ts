@@ -3,24 +3,49 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolveMediaUrl } from '../media';
 
-describe('storage/media resolveMediaUrl and offline assets', () => {
+const PHASE1_SCIENCE_MEDIA_FILES = [
+  'cover-l1.png',
+  'cover-l2.png',
+  'cover-l3.png',
+  'fig-mg-burning.png',
+  'fig-sodium-water.png',
+  'fig-combustion-triangle.png',
+  'fig-lungs-comparison.png',
+  'mindmap-l1.png',
+  'mindmap-l2.png',
+  'mindmap-l3.png',
+  'summary-l1.mp3',
+  'summary-l1.vtt',
+  'summary-l2.mp3',
+  'summary-l2.vtt',
+  'summary-l3.mp3',
+  'summary-l3.vtt',
+];
+
+describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () => {
   afterEach(() => {
     delete process.env.NEXT_PUBLIC_MEDIA_BASE_URL;
   });
 
-  it('resolves relative paths to /media/ locally and preserves absolute or /media/ paths', () => {
-    expect(resolveMediaUrl('video-1-1.mp4')).toBe('/media/video-1-1.mp4');
-    expect(resolveMediaUrl('/media/robot-puzzle.png')).toBe('/media/robot-puzzle.png');
-    expect(resolveMediaUrl('https://cdn.example.com/a.mp4')).toBe('https://cdn.example.com/a.mp4');
+  it('resolves relative Phase 1 Science paths to /media/ locally and preserves absolute or /media/ paths', () => {
+    expect(resolveMediaUrl('science/u1/cover-l1.png')).toBe('/media/science/u1/cover-l1.png');
+    expect(resolveMediaUrl('science/u1/summary-l1.mp3')).toBe('/media/science/u1/summary-l1.mp3');
+    expect(resolveMediaUrl('/media/science/u1/mindmap-l2.png')).toBe('/media/science/u1/mindmap-l2.png');
+    expect(resolveMediaUrl('https://cdn.example.com/science/u1/summary-l1.mp3')).toBe(
+      'https://cdn.example.com/science/u1/summary-l1.mp3',
+    );
   });
 
-  it('uses NEXT_PUBLIC_MEDIA_BASE_URL when configured for R2', () => {
-    process.env.NEXT_PUBLIC_MEDIA_BASE_URL = 'https://media.ict-prep3.example/';
-    expect(resolveMediaUrl('prep3/term1/video-1-1.mp4')).toBe(
-      'https://media.ict-prep3.example/prep3/term1/video-1-1.mp4',
+  it('uses NEXT_PUBLIC_MEDIA_BASE_URL when configured for Cloudflare R2', () => {
+    process.env.NEXT_PUBLIC_MEDIA_BASE_URL = 'https://media.zaty.example/';
+    expect(resolveMediaUrl('science/u1/cover-l1.png')).toBe(
+      'https://media.zaty.example/science/u1/cover-l1.png',
     );
-    expect(resolveMediaUrl('/media/robot-path.png')).toBe(
-      'https://media.ict-prep3.example/robot-path.png',
+    expect(resolveMediaUrl('/media/science/u1/summary-l2.mp3')).toBe(
+      'https://media.zaty.example/science/u1/summary-l2.mp3',
+    );
+    expect(resolveMediaUrl('science/u1/summary-l3.vtt')).toBe(
+      'https://media.zaty.example/science/u1/summary-l3.vtt',
     );
   });
 
@@ -73,8 +98,8 @@ describe('storage/media resolveMediaUrl and offline assets', () => {
     expect(resolveMediaUrl(undefined as unknown as string)).toBe('');
     expect(resolveMediaUrl(123 as unknown as string)).toBe('');
 
-    expect(resolveMediaUrl('/media/video\u0000.mp4')).toBe('');
-    expect(resolveMediaUrl('https://cdn.example.com/a\n.mp4')).toBe('');
+    expect(resolveMediaUrl('/media/science/u1/summary\u0000.mp3')).toBe('');
+    expect(resolveMediaUrl('https://cdn.example.com/a\n.mp3')).toBe('');
     expect(resolveMediaUrl('\tjavascript:alert(1)')).toBe('');
     expect(resolveMediaUrl('/media/file\u007F.png')).toBe('');
 
@@ -82,28 +107,30 @@ describe('storage/media resolveMediaUrl and offline assets', () => {
     expect(resolveMediaUrl('  //evil.example/payload.png  ')).toBe('');
     expect(resolveMediaUrl('/\\evil.example/payload.png')).toBe('');
 
-    process.env.NEXT_PUBLIC_MEDIA_BASE_URL = 'https://media.ict-prep3.example/';
+    process.env.NEXT_PUBLIC_MEDIA_BASE_URL = 'https://media.zaty.example/';
     expect(resolveMediaUrl('//evil.example/payload.png')).toBe('');
   });
 
-  it('has all required media files in public/media/ and Skulpt bundles in public/vendor/skulpt/', () => {
-    const requiredMedia = [
-      'video-1-1.mp4',
-      'caption-1-1.vtt',
-      'robot-puzzle.png',
-      'robot-path.png',
-      'robot-shield.png',
-    ];
-    for (const file of requiredMedia) {
-      const fullPath = path.resolve(process.cwd(), 'public/media', file);
-      expect(fs.existsSync(fullPath), `Missing public/media/${file}`).toBe(true);
-      expect(fs.statSync(fullPath).size).toBeGreaterThan(0);
+  it('has all 16 locked Phase 1 Science media files (< 25 MB each), removes legacy ICT root media, and preserves Skulpt & workers', () => {
+    for (const file of PHASE1_SCIENCE_MEDIA_FILES) {
+      const fullPath = path.resolve(process.cwd(), 'public/media/science/u1', file);
+      expect(fs.existsSync(fullPath), `Missing public/media/science/u1/${file}`).toBe(true);
+      const size = fs.statSync(fullPath).size;
+      expect(size).toBeGreaterThan(0);
+      expect(size).toBeLessThan(25 * 1024 * 1024);
     }
 
+    // Legacy ICT heavy media must be removed from public/media/ root on Phase 1 branch
+    const mediaRootEntries = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
+    expect(mediaRootEntries).toEqual(['science']);
+
+    // Skulpt & worker assets remain intact
     const skulptMin = path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt.min.js');
     const skulptStdlib = path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt-stdlib.js');
+    const skulptWorker = path.resolve(process.cwd(), 'public/workers/skulpt-worker.js');
     expect(fs.existsSync(skulptMin)).toBe(true);
     expect(fs.existsSync(skulptStdlib)).toBe(true);
+    expect(fs.existsSync(skulptWorker)).toBe(true);
     expect(fs.statSync(skulptMin).size).toBeGreaterThan(100_000);
     expect(fs.statSync(skulptStdlib).size).toBeGreaterThan(100_000);
   });

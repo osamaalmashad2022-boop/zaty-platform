@@ -14,7 +14,15 @@ export const PLATFORM_BRAND = {
   repoSlug: 'zaty-platform',
 } as const;
 
+/**
+ * Legacy default course ID preserved for backend sync & historical backup compatibility.
+ */
 export const DEFAULT_COURSE_ID = 'prep3-term1';
+
+/**
+ * Active default course ID for Phase 1 Science launch.
+ */
+export const ACTIVE_PHASE1_COURSE_ID = 'prep3-term1-science';
 export const ACTIVE_COURSE_STORAGE_KEY = 'zaty_active_course_id';
 
 export const CATALOG_GRADES: GradeCatalogItem[] = [
@@ -65,41 +73,40 @@ export const CATALOG_TERMS_META: TermCatalogItem[] = [
 
 export const COURSE_CATALOG: CourseManifest[] = [
   {
-    id: 'prep3-term1',
-    gradeId: 'prep-3',
-    gradeLabel: 'الصف الثالث الإعدادي',
-    termId: 'term-1',
-    termLabel: 'الفصل الدراسي الأول',
-    subjectId: 'ict',
-    subjectName: 'الكمبيوتر وتكنولوجيا المعلومات',
-    title: 'الكمبيوتر وتكنولوجيا المعلومات — ٣ إعدادي (الترم الأول)',
-    description:
-      'منهج التفكير الحاسوبي ولغة Python والذكاء الاصطناعي والأمن السيبراني في جلسات قصيرة ٧–١٠ دقائق تعمل بدون إنترنت.',
-    status: 'available',
-    access: 'free',
-    stationsCount: 9,
-    lessonsCount: 29,
-    quizCount: 295,
-    hasCodeLab: true,
-    packId: 'prep3-term1',
-  },
-  {
     id: 'prep3-term1-science',
     gradeId: 'prep-3',
     gradeLabel: 'الصف الثالث الإعدادي',
     termId: 'term-1',
     termLabel: 'الفصل الدراسي الأول',
     subjectId: 'science',
-    subjectName: 'العلوم',
-    title: 'العلوم — ٣ إعدادي (الترم الأول)',
+    subjectName: 'العلوم (الترم الأول)',
+    title: 'العلوم — ٣ إعدادي (الوحدة الأولى: التفاعلات الكيميائية وآثارها البيئية)',
     description:
-      'الحركة في اتجاه واحد والمرايا والعدسات والانقسام الخلوي والتكاثر بتدريبات تفاعلية وبنك أسئلة متدرج.',
-    status: 'coming_soon',
+      'منهج العلوم ٢٠٢٧ للصف الثالث الإعدادي: أنواع التفاعلات الكيميائية، متسلسلة النشاط الكيميائي، تفاعلات الاحتراق والتلوث البيئي، والتدخين ومخاطره في دروس تفاعلية تعمل بدون إنترنت.',
+    status: 'available',
     access: 'free',
-    stationsCount: 8,
-    lessonsCount: 24,
-    quizCount: 240,
-    hasCodeLab: false,
+    unitsCount: 1,
+    lessonsCount: 3,
+    quizCount: 18,
+    packId: 'prep3-term1-science',
+  },
+  {
+    id: 'prep3-term1-ict',
+    gradeId: 'prep-3',
+    gradeLabel: 'الصف الثالث الإعدادي',
+    termId: 'term-1',
+    termLabel: 'الفصل الدراسي الأول',
+    subjectId: 'ict',
+    subjectName: 'التكنولوجيا (ICT)',
+    title: 'الكمبيوتر وتكنولوجيا المعلومات — ٣ إعدادي (الترم الأول)',
+    description:
+      'مسار التفكير الحاسوبي ولغة Python والذكاء الاصطناعي والأمن السيبراني للمتعلم في المرحلة الإعدادية.',
+    status: 'coming_soon',
+    badgeText: 'المرحلة ٢',
+    access: 'free',
+    unitsCount: 2,
+    lessonsCount: 29,
+    quizCount: 0,
   },
   {
     id: 'prep3-term1-math',
@@ -108,16 +115,16 @@ export const COURSE_CATALOG: CourseManifest[] = [
     termId: 'term-1',
     termLabel: 'الفصل الدراسي الأول',
     subjectId: 'math',
-    subjectName: 'الرياضيات (الجبر والهندسة)',
+    subjectName: 'الرياضيات',
     title: 'الرياضيات (الجبر والهندسة) — ٣ إعدادي (الترم الأول)',
     description:
       'العلاقات والدوال والنسبة والتناسب وحساب المثلثات والهندسة التحليلية خطوة بخطوة للمتعلم الذاتي.',
     status: 'coming_soon',
+    badgeText: 'قريبًا',
     access: 'free',
-    stationsCount: 10,
-    lessonsCount: 30,
-    quizCount: 300,
-    hasCodeLab: false,
+    unitsCount: 0,
+    lessonsCount: 0,
+    quizCount: 0,
   },
   {
     id: 'prep3-term1-social',
@@ -129,86 +136,13 @@ export const COURSE_CATALOG: CourseManifest[] = [
     subjectName: 'الدراسات الاجتماعية',
     title: 'الدراسات الاجتماعية — ٣ إعدادي (الترم الأول)',
     description:
-      'تضاريس ومناخ قارات العالم وتاريخ مصر الحديث عبر خرائط ذهنية ومقارنات تفاعلية سريعة.',
+      'تضاريس ومناخ قارات العالم وتاريخ مصر الحديث عبر خرائط ذهنية ومقارنات تفاعلية للمتعلم الذاتي.',
     status: 'coming_soon',
+    badgeText: 'قريبًا',
     access: 'free',
-    stationsCount: 8,
-    lessonsCount: 24,
-    quizCount: 220,
-    hasCodeLab: false,
-  },
-  {
-    id: 'prep3-term2-ict',
-    gradeId: 'prep-3',
-    gradeLabel: 'الصف الثالث الإعدادي',
-    termId: 'term-2',
-    termLabel: 'الفصل الدراسي الثاني',
-    subjectId: 'ict',
-    subjectName: 'الكمبيوتر وتكنولوجيا المعلومات',
-    title: 'الكمبيوتر وتكنولوجيا المعلومات — ٣ إعدادي (الترم الثاني)',
-    description:
-      'استكمال تطبيقات Python وهياكل البيانات والمشروعات الرقمية والذكاء الاصطناعي التطبيقي.',
-    status: 'available',
-    access: 'free',
-    stationsCount: 6,
-    lessonsCount: 18,
-    quizCount: 92,
-    hasCodeLab: true,
-    packId: 'prep3-term2',
-  },
-  {
-    id: 'prep1-term1-ict',
-    gradeId: 'prep-1',
-    gradeLabel: 'الصف الأول الإعدادي',
-    termId: 'term-1',
-    termLabel: 'الفصل الدراسي الأول',
-    subjectId: 'ict',
-    subjectName: 'الكمبيوتر وتكنولوجيا المعلومات',
-    title: 'الكمبيوتر وتكنولوجيا المعلومات — ١ إعدادي (الترم الأول)',
-    description:
-      'أساسيات أنظمة الكمبيوتر والشبكات والحوسبة السحابية والأمان الرقمي للمتعلم المبتدئ.',
-    status: 'coming_soon',
-    access: 'free',
-    stationsCount: 8,
-    lessonsCount: 24,
-    quizCount: 200,
-    hasCodeLab: false,
-  },
-  {
-    id: 'prep2-term1-ict',
-    gradeId: 'prep-2',
-    gradeLabel: 'الصف الثاني الإعدادي',
-    termId: 'term-1',
-    termLabel: 'الفصل الدراسي الأول',
-    subjectId: 'ict',
-    subjectName: 'الكمبيوتر وتكنولوجيا المعلومات',
-    title: 'الكمبيوتر وتكنولوجيا المعلومات — ٢ إعدادي (الترم الأول)',
-    description:
-      'تصميم مواقع الويب التفاعلية وأساسيات المنطق البرمجي وبناء المشروعات خطوة بخطوة.',
-    status: 'coming_soon',
-    access: 'free',
-    stationsCount: 8,
-    lessonsCount: 24,
-    quizCount: 220,
-    hasCodeLab: true,
-  },
-  {
-    id: 'sec1-term1-ict',
-    gradeId: 'sec-1',
-    gradeLabel: 'الصف الأول الثانوي',
-    termId: 'term-1',
-    termLabel: 'الفصل الدراسي الأول',
-    subjectId: 'ict',
-    subjectName: 'البرمجة والذكاء الاصطناعي',
-    title: 'البرمجة والذكاء الاصطناعي — ١ ثانوي (الترم الأول)',
-    description:
-      'الخوارزميات المتقدمة وبناء النماذج وتطبيقات الذكاء الاصطناعي التوليدي للمتعلم في المرحلة الثانوية.',
-    status: 'coming_soon',
-    access: 'free',
-    stationsCount: 10,
-    lessonsCount: 30,
-    quizCount: 300,
-    hasCodeLab: true,
+    unitsCount: 0,
+    lessonsCount: 0,
+    quizCount: 0,
   },
 ];
 
@@ -216,8 +150,12 @@ export function getCourseCatalog(): CourseManifest[] {
   return COURSE_CATALOG;
 }
 
+export function getAllCourseManifests(): CourseManifest[] {
+  return COURSE_CATALOG;
+}
+
 export function getCourseManifest(
-  courseId: string = DEFAULT_COURSE_ID,
+  courseId: string = ACTIVE_PHASE1_COURSE_ID,
 ): CourseManifest {
   return (
     COURSE_CATALOG.find(
@@ -238,14 +176,16 @@ export function getCoursesByFilter(
 }
 
 export function getStoredActiveCourseId(): string {
-  if (typeof window === 'undefined') return DEFAULT_COURSE_ID;
+  if (typeof window === 'undefined') return ACTIVE_PHASE1_COURSE_ID;
   try {
     const raw = window.localStorage?.getItem(ACTIVE_COURSE_STORAGE_KEY);
-    if (!raw) return DEFAULT_COURSE_ID;
-    const match = COURSE_CATALOG.find((c) => c.id === raw);
-    return match ? match.id : DEFAULT_COURSE_ID;
+    if (!raw) return ACTIVE_PHASE1_COURSE_ID;
+    const match = COURSE_CATALOG.find(
+      (c) => c.id === raw && c.status === 'available',
+    );
+    return match ? match.id : ACTIVE_PHASE1_COURSE_ID;
   } catch {
-    return DEFAULT_COURSE_ID;
+    return ACTIVE_PHASE1_COURSE_ID;
   }
 }
 

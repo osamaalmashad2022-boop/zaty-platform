@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isCloudflareWorkersRuntime } from '@/db/client';
 import {
   SYNC_MAX_BODY_BYTES,
   SYNC_MAX_FLASHCARD_STATES,
@@ -51,18 +52,129 @@ export function resetRateLimiter(): void {
   globalForRateLimit.__slRateLimitBuckets?.clear();
 }
 
-export function getClientIp(request: Request): string {
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim();
-  if (cfIp) return cfIp.slice(0, 128);
+const IP_HEADER_MAX_LEN = 128;
 
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    const first = forwardedFor.split(',')[0]?.trim();
-    if (first) return first.slice(0, 128);
+function isValidIpv4(candidate: string): boolean {
+  const parts = candidate.split('.');
+  if (parts.length !== 4) return false;
+  return parts.every((part) => {
+    if (!/^\d{1,3}$/.test(part)) return false;
+    const num = Number(part);
+    return num >= 0 && num <= 255;
+  });
+}
+
+function isValidIpv6(candidate: string): boolean {
+  if (!candidate.includes(':') || candidate.length < 2 || candidate.length > 45) {
+    return false;
+  }
+  if (/[^0-9a-fA-F:.]/.test(candidate) || candidate.includes(':::')) {
+    return false;
+  }
+  const doubleColons = candidate.match(/::/g);
+  if (doubleColons && doubleColons.length > 1) {
+    return false;
+  }
+  const hasDoubleColon = Boolean(doubleColons);
+  let hexSource = candidate;
+  let maxHexGroups = 8;
+
+  if (candidate.includes('.')) {
+    const lastColon = candidate.lastIndexOf(':');
+    const ipv4Tail = candidate.slice(lastColon + 1);
+    if (!isValidIpv4(ipv4Tail)) return false;
+    hexSource = candidate.slice(0, lastColon);
+    maxHexGroups = 6;
   }
 
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp.slice(0, 128);
+  const groups = hexSource.split(':').filter((g) => g.length > 0);
+  if (groups.some((g) => !/^[0-9a-fA-F]{1,4}$/.test(g))) {
+    return false;
+  }
+  return hasDoubleColon ? groups.length < maxHexGroups : groups.length === maxHexGroups;
+}
+
+/**
+ * Normalizes and validates a single candidate IP address token.
+ * Rejects control chars, arbitrary strings, or oversized headers so attackers
+ * cannot bypass rate limits or bloat limiter storage with synthetic tokens.
+ */
+export function normalizeClientIp(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  let token = raw.trim();
+  if (!token || token.length > IP_HEADER_MAX_LEN) return null;
+
+  // Handle bracketed IPv6 e.g. "[2001:db8::1]:443"
+  if (token.startsWith('[')) {
+    const closeIdx = token.indexOf(']');
+    if (closeIdx <= 1) return null;
+    token = token.slice(1, closeIdx);
+  } else {
+    // Handle IPv4:port without breaking plain IPv6
+    const firstColon = token.indexOf(':');
+    const lastColon = token.lastIndexOf(':');
+    if (firstColon > 0 && firstColon === lastColon) {
+      const host = token.slice(0, firstColon);
+      const port = token.slice(firstColon + 1);
+      if (/^\d{1,5}$/.test(port) && isValidIpv4(host)) {
+        token = host;
+      }
+    }
+  }
+
+  if (isValidIpv4(token) || isValidIpv6(token)) {
+    return token.toLowerCase();
+  }
+  return null;
+}
+
+function extractForwardedForIp(headerValue: string | null): string | null {
+  if (!headerValue) return null;
+  const hops = headerValue
+    .split(',')
+    .map((part) => normalizeClientIp(part))
+    .filter((ip): ip is string => ip !== null);
+  // Reverse proxies append the peer IP on the right; taking the right-most valid
+  // hop prevents a client from spoofing the left-most entry of X-Forwarded-For.
+  return hops.length > 0 ? hops[hops.length - 1] : null;
+}
+
+/**
+ * Resolves the caller IP using only runtime-verified or explicitly trusted
+ * sources:
+ * - Cloudflare Workers / Pages: trusts only edge-injected `cf-connecting-ip`.
+ * - Node / Next.js: prefers platform-attached `request.ip`, and only reads proxy
+ *   headers when explicitly opted in via `TRUST_CLOUDFLARE_HEADERS=1` or
+ *   `TRUST_PROXY_HEADERS=1` (with synthetic fixture headers also allowed inside
+ *   Vitest runs when `NODE_ENV === 'test' && VITEST === 'true'`).
+ */
+export function getClientIp(request: Request): string {
+  if (isCloudflareWorkersRuntime() || process.env.CF_PAGES === '1') {
+    return normalizeClientIp(request.headers.get('cf-connecting-ip')) ?? 'unknown';
+  }
+
+  const platformIp = normalizeClientIp(
+    (request as Request & { ip?: unknown }).ip,
+  );
+  if (platformIp) return platformIp;
+
+  const isVitestEnv =
+    process.env.NODE_ENV === 'test' && process.env.VITEST === 'true';
+
+  if (process.env.TRUST_CLOUDFLARE_HEADERS?.trim() === '1' || isVitestEnv) {
+    const cfIp = normalizeClientIp(request.headers.get('cf-connecting-ip'));
+    if (cfIp) return cfIp;
+  }
+
+  if (process.env.TRUST_PROXY_HEADERS?.trim() === '1' || isVitestEnv) {
+    const realIp = normalizeClientIp(request.headers.get('x-real-ip'));
+    if (realIp) return realIp;
+
+    const forwardedIp = extractForwardedForIp(
+      request.headers.get('x-forwarded-for'),
+    );
+    if (forwardedIp) return forwardedIp;
+  }
 
   return 'unknown';
 }

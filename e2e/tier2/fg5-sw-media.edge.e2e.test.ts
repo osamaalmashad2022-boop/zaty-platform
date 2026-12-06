@@ -2,22 +2,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveMediaUrl } from '@/lib/storage/media';
 import { createSwHarness } from '../helpers/swHarness';
 
-describe('Tier 2 — FG5 Edge: Service Worker v2 Range Boundaries, Eviction & Media Safety', () => {
+describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Media Safety', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
   it('T2.5.1: out-of-bounds Range request (bytes=99999-) returns 416 Range Not Satisfiable with Content-Range: bytes */len', async () => {
-    const url = 'http://localhost/media/sample-video.mp4';
+    const url = 'http://localhost/media/science/u1/summary-l1.mp3';
     const harness = createSwHarness({
       origin: 'http://localhost',
       onLine: false,
       initialCaches: {
-        'ict-prep3-media-v2': {
-          '/media/sample-video.mp4': new Response('0123456789', {
+        'zaty-media-v3': {
+          '/media/science/u1/summary-l1.mp3': new Response('0123456789', {
             status: 200,
-            headers: { 'Content-Type': 'video/mp4', 'Content-Length': '10' },
+            headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': '10' },
           }),
         },
       },
@@ -32,13 +32,13 @@ describe('Tier 2 — FG5 Edge: Service Worker v2 Range Boundaries, Eviction & Me
   });
 
   it('T2.5.2: suffix range (bytes=-4) and open-ended range (bytes=3-) return accurate 206 slices', async () => {
-    const url = 'http://localhost/media/audio-clip.mp3';
+    const url = 'http://localhost/media/science/u1/summary-l2.mp3';
     const harness = createSwHarness({
       origin: 'http://localhost',
       onLine: false,
       initialCaches: {
-        'ict-prep3-media-v2': {
-          '/media/audio-clip.mp3': () =>
+        'zaty-media-v3': {
+          '/media/science/u1/summary-l2.mp3': () =>
             new Response('ABCDEFGHIJ', {
               status: 200,
               headers: { 'Content-Type': 'audio/mpeg' },
@@ -62,17 +62,18 @@ describe('Tier 2 — FG5 Edge: Service Worker v2 Range Boundaries, Eviction & Me
     expect(await openEnded.response?.text()).toBe('DEFGHIJ');
   });
 
-  it('T2.5.3: offline fetch for uncached media returns 503 cleanly while /api/* and analytics hosts are never intercepted', async () => {
+  it('T2.5.3: offline fetch for uncached media returns 503 while /api/grade, /api/sync, and analytics hosts are never intercepted', async () => {
     const harness = createSwHarness({
       origin: 'http://localhost',
       onLine: false,
     });
 
-    const uncached = await harness.dispatchFetch('http://localhost/media/not-cached.mp4');
+    const uncached = await harness.dispatchFetch('http://localhost/media/science/u1/not-cached.mp3');
     expect(uncached.intercepted).toBe(true);
     expect(uncached.response?.status).toBe(503);
 
     for (const bypassUrl of [
+      'http://localhost/api/grade',
       'http://localhost/api/sync',
       'http://localhost/api/auth/me',
       'https://app.posthog.com/e/?ip=1',
@@ -92,27 +93,26 @@ describe('Tier 2 — FG5 Edge: Service Worker v2 Range Boundaries, Eviction & Me
         const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         return new Response(`bytes:${u}`, {
           status: 200,
-          headers: { 'Content-Type': 'video/mp4', 'Content-Length': '50' },
+          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': '50' },
         });
       },
     });
 
     for (let i = 1; i <= 24; i += 1) {
-      await harness.dispatchFetch(`http://localhost/media/clip-${i}.mp4`);
+      await harness.dispatchFetch(`http://localhost/media/science/u1/clip-${i}.mp3`);
     }
 
-    // Touch clip-1 offline so clip-2 becomes least recently used
     harness.navigatorObj.onLine = false;
-    await harness.dispatchFetch('http://localhost/media/clip-1.mp4');
+    await harness.dispatchFetch('http://localhost/media/science/u1/clip-1.mp3');
 
     harness.navigatorObj.onLine = true;
-    await harness.dispatchFetch('http://localhost/media/clip-25.mp4');
+    await harness.dispatchFetch('http://localhost/media/science/u1/clip-25.mp3');
 
-    const store = harness.storeMap.get('ict-prep3-media-v2')!;
+    const store = harness.storeMap.get('zaty-media-v3')!;
     expect(store.entries.size).toBe(24);
-    expect(store.entries.has('/media/clip-1.mp4')).toBe(true);
-    expect(store.entries.has('/media/clip-2.mp4')).toBe(false);
-    expect(store.entries.has('/media/clip-25.mp4')).toBe(true);
+    expect(store.entries.has('/media/science/u1/clip-1.mp3')).toBe(true);
+    expect(store.entries.has('/media/science/u1/clip-2.mp3')).toBe(false);
+    expect(store.entries.has('/media/science/u1/clip-25.mp3')).toBe(true);
   });
 
   it('T2.5.5: resolveMediaUrl rejects unsafe data:text/html, data:image/svg+xml, javascript:, vbscript:, and empty strings', () => {

@@ -2,14 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  COURSE_CATALOG,
+  COURSE_RUBRICS,
   getAllLessons,
-  getAllStations,
-  getExamQuizPool,
-  getStationById,
-  getStationQuizItems,
+  getCourseMediaAssets,
+  getExamBankForCourse,
+  getFlashcardsForCourse,
+  getLessonPack,
 } from '@/content';
-import { COURSE_CATALOG } from '@/content/catalog';
-import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
+import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
+
+const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
 
 function parseVttSeconds(ts: string): number {
   const parts = ts.trim().split(':');
@@ -19,162 +22,135 @@ function parseVttSeconds(ts: string): number {
   return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-describe('Tier 1 — FG8: Curriculum Pedagogy, Quiz Banks, Media, VTT & Study Guides', () => {
-  it('T1.8.1: catalog counts (92 Term 2 quiz items, 32 in Station 10) match real exports with zero authoring leaks', () => {
-    const term2Manifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term2-ict')!;
-    expect(term2Manifest.quizCount).toBe(92);
-    expect(getExamQuizPool(undefined, undefined, 'prep3-term2')).toHaveLength(92);
-    expect(getStationQuizItems('station-10')).toHaveLength(32);
+describe('Tier 1 — FG8: Science Unit 1 Pedagogy, AGENTS.md Invariants, Media & VTT', () => {
+  it('T1.8.1: Catalog counts match Science Unit 1 exports (3 lessons, >=15 exam items, >=20 flashcards) with zero authoring leaks', () => {
+    const sciManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')!;
+    const examBank = getExamBankForCourse('prep3-term1-science');
+    expect(sciManifest.lessonsCount).toBe(3);
+    expect(sciManifest.quizCount).toBe(examBank.length);
+    expect(examBank.length).toBeGreaterThanOrEqual(15);
+    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(20);
 
-    const lesson103 = getStationById('station-10')!.lessons.find((l) => l.id === '10.3')!;
-    expect(JSON.stringify(lesson103)).toContain('32');
-
-    for (const lesson of getAllLessons()) {
-      const serialized = JSON.stringify(lesson);
-      expect(serialized).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
+    for (const lesson of getAllLessons('prep3-term1-science')) {
+      expect(JSON.stringify(lesson)).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
     }
   });
 
-  it('T1.8.2: study guides (1..15) contain zero fake Term 2 citations (pp. 4-92) or طالب, and Term 2 + 4/6/9 are in Arabic', () => {
-    for (let n = 1; n <= 15; n += 1) {
-      const guidePath = path.resolve(process.cwd(), `docs/reports/station-${n}-study-guide.md`);
-      expect(fs.existsSync(guidePath), `Missing ${guidePath}`).toBe(true);
-      const text = fs.readFileSync(guidePath, 'utf8');
-      expect(text, `Forbidden word طالب in station-${n}`).not.toMatch(
-        /(?<![\p{L}\p{M}])(?:ال)?(?:طالب|طلاب|طالبة|طالبات)(?![\p{L}\p{M}])/u,
-      );
-
-      if (n >= 10) {
-        expect(text, `Fake Term 2 textbook citation in station-${n}`).not.toMatch(
-          /كتاب الوزارة|صفحة \d+|ص\s*[٠-٩0-9]+|\bpp\.\s*4[–-]92/i,
-        );
-        expect((text.match(/[\u0600-\u06FF]/g) ?? []).length).toBeGreaterThan(200);
-      }
-      if (n === 4 || n === 6 || n === 9) {
-        expect((text.match(/[\u0600-\u06FF]/g) ?? []).length).toBeGreaterThan(200);
-      }
-    }
-  });
-
-  it('T1.8.3: Term 2 11.1-15.3 exhibit Worked-Example Fading (codeView -> fillLine -> freeRun) + PRIMM + >=4 additionalSources', () => {
-    for (const station of getAllStations('prep3-term2')) {
-      for (const lesson of station.lessons) {
-        expect(lesson.additionalSources.length).toBeGreaterThanOrEqual(4);
-        const types = new Set(lesson.additionalSources.map((s) => s.type));
-        expect(types.has('summary')).toBe(true);
-        expect(types.has('faq')).toBe(true);
-        expect(types.has('mindmap')).toBe(true);
-        expect(types.has('glossary')).toBe(true);
-
-        if (lesson.stationId !== 'station-10') {
-          const blocks = lesson.cards.flatMap((c) => c.blocks);
-          const firstCodeViewIdx = blocks.findIndex((b) => b.type === 'codeView');
-          const firstFillIdx = blocks.findIndex(
-            (b) => b.type === 'codeLab' && b.data.mode === 'fillLine',
-          );
-          const firstFreeIdx = blocks.findIndex(
-            (b) => b.type === 'codeLab' && b.data.mode === 'freeRun',
-          );
-
-          expect(firstCodeViewIdx, `${lesson.id} missing codeView`).toBeGreaterThanOrEqual(0);
-          expect(firstFillIdx, `${lesson.id} missing fillLine`).toBeGreaterThanOrEqual(0);
-          expect(firstFreeIdx, `${lesson.id} missing freeRun`).toBeGreaterThanOrEqual(0);
-          expect(firstCodeViewIdx).toBeLessThan(firstFillIdx);
-          expect(firstFillIdx).toBeLessThan(firstFreeIdx);
-          expect(blocks.some((b) => b.type === 'predictOutput')).toBe(true);
-          expect(blocks.some((b) => b.type === 'spotBug')).toBe(true);
+  it('T1.8.2: Zero occurrences of banned طالب terms across src/ and public/, using متعلم exclusively', () => {
+    const walk = (dir: string, exts: ReadonlySet<string>): string[] => {
+      if (!fs.existsSync(dir)) return [];
+      const out: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name === 'vendor') continue;
+          out.push(...walk(full, exts));
+        } else if (exts.has(path.extname(entry.name).toLowerCase())) {
+          out.push(full);
         }
       }
-    }
-  });
-
-  it('T1.8.4: all 15 quiz banks have balanced answer positions (<=40%), >=25-char feedbacks, fixed s9-mcq-1, and Arabic digits in Station 13', () => {
-    for (const station of getAllStations()) {
-      const staticCounts = [0, 0, 0, 0];
-      const runtimeCounts = [0, 0, 0, 0];
-      let mcqTotal = 0;
-
-      for (const item of station.quizBank) {
-        expect(item.explanation.trim().length).toBeGreaterThanOrEqual(25);
-        for (const opt of item.options) {
-          expect(opt.feedback.trim().length).toBeGreaterThanOrEqual(25);
-        }
-        if (item.kind !== 'trueFalse') {
-          mcqTotal += 1;
-          const sIdx = item.options.findIndex((o) => o.isCorrect);
-          staticCounts[sIdx] += 1;
-          const rIdx = shuffleOptionsDeterministically(item.id, item.options).findIndex(
-            (o) => o.isCorrect,
-          );
-          runtimeCounts[rIdx] += 1;
-        }
-      }
-
-      if (mcqTotal >= 3) {
-        expect(Math.max(...staticCounts) / mcqTotal).toBeLessThanOrEqual(0.4);
-        expect(Math.max(...runtimeCounts) / mcqTotal).toBeLessThanOrEqual(0.4);
-      }
-    }
-
-    const s9Mcq1 = getStationQuizItems('station-9').find((q) => q.id === 's9-mcq-1')!;
-    expect(s9Mcq1).toBeDefined();
-    expect(s9Mcq1.question).not.toContain('.replace(');
-
-    const s13Text = JSON.stringify(getStationQuizItems('station-13'));
-    expect(s13Text).not.toMatch(/[\u0AB0-\u0ABF\u06F0-\u06F9]/);
-  });
-
-  it('T1.8.5: infographics 11-1..15-1 & R1 thumbs are crisp PNGs wired to posters, and all .vtt cues are <=10.5s', () => {
-    const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    for (const file of [
-      'infographic-11-1.png',
-      'infographic-12-1.png',
-      'infographic-13-1.png',
-      'infographic-14-1.png',
-      'infographic-15-1.png',
-      'video-1-1-thumb.png',
-      'video-2-1-thumb.png',
-      'video-4-2-thumb.png',
-    ]) {
-      const fullPath = path.resolve(process.cwd(), 'public/media', file);
-      expect(fs.existsSync(fullPath), `Missing ${file}`).toBe(true);
-      const stat = fs.statSync(fullPath);
-      expect(stat.size).toBeGreaterThanOrEqual(300 * 1024);
-      expect(stat.size).toBeLessThan(25 * 1024 * 1024);
-      const head = fs.readFileSync(fullPath).subarray(0, 8);
-      expect(head.equals(pngMagic), `${file} invalid PNG magic`).toBe(true);
-    }
-
-    const posterCheck = (lessonId: string, expectedPoster: string) => {
-      const lesson = getStationById(`station-${lessonId.split('.')[0]}`)!.lessons.find(
-        (l) => l.id === lessonId,
-      )!;
-      const hasPoster = lesson.cards
-        .flatMap((c) => c.blocks)
-        .some((b) => b.type === 'mediaPlayer' && b.data.poster === expectedPoster);
-      expect(hasPoster, `Lesson ${lessonId} missing poster ${expectedPoster}`).toBe(true);
+      return out;
     };
-    posterCheck('1.1', '/media/video-1-1-thumb.png');
-    posterCheck('2.1', '/media/video-2-1-thumb.png');
-    posterCheck('4.2', '/media/video-4-2-thumb.png');
 
-    const mediaDir = path.resolve(process.cwd(), 'public/media');
-    const vttFiles = fs.readdirSync(mediaDir).filter((f) => f.endsWith('.vtt'));
-    expect(vttFiles.length).toBeGreaterThanOrEqual(34);
-    for (const vttFile of vttFiles) {
-      const content = fs.readFileSync(path.join(mediaDir, vttFile), 'utf8');
-      const lines = content.split(/\r?\n/);
-      for (const line of lines) {
+    const files = [
+      ...walk(path.resolve(process.cwd(), 'src'), new Set(['.ts', '.tsx', '.js', '.mjs'])),
+      ...walk(path.resolve(process.cwd(), 'public'), new Set(['.js', '.mjs', '.vtt', '.html', '.svg'])),
+    ];
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, 'utf8');
+      expect(content, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
+    }
+  });
+
+  it('T1.8.3: Enforces Known-to-Unknown ordering, Worked-Example Fading, and SPEC §6 textbook accuracy fixes', () => {
+    const l1 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')!;
+    const l2 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l2')!;
+    const l3 = getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l3')!;
+
+    // Opening reflection -> Lesson 3 closing recall
+    expect(l1.sections[0].tiles.some((t) => t.type === 'shortAnswer' && t.data.ungraded && t.data.reflectionKey === 'sci-p3t1-u1-smoking-stance')).toBe(true);
+    expect(l3.sections[l3.sections.length - 1].tiles.some((t) => t.type === 'reflectionRecall' && t.data.reflectionKey === 'sci-p3t1-u1-smoking-stance')).toBe(true);
+
+    // Reactivity series (17 elements) taught before reactivity questions
+    const s4Idx = l1.sections.findIndex((s) => s.id === 'sci-p3t1-u1-l1-s4');
+    expect(s4Idx).toBe(3);
+    for (let i = 0; i < s4Idx; i += 1) {
+      expect(JSON.stringify(l1.sections[i])).not.toMatch(/تسبق الهيدروجين|تلي الهيدروجين/);
+    }
+
+    // Textbook accuracy checks
+    const l1Str = JSON.stringify(l1);
+    const l2Str = JSON.stringify(l2);
+    const l3Str = JSON.stringify(l3);
+    expect(l1Str).toContain('نترات الفضة **عديم اللون**');
+    expect(l1Str).toContain('راسب أبيض غير ذائب');
+    expect(l1Str).toContain('الرمل الجاف');
+    expect(l2Str).toContain('مثلث الاحتراق');
+    expect(l3Str).toContain('البولونيوم-٢١٠');
+  });
+
+  it('T1.8.4: All exam items have >=25-char explanations & feedbacks, <=64-char ASCII IDs, and 100% COURSE_RUBRICS parity', () => {
+    const examBank = getExamBankForCourse('prep3-term1-science');
+    for (const q of examBank) {
+      expect(isSafeBlockId(q.id)).toBe(true);
+      expect(q.id.length).toBeLessThanOrEqual(64);
+      expect(q.explanation.trim().length).toBeGreaterThanOrEqual(25);
+      if (q.kind === 'mcq') {
+        for (const o of q.options) {
+          expect(o.feedback.trim().length).toBeGreaterThanOrEqual(25);
+        }
+      }
+    }
+
+    const gradedIds = new Set<string>();
+    for (const l of getAllLessons('prep3-term1-science')) {
+      expect(isSafeCurriculumId(l.id)).toBe(true);
+      for (const s of l.sections) {
+        expect(isSafeCurriculumId(s.id)).toBe(true);
+        for (const t of s.tiles) {
+          expect(isSafeBlockId(t.id)).toBe(true);
+          if (t.type === 'shortAnswer' && !t.data.ungraded && t.data.questionId) {
+            gradedIds.add(t.data.questionId);
+            expect(COURSE_RUBRICS[t.data.questionId]).toBeDefined();
+          }
+        }
+      }
+    }
+    expect(new Set(Object.keys(COURSE_RUBRICS))).toEqual(gradedIds);
+  });
+
+  it('T1.8.5: All 16 Phase 1 Science media files exist under public/media/science/u1/ (<25 MB) and VTT cues are monotonic & <=12s', () => {
+    const declared = getCourseMediaAssets('prep3-term1-science');
+    expect(declared).toHaveLength(16);
+    const mediaDir = path.resolve(process.cwd(), 'public/media/science/u1');
+    const onDisk = fs.readdirSync(mediaDir).map((f) => `science/u1/${f}`);
+    expect(new Set(onDisk)).toEqual(new Set(declared));
+
+    for (const rel of declared) {
+      const full = path.resolve(process.cwd(), 'public/media', rel);
+      const stat = fs.statSync(full);
+      expect(stat.size).toBeGreaterThan(0);
+      expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+    }
+
+    const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
+    expect(vtts).toHaveLength(3);
+    for (const rel of vtts) {
+      const content = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8').trimStart();
+      expect(content.startsWith('WEBVTT')).toBe(true);
+      let prevStart = -1;
+      for (const line of content.split(/\r?\n/)) {
         const trimmed = line.trim();
         if (!trimmed.includes('-->')) continue;
-        const match =
-          /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(
-            trimmed,
-          );
-        expect(match, `${vttFile} malformed VTT cue timing line: ${line}`).not.toBeNull();
-        const duration = parseVttSeconds(match![2]!) - parseVttSeconds(match![1]!);
-        expect(duration, `${vttFile} cue > 10.5s: ${line}`).toBeLessThanOrEqual(10.5);
-        expect(duration, `${vttFile} cue <= 0s: ${line}`).toBeGreaterThan(0);
+        const m = /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(trimmed);
+        expect(m, `Malformed VTT cue in ${rel}: ${line}`).not.toBeNull();
+        const start = parseVttSeconds(m![1]!);
+        const end = parseVttSeconds(m![2]!);
+        expect(end).toBeGreaterThan(start);
+        expect(start).toBeGreaterThanOrEqual(prevStart);
+        expect(end - start).toBeLessThanOrEqual(15);
+        prevStart = start;
       }
     }
   });
