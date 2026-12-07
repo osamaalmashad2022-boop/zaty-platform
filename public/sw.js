@@ -10,7 +10,7 @@ const SHELL_CACHE = 'zaty-shell-v3';
 const PAGES_CACHE = 'zaty-pages-v4';
 const MEDIA_CACHE = 'zaty-media-v3';
 
-const MAX_MEDIA_CACHE_ENTRIES = 24;
+const MAX_MEDIA_CACHE_ENTRIES = 36;
 const MAX_MEDIA_CACHE_BYTES = 120 * 1024 * 1024;
 
 const PRECACHE_URLS = [

@@ -221,6 +221,7 @@ for (const unit of pack.units) {
         } else if (tile.type === 'mediaPlayer') {
           referencedMedia.add(tile.data.src);
           if (tile.data.vttSrc) referencedMedia.add(tile.data.vttSrc);
+          if (tile.data.poster) referencedMedia.add(tile.data.poster);
         } else if (tile.type === 'mcqQuestion') {
           assert(
             tile.data.explanation.trim().length >= 25,
@@ -406,6 +407,17 @@ for (const ref of referencedMedia) {
   assert(declaredAssets.has(ref), `Media asset ${ref} referenced in tiles but missing from lesson.mediaAssets`);
 }
 
+const u1MediaDir = path.join(ROOT, 'public/media/science/u1');
+if (fs.existsSync(u1MediaDir)) {
+  for (const name of fs.readdirSync(u1MediaDir)) {
+    const relAsset = `science/u1/${name}`;
+    assert(
+      declaredAssets.has(relAsset),
+      `Media asset public/media/${relAsset} exists on disk but is missing from lesson.mediaAssets`,
+    );
+  }
+}
+
 for (const relAsset of declaredAssets) {
   const fullPath = path.join(ROOT, 'public/media', relAsset);
   assert(fs.existsSync(fullPath), `Missing Phase 1 media asset on disk: public/media/${relAsset}`);
@@ -413,6 +425,11 @@ for (const relAsset of declaredAssets) {
     const stat = fs.statSync(fullPath);
     assert(stat.size > 0, `Empty media asset: public/media/${relAsset}`);
     assert(stat.size < 25 * 1024 * 1024, `Media asset >= 25 MB: public/media/${relAsset}`);
+    if (relAsset.endsWith('.vtt')) {
+      const vttText = fs.readFileSync(fullPath, 'utf8');
+      assert(vttText.trimStart().startsWith('WEBVTT'), `Invalid WEBVTT header in ${relAsset}`);
+      assert(!vttText.includes('$'), `Raw TeX '$' found in native VTT ${relAsset}`);
+    }
   }
 }
 

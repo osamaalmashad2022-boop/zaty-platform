@@ -37,6 +37,9 @@ const LOCKED_PHASE1_MEDIA_FILES = [
   'science/u1/fig-sodium-water.png',
   'science/u1/fig-combustion-triangle.png',
   'science/u1/fig-lungs-comparison.png',
+  'science/u1/infographic-l1.png',
+  'science/u1/infographic-l2.png',
+  'science/u1/infographic-l3.png',
   'science/u1/mindmap-l1.png',
   'science/u1/mindmap-l2.png',
   'science/u1/mindmap-l3.png',
@@ -46,6 +49,12 @@ const LOCKED_PHASE1_MEDIA_FILES = [
   'science/u1/summary-l2.vtt',
   'science/u1/summary-l3.mp3',
   'science/u1/summary-l3.vtt',
+  'science/u1/video-l1.mp4',
+  'science/u1/video-l1.vtt',
+  'science/u1/video-l2.mp4',
+  'science/u1/video-l2.vtt',
+  'science/u1/video-l3.mp4',
+  'science/u1/video-l3.vtt',
 ];
 
 function walkFiles(dir: string, exts: ReadonlySet<string>): string[] {
@@ -380,10 +389,11 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
       path.resolve(process.cwd(), 'public/media/science/u1'),
       new Set(['.vtt']),
     );
-    expect(vttFiles).toHaveLength(3);
+    expect(vttFiles).toHaveLength(6);
     for (const file of vttFiles) {
       const text = fs.readFileSync(file, 'utf8');
       expect(text, `Banned term found in VTT ${file}`).not.toMatch(BANNED_TERM_RE);
+      expect(text, `Unrendered TeX delimiter found in native VTT ${file}`).not.toContain('$');
     }
 
     const srcAndPublicFiles = [
@@ -396,7 +406,7 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
     }
   });
 
-  it('has all 16 locked Phase 1 Science media files present on disk and declared consistently', () => {
+  it('has all 25 locked Phase 1 Science media files present on disk and declared consistently', () => {
     const declaredAssets = getCourseMediaAssets('prep3-term1-science');
     expect(new Set(declaredAssets)).toEqual(new Set(LOCKED_PHASE1_MEDIA_FILES));
 
@@ -410,6 +420,9 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
             expect(declaredAssets).toContain(tile.data.src);
             if (tile.data.vttSrc) {
               expect(declaredAssets).toContain(tile.data.vttSrc);
+            }
+            if (tile.data.poster) {
+              expect(declaredAssets).toContain(tile.data.poster);
             }
           }
         }

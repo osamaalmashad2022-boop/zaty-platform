@@ -120,9 +120,9 @@ describe('Tier 1 — FG8: Science Unit 1 Pedagogy, AGENTS.md Invariants, Media &
     expect(new Set(Object.keys(COURSE_RUBRICS))).toEqual(gradedIds);
   });
 
-  it('T1.8.5: All 16 Phase 1 Science media files exist under public/media/science/u1/ (<25 MB) and VTT cues are monotonic & <=12s', () => {
+  it('T1.8.5: All 25 Phase 1 Science media files exist under public/media/science/u1/ (<25 MB) and VTT cues are monotonic & <=15s', () => {
     const declared = getCourseMediaAssets('prep3-term1-science');
-    expect(declared).toHaveLength(16);
+    expect(declared).toHaveLength(25);
     const mediaDir = path.resolve(process.cwd(), 'public/media/science/u1');
     const onDisk = fs.readdirSync(mediaDir).map((f) => `science/u1/${f}`);
     expect(new Set(onDisk)).toEqual(new Set(declared));
@@ -135,7 +135,7 @@ describe('Tier 1 — FG8: Science Unit 1 Pedagogy, AGENTS.md Invariants, Media &
     }
 
     const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
-    expect(vtts).toHaveLength(3);
+    expect(vtts).toHaveLength(6);
     for (const rel of vtts) {
       const content = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8').trimStart();
       expect(content.startsWith('WEBVTT')).toBe(true);

@@ -473,7 +473,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(await offlineRes.response?.text()).toBe('CDN_PNG_OK');
   });
 
-  it('enforces bounded LRU entry count (24) and byte cap (120 MiB) eviction', async () => {
+  it('enforces bounded LRU entry count (36) and byte cap (120 MiB) eviction', async () => {
     const entryHarness = createSwHarness({
       fetchImpl: async (input) => {
         const reqUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -484,7 +484,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
       },
     });
 
-    for (let i = 1; i <= 24; i += 1) {
+    for (let i = 1; i <= 36; i += 1) {
       await entryHarness.dispatchFetch(`https://zaty.example/media/science/u1/a${i}.mp3`);
     }
 
@@ -493,15 +493,15 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     const hitA1 = await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a1.mp3');
     expect(hitA1.response?.status).toBe(200);
 
-    // Fetch a25 online -> evicts a2 (not a1)
+    // Fetch a37 online -> evicts a2 (not a1)
     entryHarness.navigatorObj.onLine = true;
-    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a25.mp3');
+    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a37.mp3');
 
     const store = entryHarness.storeMap.get(MEDIA_CACHE)!;
-    expect(store.entries.size).toBe(24);
+    expect(store.entries.size).toBe(36);
     expect(store.entries.has('/media/science/u1/a1.mp3')).toBe(true);
     expect(store.entries.has('/media/science/u1/a2.mp3')).toBe(false);
-    expect(store.entries.has('/media/science/u1/a25.mp3')).toBe(true);
+    expect(store.entries.has('/media/science/u1/a37.mp3')).toBe(true);
 
     const fiftyMb = String(50 * 1024 * 1024);
     const byteHarness = createSwHarness({

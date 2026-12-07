@@ -99,14 +99,21 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
   });
 
-  it('T2.8.5: PNG assets in public/media/science/u1/ have valid PNG headers and legacy ICT media is gone from public/media/', () => {
+  it('T2.8.5: PNG/MP4 assets in public/media/science/u1/ have valid headers and legacy ICT media is gone from public/media/', () => {
     const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const dir = path.resolve(process.cwd(), 'public/media/science/u1');
     const pngs = fs.readdirSync(dir).filter((f) => f.endsWith('.png'));
-    expect(pngs).toHaveLength(10);
+    expect(pngs).toHaveLength(13);
     for (const png of pngs) {
       const head = fs.readFileSync(path.join(dir, png)).subarray(0, 8);
       expect(head.equals(pngMagic), `Invalid PNG header on ${png}`).toBe(true);
+    }
+
+    const mp4s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4'));
+    expect(mp4s).toHaveLength(3);
+    for (const mp4 of mp4s) {
+      const head = fs.readFileSync(path.join(dir, mp4)).subarray(0, 12);
+      expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ${mp4}`).toBe('ftyp');
     }
 
     const mediaRoot = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));

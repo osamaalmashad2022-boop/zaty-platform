@@ -11,6 +11,9 @@ const PHASE1_SCIENCE_MEDIA_FILES = [
   'fig-sodium-water.png',
   'fig-combustion-triangle.png',
   'fig-lungs-comparison.png',
+  'infographic-l1.png',
+  'infographic-l2.png',
+  'infographic-l3.png',
   'mindmap-l1.png',
   'mindmap-l2.png',
   'mindmap-l3.png',
@@ -20,6 +23,12 @@ const PHASE1_SCIENCE_MEDIA_FILES = [
   'summary-l2.vtt',
   'summary-l3.mp3',
   'summary-l3.vtt',
+  'video-l1.mp4',
+  'video-l1.vtt',
+  'video-l2.mp4',
+  'video-l2.vtt',
+  'video-l3.mp4',
+  'video-l3.vtt',
 ];
 
 describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () => {
@@ -111,7 +120,7 @@ describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () 
     expect(resolveMediaUrl('//evil.example/payload.png')).toBe('');
   });
 
-  it('has all 16 locked Phase 1 Science media files (< 25 MB each), removes legacy ICT root media, and preserves Skulpt & workers', () => {
+  it('has all 25 locked Phase 1 Science media files (< 25 MB each), removes legacy ICT root media, and preserves Skulpt & workers', () => {
     for (const file of PHASE1_SCIENCE_MEDIA_FILES) {
       const fullPath = path.resolve(process.cwd(), 'public/media/science/u1', file);
       expect(fs.existsSync(fullPath), `Missing public/media/science/u1/${file}`).toBe(true);

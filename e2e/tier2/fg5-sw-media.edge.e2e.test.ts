@@ -86,7 +86,7 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
     expect(harness.fetchMock).not.toHaveBeenCalled();
   });
 
-  it('T2.5.4: LRU eviction removes oldest entry when exceeding MAX_MEDIA_CACHE_ENTRIES (24)', async () => {
+  it('T2.5.4: LRU eviction removes oldest entry when exceeding MAX_MEDIA_CACHE_ENTRIES (36)', async () => {
     const harness = createSwHarness({
       origin: 'http://localhost',
       fetchImpl: async (input) => {
@@ -98,7 +98,7 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
       },
     });
 
-    for (let i = 1; i <= 24; i += 1) {
+    for (let i = 1; i <= 36; i += 1) {
       await harness.dispatchFetch(`http://localhost/media/science/u1/clip-${i}.mp3`);
     }
 
@@ -106,13 +106,13 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
     await harness.dispatchFetch('http://localhost/media/science/u1/clip-1.mp3');
 
     harness.navigatorObj.onLine = true;
-    await harness.dispatchFetch('http://localhost/media/science/u1/clip-25.mp3');
+    await harness.dispatchFetch('http://localhost/media/science/u1/clip-37.mp3');
 
     const store = harness.storeMap.get('zaty-media-v3')!;
-    expect(store.entries.size).toBe(24);
+    expect(store.entries.size).toBe(36);
     expect(store.entries.has('/media/science/u1/clip-1.mp3')).toBe(true);
     expect(store.entries.has('/media/science/u1/clip-2.mp3')).toBe(false);
-    expect(store.entries.has('/media/science/u1/clip-25.mp3')).toBe(true);
+    expect(store.entries.has('/media/science/u1/clip-37.mp3')).toBe(true);
   });
 
   it('T2.5.5: resolveMediaUrl rejects unsafe data:text/html, data:image/svg+xml, javascript:, vbscript:, and empty strings', () => {
