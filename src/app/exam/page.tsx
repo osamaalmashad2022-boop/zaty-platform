@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getActivePhase1CoursePack, getExamBankForCourse } from '@/content';
 import {
@@ -13,9 +14,9 @@ import {
 import { ExamClient } from '@/app/_components/ExamClient';
 
 const EXAM_URL = canonicalUrl('/exam');
-const EXAM_TITLE = 'اختبار الوحدة الأولى';
+const EXAM_TITLE = 'الاختبار الشامل للوحدات';
 const EXAM_DESCRIPTION =
-  'اختبار موضوعي شامل لوحدة التفاعلات الكيميائية وآثارها البيئية (الصف الثالث الإعدادي ٢٠٢٧) يعمل ١٠٠٪ بدون إنترنت مع تصحيح فوري وروابط مراجعة مباشرة.';
+  'اختبارات موضوعية شاملة لوحدتي العلوم للصف الثالث الإعدادي ٢٠٢٧ (التفاعلات الكيميائية وآثارها البيئية، والكهربية والمغناطيسية) تعمل ١٠٠٪ بدون إنترنت مع تصحيح فوري وروابط مراجعة مباشرة.';
 
 export const metadata: Metadata = {
   title: EXAM_TITLE,
@@ -54,5 +55,18 @@ export default function ExamPage() {
   const coursePack = getActivePhase1CoursePack();
   const examBank = getExamBankForCourse(coursePack.courseId);
 
-  return <ExamClient coursePack={coursePack} examBank={examBank} />;
+  return (
+    <Suspense
+      fallback={
+        <div
+          dir="rtl"
+          className="min-h-dvh bg-[#F6FAF9] flex items-center justify-center p-6 text-sm font-semibold text-[#3B5A58]"
+        >
+          جارٍ تجهيز الاختبار...
+        </div>
+      }
+    >
+      <ExamClient coursePack={coursePack} examBank={examBank} />
+    </Suspense>
+  );
 }

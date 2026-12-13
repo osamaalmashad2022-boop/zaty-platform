@@ -7,7 +7,7 @@ import LessonPage from '@/app/lesson/[courseId]/[lessonId]/page';
 import ExamPage from '@/app/exam/page';
 import ReviewPage from '@/app/review/page';
 import ProgressPage from '@/app/progress/page';
-import { COURSE_CATALOG, getAllLessons } from '@/content';
+import { COURSE_CATALOG, getAllLessons, getExamBankForCourse } from '@/content';
 import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
 import {
   createTempSqliteDb,
@@ -86,9 +86,9 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
     expect(document.body.textContent).not.toMatch(/XP|تسجيل الدخول|كود التفعيل|سلسلة الأيام/);
   });
 
-  it('T1.1.2: LessonPage renders standalone MindsmithLessonPlayer for all 3 Science Unit 1 lessons with open navigation', async () => {
+  it('T1.1.2: LessonPage renders standalone MindsmithLessonPlayer for all Science lessons with open navigation', async () => {
     const lessons = getAllLessons('prep3-term1-science');
-    expect(lessons).toHaveLength(3);
+    expect(lessons.length).toBeGreaterThanOrEqual(3);
 
     for (const lesson of lessons) {
       mockPathname = `/lesson/prep3-term1-science/${lesson.id}`;
@@ -110,13 +110,19 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
     }
   });
 
-  it('T1.1.3: ExamPage, ReviewPage, and ProgressPage render Science Unit 1 pools cleanly in RTL without login or XP UI', async () => {
+  it('T1.1.3: ExamPage, ReviewPage, and ProgressPage render multi-unit Science pools cleanly in RTL without login or XP UI', async () => {
+    const expectedExamCount = getExamBankForCourse('prep3-term1-science').length;
     mockPathname = '/exam';
     const { unmount: unmountExam } = render(<ExamPage />);
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: /اختبار الوحدة الأولى الشامل/ })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: /اختبار الوحدة الأولى الشامل|الاختبار الشامل للوحدتين/,
+        }),
+      ).toBeInTheDocument();
     });
-    expect(screen.getByText(/18 سؤالًا موضوعيًا/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`${expectedExamCount} سؤالًا موضوعيًا`))).toBeInTheDocument();
     unmountExam();
 
     mockPathname = '/review';
@@ -132,7 +138,10 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: /حفظ التقدم والأوفلاين/ })).toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: /تنزيل وسائط الوحدة للمذاكرة بدون نت/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /تنزيل وسائط الكورس للمذاكرة بدون نت/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /تنزيل وسائط الوحدة ١/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /تصدير كود التقدّم/ })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/تسجيل الدخول|إنشاء حساب|كود التفعيل/);
   });

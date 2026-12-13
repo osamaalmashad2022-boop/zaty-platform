@@ -158,6 +158,11 @@ export default function RootLayout({
           },
           {
             '@type': 'Course',
+            name: 'العلوم — الصف الثالث الإعدادي (الوحدة الثانية: الكهربية والمغناطيسية)',
+            courseCode: 'PREP3-SCI-T1-U2',
+          },
+          {
+            '@type': 'Course',
             name: 'الكمبيوتر وتكنولوجيا المعلومات — الصف الثالث الإعدادي (المرحلة ٢)',
             courseCode: 'PREP3-ICT-T1',
           },

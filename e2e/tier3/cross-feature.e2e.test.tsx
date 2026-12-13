@@ -14,6 +14,7 @@ import { ClientShellProvider } from '@/components/layout/ClientShellProvider';
 import { SITE_URL } from '@/constants/seo';
 import {
   SCIENCE_PREP3_TERM1_PACK,
+  getAllLessons,
   getLessonPack,
 } from '@/content';
 import { db } from '@/lib/storage/db';
@@ -159,7 +160,7 @@ describe('Tier 3 — Cross-Feature Pairwise Combinations (Phase 1 Science + Mind
     expect(await db.learningEvents.count()).toBe(0);
   });
 
-  it('CF3 (FG5 x FG1): ProgressClient caches Science media into zaty-media-v3 and sw.js serves cached .mp3 with Range 206 offline', async () => {
+  it('CF3 (FG5 x FG1): ProgressClient caches Science media into zaty-media-v4 and sw.js serves cached .mp3 with Range 206 offline', async () => {
     const sw = createSwHarness({
       origin: window.location.origin,
       fetchImpl: async (input) => {
@@ -185,7 +186,7 @@ describe('Tier 3 — Cross-Feature Pairwise Combinations (Phase 1 Science + Mind
     try {
       render(<ProgressClient coursePack={SCIENCE_PREP3_TERM1_PACK} />);
       fireEvent.click(
-        await screen.findByRole('button', { name: /تنزيل وسائط الوحدة للمذاكرة بدون نت/ }),
+        await screen.findByRole('button', { name: /تنزيل وسائط الكورس للمذاكرة بدون نت/ }),
       );
       await waitFor(() => {
         expect(screen.getByText(/تم إرسال طلب تنزيل الوسائط/)).toBeInTheDocument();
@@ -193,7 +194,7 @@ describe('Tier 3 — Cross-Feature Pairwise Combinations (Phase 1 Science + Mind
       await sw.flushSwMessages();
 
       expect(
-        sw.storeMap.get('zaty-media-v3')?.entries.has('/media/science/u1/summary-l1.mp3'),
+        sw.storeMap.get('zaty-media-v4')?.entries.has('/media/science/u1/summary-l1.mp3'),
       ).toBe(true);
 
       sw.navigatorObj.onLine = false;
@@ -315,14 +316,21 @@ describe('Tier 3 — Cross-Feature Pairwise Combinations (Phase 1 Science + Mind
     });
     fireEvent.click(screen.getByRole('button', { name: /^إتمام الدرس$/ }));
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /المراجعة بالبطاقات/ })).toHaveAttribute('href', '/review');
+      expect(screen.getByRole('link', { name: /المراجعة بالبطاقات/ })).toHaveAttribute(
+        'href',
+        '/review?unit=sci-p3t1-u1',
+      );
     });
-    expect(screen.getByRole('link', { name: /اختبار الوحدة/ })).toHaveAttribute('href', '/exam');
+    expect(screen.getByRole('link', { name: /ابدأ اختبار الوحدة/ })).toHaveAttribute(
+      'href',
+      '/exam?unit=sci-p3t1-u1',
+    );
   });
 
   it('CF7 (FG4 x FG1): EVERY route emitted by sitemap() resolves cleanly with zero 404s', async () => {
     const entries = sitemap();
-    expect(entries).toHaveLength(7);
+    const expectedCount = 4 + getAllLessons('prep3-term1-science').length;
+    expect(entries).toHaveLength(expectedCount);
 
     let resolved = 0;
     for (const entry of entries) {
@@ -353,7 +361,7 @@ describe('Tier 3 — Cross-Feature Pairwise Combinations (Phase 1 Science + Mind
         throw new Error(`Unhandled sitemap route: ${routePath}`);
       }
     }
-    expect(resolved).toBe(7);
+    expect(resolved).toBe(expectedCount);
   });
 
   it('CF8 (FG5 x FG4): NEXT_PUBLIC_MEDIA_BASE_URL + ClientShellProvider REGISTER_MEDIA_ORIGIN caches R2 media offline without auth polling', async () => {

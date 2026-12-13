@@ -10,6 +10,7 @@ import {
   recordLessonCompleted,
   recordSectionViewed,
 } from '@/lib/storage/progress';
+import type { CoursePack, LessonPack, UnitPack } from '@/types/curriculum';
 import { LibraryClient } from '../_components/LibraryClient';
 import { MindsmithLessonPlayer } from '../_components/MindsmithLessonPlayer';
 
@@ -32,7 +33,61 @@ vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
 }));
 
-describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
+function buildTwoUnitCoursePack(): CoursePack {
+  const u1 = SCIENCE_PREP3_TERM1_PACK.units[0]!;
+  const u2Lessons: LessonPack[] = [
+    {
+      ...u1.lessons[0]!,
+      id: 'sci-p3t1-u2-l1',
+      unitId: 'sci-p3t1-u2',
+      order: 1,
+      title: 'التيار الكهربي والأعمدة الكهربية',
+      subtitle: 'شدة التيار وفرق الجهد والمقاومة الكهربية',
+      prevLessonId: undefined,
+      nextLessonId: 'sci-p3t1-u2-l2',
+      sections: [
+        {
+          ...u1.lessons[0]!.sections[0]!,
+          id: 'sci-p3t1-u2-l1-s1',
+          title: 'التيار الكهربي',
+        },
+      ],
+    },
+    {
+      ...u1.lessons[2]!,
+      id: 'sci-p3t1-u2-l3',
+      unitId: 'sci-p3t1-u2',
+      order: 3,
+      title: 'التأثيرات المغناطيسية للتيار الكهربي',
+      subtitle: 'المغناطيس الكهربي والمحرك والدينامو',
+      prevLessonId: 'sci-p3t1-u2-l2',
+      nextLessonId: undefined,
+      sections: [
+        {
+          ...u1.lessons[2]!.sections[0]!,
+          id: 'sci-p3t1-u2-l3-s1',
+          title: 'تجربة أورستد والمغناطيس الكهربي',
+        },
+      ],
+    },
+  ];
+  const u2: UnitPack = {
+    id: 'sci-p3t1-u2',
+    number: 2,
+    title: 'الكهربية والمغناطيسية',
+    description: 'التيار الكهربي، قانون أوم، الطاقة الكهربائية، والمغناطيسية.',
+    textbookPages: 'ص ٣٤–٦٨',
+    lessons: u2Lessons,
+    examBank: [],
+    mediaAssets: ['science/u2/cover-l1.png'],
+  };
+  return {
+    ...SCIENCE_PREP3_TERM1_PACK,
+    units: [u1, u2],
+  };
+}
+
+describe('Phase 1 & Unit 2 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
   beforeEach(async () => {
     mockPathname = '/';
     mockSearchParams = new URLSearchParams();
@@ -74,6 +129,16 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     expect(screen.getByRole('link', { name: /اختبار الوحدة/ })).toHaveAttribute('href', '/exam');
     expect(screen.getByRole('link', { name: /حفظ التقدم والأوفلاين/ })).toHaveAttribute('href', '/progress');
 
+    // Unit quick links
+    expect(screen.getByRole('link', { name: /بطاقات الوحدة ١/ })).toHaveAttribute(
+      'href',
+      '/review?unit=sci-p3t1-u1',
+    );
+    expect(screen.getByRole('link', { name: /تقييم الوحدة ١/ })).toHaveAttribute(
+      'href',
+      '/exam?unit=sci-p3t1-u1',
+    );
+
     // All 3 Science Unit 1 lessons link directly to /lesson/prep3-term1-science/[lessonId]
     expect(
       screen.getByRole('link', { name: /أنواع التفاعلات الكيميائية/ }),
@@ -89,12 +154,13 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     expect(document.body.textContent).not.toMatch(/XP|تسجيل الدخول|إنشاء حساب|كود التفعيل|سلسلة الأيام/);
   });
 
-  it('switches LibraryClient resume bar after progress and supports search, status filter, and grid/list toggle', async () => {
-    const l2 = SCIENCE_PREP3_TERM1_PACK.units[0].lessons[1];
+  it('supports multi-unit pills, search across all units, not_started/in_progress/completed status filter, and grid/list toggle', async () => {
+    const multiPack = buildTwoUnitCoursePack();
+    const l2 = multiPack.units[0]!.lessons[1]!;
     await recordSectionViewed(
       'prep3-term1-science',
       l2.id,
-      l2.sections[2].id,
+      l2.sections[2]!.id,
       2,
       l2.sections.length,
     );
@@ -107,7 +173,7 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
       'prep3-term1-science',
     );
 
-    render(<LibraryClient coursePack={SCIENCE_PREP3_TERM1_PACK} />);
+    render(<LibraryClient coursePack={multiPack} />);
 
     // Resume bar updates to lastVisited lesson & section
     await waitFor(() => {
@@ -115,10 +181,29 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     });
     expect(screen.getByRole('link', { name: /كمّل الدرس/ })).toHaveAttribute(
       'href',
-      `/lesson/prep3-term1-science/${l2.id}?section=${l2.sections[2].id}`,
+      `/lesson/prep3-term1-science/${l2.id}?section=${l2.sections[2]!.id}`,
     );
 
-    // Search filter
+    // Both units render under "كل الوحدات"
+    expect(screen.getByRole('heading', { name: /الوحدة ١: التفاعلات الكيميائية/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /الوحدة ٢: الكهربية والمغناطيسية/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /بطاقات الوحدة ٢/ })).toHaveAttribute(
+      'href',
+      '/review?unit=sci-p3t1-u2',
+    );
+    expect(screen.getByRole('link', { name: /تقييم الوحدة ٢/ })).toHaveAttribute(
+      'href',
+      '/exam?unit=sci-p3t1-u2',
+    );
+
+    // Unit pill filters cleanly to Unit 2 and back to all
+    fireEvent.click(screen.getByRole('button', { name: /الوحدة ٢: الكهربية والمغناطيسية/ }));
+    expect(screen.queryByRole('heading', { name: /الوحدة ١:/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /التيار الكهربي والأعمدة الكهربية/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'كل الوحدات' }));
+
+    // Search filter across all units
     const searchInput = screen.getByLabelText('ابحث عن درس أو مفهوم');
     fireEvent.change(searchInput, { target: { value: 'الاحتراق' } });
     expect(screen.getByRole('link', { name: /تفاعلات الاحتراق والتلوث البيئي/ })).toBeInTheDocument();
@@ -128,13 +213,18 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     expect(screen.getByText(/لا توجد دروس مطابقة لبحثك الحالي/)).toBeInTheDocument();
     fireEvent.change(searchInput, { target: { value: '' } });
 
-    // Status filter: completed vs in_progress
+    // Status filter: completed vs in_progress vs not_started
     fireEvent.click(screen.getByRole('button', { name: 'مكتمل' }));
     expect(screen.getByRole('link', { name: /أنواع التفاعلات الكيميائية/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /التدخين ومخاطره/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'قيد الدراسة' }));
     expect(screen.getByRole('link', { name: /تفاعلات الاحتراق والتلوث البيئي/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /أنواع التفاعلات الكيميائية/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'لم يبدأ' }));
+    expect(screen.getByRole('link', { name: /التدخين ومخاطره/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /التيار الكهربي والأعمدة الكهربية/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /أنواع التفاعلات الكيميائية/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'الكل' }));
@@ -145,10 +235,10 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     expect(listBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('renders MindsmithLessonPlayer standalone with open section navigation, SVG progress rings, ?section= deep link, and zero section locking', async () => {
-    const l1 = SCIENCE_PREP3_TERM1_PACK.units[0].lessons[0];
+  it('renders MindsmithLessonPlayer standalone with unit badge, open section navigation, SVG progress rings, and ?section= deep link', async () => {
+    const l1 = SCIENCE_PREP3_TERM1_PACK.units[0]!.lessons[0]!;
     mockPathname = `/lesson/prep3-term1-science/${l1.id}`;
-    mockSearchParams = new URLSearchParams(`section=${l1.sections[3].id}`);
+    mockSearchParams = new URLSearchParams(`section=${l1.sections[3]!.id}`);
 
     render(<MindsmithLessonPlayer coursePack={SCIENCE_PREP3_TERM1_PACK} lesson={l1} />);
 
@@ -156,8 +246,9 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     await waitFor(() => {
       expect(screen.getByText(`القسم 4 من ${l1.sections.length}`)).toBeInTheDocument();
     });
+    expect(screen.getAllByText(/الوحدة 1 · الدرس 1/).length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByRole('heading', { level: 1, name: l1.sections[3].title }),
+      screen.getByRole('heading', { level: 1, name: l1.sections[3]!.title }),
     ).toBeInTheDocument();
 
     // Back to library link exists; zero global bottom nav or login/XP UI
@@ -176,7 +267,7 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
       expect(btn).toBeEnabled();
     }
 
-    // Jump openly to final section (section 8) and then back to section 1
+    // Jump openly to final section and then back to section 1
     const lastSecBtn = sectionButtons[l1.sections.length - 1]!;
     fireEvent.click(lastSecBtn);
     await waitFor(() => {
@@ -185,7 +276,7 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
       ).toBeInTheDocument();
     });
     expect(routerReplaceMock).toHaveBeenCalledWith(
-      `/lesson/prep3-term1-science/${l1.id}?section=${l1.sections[l1.sections.length - 1].id}`,
+      `/lesson/prep3-term1-science/${l1.id}?section=${l1.sections[l1.sections.length - 1]!.id}`,
       { scroll: false },
     );
 
@@ -219,15 +310,17 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     });
   });
 
-  it('completes Lesson 1 -> navigates to Lesson 2, and Lesson 3 final section shows /review & /exam completion banner', async () => {
-    const l1 = SCIENCE_PREP3_TERM1_PACK.units[0].lessons[0];
-    const l3 = SCIENCE_PREP3_TERM1_PACK.units[0].lessons[2];
+  it('completes Lesson 1 -> Lesson 2, Unit 1 L3 -> shows Unit 2 CTA & /review?unit & /exam?unit, and Unit 2 L3 -> shows Unit 2 completion banner', async () => {
+    const multiPack = buildTwoUnitCoursePack();
+    const l1 = multiPack.units[0]!.lessons[0]!;
+    const u1l3 = multiPack.units[0]!.lessons[2]!;
+    const u2l3 = multiPack.units[1]!.lessons[1]!;
 
     mockPathname = `/lesson/prep3-term1-science/${l1.id}`;
-    mockSearchParams = new URLSearchParams(`section=${l1.sections[l1.sections.length - 1].id}`);
+    mockSearchParams = new URLSearchParams(`section=${l1.sections[l1.sections.length - 1]!.id}`);
 
     const { unmount } = render(
-      <MindsmithLessonPlayer coursePack={SCIENCE_PREP3_TERM1_PACK} lesson={l1} />,
+      <MindsmithLessonPlayer coursePack={multiPack} lesson={l1} />,
     );
 
     const completeNextBtn = await screen.findByRole('button', {
@@ -242,22 +335,59 @@ describe('Phase 1 Mindsmith UI: LibraryClient & MindsmithLessonPlayer', () => {
     });
     unmount();
 
-    // Final lesson (L3) final section shows completion banner with /review & /exam links
-    mockPathname = `/lesson/prep3-term1-science/${l3.id}`;
-    mockSearchParams = new URLSearchParams(`section=${l3.sections[l3.sections.length - 1].id}`);
-    render(<MindsmithLessonPlayer coursePack={SCIENCE_PREP3_TERM1_PACK} lesson={l3} />);
+    // End of Unit 1 (L3): shows Unit 1 completion banner + Unit 2 CTA
+    mockPathname = `/lesson/prep3-term1-science/${u1l3.id}`;
+    mockSearchParams = new URLSearchParams(`section=${u1l3.sections[u1l3.sections.length - 1]!.id}`);
+    const { unmount: unmountU1L3 } = render(
+      <MindsmithLessonPlayer coursePack={multiPack} lesson={u1l3} />,
+    );
 
-    const finishBtn = await screen.findByRole('button', { name: /^إتمام الدرس$/ });
-    fireEvent.click(finishBtn);
+    const finishU1Btn = await screen.findByRole('button', { name: /^إتمام الدرس$/ });
+    fireEvent.click(finishU1Btn);
 
     await waitFor(() => {
       expect(screen.getByText(/أحسنت يا متعلم! أتممت دروس الوحدة الأولى/)).toBeInTheDocument();
     });
-    expect(screen.getByRole('link', { name: /المراجعة بالبطاقات/ })).toHaveAttribute('href', '/review');
-    expect(screen.getByRole('link', { name: /ابدأ اختبار الوحدة/ })).toHaveAttribute('href', '/exam');
+    expect(
+      screen.getByRole('link', { name: /ابدأ الوحدة الثانية: الكهربية والمغناطيسية/ }),
+    ).toHaveAttribute('href', '/lesson/prep3-term1-science/sci-p3t1-u2-l1');
+    expect(screen.getByRole('link', { name: /المراجعة بالبطاقات/ })).toHaveAttribute(
+      'href',
+      '/review?unit=sci-p3t1-u1',
+    );
+    expect(screen.getByRole('link', { name: /ابدأ اختبار الوحدة/ })).toHaveAttribute(
+      'href',
+      '/exam?unit=sci-p3t1-u1',
+    );
+    unmountU1L3();
 
-    const summary = await getCourseProgressSummary(SCIENCE_PREP3_TERM1_PACK);
-    expect(summary.lessons[l1.id].isCompleted).toBe(true);
-    expect(summary.lessons[l3.id].isCompleted).toBe(true);
+    // End of Unit 2 (L3): shows Unit 2 completion banner + /review?unit=sci-p3t1-u2 + /exam?unit=sci-p3t1-u2 + /exam
+    mockPathname = `/lesson/prep3-term1-science/${u2l3.id}`;
+    mockSearchParams = new URLSearchParams(`section=${u2l3.sections[u2l3.sections.length - 1]!.id}`);
+    render(<MindsmithLessonPlayer coursePack={multiPack} lesson={u2l3} />);
+
+    const finishU2Btn = await screen.findByRole('button', { name: /^إتمام الدرس$/ });
+    fireEvent.click(finishU2Btn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/أحسنت يا متعلم! أتممت دروس الوحدة الثانية/)).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: /المراجعة بالبطاقات/ })).toHaveAttribute(
+      'href',
+      '/review?unit=sci-p3t1-u2',
+    );
+    expect(screen.getByRole('link', { name: /ابدأ اختبار الوحدة/ })).toHaveAttribute(
+      'href',
+      '/exam?unit=sci-p3t1-u2',
+    );
+    expect(screen.getByRole('link', { name: /الاختبار الشامل للوحدتين/ })).toHaveAttribute(
+      'href',
+      '/exam',
+    );
+
+    const summary = await getCourseProgressSummary(multiPack);
+    expect(summary.lessons[l1.id]!.isCompleted).toBe(true);
+    expect(summary.lessons[u1l3.id]!.isCompleted).toBe(true);
+    expect(summary.lessons[u2l3.id]!.isCompleted).toBe(true);
   });
 });

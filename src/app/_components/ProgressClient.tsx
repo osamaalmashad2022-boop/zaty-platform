@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { MindsmithLibrarySidebar } from '@/components/mindsmith/MindsmithLibrarySidebar';
 import { SectionProgressRing } from '@/components/mindsmith/SectionProgressRing';
-import { resolveMediaUrl } from '@/lib/storage/media';
 import {
   clearAllProgress,
   exportProgressBackup,
@@ -23,6 +22,12 @@ import {
   importProgressBackup,
 } from '@/lib/storage/progress';
 import type { CoursePack, CourseProgressSummary } from '@/types/curriculum';
+import {
+  computeUnitPercent,
+  getCourseMediaUrls,
+  getUnitMediaUrls,
+  toArabicDigits,
+} from './unitUtils';
 
 export interface ProgressClientProps {
   coursePack: CoursePack;
@@ -37,7 +42,11 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
     text: string;
   } | null>(null);
 
-  const [cachingState, setCachingState] = useState<'idle' | 'caching' | 'done' | 'unsupported'>('idle');
+  const [cachingScope, setCachingScope] = useState<string | null>(null);
+  const [cachingResult, setCachingResult] = useState<{
+    scope: string;
+    status: 'done' | 'unsupported';
+  } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -53,10 +62,22 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
     void refresh();
   }, [refresh]);
 
-  const lessons = coursePack.units[0]?.lessons ?? [];
-  const mediaUrls = (coursePack.mediaAssets ?? [])
-    .map((p) => resolveMediaUrl(p))
-    .filter(Boolean);
+  const units = coursePack.units;
+  const allLessons = useMemo(
+    () => units.flatMap((u) => u.lessons),
+    [units],
+  );
+  const allMediaUrls = useMemo(
+    () => getCourseMediaUrls(coursePack),
+    [coursePack],
+  );
+  const unitMediaMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const unit of units) {
+      map.set(unit.id, getUnitMediaUrls(unit));
+    }
+    return map;
+  }, [units]);
 
   const handleExport = async () => {
     setStatusMessage(null);
@@ -109,30 +130,34 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
     }
   };
 
-  const handleCacheOfflineMedia = async () => {
+  const handleCacheOfflineMedia = async (scope: string, urls: string[]) => {
     if (
       typeof window === 'undefined' ||
       !('serviceWorker' in window.navigator)
     ) {
-      setCachingState('unsupported');
+      setCachingResult({ scope, status: 'unsupported' });
       return;
     }
 
-    setCachingState('caching');
+    setCachingScope(scope);
+    setCachingResult(null);
     try {
       const reg = await window.navigator.serviceWorker.ready;
       const target = window.navigator.serviceWorker.controller ?? reg.active;
       if (!target) {
-        setCachingState('unsupported');
+        setCachingScope(null);
+        setCachingResult({ scope, status: 'unsupported' });
         return;
       }
       target.postMessage({
         type: 'CACHE_COURSE_MEDIA',
-        urls: mediaUrls,
+        urls,
       });
-      setCachingState('done');
+      setCachingScope(null);
+      setCachingResult({ scope, status: 'done' });
     } catch {
-      setCachingState('unsupported');
+      setCachingScope(null);
+      setCachingResult({ scope, status: 'unsupported' });
     }
   };
 
@@ -162,60 +187,83 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
             حفظ التقدم والأوفلاين
           </h1>
           <p className="text-[15px] text-[#3B5A58]">
-            تابع نسبة إنجازك في دروس وأقسام الوحدة الأولى، واحفظ نسخة احتياطية (`SL1:`) أو حمّل وسائط الوحدة للمذاكرة بدون إنترنت.
+            تابع نسبة إنجازك في دروس وأقسام الوحدتين الأولى والثانية، واحفظ نسخة احتياطية (`SL1:`) أو حمّل الوسائط للمذاكرة بدون إنترنت.
           </p>
         </header>
 
-        {/* Lesson & Section Progress Summary */}
-        <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+        {/* Unit-Grouped Lesson & Section Progress Summary */}
+        <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg sm:text-xl font-bold text-[#163A3A]">
-              ملخص إنجاز الوحدة الأولى
+              ملخص إنجاز المنهج
             </h2>
             <span className="text-sm font-bold px-3 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
               الإجمالي: {summary?.overallPercent ?? 0}٪
             </span>
           </div>
 
-          <div className="space-y-4">
-            {lessons.map((lesson) => {
-              const prog = summary?.lessons[lesson.id];
-              const pct = prog?.percent ?? 0;
+          <div className="space-y-6">
+            {units.map((unit) => {
+              const unitPct = computeUnitPercent(unit, summary);
+              const unitArNum = toArabicDigits(unit.number);
 
               return (
                 <div
-                  key={lesson.id}
-                  className="rounded-lg border border-[#E2ECE9] bg-[#F6FAF9]/50 p-4 space-y-3"
+                  key={unit.id}
+                  className="rounded-[12px] border border-[#E2ECE9] bg-white p-4 sm:p-5 space-y-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link
-                      href={`/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(lesson.id)}`}
-                      className="font-bold text-[#163A3A] hover:text-[#006E5A]"
-                    >
-                      الدرس {lesson.order}: {lesson.title}
-                    </Link>
-                    <span className="text-xs font-bold text-[#006E5A]">{pct}٪</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2ECE9]">
+                    <h3 className="text-base sm:text-lg font-bold text-[#163A3A]">
+                      الوحدة {unitArNum}: {unit.title}
+                    </h3>
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
+                      تقدم الوحدة: {unitPct}٪
+                    </span>
                   </div>
 
-                  <div className="h-1.5 w-full rounded-full bg-[#E5F1EE] overflow-hidden">
-                    <div
-                      className="h-full bg-[#009179] rounded-full transition-all duration-300"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+                  <div className="space-y-4">
+                    {unit.lessons.map((lesson) => {
+                      const prog = summary?.lessons[lesson.id];
+                      const pct = prog?.percent ?? 0;
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                    {lesson.sections.map((section) => {
-                      const secPct = prog?.sections[section.id]?.percent ?? 0;
                       return (
-                        <Link
-                          key={section.id}
-                          href={`/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(lesson.id)}?section=${encodeURIComponent(section.id)}`}
-                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-[#E2ECE9] hover:border-[#009179] text-xs sm:text-sm text-[#163A3A]"
+                        <div
+                          key={lesson.id}
+                          className="rounded-lg border border-[#E2ECE9] bg-[#F6FAF9]/50 p-4 space-y-3"
                         >
-                          <span className="truncate">{section.title}</span>
-                          <SectionProgressRing percent={secPct} size={22} />
-                        </Link>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Link
+                              href={`/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(lesson.id)}`}
+                              className="font-bold text-[#163A3A] hover:text-[#006E5A]"
+                            >
+                              الدرس {lesson.order}: {lesson.title}
+                            </Link>
+                            <span className="text-xs font-bold text-[#006E5A]">{pct}٪</span>
+                          </div>
+
+                          <div className="h-1.5 w-full rounded-full bg-[#E5F1EE] overflow-hidden">
+                            <div
+                              className="h-full bg-[#009179] rounded-full transition-all duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                            {lesson.sections.map((section) => {
+                              const secPct = prog?.sections[section.id]?.percent ?? 0;
+                              return (
+                                <Link
+                                  key={section.id}
+                                  href={`/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(lesson.id)}?section=${encodeURIComponent(section.id)}`}
+                                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-[#E2ECE9] hover:border-[#009179] text-xs sm:text-sm text-[#163A3A]"
+                                >
+                                  <span className="truncate">{section.title}</span>
+                                  <SectionProgressRing percent={secPct} size={22} />
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
@@ -231,7 +279,7 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
           {summary && summary.weakSpots.length > 0 ? (
             <ul className="space-y-2">
               {summary.weakSpots.slice(0, 6).map((spot) => {
-                const targetLesson = lessons.find((l) => l.id === spot.lessonId);
+                const targetLesson = allLessons.find((l) => l.id === spot.lessonId);
                 const sectionId = spot.stationId ?? targetLesson?.sections[0]?.id ?? '';
                 const href = targetLesson
                   ? `/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(targetLesson.id)}${sectionId ? `?section=${encodeURIComponent(sectionId)}` : ''}`
@@ -269,21 +317,21 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
         </section>
 
         {/* Cache-on-Demand Offline Media */}
-        <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-3">
+        <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
           <h2 className="text-lg font-bold text-[#163A3A]">
             المذاكرة بدون إنترنت (الوسائط والملخصات الصوتية)
           </h2>
           <p className="text-sm text-[#3B5A58]">
-            اضغط لتحميل جميع صور الدروس والخرائط الذهنية والملخصات الصوتية ({mediaUrls.length} ملفًا) في ذاكرة المتصفح للعمل دون اتصال.
+            اضغط لتحميل جميع صور الدروس والخرائط الذهنية والملخصات الصوتية والفيديوهات ({allMediaUrls.length} ملفًا) في ذاكرة المتصفح للعمل دون اتصال، أو حمّل كل وحدة على حدة لتوفير الباقة.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              disabled={cachingState === 'caching'}
-              onClick={handleCacheOfflineMedia}
+              disabled={cachingScope !== null}
+              onClick={() => void handleCacheOfflineMedia('all', allMediaUrls)}
               className="orchid-btn-primary text-sm"
             >
-              {cachingState === 'caching' ? (
+              {cachingScope === 'all' ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                   <span>جارٍ التجهيز...</span>
@@ -291,23 +339,49 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
               ) : (
                 <>
                   <HardDriveDownload className="w-4 h-4" aria-hidden="true" />
-                  <span>تنزيل وسائط الوحدة للمذاكرة بدون نت</span>
+                  <span>تنزيل وسائط الكورس للمذاكرة بدون نت</span>
                 </>
               )}
             </button>
 
-            {cachingState === 'done' && (
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006E5A]">
-                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                <span>تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح.</span>
-              </span>
-            )}
-            {cachingState === 'unsupported' && (
-              <span className="text-xs text-[#3B5A58]">
-                ميزة التخزين المسبق عبر Service Worker غير متاحة في نافذة التصفح الحالية.
-              </span>
-            )}
+            {units.map((unit) => {
+              const unitUrls = unitMediaMap.get(unit.id) ?? [];
+              const unitArNum = toArabicDigits(unit.number);
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  disabled={cachingScope !== null || unitUrls.length === 0}
+                  onClick={() => void handleCacheOfflineMedia(unit.id, unitUrls)}
+                  className="orchid-btn-secondary text-sm"
+                >
+                  {cachingScope === unit.id ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-[#006E5A]" aria-hidden="true" />
+                      <span>جارٍ التجهيز...</span>
+                    </>
+                  ) : (
+                    <>
+                      <HardDriveDownload className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
+                      <span>تنزيل وسائط الوحدة {unitArNum}</span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
           </div>
+
+          {cachingResult?.status === 'done' && (
+            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006E5A]">
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+              <span>تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح.</span>
+            </p>
+          )}
+          {cachingResult?.status === 'unsupported' && (
+            <p className="text-xs text-[#3B5A58]">
+              ميزة التخزين المسبق عبر Service Worker غير متاحة في نافذة التصفح الحالية.
+            </p>
+          )}
         </section>
 
         {/* SL1: Backup Export & Import */}

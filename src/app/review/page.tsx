@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getActivePhase1CoursePack, getFlashcardsForCourse } from '@/content';
 import {
@@ -15,7 +16,7 @@ import { ReviewClient } from '@/app/_components/ReviewClient';
 const REVIEW_URL = canonicalUrl('/review');
 const REVIEW_TITLE = 'المراجعة بالبطاقات';
 const REVIEW_DESCRIPTION =
-  'بطاقات المراجعة التفاعلية لمفاهيم ومعادلات الوحدة الأولى في العلوم للصف الثالث الإعدادي ٢٠٢٧ (التفاعلات الكيميائية وآثارها البيئية) بدون إنترنت.';
+  'بطاقات المراجعة التفاعلية لمفاهيم ومعادلات وحدتي العلوم للصف الثالث الإعدادي ٢٠٢٧ (التفاعلات الكيميائية وآثارها البيئية، والكهربية والمغناطيسية) بدون إنترنت.';
 
 export const metadata: Metadata = {
   title: REVIEW_TITLE,
@@ -54,5 +55,18 @@ export default function ReviewPage() {
   const coursePack = getActivePhase1CoursePack();
   const flashcards = getFlashcardsForCourse(coursePack.courseId);
 
-  return <ReviewClient coursePack={coursePack} flashcards={flashcards} />;
+  return (
+    <Suspense
+      fallback={
+        <div
+          dir="rtl"
+          className="min-h-dvh bg-[#F6FAF9] flex items-center justify-center p-6 text-sm font-semibold text-[#3B5A58]"
+        >
+          جارٍ تجهيز بطاقات المراجعة...
+        </div>
+      }
+    >
+      <ReviewClient coursePack={coursePack} flashcards={flashcards} />
+    </Suspense>
+  );
 }

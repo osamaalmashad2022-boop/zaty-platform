@@ -22,14 +22,15 @@ function parseVttSeconds(ts: string): number {
   return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-describe('Tier 1 — FG8: Science Unit 1 Pedagogy, AGENTS.md Invariants, Media & VTT', () => {
-  it('T1.8.1: Catalog counts match Science Unit 1 exports (3 lessons, >=15 exam items, >=20 flashcards) with zero authoring leaks', () => {
+describe('Tier 1 — FG8: Science Unit 1 & Unit 2 Pedagogy, AGENTS.md Invariants, Media & VTT', () => {
+  it('T1.8.1: Catalog counts match Science Unit 1 & Unit 2 exports (6 lessons, 36 exam items, >=43 flashcards) with zero authoring leaks', () => {
     const sciManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')!;
     const examBank = getExamBankForCourse('prep3-term1-science');
-    expect(sciManifest.lessonsCount).toBe(3);
+    expect(sciManifest.unitsCount).toBe(2);
+    expect(sciManifest.lessonsCount).toBe(6);
     expect(sciManifest.quizCount).toBe(examBank.length);
-    expect(examBank.length).toBeGreaterThanOrEqual(15);
-    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(20);
+    expect(examBank).toHaveLength(36);
+    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(43);
 
     for (const lesson of getAllLessons('prep3-term1-science')) {
       expect(JSON.stringify(lesson)).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
@@ -88,6 +89,24 @@ describe('Tier 1 — FG8: Science Unit 1 Pedagogy, AGENTS.md Invariants, Media &
     expect(l1Str).toContain('الرمل الجاف');
     expect(l2Str).toContain('مثلث الاحتراق');
     expect(l3Str).toContain('البولونيوم-٢١٠');
+
+    // Unit 2 Known-to-Unknown & accuracy checks
+    const u2l1 = getLessonPack('prep3-term1-science', 'sci-p3t1-u2-l1')!;
+    const u2l2 = getLessonPack('prep3-term1-science', 'sci-p3t1-u2-l2')!;
+    const u2l3 = getLessonPack('prep3-term1-science', 'sci-p3t1-u2-l3')!;
+    const u2l1Str = JSON.stringify(u2l1);
+    const u2l2Str = JSON.stringify(u2l2);
+    const u2l3Str = JSON.stringify(u2l3);
+
+    expect(JSON.stringify(u2l1.sections.slice(1))).not.toContain('قانون أوم');
+    expect(u2l1Str).toContain('مثال محلول');
+    expect(u2l1Str).toContain('أكمل الحل');
+    expect(u2l1Str).toContain('1093');
+    expect(u2l2Str).toContain('منظم ضربات القلب');
+    expect(u2l2Str).toContain('8.14');
+    expect(u2l3Str).toContain('هانز أورستد');
+    expect(u2l3Str).toContain('الحديد المطاوع');
+    expect(u2l3Str).toContain('عزم الازدواج');
   });
 
   it('T1.8.4: All exam items have >=25-char explanations & feedbacks, <=64-char ASCII IDs, and 100% COURSE_RUBRICS parity', () => {
@@ -120,11 +139,13 @@ describe('Tier 1 — FG8: Science Unit 1 Pedagogy, AGENTS.md Invariants, Media &
     expect(new Set(Object.keys(COURSE_RUBRICS))).toEqual(gradedIds);
   });
 
-  it('T1.8.5: All 25 Phase 1 Science media files exist under public/media/science/u1/ (<25 MB) and VTT cues are monotonic & <=15s', () => {
+  it('T1.8.5: All 52 Science media files (25 u1 + 27 u2) exist under public/media/science/ (<25 MB) and all 12 VTT cues are monotonic & <=15s', () => {
     const declared = getCourseMediaAssets('prep3-term1-science');
-    expect(declared).toHaveLength(25);
-    const mediaDir = path.resolve(process.cwd(), 'public/media/science/u1');
-    const onDisk = fs.readdirSync(mediaDir).map((f) => `science/u1/${f}`);
+    expect(declared).toHaveLength(52);
+    const onDisk = [
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u1')).map((f) => `science/u1/${f}`),
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u2')).map((f) => `science/u2/${f}`),
+    ];
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {
@@ -135,7 +156,7 @@ describe('Tier 1 — FG8: Science Unit 1 Pedagogy, AGENTS.md Invariants, Media &
     }
 
     const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
-    expect(vtts).toHaveLength(6);
+    expect(vtts).toHaveLength(12);
     for (const rel of vtts) {
       const content = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8').trimStart();
       expect(content.startsWith('WEBVTT')).toBe(true);

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveMediaUrl } from '@/lib/storage/media';
 import { createSwHarness } from '../helpers/swHarness';
 
-describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Media Safety', () => {
+describe('Tier 2 — FG5 Edge: Service Worker v4 Range Boundaries, Eviction & Media Safety', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
@@ -14,7 +14,7 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
       origin: 'http://localhost',
       onLine: false,
       initialCaches: {
-        'zaty-media-v3': {
+        'zaty-media-v4': {
           '/media/science/u1/summary-l1.mp3': new Response('0123456789', {
             status: 200,
             headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': '10' },
@@ -37,7 +37,7 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
       origin: 'http://localhost',
       onLine: false,
       initialCaches: {
-        'zaty-media-v3': {
+        'zaty-media-v4': {
           '/media/science/u1/summary-l2.mp3': () =>
             new Response('ABCDEFGHIJ', {
               status: 200,
@@ -86,7 +86,7 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
     expect(harness.fetchMock).not.toHaveBeenCalled();
   });
 
-  it('T2.5.4: LRU eviction removes oldest entry when exceeding MAX_MEDIA_CACHE_ENTRIES (36)', async () => {
+  it('T2.5.4: LRU eviction removes oldest entry when exceeding MAX_MEDIA_CACHE_ENTRIES (80)', async () => {
     const harness = createSwHarness({
       origin: 'http://localhost',
       fetchImpl: async (input) => {
@@ -98,7 +98,7 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
       },
     });
 
-    for (let i = 1; i <= 36; i += 1) {
+    for (let i = 1; i <= 80; i += 1) {
       await harness.dispatchFetch(`http://localhost/media/science/u1/clip-${i}.mp3`);
     }
 
@@ -106,13 +106,13 @@ describe('Tier 2 — FG5 Edge: Service Worker v3 Range Boundaries, Eviction & Me
     await harness.dispatchFetch('http://localhost/media/science/u1/clip-1.mp3');
 
     harness.navigatorObj.onLine = true;
-    await harness.dispatchFetch('http://localhost/media/science/u1/clip-37.mp3');
+    await harness.dispatchFetch('http://localhost/media/science/u1/clip-81.mp3');
 
-    const store = harness.storeMap.get('zaty-media-v3')!;
-    expect(store.entries.size).toBe(36);
+    const store = harness.storeMap.get('zaty-media-v4')!;
+    expect(store.entries.size).toBe(80);
     expect(store.entries.has('/media/science/u1/clip-1.mp3')).toBe(true);
     expect(store.entries.has('/media/science/u1/clip-2.mp3')).toBe(false);
-    expect(store.entries.has('/media/science/u1/clip-37.mp3')).toBe(true);
+    expect(store.entries.has('/media/science/u1/clip-81.mp3')).toBe(true);
   });
 
   it('T2.5.5: resolveMediaUrl rejects unsafe data:text/html, data:image/svg+xml, javascript:, vbscript:, and empty strings', () => {

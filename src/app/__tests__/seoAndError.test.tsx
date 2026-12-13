@@ -79,12 +79,14 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
     expect(OG_IMAGE_PATH).toBe('/opengraph-image.png');
   });
 
-  it('reflects Phase 1 Science + Multi-Subject metadata & JSON-LD in seo.ts and layout.tsx with analytics intact', async () => {
+  it('reflects Phase 1 & Unit 2 Science + Multi-Subject metadata & JSON-LD in seo.ts and layout.tsx with analytics intact', async () => {
     expect(SITE_DESCRIPTION).toContain('العلوم ٢٠٢٧');
     expect(SITE_DESCRIPTION).toContain('التفاعلات الكيميائية');
+    expect(SITE_DESCRIPTION).toContain('الكهربية والمغناطيسية');
     expect(SITE_DESCRIPTION).toContain('متعلم');
     expect(SITE_DESCRIPTION).not.toMatch(/طالب|طلاب/);
     expect(SITE_KEYWORDS).toContain('العلوم للصف الثالث الإعدادي');
+    expect(SITE_KEYWORDS).toContain('الكهربية والمغناطيسية');
     expect(EDUCATIONAL_PROGRAM.grade).toContain('الثالث الإعدادي');
 
     const { metadata } = await import('../layout');
@@ -95,6 +97,7 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
 
     const layoutSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8');
     expect(layoutSrc).toContain('PREP3-SCI-T1-U1');
+    expect(layoutSrc).toContain('PREP3-SCI-T1-U2');
     expect(layoutSrc).toContain('PREP3-ICT-T1');
     expect(layoutSrc).toContain('id="newrelic-browser-agent"');
     expect(layoutSrc).toContain('src="/newrelic.js"');
@@ -155,11 +158,12 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
       import('../progress/page'),
     ]);
 
-    expect(lessonMod.generateStaticParams()).toEqual([
-      { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l1' },
-      { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l2' },
-      { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l3' },
-    ]);
+    expect(lessonMod.generateStaticParams()).toEqual(
+      getAllLessons('prep3-term1-science').map((l) => ({
+        courseId: 'prep3-term1-science',
+        lessonId: l.id,
+      })),
+    );
 
     const lessonMeta = await lessonMod.generateMetadata({
       params: Promise.resolve({

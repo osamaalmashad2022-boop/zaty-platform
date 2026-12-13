@@ -84,7 +84,7 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
   });
 
-  it('T2.8.4: Exam MCQ bank has balanced correct option positions (<=45%) and flashcards cover all 3 lessons', () => {
+  it('T2.8.4: Exam MCQ bank has balanced correct option positions (<=45%) and flashcards cover all 6 lessons', () => {
     const exam = getExamBankForCourse('prep3-term1-science');
     const mcqs = exam.filter((q): q is Extract<typeof q, { kind: 'mcq' }> => q.kind === 'mcq');
     const runtimeCounts = [0, 0, 0, 0];
@@ -94,26 +94,39 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
     expect(Math.max(...runtimeCounts) / mcqs.length).toBeLessThanOrEqual(0.45);
 
-    for (const lessonId of ['sci-p3t1-u1-l1', 'sci-p3t1-u1-l2', 'sci-p3t1-u1-l3']) {
+    for (const lessonId of [
+      'sci-p3t1-u1-l1',
+      'sci-p3t1-u1-l2',
+      'sci-p3t1-u1-l3',
+      'sci-p3t1-u2-l1',
+      'sci-p3t1-u2-l2',
+      'sci-p3t1-u2-l3',
+    ]) {
       expect(getFlashcardsForCourse('prep3-term1-science', lessonId).length).toBeGreaterThanOrEqual(6);
     }
   });
 
-  it('T2.8.5: PNG/MP4 assets in public/media/science/u1/ have valid headers and legacy ICT media is gone from public/media/', () => {
+  it('T2.8.5: PNG/MP4 assets in public/media/science/u1/ & u2/ have valid headers and legacy ICT media is gone from public/media/', () => {
     const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    const dir = path.resolve(process.cwd(), 'public/media/science/u1');
-    const pngs = fs.readdirSync(dir).filter((f) => f.endsWith('.png'));
-    expect(pngs).toHaveLength(13);
-    for (const png of pngs) {
-      const head = fs.readFileSync(path.join(dir, png)).subarray(0, 8);
-      expect(head.equals(pngMagic), `Invalid PNG header on ${png}`).toBe(true);
-    }
+    const mp4Specs: Array<[string, number, number]> = [
+      ['u1', 13, 3],
+      ['u2', 15, 3],
+    ];
+    for (const [unitDir, expectedPngs, expectedMp4s] of mp4Specs) {
+      const dir = path.resolve(process.cwd(), 'public/media/science', unitDir);
+      const pngs = fs.readdirSync(dir).filter((f) => f.endsWith('.png'));
+      expect(pngs).toHaveLength(expectedPngs);
+      for (const png of pngs) {
+        const head = fs.readFileSync(path.join(dir, png)).subarray(0, 8);
+        expect(head.equals(pngMagic), `Invalid PNG header on ${unitDir}/${png}`).toBe(true);
+      }
 
-    const mp4s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4'));
-    expect(mp4s).toHaveLength(3);
-    for (const mp4 of mp4s) {
-      const head = fs.readFileSync(path.join(dir, mp4)).subarray(0, 12);
-      expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ${mp4}`).toBe('ftyp');
+      const mp4s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4'));
+      expect(mp4s).toHaveLength(expectedMp4s);
+      for (const mp4 of mp4s) {
+        const head = fs.readFileSync(path.join(dir, mp4)).subarray(0, 12);
+        expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ${unitDir}/${mp4}`).toBe('ftyp');
+      }
     }
 
     const mediaRoot = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));

@@ -2,8 +2,8 @@
 /**
  * Idempotent Cloudflare R2 Media Uploader & CORS Policy Helper for Zaty Phase 1.
  *
- * Uploads `public/media/science/u1/**` (or `--dir=<path>`) to Cloudflare R2 under
- * key prefix `science/u1/...` matching `resolveMediaUrl('science/u1/...')`.
+ * Uploads `public/media/science/**` (or `--dir=<path>`) to Cloudflare R2 under
+ * key prefix `science/...` matching `resolveMediaUrl('science/...')`.
  *
  * Modes:
  *   - S3-compatible API (`R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`)
@@ -35,7 +35,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_MEDIA_ROOT = path.join(REPO_ROOT, 'public', 'media');
-const DEFAULT_TARGET_DIR = path.join(DEFAULT_MEDIA_ROOT, 'science', 'u1');
+const DEFAULT_TARGET_DIR = path.join(DEFAULT_MEDIA_ROOT, 'science');
 
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const R2_FREE_TIER_BYTES = 10_000_000_000; // 10 GB/month Cloudflare R2 free storage
@@ -100,7 +100,7 @@ function parseArgs(argv) {
   --cors-only        Apply R2 CORS policy without re-uploading media objects
   --print-cors       Print R2 CORS JSON policy and exit
   --mode=auto|s3|wrangler  Upload transport (default: auto)
-  --dir=<path>       Source directory (default: public/media/science/u1)
+  --dir=<path>       Source directory (default: public/media/science)
   --bucket=<name>    R2 bucket name (default: R2_BUCKET_NAME or zaty-media)`);
       process.exit(0);
     }

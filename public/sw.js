@@ -6,12 +6,12 @@
 // 3. RFC 7233 HTTP Range Request (206 Partial Content) support from Cache Storage using
 //    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
-const SHELL_CACHE = 'zaty-shell-v3';
-const PAGES_CACHE = 'zaty-pages-v4';
-const MEDIA_CACHE = 'zaty-media-v3';
+const SHELL_CACHE = 'zaty-shell-v4';
+const PAGES_CACHE = 'zaty-pages-v5';
+const MEDIA_CACHE = 'zaty-media-v4';
 
-const MAX_MEDIA_CACHE_ENTRIES = 36;
-const MAX_MEDIA_CACHE_BYTES = 120 * 1024 * 1024;
+const MAX_MEDIA_CACHE_ENTRIES = 80;
+const MAX_MEDIA_CACHE_BYTES = 180 * 1024 * 1024;
 
 const PRECACHE_URLS = [
   '/',
@@ -21,6 +21,9 @@ const PRECACHE_URLS = [
   '/lesson/prep3-term1-science/sci-p3t1-u1-l1',
   '/lesson/prep3-term1-science/sci-p3t1-u1-l2',
   '/lesson/prep3-term1-science/sci-p3t1-u1-l3',
+  '/lesson/prep3-term1-science/sci-p3t1-u2-l1',
+  '/lesson/prep3-term1-science/sci-p3t1-u2-l2',
+  '/lesson/prep3-term1-science/sci-p3t1-u2-l3',
   '/manifest.webmanifest',
   '/icon.svg',
   '/vendor/skulpt/skulpt.min.js',
