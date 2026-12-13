@@ -473,4 +473,67 @@ describe('Mindsmith Interactive & Content Tiles', () => {
       screen.getByText(/الملف الصوتي غير محمّل بعد على جهازك/),
     ).toBeInTheDocument();
   });
+
+  it('ImageTileView renders interactive mind-map branches, switches to poster view, and MediaLightbox zooms up to 300%', () => {
+    render(
+      <ImageTileView
+        data={{
+          src: 'science/u2/mindmap-l2.png',
+          alt: 'خريطة الدرس الثاني التفاعلية',
+          caption: 'ملخص قانون أوم والمقاومات',
+          zoomable: true,
+          kind: 'mindmap',
+          branches: [
+            {
+              id: 'b1',
+              title: 'قانون أوم',
+              badge: 'V = I × R',
+              tone: 'emerald',
+              summary: 'علاقة طردية عند ثبوت الحرارة',
+              points: ['نضبط الريوستات عند أكبر قيمة أولًا.'],
+              formulas: ['$V = I \\times R$'],
+            },
+            {
+              id: 'b2',
+              title: 'القدرة الكهربية',
+              tone: 'coral',
+              summary: 'معدل استهلاك الطاقة بالثانية',
+              points: ['وحدة القياس الوات ($\\text{W}$).'],
+            },
+            {
+              id: 'b3',
+              title: 'الأمان الكهربي',
+              tone: 'teal',
+              summary: 'خمس قواعد لحماية المنزل',
+              points: ['لا تستخدم كهرباء المنزل في التجارب.'],
+            },
+          ],
+        }}
+      />,
+    );
+
+    // First two branches start expanded; third starts collapsed
+    expect(screen.getByText('نضبط الريوستات عند أكبر قيمة أولًا.')).toBeInTheDocument();
+    expect(screen.queryByText('لا تستخدم كهرباء المنزل في التجارب.')).not.toBeInTheDocument();
+
+    // Expand all branches cleanly
+    fireEvent.click(screen.getByRole('button', { name: 'توسيع كل الفروع' }));
+    expect(screen.getByText('لا تستخدم كهرباء المنزل في التجارب.')).toBeInTheDocument();
+
+    // Switch to full poster view & open Pan/Zoom Lightbox
+    fireEvent.click(screen.getByRole('button', { name: /اللوحة الكاملة/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /تكبير الصورة: خريطة الدرس الثاني التفاعلية/ })[0]);
+
+    expect(screen.getByRole('dialog', { name: 'خريطة الدرس الثاني التفاعلية' })).toBeInTheDocument();
+    expect(screen.getByLabelText('نسبة التكبير الحالية')).toHaveTextContent('ملائمة');
+
+    fireEvent.click(screen.getByRole('button', { name: 'تكبير الصورة' }));
+    expect(screen.getByLabelText('نسبة التكبير الحالية')).toHaveTextContent('160٪');
+
+    fireEvent.click(screen.getByRole('button', { name: 'قراءة مريحة' }));
+    expect(screen.getByLabelText('نسبة التكبير الحالية')).toHaveTextContent('175٪');
+
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة الضبط لملائمة الشاشة' }));
+    expect(screen.getByLabelText('نسبة التكبير الحالية')).toHaveTextContent('ملائمة');
+  });
 });

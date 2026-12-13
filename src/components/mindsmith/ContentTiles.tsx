@@ -7,9 +7,12 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   FileText,
   Info,
+  Layers,
   Lightbulb,
+  Network,
   Quote,
   RotateCw,
   Volume2,
@@ -24,6 +27,7 @@ import type {
   FlashcardsTileData,
   ImageTileData,
   MediaPlayerTileData,
+  MindMapBranchItem,
   RichTextTileData,
   StaircaseListTileData,
   TabsTileData,
@@ -108,46 +112,266 @@ export function RichTextTileView({ data }: { data: RichTextTileData }) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. imageTile (with Lightbox)
+// 3. imageTile (with Pan/Zoom Lightbox + Interactive Mind Map Explorer)
 // ---------------------------------------------------------------------------
+
+const BRANCH_TONE_STYLES: Record<
+  NonNullable<MindMapBranchItem['tone']>,
+  { border: string; headerBg: string; badgeBg: string; dot: string }
+> = {
+  emerald: {
+    border: 'border-[#BFE3D8]',
+    headerBg: 'bg-[#F0FAF6]',
+    badgeBg: 'bg-[#006E5A] text-white',
+    dot: 'bg-[#006E5A]',
+  },
+  coral: {
+    border: 'border-[#F5C6CB]',
+    headerBg: 'bg-[#FFF5F5]',
+    badgeBg: 'bg-[#D94A4A] text-white',
+    dot: 'bg-[#D94A4A]',
+  },
+  teal: {
+    border: 'border-[#CBE2E0]',
+    headerBg: 'bg-[#F2F8F7]',
+    badgeBg: 'bg-[#163A3A] text-white',
+    dot: 'bg-[#163A3A]',
+  },
+  amber: {
+    border: 'border-[#F5DFA6]',
+    headerBg: 'bg-[#FFFBEB]',
+    badgeBg: 'bg-[#B45309] text-white',
+    dot: 'bg-[#D97706]',
+  },
+};
 
 export function ImageTileView({ data }: { data: ImageTileData }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const branches = data.branches ?? [];
+  const hasBranches = branches.length > 0;
+  const [viewMode, setViewMode] = useState<'interactive' | 'poster'>(
+    hasBranches ? 'interactive' : 'poster',
+  );
+  const [expandedIds, setExpandedIds] = useState<string[]>(() =>
+    branches.slice(0, 2).map((b) => b.id),
+  );
+
   const resolvedSrc = resolveMediaUrl(data.src);
   const zoomable = data.zoomable !== false;
 
+  const toggleBranch = (id: string) => {
+    setExpandedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const allExpanded =
+    branches.length > 0 && branches.every((b) => expandedIds.includes(b.id));
+
+  const toggleAllBranches = () => {
+    setExpandedIds(allExpanded ? [] : branches.map((b) => b.id));
+  };
+
   return (
     <figure className="bg-white rounded-[12px] border border-[#E2ECE9] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-      <div className="relative bg-[#F6FAF9]">
-        {zoomable ? (
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(true)}
-            aria-label={`تكبير الصورة: ${data.alt}`}
-            className="group relative block w-full text-right cursor-zoom-in"
-          >
+      {hasBranches && (
+        <div className="px-4 py-3 border-b border-[#E2ECE9] bg-[#F6FAF9] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="inline-flex rounded-[10px] border border-[#D4E4DF] bg-white p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('interactive')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-xs sm:text-sm font-bold transition-colors ${
+                viewMode === 'interactive'
+                  ? 'bg-[#006E5A] text-white shadow-xs'
+                  : 'text-[#163A3A] hover:bg-[#F0F7F5]'
+              }`}
+            >
+              <Network className="w-4 h-4" aria-hidden="true" />
+              <span>تصفح تفاعلي واضح</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('poster')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-xs sm:text-sm font-bold transition-colors ${
+                viewMode === 'poster'
+                  ? 'bg-[#006E5A] text-white shadow-xs'
+                  : 'text-[#163A3A] hover:bg-[#F0F7F5]'
+              }`}
+            >
+              <Layers className="w-4 h-4" aria-hidden="true" />
+              <span>اللوحة الكاملة</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {viewMode === 'interactive' && (
+              <button
+                type="button"
+                onClick={toggleAllBranches}
+                className="px-3 py-1.5 rounded-lg border border-[#D4E4DF] bg-white text-xs font-bold text-[#163A3A] hover:bg-[#E5F1EE] transition-colors"
+              >
+                {allExpanded ? 'طي كل الفروع' : 'توسيع كل الفروع'}
+              </button>
+            )}
+            {zoomable && (
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label={`تكبير الصورة: ${data.alt}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#163A3A] text-white text-xs font-bold hover:bg-[#006E5A] transition-colors"
+              >
+                <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>تكبير اللوحة (٣٠٠٪)</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {hasBranches && viewMode === 'interactive' ? (
+        <div className="p-4 sm:p-5 bg-white space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {branches.map((branch, idx) => {
+              const tone = BRANCH_TONE_STYLES[branch.tone ?? 'emerald'];
+              const isOpen = expandedIds.includes(branch.id);
+              return (
+                <div
+                  key={branch.id}
+                  className={`rounded-[11px] border ${tone.border} bg-white overflow-hidden transition-shadow hover:shadow-xs`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleBranch(branch.id)}
+                    className={`w-full px-4 py-3 text-right flex items-start justify-between gap-2.5 ${tone.headerBg}`}
+                  >
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-extrabold shrink-0 ${tone.badgeBg}`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <span className="text-sm sm:text-base font-extrabold text-[#163A3A]">
+                          <InlineFormulaText text={branch.title} />
+                        </span>
+                        {branch.badge && (
+                          <span className="px-2 py-0.5 rounded-full bg-white/90 border border-[#D4E4DF] text-[11px] font-bold text-[#3B5A58]">
+                            {branch.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#3B5A58] leading-relaxed">
+                        <InlineFormulaText text={branch.summary} />
+                      </p>
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#163A3A] shrink-0 mt-1 transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-4 py-3 border-t border-[#E6F0EC] space-y-2.5 bg-white">
+                      <ul className="space-y-2">
+                        {branch.points.map((pt, pIdx) => (
+                          <li
+                            key={`${branch.id}-p-${pIdx}`}
+                            className="flex items-start gap-2 text-sm sm:text-[15px] leading-relaxed text-[#1F3A38]"
+                          >
+                            <span
+                              className={`w-2 h-2 rounded-full mt-2 shrink-0 ${tone.dot}`}
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <InlineFormulaText text={pt} />
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {branch.formulas && branch.formulas.length > 0 && (
+                        <div className="pt-1.5 flex flex-wrap gap-2">
+                          {branch.formulas.map((f, fIdx) => (
+                            <div
+                              key={`${branch.id}-f-${fIdx}`}
+                              className="px-3 py-1.5 rounded-lg bg-[#F6FAF9] border border-[#DCEAE5] text-sm font-semibold text-[#163A3A]"
+                            >
+                              <InlineFormulaText text={f} />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="relative bg-[#F6FAF9]">
+          {zoomable ? (
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label={`تكبير الصورة: ${data.alt}`}
+              className="group relative block w-full text-right cursor-zoom-in"
+            >
+              <img
+                src={resolvedSrc}
+                alt={data.alt}
+                className={`w-full object-contain mx-auto bg-white ${
+                  data.kind === 'mindmap' || data.kind === 'infographic'
+                    ? 'max-h-[620px]'
+                    : 'max-h-[480px]'
+                }`}
+              />
+              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#163A3A]/90 text-white text-xs sm:text-sm font-bold shadow-md group-hover:bg-[#006E5A] transition-colors">
+                <ZoomIn className="w-4 h-4" aria-hidden="true" />
+                <span>تكبير وتصفح حتى ٣٠٠٪</span>
+              </span>
+            </button>
+          ) : (
             <img
               src={resolvedSrc}
               alt={data.alt}
-              className="w-full max-h-[460px] object-contain mx-auto bg-white"
+              className="w-full max-h-[480px] object-contain mx-auto bg-white"
             />
-            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#163A3A]/85 text-white text-xs font-semibold shadow-sm group-hover:bg-[#006E5A] transition-colors">
-              <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>تكبير</span>
-            </span>
-          </button>
-        ) : (
-          <img
-            src={resolvedSrc}
-            alt={data.alt}
-            className="w-full max-h-[460px] object-contain mx-auto bg-white"
-          />
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
-      {data.caption && (
-        <figcaption className="px-5 py-3.5 border-t border-[#E2ECE9] text-sm sm:text-[15px] text-[#3B5A58] bg-[#F6FAF9]/70">
-          <InlineFormulaText text={data.caption} />
+      {(data.caption || !hasBranches) && (
+        <figcaption className="px-5 py-3.5 border-t border-[#E2ECE9] text-sm sm:text-[15px] text-[#3B5A58] bg-[#F6FAF9]/70 flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            {data.caption ? <InlineFormulaText text={data.caption} /> : <span>{data.alt}</span>}
+          </div>
+          {zoomable && (
+            <div className="flex items-center gap-2 shrink-0">
+              {!hasBranches && (
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#CBE2DC] bg-white text-xs font-bold text-[#163A3A] hover:bg-[#E5F1EE] transition-colors"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>تكبير</span>
+                </button>
+              )}
+              <a
+                href={resolvedSrc}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#CBE2DC] bg-white text-xs font-bold text-[#006E5A] hover:bg-[#E5F1EE] transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>فتح الأصل</span>
+              </a>
+            </div>
+          )}
         </figcaption>
       )}
 

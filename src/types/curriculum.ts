@@ -129,12 +129,24 @@ export interface RichTextTileData {
   variant?: 'default' | 'callout' | 'quote' | 'warning' | 'tip';
 }
 
+export interface MindMapBranchItem {
+  id: string;
+  title: string;
+  badge?: string;
+  tone?: 'emerald' | 'coral' | 'teal' | 'amber';
+  summary: string;
+  points: string[];
+  formulas?: string[];
+}
+
 export interface ImageTileData {
   src: string;
   alt: string;
   caption?: string;
   aspectRatio?: string;
   zoomable?: boolean;
+  kind?: 'diagram' | 'infographic' | 'mindmap';
+  branches?: MindMapBranchItem[];
 }
 
 export interface MediaPlayerTileData {
