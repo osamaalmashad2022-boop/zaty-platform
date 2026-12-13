@@ -15,6 +15,12 @@ import {
   UNIT1_SCIENCE_PACK,
 } from './prep3-term1-science/unit1';
 import { UNIT1_EXAM_BANK } from './prep3-term1-science/examBank';
+import { ALL_UNIT2_FLASHCARDS } from './prep3-term1-science/unit2/u2-flashcards';
+import { SCIENCE_U2_LESSON_1 } from './prep3-term1-science/unit2/u2-lesson1';
+import { SCIENCE_U2_LESSON_2 } from './prep3-term1-science/unit2/u2-lesson2';
+import { SCIENCE_U2_LESSON_3 } from './prep3-term1-science/unit2/u2-lesson3';
+import { UNIT2_EXAM_BANK } from './prep3-term1-science/unit2/u2-examBank';
+import { UNIT2_SCIENCE_PACK } from './prep3-term1-science/unit2/unit2';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
@@ -36,12 +42,18 @@ export { COURSE_RUBRICS } from './rubrics';
 
 export {
   ALL_UNIT1_FLASHCARDS,
+  ALL_UNIT2_FLASHCARDS,
   SCIENCE_LESSON_1,
   SCIENCE_LESSON_2,
   SCIENCE_LESSON_3,
   SCIENCE_PREP3_TERM1_PACK,
+  SCIENCE_U2_LESSON_1,
+  SCIENCE_U2_LESSON_2,
+  SCIENCE_U2_LESSON_3,
   UNIT1_EXAM_BANK,
   UNIT1_SCIENCE_PACK,
+  UNIT2_EXAM_BANK,
+  UNIT2_SCIENCE_PACK,
 };
 
 const COURSE_PACK_REGISTRY: Record<string, CoursePack> = {

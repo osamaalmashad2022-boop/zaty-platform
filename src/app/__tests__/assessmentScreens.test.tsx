@@ -13,12 +13,13 @@ import {
   recordTileAttempt,
   saveReflectionResponse,
 } from '@/lib/storage/progress';
-import type { ExamQuestion, FlashcardItem } from '@/types/curriculum';
+import type { CoursePack, ExamQuestion, FlashcardItem, UnitPack } from '@/types/curriculum';
 import { ExamClient } from '../_components/ExamClient';
 import { ProgressClient } from '../_components/ProgressClient';
 import { ReviewClient } from '../_components/ReviewClient';
 
 let mockPathname = '/review';
+let mockSearchParams = new URLSearchParams();
 
 vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname,
@@ -27,8 +28,40 @@ vi.mock('next/navigation', () => ({
     replace: vi.fn(),
     prefetch: vi.fn(),
   }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearchParams,
 }));
+
+function buildTwoUnitPack(): CoursePack {
+  const u1 = SCIENCE_PREP3_TERM1_PACK.units[0]!;
+  const u2: UnitPack = {
+    id: 'sci-p3t1-u2',
+    number: 2,
+    title: 'الكهربية والمغناطيسية',
+    description: 'التيار الكهربي، قانون أوم، والمغناطيسية.',
+    textbookPages: 'ص ٣٤–٦٨',
+    lessons: [
+      {
+        ...u1.lessons[0]!,
+        id: 'sci-p3t1-u2-l1',
+        unitId: 'sci-p3t1-u2',
+        order: 1,
+        title: 'التيار الكهربي والأعمدة الكهربية',
+        mediaAssets: ['science/u2/cover-l1.png', 'science/u2/summary-l1.mp3'],
+      },
+    ],
+    examBank: [],
+    mediaAssets: ['science/u2/cover-l1.png', 'science/u2/summary-l1.mp3'],
+  };
+  return {
+    ...SCIENCE_PREP3_TERM1_PACK,
+    units: [u1, u2],
+    mediaAssets: [
+      ...(u1.mediaAssets ?? []),
+      'science/u2/cover-l1.png',
+      'science/u2/summary-l1.mp3',
+    ],
+  };
+}
 
 const SAMPLE_FLASHCARDS: FlashcardItem[] = [
   {
@@ -51,6 +84,16 @@ const SAMPLE_FLASHCARDS: FlashcardItem[] = [
     termAr: 'مثلث الاحتراق',
     termEn: 'Fire Triangle',
     definition: 'الوقود والأكسجين ($\\text{O}_2$) ومصدر الحرارة اللازمة للاشتعال',
+  },
+  {
+    id: 'fc-u2-l1-01',
+    courseId: 'prep3-term1-science',
+    unitId: 'sci-p3t1-u2',
+    lessonId: 'sci-p3t1-u2-l1',
+    sectionId: 'sci-p3t1-u2-l1-s1',
+    termAr: 'شدة التيار الكهربي ($I$)',
+    termEn: 'Electric Current Intensity',
+    definition: 'كمية الكهربية المتدفقة عبر مقطع موصل في الثانية الواحدة $I = Q / t$',
   },
 ];
 
@@ -100,11 +143,25 @@ const SAMPLE_EXAM_BANK: ExamQuestion[] = [
       { id: 'i2', text: 'البولونيوم-٢١٠', bucketId: 'b-rad' },
     ],
   },
+  {
+    id: 'exam-test-u2-mcq',
+    kind: 'mcq',
+    lessonId: 'sci-p3t1-u2-l1',
+    sectionId: 'sci-p3t1-u2-l1-s1',
+    sourceTag: 'كتاب الوزارة ص ٣٦',
+    question: 'ما وحدة قياس شدة التيار الكهربي في النظام الدولي؟',
+    explanation: 'تقاس شدة التيار الكهربي بوحدة الأمبير ($\\text{A}$) وتساوي كولوم على ثانية.',
+    options: [
+      { id: 'a', text: 'الأمبير ($\\text{A}$)', isCorrect: true, feedback: 'إجابة صحيحة! الأمبير هو وحدة قياس شدة التيار.' },
+      { id: 'b', text: 'الفولت ($\\text{V}$)', isCorrect: false, feedback: 'الفولت وحدة قياس فرق الجهد الكهربي وليس شدة التيار.' },
+    ],
+  },
 ];
 
-describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () => {
+describe('Phase 1 & Unit 2 Support Views: ReviewClient, ExamClient & ProgressClient', () => {
   beforeEach(async () => {
     mockPathname = '/review';
+    mockSearchParams = new URLSearchParams();
     window.localStorage.clear();
     await db.delete();
     await db.open();
@@ -117,13 +174,21 @@ describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () 
     vi.restoreAllMocks();
   });
 
-  it('ReviewClient prioritizes "لسه محتاج مراجعة" cards, renders KaTeX formulas in RTL-isolated spans, and filters by lesson', async () => {
-    render(
-      <ReviewClient coursePack={SCIENCE_PREP3_TERM1_PACK} flashcards={SAMPLE_FLASHCARDS} />,
+  it('ReviewClient prioritizes "لسه محتاج مراجعة" cards, renders KaTeX formulas, and filters by unit & lesson pills', async () => {
+    const multiPack = buildTwoUnitPack();
+    const { unmount } = render(
+      <ReviewClient coursePack={multiPack} flashcards={SAMPLE_FLASHCARDS} />,
     );
 
-    const allFilter = screen.getByRole('button', { name: /الكل \(2\)/ });
-    const l1Filter = screen.getByRole('button', { name: /الدرس 1/ });
+    expect(screen.getByRole('button', { name: /كل الوحدات \(3\)/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: /الوحدة ١ \(2\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /الوحدة ٢ \(1\)/ })).toBeInTheDocument();
+
+    const allFilter = screen.getByRole('button', { name: /الكل \(3\)/ });
+    const l1Filter = screen.getByRole('button', { name: /و1 · د1:/ });
     expect(allFilter).toHaveAttribute('aria-pressed', 'true');
     expect(l1Filter).toHaveAttribute('aria-pressed', 'false');
 
@@ -144,10 +209,16 @@ describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () 
     fireEvent.click(screen.getByRole('button', { name: /اقلب البطاقة لعرض التعريف/ }));
     fireEvent.click(screen.getByRole('button', { name: /فهمتها/ }));
 
-    // Next round orders review_again (fc-l1-01) FIRST ahead of known (fc-l2-01)
+    // Advance past Card 3 -> next round orders review_again (fc-l1-01) FIRST
+    await waitFor(() => {
+      expect(screen.getByText(/شدة التيار الكهربي/)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /اقلب البطاقة لعرض التعريف/ }));
+    fireEvent.click(screen.getByRole('button', { name: /فهمتها/ }));
+
     await waitFor(() => {
       expect(screen.getByText('محتاج مراجعة: 1')).toBeInTheDocument();
-      expect(screen.getByText('مُتقَنة: 1')).toBeInTheDocument();
+      expect(screen.getByText('مُتقَنة: 2')).toBeInTheDocument();
       expect(screen.getByText('Thermal Decomposition')).toBeInTheDocument();
     });
 
@@ -157,34 +228,62 @@ describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () 
       '/lesson/prep3-term1-science/sci-p3t1-u1-l1?section=sci-p3t1-u1-l1-s2',
     );
 
-    // Filter to Lesson 3 (0 cards -> graceful empty state)
-    fireEvent.click(screen.getByRole('button', { name: /الدرس 3/ }));
+    // Filter to Unit 2 pill -> shows only Unit 2 cards
+    fireEvent.click(screen.getByRole('button', { name: /الوحدة ٢ \(1\)/ }));
+    expect(screen.getByRole('button', { name: /الكل \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByText(/شدة التيار الكهربي/)).toBeInTheDocument();
+
+    // Switch back to Unit 1 -> Lesson 3 (0 cards -> graceful empty state)
+    fireEvent.click(screen.getByRole('button', { name: /الوحدة ١ \(2\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: /و1 · د3:/ }));
     expect(screen.getByText(/لا توجد بطاقات متاحة لهذا التصفية حاليًا/)).toBeInTheDocument();
+    unmount();
+
+    // Respects ?unit=sci-p3t1-u2 query parameter on initial load
+    mockSearchParams = new URLSearchParams('unit=sci-p3t1-u2');
+    render(<ReviewClient coursePack={multiPack} flashcards={SAMPLE_FLASHCARDS} />);
+    expect(screen.getByRole('button', { name: /الوحدة ٢ \(1\)/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText(/شدة التيار الكهربي/)).toBeInTheDocument();
   });
 
-  it('ExamClient grades mcq/matching/sorting offline deterministically, shows diagnostic section links, and records quiz_submitted', async () => {
+  it('ExamClient supports multi-unit scope tabs, grades mcq/matching/sorting deterministically, and records unit-scoped quiz_submitted', async () => {
     mockPathname = '/exam';
-    render(
-      <ExamClient coursePack={SCIENCE_PREP3_TERM1_PACK} examBank={SAMPLE_EXAM_BANK} />,
+    const multiPack = buildTwoUnitPack();
+    const u1Questions = SAMPLE_EXAM_BANK.slice(0, 3);
+    render(<ExamClient coursePack={multiPack} examBank={SAMPLE_EXAM_BANK} />);
+
+    // Comprehensive tab active by default (4 total), Unit 1 (3), Unit 2 (1)
+    expect(screen.getByRole('button', { name: /الاختبار الشامل للوحدتين \(٤\)/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
+    expect(screen.getByRole('button', { name: /اختبار الوحدة الأولى \(٣\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /اختبار الوحدة الثانية \(١\)/ })).toBeInTheDocument();
+
+    // Switch to Unit 1 scope
+    fireEvent.click(screen.getByRole('button', { name: /اختبار الوحدة الأولى \(٣\)/ }));
+    expect(
+      screen.getByRole('heading', { level: 1, name: /اختبار الوحدة الأولى الشامل/ }),
+    ).toBeInTheDocument();
 
     // Deterministic MCQ shuffle matches shuffleOptionsDeterministically
     const expectedMcqOrder = shuffleOptionsDeterministically(
-      SAMPLE_EXAM_BANK[0].id,
-      (SAMPLE_EXAM_BANK[0] as Extract<ExamQuestion, { kind: 'mcq' }>).options,
+      u1Questions[0]!.id,
+      (u1Questions[0] as Extract<ExamQuestion, { kind: 'mcq' }>).options,
     );
     expect(expectedMcqOrder).toHaveLength(4);
 
     // Answer Q1 (MCQ) RIGHT, leave Q2 (Matching) WRONG, answer Q3 (Sorting) RIGHT
     fireEvent.click(screen.getByRole('button', { name: /غاز الأكسجين/ }));
 
-    // Q3 sorting buttons (2 items x 2 buckets)
     const alkButtons = screen.getAllByRole('button', { name: 'مركب قلوي' });
     const radButtons = screen.getAllByRole('button', { name: 'عنصر مشع' });
-    // Order of items is deterministic from shuffleOptionsDeterministically('exam-test-sort', items)
     const sortedSortItems = shuffleOptionsDeterministically(
       'exam-test-sort',
-      (SAMPLE_EXAM_BANK[2] as Extract<ExamQuestion, { kind: 'sorting' }>).items,
+      (u1Questions[2] as Extract<ExamQuestion, { kind: 'sorting' }>).items,
     );
     sortedSortItems.forEach((item, idx) => {
       if (item.bucketId === 'b-alk') {
@@ -208,19 +307,35 @@ describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () 
       '/lesson/prep3-term1-science/sci-p3t1-u1-l2?section=sci-p3t1-u1-l2-s3',
     );
 
-    // Dexie recorded quiz_submitted
+    // Dexie recorded quiz_submitted scoped to Unit 1
     await waitFor(async () => {
       const quizEvents = await db.learningEvents.where('type').equals('quiz_submitted').toArray();
       expect(quizEvents).toHaveLength(1);
+      expect(quizEvents[0]?.lessonId).toBe('sci-p3t1-u1');
     });
 
     // Reset works cleanly
     fireEvent.click(screen.getByRole('button', { name: /إعادة الاختبار/ }));
     expect(screen.queryByText(/نتيجة التقييم الفوري/)).not.toBeInTheDocument();
+
+    // Switch to Unit 2 scope & submit
+    fireEvent.click(screen.getByRole('button', { name: /اختبار الوحدة الثانية \(١\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: /الأمبير/ }));
+    fireEvent.click(screen.getByRole('button', { name: /تصحيح الاختبار الفوري/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/حصلت على 1 من 1 \(100٪\)/)).toBeInTheDocument();
+    });
+    await waitFor(async () => {
+      const quizEvents = await db.learningEvents.where('type').equals('quiz_submitted').toArray();
+      expect(quizEvents).toHaveLength(2);
+      expect(quizEvents.map((e) => e.lessonId)).toEqual(['sci-p3t1-u1', 'sci-p3t1-u2']);
+    });
   });
 
-  it('ProgressClient shows completion stats, SL1: export/import with reflections, CACHE_COURSE_MEDIA trigger, and zero login/activation forms', async () => {
+  it('ProgressClient groups by unit, triggers full & per-unit CACHE_COURSE_MEDIA, and exports/imports SL1: backups', async () => {
     mockPathname = '/progress';
+    const multiPack = buildTwoUnitPack();
     const postMessageMock = vi.fn();
     Object.defineProperty(window.navigator, 'serviceWorker', {
       configurable: true,
@@ -254,12 +369,14 @@ describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () 
     );
     await saveReflectionResponse('sci-p3t1-u1-smoking-stance', 'سأرفض التدخين لحماية رئتي');
 
-    render(<ProgressClient coursePack={SCIENCE_PREP3_TERM1_PACK} />);
+    render(<ProgressClient coursePack={multiPack} />);
 
-    // Displays weak spot and section rings
+    // Displays unit headings, weak spot, and section rings
     await waitFor(() => {
       expect(screen.getByText(/محاولات غير صحيحة: 1 من أصل 1/)).toBeInTheDocument();
     });
+    expect(screen.getByRole('heading', { name: /الوحدة ١: التفاعلات الكيميائية/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /الوحدة ٢: الكهربية والمغناطيسية/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /راجع القسم$/ })).toHaveAttribute(
       'href',
       '/lesson/prep3-term1-science/sci-p3t1-u1-l1?section=sci-p3t1-u1-l1-s2',
@@ -269,15 +386,31 @@ describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () 
     expect(document.body.textContent).not.toMatch(/تسجيل الدخول|كلمة المرور|كود التفعيل|XP|شارات/);
     expect(screen.queryByRole('textbox', { name: /البريد الإلكتروني/ })).not.toBeInTheDocument();
 
-    // Cache-on-demand trigger sends CACHE_COURSE_MEDIA to SW
-    fireEvent.click(
-      screen.getByRole('button', { name: /تنزيل وسائط الوحدة للمذاكرة بدون نت/ }),
-    );
+    // Per-unit offline cache button (Unit 2) sends only Unit 2 URLs
+    fireEvent.click(screen.getByRole('button', { name: /تنزيل وسائط الوحدة ٢/ }));
     await waitFor(() => {
       expect(postMessageMock).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'CACHE_COURSE_MEDIA',
-          urls: expect.arrayContaining(['/media/science/u1/summary-l1.mp3']),
+          urls: expect.arrayContaining(['/media/science/u2/summary-l1.mp3']),
+        }),
+      );
+    });
+    expect(postMessageMock.mock.calls[0]?.[0]?.urls).not.toContain('/media/science/u1/summary-l1.mp3');
+
+    // Full-course offline cache button sends all course URLs
+    fireEvent.click(
+      screen.getByRole('button', { name: /تنزيل وسائط الكورس للمذاكرة بدون نت/ }),
+    );
+    await waitFor(() => {
+      expect(postMessageMock).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          type: 'CACHE_COURSE_MEDIA',
+          urls: expect.arrayContaining([
+            '/media/science/u1/summary-l1.mp3',
+            '/media/science/u2/summary-l1.mp3',
+          ]),
         }),
       );
     });
@@ -312,7 +445,7 @@ describe('Phase 1 Support Views: ReviewClient, ExamClient & ProgressClient', () 
     expect(await getReflectionResponse('sci-p3t1-u1-smoking-stance')).toBe(
       'سأرفض التدخين لحماية رئتي',
     );
-    const restoredSummary = await getCourseProgressSummary(SCIENCE_PREP3_TERM1_PACK);
+    const restoredSummary = await getCourseProgressSummary(multiPack);
     expect(restoredSummary.weakSpots).toHaveLength(1);
   });
 });

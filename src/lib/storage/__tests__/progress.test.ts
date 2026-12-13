@@ -183,6 +183,9 @@ describe('storage/progress Phase 1 CoursePack progress, reflection, SL1: backup 
       'sci-p3t1-u1-l1',
       'sci-p3t1-u1-l2',
       'sci-p3t1-u1-l3',
+      'sci-p3t1-u2-l1',
+      'sci-p3t1-u2-l2',
+      'sci-p3t1-u2-l3',
     ]);
     for (const lessonSummary of Object.values(initial.lessons)) {
       expect((lessonSummary as unknown as { locked?: boolean }).locked).toBeUndefined();

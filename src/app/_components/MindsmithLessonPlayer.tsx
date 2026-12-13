@@ -30,6 +30,7 @@ import type {
   CourseProgressSummary,
   LessonPack,
 } from '@/types/curriculum';
+import { getArabicUnitOrdinal } from './unitUtils';
 
 export interface MindsmithLessonPlayerProps {
   coursePack: CoursePack;
@@ -205,6 +206,16 @@ export function MindsmithLessonPlayer({
   }, [lesson.sections, sectionSearch]);
 
   const isLastSection = activeIndex >= lesson.sections.length - 1;
+  const currentUnitIndex = coursePack.units.findIndex(
+    (u) => u.id === lesson.unitId || u.lessons.some((l) => l.id === lesson.id),
+  );
+  const currentUnit =
+    currentUnitIndex >= 0 ? coursePack.units[currentUnitIndex] : coursePack.units[0];
+  const nextUnit =
+    currentUnitIndex >= 0 ? coursePack.units[currentUnitIndex + 1] : undefined;
+  const nextUnitFirstLesson = nextUnit?.lessons[0];
+  const currentUnitNumber = currentUnit?.number ?? 1;
+  const currentUnitId = currentUnit?.id ?? lesson.unitId;
 
   const sidebarTreeContent = (
     <div className="flex flex-col h-full bg-white border-l border-[#E2ECE9]">
@@ -240,7 +251,7 @@ export function MindsmithLessonPlayer({
       {/* Lesson Title & Overall % Bar */}
       <div className="px-4 py-4 border-b border-[#E2ECE9] space-y-2.5 bg-[#F6FAF9]/60">
         <p className="text-xs font-bold text-[#006E5A]">
-          الدرس {lesson.order} · {lesson.durationMin} دقيقة
+          الوحدة {currentUnitNumber} · الدرس {lesson.order} · {lesson.durationMin} دقيقة
         </p>
         <h2 className="text-base font-bold text-[#163A3A] leading-snug">
           {lesson.title}
@@ -393,7 +404,9 @@ export function MindsmithLessonPlayer({
           {activeSection && (
             <>
               <header className="space-y-1">
-                <p className="text-xs font-bold text-[#006E5A]">{lesson.title}</p>
+                <p className="text-xs font-bold text-[#006E5A]">
+                  الوحدة {currentUnitNumber} · الدرس {lesson.order} — {lesson.title}
+                </p>
                 <h1 className="text-2xl sm:text-[28px] font-bold text-[#163A3A]">
                   {activeSection.title}
                 </h1>
@@ -421,21 +434,53 @@ export function MindsmithLessonPlayer({
               <div className="flex items-center gap-2.5 text-[#006E5A]">
                 <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
                 <h2 className="text-xl font-bold text-[#163A3A]">
-                  أحسنت يا متعلم! أتممت دروس الوحدة الأولى
+                  أحسنت يا متعلم! أتممت دروس الوحدة {getArabicUnitOrdinal(currentUnitNumber)}
                 </h2>
               </div>
               <p className="text-sm sm:text-base text-[#3B5A58]">
-                يمكنك الآن تثبيت المصطلحات والمعادلات عبر البطاقات، أو قياس مستواك في اختبار الوحدة الشامل.
+                {nextUnit && nextUnitFirstLesson
+                  ? `يمكنك الآن تثبيت المصطلحات والمعادلات عبر البطاقات، أو قياس مستواك في اختبار الوحدة، أو الانتقال مباشرة إلى الوحدة ${getArabicUnitOrdinal(nextUnit.number)}.`
+                  : 'يمكنك الآن تثبيت المصطلحات والمعادلات عبر البطاقات، أو قياس مستواك في اختبار الوحدة والاختبار الشامل.'}
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link href="/review" className="orchid-btn-secondary text-sm">
+                {nextUnit && nextUnitFirstLesson && (
+                  <Link
+                    href={`/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(nextUnitFirstLesson.id)}`}
+                    className="orchid-btn-primary text-sm"
+                  >
+                    <span>
+                      ابدأ الوحدة {getArabicUnitOrdinal(nextUnit.number)}: {nextUnit.title}
+                    </span>
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                )}
+                <Link
+                  href={`/review?unit=${encodeURIComponent(currentUnitId)}`}
+                  className="orchid-btn-secondary text-sm"
+                >
                   <Layers className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
                   <span>المراجعة بالبطاقات</span>
                 </Link>
-                <Link href="/exam" className="orchid-btn-primary text-sm">
-                  <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+                <Link
+                  href={`/exam?unit=${encodeURIComponent(currentUnitId)}`}
+                  className={
+                    nextUnit && nextUnitFirstLesson
+                      ? 'orchid-btn-secondary text-sm'
+                      : 'orchid-btn-primary text-sm'
+                  }
+                >
+                  <ClipboardCheck
+                    className={`w-4 h-4 ${nextUnit && nextUnitFirstLesson ? 'text-[#006E5A]' : ''}`}
+                    aria-hidden="true"
+                  />
                   <span>ابدأ اختبار الوحدة</span>
                 </Link>
+                {!nextUnit && coursePack.units.length > 1 && (
+                  <Link href="/exam" className="orchid-btn-secondary text-sm">
+                    <ClipboardCheck className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
+                    <span>الاختبار الشامل للوحدتين</span>
+                  </Link>
+                )}
               </div>
             </section>
           )}

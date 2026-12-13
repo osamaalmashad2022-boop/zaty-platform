@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   Check,
@@ -20,20 +21,61 @@ import type {
   FlashcardItem,
   FlashcardReviewState,
 } from '@/types/curriculum';
+import { buildUnitLessonMap, toArabicDigits } from './unitUtils';
 
 export interface ReviewClientProps {
   coursePack: CoursePack;
   flashcards: FlashcardItem[];
+  initialUnitId?: string;
 }
 
-export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
-  const lessons = coursePack.units[0]?.lessons ?? [];
+function sortCardsByPriority(
+  cards: FlashcardItem[],
+  states: Record<string, FlashcardReviewState>,
+): FlashcardItem[] {
+  const priorityRank = (cardId: string): number => {
+    const state = states[cardId];
+    if (!state) return 1; // unseen
+    if (state.status === 'review_again') return 0; // highest priority
+    return 2; // known
+  };
+
+  return [...cards].sort((a, b) => {
+    const ra = priorityRank(a.id);
+    const rb = priorityRank(b.id);
+    if (ra !== rb) return ra - rb;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export function ReviewClient({
+  coursePack,
+  flashcards,
+  initialUnitId,
+}: ReviewClientProps) {
+  const searchParams = useSearchParams();
+  const unitParam = initialUnitId ?? searchParams?.get('unit') ?? '';
+
+  const units = coursePack.units;
+  const unitLessonMap = useMemo(() => buildUnitLessonMap(units), [units]);
+  const validUnitIds = useMemo(() => new Set(units.map((u) => u.id)), [units]);
+
+  const [selectedUnitId, setSelectedUnitId] = useState<string>(() =>
+    unitParam && units.some((u) => u.id === unitParam) ? unitParam : 'all',
+  );
   const [selectedLessonId, setSelectedLessonId] = useState<string>('all');
   const [flashcardStates, setFlashcardStates] = useState<
     Record<string, FlashcardReviewState>
   >({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    if (unitParam && validUnitIds.has(unitParam)) {
+      setSelectedUnitId(unitParam);
+      setSelectedLessonId('all');
+    }
+  }, [unitParam, validUnitIds]);
 
   useEffect(() => {
     let active = true;
@@ -47,35 +89,69 @@ export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
     };
   }, [coursePack]);
 
+  const cardBelongsToUnit = useMemo(() => {
+    return (card: FlashcardItem, unitId: string): boolean => {
+      if (card.unitId === unitId) return true;
+      return unitLessonMap.get(unitId)?.has(card.lessonId) ?? false;
+    };
+  }, [unitLessonMap]);
+
+  const unitCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const unit of units) {
+      counts.set(
+        unit.id,
+        flashcards.filter((c) => cardBelongsToUnit(c, unit.id)).length,
+      );
+    }
+    return counts;
+  }, [units, flashcards, cardBelongsToUnit]);
+
+  const unitFilteredCards = useMemo(() => {
+    if (selectedUnitId === 'all') return flashcards;
+    return flashcards.filter((c) => cardBelongsToUnit(c, selectedUnitId));
+  }, [flashcards, selectedUnitId, cardBelongsToUnit]);
+
+  const visibleLessons = useMemo(() => {
+    const targetUnits =
+      selectedUnitId === 'all'
+        ? units
+        : units.filter((u) => u.id === selectedUnitId);
+    return targetUnits.flatMap((unit) =>
+      unit.lessons.map((lesson) => ({ unit, lesson })),
+    );
+  }, [units, selectedUnitId]);
+
+  const lessonUnitNumberMap = useMemo(() => {
+    const map = new Map<string, { unitNumber: number; lessonOrder: number }>();
+    for (const unit of units) {
+      for (const lesson of unit.lessons) {
+        map.set(lesson.id, { unitNumber: unit.number, lessonOrder: lesson.order });
+      }
+    }
+    return map;
+  }, [units]);
+
   const orderedCards = useMemo(() => {
     const filtered =
       selectedLessonId === 'all'
-        ? flashcards
-        : flashcards.filter((c) => c.lessonId === selectedLessonId);
+        ? unitFilteredCards
+        : unitFilteredCards.filter((c) => c.lessonId === selectedLessonId);
 
-    const priorityRank = (cardId: string): number => {
-      const state = flashcardStates[cardId];
-      if (!state) return 1; // unseen
-      if (state.status === 'review_again') return 0; // highest priority
-      return 2; // known
-    };
-
-    return [...filtered].sort((a, b) => {
-      const ra = priorityRank(a.id);
-      const rb = priorityRank(b.id);
-      if (ra !== rb) return ra - rb;
-      return a.id.localeCompare(b.id);
-    });
-  }, [flashcards, selectedLessonId, flashcardStates]);
+    return sortCardsByPriority(filtered, flashcardStates);
+  }, [unitFilteredCards, selectedLessonId, flashcardStates]);
 
   useEffect(() => {
     setCurrentIndex(0);
     setFlipped(false);
-  }, [selectedLessonId]);
+  }, [selectedUnitId, selectedLessonId]);
 
   const safeIndex =
     orderedCards.length > 0 ? currentIndex % orderedCards.length : 0;
   const currentCard = orderedCards[safeIndex];
+  const currentCardMeta = currentCard
+    ? lessonUnitNumberMap.get(currentCard.lessonId)
+    : undefined;
 
   const stats = useMemo(() => {
     let known = 0;
@@ -89,6 +165,11 @@ export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
     }
     return { known, reviewAgain, unseen, total: orderedCards.length };
   }, [orderedCards, flashcardStates]);
+
+  const handleSelectUnit = (unitId: string) => {
+    setSelectedUnitId(unitId);
+    setSelectedLessonId('all');
+  };
 
   const handleReviewDecision = async (result: 'known' | 'review_again') => {
     if (!currentCard) return;
@@ -106,19 +187,42 @@ export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
       currentCard.courseId,
     ).catch(() => undefined);
 
-    setFlashcardStates((prev) => ({
-      ...prev,
+    const nextStates: Record<string, FlashcardReviewState> = {
+      ...flashcardStates,
       [currentCard.id]: {
         cardId: currentCard.id,
         status: result,
-        reviewCount: (prev[currentCard.id]?.reviewCount ?? 0) + 1,
+        reviewCount: (flashcardStates[currentCard.id]?.reviewCount ?? 0) + 1,
         lastReviewedAt: Date.now(),
       },
-    }));
+    };
+    setFlashcardStates(nextStates);
 
     setFlipped(false);
     if (orderedCards.length > 1) {
-      setCurrentIndex((prev) => (prev + 1) % orderedCards.length);
+      const filteredPool =
+        selectedLessonId === 'all'
+          ? unitFilteredCards
+          : unitFilteredCards.filter((c) => c.lessonId === selectedLessonId);
+      const nextOrdered = sortCardsByPriority(filteredPool, nextStates);
+      const firstUnseenIdx = nextOrdered.findIndex(
+        (c) => c.id !== currentCard.id && !nextStates[c.id],
+      );
+      if (firstUnseenIdx >= 0) {
+        setCurrentIndex(firstUnseenIdx);
+      } else {
+        const nextReviewAgainIdx = nextOrdered.findIndex(
+          (c) => c.id !== currentCard.id && nextStates[c.id]?.status === 'review_again',
+        );
+        if (nextReviewAgainIdx >= 0) {
+          setCurrentIndex(nextReviewAgainIdx);
+        } else {
+          const prevIdxInNext = nextOrdered.findIndex((c) => c.id === currentCard.id);
+          setCurrentIndex(
+            prevIdxInNext >= 0 ? (prevIdxInNext + 1) % nextOrdered.length : 0,
+          );
+        }
+      }
     }
   };
 
@@ -158,6 +262,48 @@ export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
           </p>
         </header>
 
+        {/* Unit Filter Pills */}
+        {units.length > 0 && (
+          <div
+            role="group"
+            aria-label="تصفية البطاقات حسب الوحدة"
+            className="flex flex-wrap gap-2"
+          >
+            <button
+              type="button"
+              aria-pressed={selectedUnitId === 'all'}
+              onClick={() => handleSelectUnit('all')}
+              className={`min-h-[40px] px-4 rounded-full text-xs sm:text-sm font-bold transition-colors ${
+                selectedUnitId === 'all'
+                  ? 'bg-[#006E5A] text-white'
+                  : 'bg-white border border-[#E2ECE9] text-[#3B5A58] hover:bg-[#E5F1EE]'
+              }`}
+            >
+              كل الوحدات ({flashcards.length})
+            </button>
+
+            {units.map((unit) => {
+              const active = selectedUnitId === unit.id;
+              const count = unitCounts.get(unit.id) ?? 0;
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectUnit(unit.id)}
+                  className={`min-h-[40px] px-4 rounded-full text-xs sm:text-sm font-bold transition-colors ${
+                    active
+                      ? 'bg-[#006E5A] text-white'
+                      : 'bg-white border border-[#E2ECE9] text-[#3B5A58] hover:bg-[#E5F1EE]'
+                  }`}
+                >
+                  الوحدة {toArabicDigits(unit.number)} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Lesson Filter */}
         <div
           role="group"
@@ -174,10 +320,10 @@ export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
                 : 'bg-white border border-[#E2ECE9] text-[#3B5A58] hover:bg-[#E5F1EE]'
             }`}
           >
-            الكل ({flashcards.length})
+            الكل ({unitFilteredCards.length})
           </button>
 
-          {lessons.map((lesson) => {
+          {visibleLessons.map(({ unit, lesson }) => {
             const active = selectedLessonId === lesson.id;
             return (
               <button
@@ -185,13 +331,13 @@ export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedLessonId(lesson.id)}
-                className={`min-h-[42px] px-4 rounded-lg text-sm font-bold transition-colors ${
+                className={`min-h-[42px] px-3.5 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
                   active
                     ? 'bg-[#006E5A] text-white'
                     : 'bg-white border border-[#E2ECE9] text-[#3B5A58] hover:bg-[#E5F1EE]'
                 }`}
               >
-                الدرس {lesson.order}
+                و{unit.number} · د{lesson.order}: {lesson.title}
               </button>
             );
           })}
@@ -200,9 +346,12 @@ export function ReviewClient({ coursePack, flashcards }: ReviewClientProps) {
         {/* 3D Flip Card Stage */}
         {currentCard ? (
           <section className="max-w-2xl mx-auto space-y-4">
-            <div className="flex items-center justify-between text-xs font-bold text-[#3B5A58]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#3B5A58]">
               <span>
                 بطاقة {safeIndex + 1} من {orderedCards.length}
+                {currentCardMeta
+                  ? ` · الوحدة ${toArabicDigits(currentCardMeta.unitNumber)} · الدرس ${toArabicDigits(currentCardMeta.lessonOrder)}`
+                  : ''}
               </span>
               {currentCard.sectionId && (
                 <Link

@@ -7,7 +7,7 @@
  * 3. <= 64-char ASCII IDs & uniqueness across courses, units, lessons, sections, tiles, flashcards, exam items, rubrics
  * 4. AGENTS.md Known-to-Unknown ordering, Worked-Example Fading, and SPEC §6 scientific accuracy
  * 5. >= 25-char diagnostic feedback, >= 15 exam items covering all 3 lessons & mcq/matching/sorting
- * 6. Presence & size (< 25 MB) of all referenced Phase 1 media assets in public/media/science/u1/
+ * 6. Presence & size (< 25 MB) of all referenced Science media assets in public/media/science/u1/ and u2/
  */
 
 import fs from 'node:fs';
@@ -292,8 +292,8 @@ for (const [key, rubric] of Object.entries(COURSE_RUBRICS)) {
 // 4. Pedagogical Known-to-Unknown & Scientific Accuracy Invariants
 // ---------------------------------------------------------------------------
 const lessons = getAllLessons('prep3-term1-science');
-assert(lessons.length === 3, `Expected 3 lessons, found ${lessons.length}`);
-const [l1, l2, l3] = lessons;
+assert(lessons.length === 6, `Expected 6 lessons across Unit 1 & Unit 2, found ${lessons.length}`);
+const [l1, l2, l3, u2l1, u2l2, u2l3] = lessons;
 
 const l1s1 = l1.sections[0];
 const openingRef = l1s1.tiles.find(
@@ -354,11 +354,57 @@ assert(l1Str.includes('الرمل الجاف'), 'Missing dry sand sodium fire sa
 assert(l2Str.includes('مثلث الاحتراق'), 'Missing مثلث الاحتراق term in L2');
 assert(l3Str.includes('البولونيوم-٢١٠'), 'Missing Polonium-210 in L3');
 
+// Unit 2 Known-to-Unknown & Scientific Accuracy Invariants
+const u2l1s3 = u2l1.sections.find((s) => s.id === 'sci-p3t1-u2-l1-s3');
+const u2l1s3TeachIdx = u2l1s3.tiles.findIndex(
+  (t) => t.type === 'richText' && t.data.body.includes('I = \\frac{Q}{t}'),
+);
+const u2l1s3SaIdx = u2l1s3.tiles.findIndex((t) => t.type === 'shortAnswer');
+const u2l1s3McqIdx = u2l1s3.tiles.findIndex((t) => t.type === 'mcqQuestion');
+assert(
+  u2l1s3TeachIdx >= 0 && u2l1s3SaIdx > u2l1s3TeachIdx && u2l1s3McqIdx > u2l1s3TeachIdx,
+  'Known-to-Unknown violation in U2-L1-S3: current exercises must follow I = Q/t explanation',
+);
+
+const u2l1s4 = u2l1.sections.find((s) => s.id === 'sci-p3t1-u2-l1-s4');
+const u2l1s4TeachIdx = u2l1s4.tiles.findIndex(
+  (t) => t.type === 'richText' && t.data.body.includes('V = \\frac{W}{Q}'),
+);
+const u2l1s4SortIdx = u2l1s4.tiles.findIndex((t) => t.type === 'sortingBuckets');
+const u2l1s4McqIdx = u2l1s4.tiles.findIndex((t) => t.type === 'mcqQuestion');
+assert(
+  u2l1s4TeachIdx >= 0 && u2l1s4SortIdx > u2l1s4TeachIdx && u2l1s4McqIdx > u2l1s4TeachIdx,
+  'Known-to-Unknown violation in U2-L1-S4: voltage exercises must follow V = W/Q explanation',
+);
+
+const u2l1s7 = u2l1.sections.find((s) => s.id === 'sci-p3t1-u2-l1-s7');
+const u2l1s7SymIdx = u2l1s7.tiles.findIndex((t) => t.id === 'u2-l1-s7-symbols-table');
+const u2l1s7MatchIdx = u2l1s7.tiles.findIndex((t) => t.type === 'matchingPairs');
+const u2l1s7McqIdx = u2l1s7.tiles.findIndex((t) => t.type === 'mcqQuestion');
+assert(
+  u2l1s7SymIdx >= 0 && u2l1s7MatchIdx > u2l1s7SymIdx && u2l1s7McqIdx > u2l1s7SymIdx,
+  'Known-to-Unknown violation in U2-L1-S7: symbol matching & questions must follow circuit symbols table',
+);
+
+const u2l1Str = JSON.stringify(u2l1);
+const u2l2Str = JSON.stringify(u2l2);
+const u2l3Str = JSON.stringify(u2l3);
+assert(
+  !JSON.stringify(u2l1.sections.slice(1)).includes('قانون أوم'),
+  'Known-to-Unknown violation: Ohm law mentioned in U2-L1 sections before U2-L2',
+);
+assert(u2l1Str.includes('مثال محلول') && u2l1Str.includes('أكمل الحل'), 'Missing Worked-Example Fading in U2-L1');
+assert(u2l2Str.includes('مثال محلول') && u2l2Str.includes('أكمل الحل'), 'Missing Worked-Example Fading in U2-L2');
+assert(u2l3Str.includes('مثال محلول') && u2l3Str.includes('أكمل التفسير'), 'Missing Worked-Example Fading in U2-L3');
+assert(u2l1Str.includes('1093') && u2l1Str.includes('التنجستين') && u2l1Str.includes('الاتجاه الاصطلاحي'), 'Missing U2-L1 textbook accuracy terms');
+assert(u2l2Str.includes('منظم ضربات القلب') && u2l2Str.includes('أكبر قيمة') && u2l2Str.includes('8.14'), 'Missing U2-L2 textbook accuracy terms');
+assert(u2l3Str.includes('هانز أورستد') && u2l3Str.includes('الحديد المطاوع') && u2l3Str.includes('عزم الازدواج') && u2l3Str.includes('دون فقد يُذكر'), 'Missing U2-L3 textbook accuracy terms');
+
 // ---------------------------------------------------------------------------
-// 5. Exam Bank (>= 15 items, all 3 lessons & mcq/matching/sorting, >= 25-char feedback)
+// 5. Exam Bank (36 items across Unit 1 & Unit 2, all 6 lessons & mcq/matching/sorting, >= 25-char feedback)
 // ---------------------------------------------------------------------------
 const examBank = getExamBankForCourse('prep3-term1-science');
-assert(examBank.length >= 15, `Exam bank has ${examBank.length} items; expected >= 15`);
+assert(examBank.length === 36, `Exam bank has ${examBank.length} items; expected 36`);
 
 const examKinds = new Set(examBank.map((q) => q.kind));
 for (const k of ['mcq', 'matching', 'sorting']) {
@@ -366,7 +412,14 @@ for (const k of ['mcq', 'matching', 'sorting']) {
 }
 
 const examLessons = new Set(examBank.map((q) => q.lessonId));
-for (const lid of ['sci-p3t1-u1-l1', 'sci-p3t1-u1-l2', 'sci-p3t1-u1-l3']) {
+for (const lid of [
+  'sci-p3t1-u1-l1',
+  'sci-p3t1-u1-l2',
+  'sci-p3t1-u1-l3',
+  'sci-p3t1-u2-l1',
+  'sci-p3t1-u2-l2',
+  'sci-p3t1-u2-l3',
+]) {
   assert(examLessons.has(lid), `Exam bank missing questions for lesson ${lid}`);
 }
 
@@ -400,27 +453,30 @@ for (const q of examBank) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Media Assets in public/media/science/u1/
+// 6. Media Assets in public/media/science/u1/ and public/media/science/u2/ (52 total)
 // ---------------------------------------------------------------------------
 const declaredAssets = new Set(getCourseMediaAssets('prep3-term1-science'));
+assert(declaredAssets.size === 52, `Expected 52 declared media assets across u1 & u2, found ${declaredAssets.size}`);
 for (const ref of referencedMedia) {
   assert(declaredAssets.has(ref), `Media asset ${ref} referenced in tiles but missing from lesson.mediaAssets`);
 }
 
-const u1MediaDir = path.join(ROOT, 'public/media/science/u1');
-if (fs.existsSync(u1MediaDir)) {
-  for (const name of fs.readdirSync(u1MediaDir)) {
-    const relAsset = `science/u1/${name}`;
-    assert(
-      declaredAssets.has(relAsset),
-      `Media asset public/media/${relAsset} exists on disk but is missing from lesson.mediaAssets`,
-    );
+for (const unitFolder of ['u1', 'u2']) {
+  const unitMediaDir = path.join(ROOT, 'public/media/science', unitFolder);
+  if (fs.existsSync(unitMediaDir)) {
+    for (const name of fs.readdirSync(unitMediaDir)) {
+      const relAsset = `science/${unitFolder}/${name}`;
+      assert(
+        declaredAssets.has(relAsset),
+        `Media asset public/media/${relAsset} exists on disk but is missing from lesson.mediaAssets`,
+      );
+    }
   }
 }
 
 for (const relAsset of declaredAssets) {
   const fullPath = path.join(ROOT, 'public/media', relAsset);
-  assert(fs.existsSync(fullPath), `Missing Phase 1 media asset on disk: public/media/${relAsset}`);
+  assert(fs.existsSync(fullPath), `Missing Science media asset on disk: public/media/${relAsset}`);
   if (fs.existsSync(fullPath)) {
     const stat = fs.statSync(fullPath);
     assert(stat.size > 0, `Empty media asset: public/media/${relAsset}`);

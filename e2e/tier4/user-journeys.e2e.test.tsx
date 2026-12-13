@@ -154,7 +154,7 @@ describe('Tier 4 — Real-World End-to-End Science Learner Journeys', () => {
     const sw = createSwHarness({
       origin: window.location.origin,
       initialCaches: {
-        'zaty-media-v3': {
+        'zaty-media-v4': {
           '/media/science/u1/summary-l2.mp3': new Response('OFFLINE_SCI_AUDIO_12345', {
             status: 200,
             headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': '23' },

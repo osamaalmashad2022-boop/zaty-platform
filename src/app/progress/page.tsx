@@ -15,7 +15,7 @@ import { ProgressClient } from '@/app/_components/ProgressClient';
 const PROGRESS_URL = canonicalUrl('/progress');
 const PROGRESS_TITLE = 'حفظ التقدم والأوفلاين';
 const PROGRESS_DESCRIPTION =
-  'سجل إنجاز المتعلم في الوحدة الأولى للعلوم وتصدير واستيراد النسخ الاحتياطية (SL1:) وتنزيل الوسائط للمذاكرة بدون إنترنت.';
+  'سجل إنجاز المتعلم في وحدتي العلوم (التفاعلات الكيميائية، والكهربية والمغناطيسية) وتصدير واستيراد النسخ الاحتياطية (SL1:) وتنزيل الوسائط للمذاكرة بدون إنترنت.';
 
 export const metadata: Metadata = {
   title: PROGRESS_TITLE,

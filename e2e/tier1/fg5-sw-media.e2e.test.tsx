@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand & Range 206', () => {
+describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand & Range 206', () => {
   beforeEach(async () => {
     await resetBrowserState();
   });
@@ -25,13 +25,15 @@ describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand
     await cleanupBrowserState();
   });
 
-  it('T1.5.1: sw.js install precaches Phase 1 Science routes & Skulpt without heavy audio, and activate cleans legacy caches', async () => {
+  it('T1.5.1: sw.js install precaches Unit 1 & Unit 2 Science routes & Skulpt without heavy audio, and activate cleans legacy caches', async () => {
     const harness = createSwHarness({
       initialCaches: {
         'ict-prep3-media-v1': { '/media/legacy.mp4': new Response('legacy') },
         'ict-prep3-media-v2': { '/media/old.mp4': new Response('old') },
         'ict-prep3-shell-v2': { '/': new Response('old-shell') },
-        'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('current') },
+        'zaty-shell-v3': { '/': new Response('old-v3-shell') },
+        'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('old-v3-media') },
+        'zaty-media-v4': { '/media/science/u1/summary-l1.mp3': new Response('current') },
       },
       fetchImpl: async () => new Response('shell-asset', { status: 200 }),
     });
@@ -42,17 +44,25 @@ describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand
     expect(harness.storeMap.has('ict-prep3-media-v1')).toBe(false);
     expect(harness.storeMap.has('ict-prep3-media-v2')).toBe(false);
     expect(harness.storeMap.has('ict-prep3-shell-v2')).toBe(false);
-    expect(harness.storeMap.has('zaty-media-v3')).toBe(true);
-    expect(harness.storeMap.has('zaty-shell-v3')).toBe(true);
+    expect(harness.storeMap.has('zaty-shell-v3')).toBe(false);
+    expect(harness.storeMap.has('zaty-media-v3')).toBe(false);
+    expect(harness.storeMap.has('zaty-media-v4')).toBe(true);
+    expect(harness.storeMap.has('zaty-shell-v4')).toBe(true);
 
-    const shellKeys = Array.from(harness.storeMap.get('zaty-shell-v3')!.entries.keys());
+    const shellKeys = Array.from(harness.storeMap.get('zaty-shell-v4')!.entries.keys());
     expect(
       shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u1-l1')),
+    ).toBe(true);
+    expect(
+      shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u2-l1')),
+    ).toBe(true);
+    expect(
+      shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u2-l3')),
     ).toBe(true);
     expect(shellKeys.some((u) => /\.mp3$/i.test(u))).toBe(false);
   });
 
-  it('T1.5.2: CACHE_COURSE_MEDIA caches same-origin /media/science/* and cross-origin R2 URLs under zaty-media-v3', async () => {
+  it('T1.5.2: CACHE_COURSE_MEDIA caches same-origin /media/science/* and cross-origin R2 URLs under zaty-media-v4', async () => {
     const r2Url = 'https://cdn-r2.zaty.example/science/u1/summary-l1.mp3';
     const localUrl = '/media/science/u1/summary-l1.vtt';
 
@@ -78,7 +88,7 @@ describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand
       urls: [r2Url, localUrl],
     });
 
-    const mediaStore = harness.storeMap.get('zaty-media-v3');
+    const mediaStore = harness.storeMap.get('zaty-media-v4');
     expect(mediaStore?.entries.has(r2Url)).toBe(true);
     expect(mediaStore?.entries.has(localUrl)).toBe(true);
   });
@@ -89,7 +99,7 @@ describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand
       origin: 'http://localhost',
       onLine: false,
       initialCaches: {
-        'zaty-media-v3': {
+        'zaty-media-v4': {
           [r2Url]: new Response('0123456789ABCDE', {
             status: 200,
             headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': '15' },
@@ -108,7 +118,7 @@ describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand
     expect(await res.response?.text()).toBe('01234');
   });
 
-  it('T1.5.4: ProgressClient Cache-on-demand button caches all Unit 1 media into zaty-media-v3 and serves offline', async () => {
+  it('T1.5.4: ProgressClient Cache-on-demand button caches all Science media into zaty-media-v4 and serves offline', async () => {
     const harness = createSwHarness({
       origin: window.location.origin,
       fetchImpl: async () =>
@@ -123,7 +133,7 @@ describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand
       render(<ProgressClient coursePack={SCIENCE_PREP3_TERM1_PACK} />);
 
       const dlBtn = await screen.findByRole('button', {
-        name: /تنزيل وسائط الوحدة للمذاكرة بدون نت/,
+        name: /تنزيل وسائط الكورس للمذاكرة بدون نت/,
       });
       fireEvent.click(dlBtn);
 
@@ -134,7 +144,7 @@ describe('Tier 1 — FG5: PWA Service Worker v3 (zaty-media-v3), Cache-on-Demand
       });
       await harness.flushSwMessages();
 
-      const store = harness.storeMap.get('zaty-media-v3');
+      const store = harness.storeMap.get('zaty-media-v4');
       expect(store).toBeDefined();
       expect(store?.entries.has('/media/science/u1/summary-l1.mp3')).toBe(true);
       expect(store?.entries.has('/media/science/u1/cover-l1.png')).toBe(true);

@@ -29,7 +29,7 @@ const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u062
 const LOOKBEHIND_POSITIVE = '(' + '?<=';
 const LOOKBEHIND_NEGATIVE = '(' + '?<!';
 
-const LOCKED_PHASE1_MEDIA_FILES = [
+const LOCKED_SCIENCE_MEDIA_FILES = [
   'science/u1/cover-l1.png',
   'science/u1/cover-l2.png',
   'science/u1/cover-l3.png',
@@ -55,6 +55,33 @@ const LOCKED_PHASE1_MEDIA_FILES = [
   'science/u1/video-l2.vtt',
   'science/u1/video-l3.mp4',
   'science/u1/video-l3.vtt',
+  'science/u2/cover-l1.png',
+  'science/u2/cover-l2.png',
+  'science/u2/cover-l3.png',
+  'science/u2/fig-u2-l1-circuit-symbols.png',
+  'science/u2/fig-u2-l1-cells-series-parallel.png',
+  'science/u2/fig-u2-l2-ohms-law-circuit.png',
+  'science/u2/fig-u2-l2-energy-cost.png',
+  'science/u2/fig-u2-l3-electromagnet-bell.png',
+  'science/u2/fig-u2-l3-motor-generator.png',
+  'science/u2/infographic-l1.png',
+  'science/u2/infographic-l2.png',
+  'science/u2/infographic-l3.png',
+  'science/u2/mindmap-l1.png',
+  'science/u2/mindmap-l2.png',
+  'science/u2/mindmap-l3.png',
+  'science/u2/summary-l1.mp3',
+  'science/u2/summary-l1.vtt',
+  'science/u2/summary-l2.mp3',
+  'science/u2/summary-l2.vtt',
+  'science/u2/summary-l3.mp3',
+  'science/u2/summary-l3.vtt',
+  'science/u2/video-l1.mp4',
+  'science/u2/video-l1.vtt',
+  'science/u2/video-l2.mp4',
+  'science/u2/video-l2.vtt',
+  'science/u2/video-l3.mp4',
+  'science/u2/video-l3.vtt',
 ];
 
 function walkFiles(dir: string, exts: ReadonlySet<string>): string[] {
@@ -72,7 +99,7 @@ function walkFiles(dir: string, exts: ReadonlySet<string>): string[] {
   return out;
 }
 
-describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS.md Audits', () => {
+describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENTS.md Audits', () => {
   it('exposes the dynamic multi-subject topology and lookup helpers accurately', () => {
     expect(PLATFORM_BRAND.nameAr).toBe('ذاتي');
     expect(PLATFORM_BRAND.nameEn).toBe('Zaty');
@@ -83,8 +110,9 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
     expect(scienceManifest).toMatchObject({
       id: 'prep3-term1-science',
       status: 'available',
-      unitsCount: 1,
-      lessonsCount: 3,
+      unitsCount: 2,
+      lessonsCount: 6,
+      quizCount: 36,
       packId: 'prep3-term1-science',
     });
 
@@ -101,24 +129,35 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
 
     const units = getAllUnits(ACTIVE_PHASE1_COURSE_ID);
     const lessons = getAllLessons(ACTIVE_PHASE1_COURSE_ID);
-    expect(units).toHaveLength(1);
-    expect(lessons).toHaveLength(3);
+    expect(units).toHaveLength(2);
+    expect(lessons).toHaveLength(6);
     expect(lessons.map((l) => l.id)).toEqual([
       'sci-p3t1-u1-l1',
       'sci-p3t1-u1-l2',
       'sci-p3t1-u1-l3',
+      'sci-p3t1-u2-l1',
+      'sci-p3t1-u2-l2',
+      'sci-p3t1-u2-l3',
     ]);
 
     expect(getLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')?.order).toBe(1);
     expect(getLessonById('sci-p3t1-u1-l2')?.order).toBe(2);
+    expect(getLessonById('sci-p3t1-u2-l1')?.order).toBe(1);
     expect(getNextLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')?.id).toBe('sci-p3t1-u1-l2');
-    expect(getNextLessonPack('prep3-term1-science', 'sci-p3t1-u1-l3')).toBeUndefined();
+    expect(getNextLessonPack('prep3-term1-science', 'sci-p3t1-u1-l3')?.id).toBe('sci-p3t1-u2-l1');
+    expect(getNextLessonPack('prep3-term1-science', 'sci-p3t1-u2-l3')).toBeUndefined();
     expect(getPreviousLessonPack('prep3-term1-science', 'sci-p3t1-u1-l1')).toBeUndefined();
     expect(getPreviousLessonPack('prep3-term1-science', 'sci-p3t1-u1-l2')?.id).toBe(
       'sci-p3t1-u1-l1',
     );
-    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(20);
+    expect(getPreviousLessonPack('prep3-term1-science', 'sci-p3t1-u2-l2')?.id).toBe(
+      'sci-p3t1-u2-l1',
+    );
+    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(43);
     expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u1-l1').length).toBeGreaterThanOrEqual(6);
+    expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u2-l1')).toHaveLength(8);
+    expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u2-l2')).toHaveLength(8);
+    expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u2-l3')).toHaveLength(7);
   });
 
   it('enforces ASCII <= 64 char namespaced IDs and global uniqueness across CoursePack, Flashcards, ExamBank & Rubrics', () => {
@@ -287,11 +326,64 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
     expect(l1.sections.some((s) => s.tiles.some((t) => t.type === 'sortingBuckets'))).toBe(true);
     expect(l1.sections.some((s) => s.tiles.some((t) => t.type === 'matchingPairs'))).toBe(true);
     expect(l1.sections[4].tiles.some((t) => t.type === 'shortAnswer' && t.data.prompt.includes('اكتب المعادلة'))).toBe(true);
+
+    // 6. Unit 2 Known-to-Unknown, Worked-Example Fading, and Textbook Accuracy Invariants
+    const u2l1 = getLessonPack('prep3-term1-science', 'sci-p3t1-u2-l1')!;
+    const u2l2 = getLessonPack('prep3-term1-science', 'sci-p3t1-u2-l2')!;
+    const u2l3 = getLessonPack('prep3-term1-science', 'sci-p3t1-u2-l3')!;
+
+    const u2l1s3 = u2l1.sections[2];
+    expect(u2l1s3.id).toBe('sci-p3t1-u2-l1-s3');
+    const iFormulaIdx = u2l1s3.tiles.findIndex(
+      (t) => t.type === 'richText' && t.data.body.includes('I = \\frac{Q}{t}'),
+    );
+    expect(iFormulaIdx).toBeGreaterThanOrEqual(0);
+    expect(u2l1s3.tiles.findIndex((t) => t.type === 'shortAnswer')).toBeGreaterThan(iFormulaIdx);
+    expect(u2l1s3.tiles.findIndex((t) => t.type === 'mcqQuestion')).toBeGreaterThan(iFormulaIdx);
+
+    const u2l1s4 = u2l1.sections[3];
+    expect(u2l1s4.id).toBe('sci-p3t1-u2-l1-s4');
+    const vFormulaIdx = u2l1s4.tiles.findIndex(
+      (t) => t.type === 'richText' && t.data.body.includes('V = \\frac{W}{Q}'),
+    );
+    expect(vFormulaIdx).toBeGreaterThanOrEqual(0);
+    expect(u2l1s4.tiles.findIndex((t) => t.type === 'sortingBuckets')).toBeGreaterThan(vFormulaIdx);
+    expect(u2l1s4.tiles.findIndex((t) => t.type === 'mcqQuestion')).toBeGreaterThan(vFormulaIdx);
+
+    const u2l1s7 = u2l1.sections[6];
+    expect(u2l1s7.id).toBe('sci-p3t1-u2-l1-s7');
+    const symTableIdx = u2l1s7.tiles.findIndex((t) => t.id === 'u2-l1-s7-symbols-table');
+    expect(symTableIdx).toBeGreaterThanOrEqual(0);
+    expect(u2l1s7.tiles.findIndex((t) => t.type === 'matchingPairs')).toBeGreaterThan(symTableIdx);
+    expect(u2l1s7.tiles.findIndex((t) => t.type === 'mcqQuestion')).toBeGreaterThan(symTableIdx);
+
+    const u2l1Text = JSON.stringify(u2l1);
+    const u2l2Text = JSON.stringify(u2l2);
+    const u2l3Text = JSON.stringify(u2l3);
+    expect(JSON.stringify(u2l1.sections.slice(1))).not.toContain('قانون أوم');
+    expect(u2l1Text).toContain('مثال محلول');
+    expect(u2l1Text).toContain('أكمل الحل');
+    expect(u2l1Text).toContain('1093');
+    expect(u2l1Text).toContain('التنجستين');
+    expect(u2l1Text).toContain('الاتجاه الاصطلاحي');
+
+    expect(u2l2Text).toContain('مثال محلول');
+    expect(u2l2Text).toContain('أكمل الحل');
+    expect(u2l2Text).toContain('أكبر قيمة');
+    expect(u2l2Text).toContain('منظم ضربات القلب');
+    expect(u2l2Text).toContain('8.14');
+
+    expect(u2l3Text).toContain('مثال محلول');
+    expect(u2l3Text).toContain('أكمل التفسير');
+    expect(u2l3Text).toContain('هانز أورستد');
+    expect(u2l3Text).toContain('الحديد المطاوع');
+    expect(u2l3Text).toContain('عزم الازدواج');
+    expect(u2l3Text).toContain('دون فقد يُذكر');
   });
 
-  it('has >= 15 objective examBank items spanning all 3 lessons & mcq/matching/sorting with >= 25-char diagnostic feedback', () => {
+  it('has 36 objective examBank items spanning all 6 lessons across Unit 1 & Unit 2 with >= 25-char diagnostic feedback', () => {
     const examBank = getExamBankForCourse('prep3-term1-science');
-    expect(examBank.length).toBeGreaterThanOrEqual(15);
+    expect(examBank).toHaveLength(36);
 
     const kinds = new Set(examBank.map((q) => q.kind));
     expect(kinds.has('mcq')).toBe(true);
@@ -300,7 +392,14 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
 
     const lessonsCovered = new Set(examBank.map((q) => q.lessonId));
     expect(lessonsCovered).toEqual(
-      new Set(['sci-p3t1-u1-l1', 'sci-p3t1-u1-l2', 'sci-p3t1-u1-l3']),
+      new Set([
+        'sci-p3t1-u1-l1',
+        'sci-p3t1-u1-l2',
+        'sci-p3t1-u1-l3',
+        'sci-p3t1-u2-l1',
+        'sci-p3t1-u2-l2',
+        'sci-p3t1-u2-l3',
+      ]),
     );
 
     const validSectionsByLesson = new Map<string, Set<string>>();
@@ -385,11 +484,11 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
     }
     expect(learnerTermCount).toBeGreaterThanOrEqual(20);
 
-    const vttFiles = walkFiles(
-      path.resolve(process.cwd(), 'public/media/science/u1'),
-      new Set(['.vtt']),
-    );
-    expect(vttFiles).toHaveLength(6);
+    const vttFiles = [
+      ...walkFiles(path.resolve(process.cwd(), 'public/media/science/u1'), new Set(['.vtt'])),
+      ...walkFiles(path.resolve(process.cwd(), 'public/media/science/u2'), new Set(['.vtt'])),
+    ];
+    expect(vttFiles).toHaveLength(12);
     for (const file of vttFiles) {
       const text = fs.readFileSync(file, 'utf8');
       expect(text, `Banned term found in VTT ${file}`).not.toMatch(BANNED_TERM_RE);
@@ -406,12 +505,12 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
     }
   });
 
-  it('has all 25 locked Phase 1 Science media files present on disk and declared consistently', () => {
+  it('has all 52 Science media files (25 Unit 1 + 27 Unit 2) present on disk and declared consistently', () => {
     const declaredAssets = getCourseMediaAssets('prep3-term1-science');
-    expect(new Set(declaredAssets)).toEqual(new Set(LOCKED_PHASE1_MEDIA_FILES));
+    expect(new Set(declaredAssets)).toEqual(new Set(LOCKED_SCIENCE_MEDIA_FILES));
 
     for (const lesson of getAllLessons('prep3-term1-science')) {
-      expect(LOCKED_PHASE1_MEDIA_FILES).toContain(lesson.coverImage);
+      expect(LOCKED_SCIENCE_MEDIA_FILES).toContain(lesson.coverImage);
       for (const section of lesson.sections) {
         for (const tile of section.tiles) {
           if (tile.type === 'imageTile') {
@@ -429,13 +528,15 @@ describe('Zaty Phase 1 Multi-Subject Catalog, Science Unit 1 Curriculum & AGENTS
       }
     }
 
-    const mediaDir = path.resolve(process.cwd(), 'public/media/science/u1');
-    const diskFiles = fs.readdirSync(mediaDir).map((name) => `science/u1/${name}`);
-    expect(new Set(diskFiles)).toEqual(new Set(LOCKED_PHASE1_MEDIA_FILES));
+    const diskFiles = [
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u1')).map((name) => `science/u1/${name}`),
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u2')).map((name) => `science/u2/${name}`),
+    ];
+    expect(new Set(diskFiles)).toEqual(new Set(LOCKED_SCIENCE_MEDIA_FILES));
 
-    for (const relPath of LOCKED_PHASE1_MEDIA_FILES) {
+    for (const relPath of LOCKED_SCIENCE_MEDIA_FILES) {
       const fullPath = path.resolve(process.cwd(), 'public/media', relPath);
-      expect(fs.existsSync(fullPath), `Missing Phase 1 media file: ${fullPath}`).toBe(true);
+      expect(fs.existsSync(fullPath), `Missing Science media file: ${fullPath}`).toBe(true);
       const stat = fs.statSync(fullPath);
       expect(stat.size).toBeGreaterThan(0);
       expect(stat.size).toBeLessThan(25 * 1024 * 1024);
