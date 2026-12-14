@@ -342,6 +342,45 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       }),
     ).rejects.toThrow(/codeView.*codeLab/i);
 
+    // Rejects out-of-order fillLine -> scaffolded -> fillLine fading
+    const badFillOrder = makeSampleValidLesson();
+    badFillOrder.sections[0]!.tiles.splice(
+      5,
+      0,
+      {
+        id: 'ict-t-u1-l1-s1-cl-scaff',
+        type: 'codeLab',
+        data: {
+          mode: 'scaffolded',
+          prompt: 'أكمل الشرط',
+          starterCode: 'x = 4\nif ___:\n    print("even")',
+          solutionCode: 'x = 4\nif x % 2 == 0:\n    print("even")',
+          checks: [{ id: 'c1', stdin: [], expectedOutputRegex: 'even' }],
+          hint: 'استخدم باقي القسمة % 2',
+        },
+      },
+      {
+        id: 'ict-t-u1-l1-s1-cl-fill-late',
+        type: 'codeLab',
+        data: {
+          mode: 'fillLine',
+          prompt: 'إكمال متأخر بعد scaffolded',
+          starterCode: 'print(___)',
+          solutionCode: 'print(10)',
+          checks: [{ id: 'c1', stdin: [], expectedOutputRegex: '10' }],
+          hint: 'اطبع 10',
+        },
+      },
+    );
+    await expect(
+      verifyIctLessonContract(badFillOrder, {
+        order: 1,
+        forbiddenRegexes: [],
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/fillLine codeLab must precede scaffolded codeLab/i);
+
     // Rejects forbidden keyword (e.g. elif) in quickChips or code
     const badKeyword = makeSampleValidLesson();
     const clFill = badKeyword.sections[0]!.tiles[4]!;

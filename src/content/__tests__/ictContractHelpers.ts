@@ -303,7 +303,11 @@ function assertWorkedExampleFading(lesson: LessonPack): void {
     .filter((e) => e.tile.data.mode === 'freeRun')
     .map((e) => e.globalIdx);
 
-  if (fillIndices.length > 0 && scaffoldIndices.length > 0 && fillIndices[0]! > scaffoldIndices[0]!) {
+  if (
+    fillIndices.length > 0 &&
+    scaffoldIndices.length > 0 &&
+    fillIndices[fillIndices.length - 1]! > scaffoldIndices[0]!
+  ) {
     throw new Error(
       `Worked-Example Fading violation in ${lesson.id}: fillLine codeLab must precede scaffolded codeLab`,
     );
