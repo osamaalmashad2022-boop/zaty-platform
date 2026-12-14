@@ -235,6 +235,32 @@ describe('Phase 1 & Unit 2 Mindsmith UI: LibraryClient & MindsmithLessonPlayer',
     expect(listBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('renders Orchid fallback banner without broken img tags when lesson coverImage is empty', async () => {
+    const firstUnit = SCIENCE_PREP3_TERM1_PACK.units[0]!;
+    const pack: CoursePack = {
+      ...SCIENCE_PREP3_TERM1_PACK,
+      units: [
+        {
+          ...firstUnit,
+          lessons: firstUnit.lessons.map((lesson, idx) =>
+            idx === 0 ? { ...lesson, coverImage: '' } : lesson,
+          ),
+        },
+        ...SCIENCE_PREP3_TERM1_PACK.units.slice(1),
+      ],
+    };
+
+    const { container } = render(<LibraryClient coursePack={pack} />);
+
+    const totalLessons = pack.units.reduce((sum, unit) => sum + unit.lessons.length, 0);
+
+    await waitFor(() => {
+      expect(screen.getByText('و١ · الدرس 1')).toBeInTheDocument();
+    });
+    expect(container.querySelectorAll('img[src=""]').length).toBe(0);
+    expect(container.querySelectorAll('img').length).toBe(totalLessons - 1);
+  });
+
   it('renders MindsmithLessonPlayer standalone with unit badge, open section navigation, SVG progress rings, and ?section= deep link', async () => {
     const l1 = SCIENCE_PREP3_TERM1_PACK.units[0]!.lessons[0]!;
     mockPathname = `/lesson/prep3-term1-science/${l1.id}`;

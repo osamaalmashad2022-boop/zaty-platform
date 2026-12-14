@@ -474,11 +474,23 @@ function LibraryClientContent({
                                 : 'aspect-[1.7/1] w-full'
                             }`}
                           >
-                            <img
-                              src={coverSrc}
-                              alt={lesson.title}
-                              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                            />
+                            {coverSrc ? (
+                              <img
+                                src={coverSrc}
+                                alt={lesson.title}
+                                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                              />
+                            ) : (
+                              <div
+                                aria-hidden="true"
+                                className="w-full h-full relative flex items-center justify-center bg-gradient-to-br from-[#163A3A] via-[#1C4847] to-[#006E5A]/80"
+                              >
+                                <div className="absolute inset-x-0 bottom-0 h-1 bg-[#E14B63]" />
+                                <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-white/90 group-hover:scale-105 transition-transform duration-300">
+                                  <BookOpen className="w-6 h-6" aria-hidden="true" />
+                                </div>
+                              </div>
+                            )}
                             <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#163A3A]/85 text-white text-xs font-bold backdrop-blur-xs">
                               و{unitArNum} · الدرس {lesson.order}
                             </span>
