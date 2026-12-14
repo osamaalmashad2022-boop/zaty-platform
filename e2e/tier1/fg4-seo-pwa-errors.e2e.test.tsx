@@ -13,7 +13,7 @@ import manifest from '@/app/manifest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { OG_IMAGE_ALT, OG_IMAGE_PATH, SITE_URL } from '@/constants/seo';
-import { getAllLessons } from '@/content';
+import { getAllCoursePacks, getAllLessons } from '@/content';
 
 vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
@@ -55,22 +55,29 @@ describe('Tier 1 — FG4: Phase 1 SEO, OG, PWA Manifest, Robots/Sitemap & Error 
     expect(OG_IMAGE_PATH).toBe('/opengraph-image.png');
   });
 
-  it('T1.4.2: lesson/[courseId]/[lessonId] generateMetadata exports /opengraph-image.png & canonical URL for Science lessons', async () => {
-    for (const lessonId of ['sci-p3t1-u1-l1', 'sci-p3t1-u1-l2', 'sci-p3t1-u1-l3']) {
+  it('T1.4.2: lesson/[courseId]/[lessonId] generateMetadata exports /opengraph-image.png & canonical URL for Science and ICT lessons', async () => {
+    const sampleLessons = [
+      { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l1' },
+      { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l2' },
+      { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l3' },
+      { courseId: 'prep3-term1-ict', lessonId: 'ict-p3t1-u1-l1' },
+      { courseId: 'prep3-term1-ict', lessonId: 'ict-p3t1-u1-l5' },
+    ];
+    for (const { courseId, lessonId } of sampleLessons) {
       const meta = await generateLessonMetadata({
-        params: Promise.resolve({ courseId: 'prep3-term1-science', lessonId }),
+        params: Promise.resolve({ courseId, lessonId }),
       });
       expect(meta.openGraph?.images).toEqual([
         expect.objectContaining({ url: '/opengraph-image.png' }),
       ]);
       expect(meta.twitter?.images).toEqual(['/opengraph-image.png']);
       expect(meta.alternates?.canonical).toBe(
-        `${SITE_URL}/lesson/prep3-term1-science/${encodeURIComponent(lessonId)}`,
+        `${SITE_URL}/lesson/${encodeURIComponent(courseId)}/${encodeURIComponent(lessonId)}`,
       );
     }
   });
 
-  it('T1.4.3: robots() and sitemap() emit valid public directives and dynamic CoursePack URLs with zero /station/ routes', () => {
+  it('T1.4.3: robots() and sitemap() emit valid public directives and dynamic CoursePack URLs across Science & ICT with zero /station/ routes', () => {
     const r = robots();
     const rules = Array.isArray(r.rules) ? r.rules : [r.rules];
     expect(rules[0]).toMatchObject({
@@ -83,15 +90,23 @@ describe('Tier 1 — FG4: Phase 1 SEO, OG, PWA Manifest, Robots/Sitemap & Error 
 
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
-    const lessons = getAllLessons('prep3-term1-science');
-    expect(entries).toHaveLength(4 + lessons.length);
+    const allLessonRoutes = getAllCoursePacks().flatMap((pack) =>
+      getAllLessons(pack.courseId).map((lesson) => ({
+        courseId: pack.courseId,
+        lessonId: lesson.id,
+      })),
+    );
+    expect(allLessonRoutes).toHaveLength(15);
+    expect(entries).toHaveLength(4 + allLessonRoutes.length);
     expect(urls).toContain(SITE_URL);
     expect(urls).toContain(`${SITE_URL}/review`);
     expect(urls).toContain(`${SITE_URL}/exam`);
     expect(urls).toContain(`${SITE_URL}/progress`);
     expect(urls.some((u) => u.includes('/station/'))).toBe(false);
-    for (const lesson of lessons) {
-      expect(urls).toContain(`${SITE_URL}/lesson/prep3-term1-science/${lesson.id}`);
+    for (const { courseId, lessonId } of allLessonRoutes) {
+      expect(urls).toContain(
+        `${SITE_URL}/lesson/${encodeURIComponent(courseId)}/${encodeURIComponent(lessonId)}`,
+      );
     }
   });
 

@@ -427,6 +427,60 @@ describe('python/skulptRunner helpers', () => {
     );
     expect(failContains.passed).toBe(false);
     expect(failContains.reasonAr).toContain('زوجي');
+
+    // Backward compatibility: default (!fullStdout) keeps multiline 'm' matching
+    const legacyMultiline = evaluateStdoutCheck(
+      'Not found\nFound\n',
+      { id: 'legacy-m', stdin: [], expectedOutputRegex: '^Found$' },
+      true,
+    );
+    expect(legacyMultiline.passed).toBe(true);
+
+    // fullStdout: true disables 'm' flag and strips a single trailing newline
+    const fullExactPass = evaluateStdoutCheck(
+      'Found\n',
+      { id: 'full-pass', stdin: [], expectedOutputRegex: '^Found$', fullStdout: true },
+      true,
+    );
+    expect(fullExactPass.passed).toBe(true);
+
+    const fullExtraLineFail = evaluateStdoutCheck(
+      'Not found\nFound\n',
+      { id: 'full-extra-line', stdin: [], expectedOutputRegex: '^Found$', fullStdout: true },
+      true,
+    );
+    expect(fullExtraLineFail.passed).toBe(false);
+
+    const fullTrailingBlankFail = evaluateStdoutCheck(
+      'Found\n\n',
+      { id: 'full-blank-line', stdin: [], expectedOutputRegex: '^Found$', fullStdout: true },
+      true,
+    );
+    expect(fullTrailingBlankFail.passed).toBe(false);
+
+    const fullHello5Pass = evaluateStdoutCheck(
+      'Hello\n'.repeat(5),
+      {
+        id: 'full-hello5-pass',
+        stdin: [],
+        expectedOutputRegex: '^(?:Hello\\n){4}Hello$',
+        fullStdout: true,
+      },
+      true,
+    );
+    expect(fullHello5Pass.passed).toBe(true);
+
+    const fullHello6Fail = evaluateStdoutCheck(
+      'Hello\n'.repeat(6),
+      {
+        id: 'full-hello6-fail',
+        stdin: [],
+        expectedOutputRegex: '^(?:Hello\\n){4}Hello$',
+        fullStdout: true,
+      },
+      true,
+    );
+    expect(fullHello6Fail.passed).toBe(false);
   });
 
   it('returns passed: false instead of throwing when expectedOutputRegex is invalid', () => {

@@ -301,7 +301,7 @@ export const UNIT1_ICT_EXAM_BANK: ExamQuestion[] = [
       { id: 'ict-es1-2', text: 'استخدام `float(input())` لقراءة قيم عشرية', bucketId: 'python-tools' },
       { id: 'ict-es1-3', text: 'استبعاد التفاصيل غير المؤثرة (التجريد)', bucketId: 'planning' },
       { id: 'ict-es1-4', text: 'التفرع الشرطي باستخدام `if / else` و `==`', bucketId: 'python-tools' },
-      { id: 'ict-es1-5', text: 'حلقة `for i in range(1, 6):` مع `sum += i`', bucketId: 'python-tools' },
+      { id: 'ict-es1-5', text: 'حلقة `for i in range(1, 6):` مع `total += i`', bucketId: 'python-tools' },
       { id: 'ict-es1-6', text: 'ترتيب خطوات الخوارزمية منطقيًا', bucketId: 'planning' },
     ],
   },

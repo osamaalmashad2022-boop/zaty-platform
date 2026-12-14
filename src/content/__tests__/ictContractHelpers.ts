@@ -221,9 +221,9 @@ export function countIctTextbookItems(lesson: LessonPack): IctTextbookItemCounts
     for (const tile of section.tiles) {
       if (tile.type === 'mcqQuestion') {
         const tag = tile.data.sourceTag ?? '';
-        if (tag.includes(ICT_SOURCE_TAG_TF_MARKER)) {
+        if (tag.includes('كتاب الوزارة') && tag.includes(ICT_SOURCE_TAG_TF_MARKER)) {
           tfCount += 1;
-        } else if (tag.includes(ICT_SOURCE_TAG_MCQ_MARKER)) {
+        } else if (tag.includes('كتاب الوزارة') && tag.includes(ICT_SOURCE_TAG_MCQ_MARKER)) {
           mcqCount += 1;
         }
       } else if (

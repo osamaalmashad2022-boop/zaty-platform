@@ -1187,4 +1187,64 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
     expect(saTotal).toBe(5);
     expect(tfTotal + mcqTotal + saTotal).toBe(203);
   });
+
+  it('enforces final fix wave regressions: L4 quickChips else:, plain RTL circle formula, and fullStdout loop checks', async () => {
+    const { evaluateStdoutCheck } = await import('@/lib/python/skulptRunner');
+
+    // L4 cl-grade includes '        else:' in quickChips and uses fullStdout on multi-line checks
+    const l4s4 = ICT_LESSON_4.sections.find((s) => s.id === 'ict-p3t1-u1-l4-s4');
+    const l4Model = l4s4?.tiles.find((t) => t.id === 'ict-t-u1-l4-s4-model');
+    expect(l4Model?.type).toBe('richText');
+    if (l4Model?.type === 'richText') {
+      expect(l4Model.data.body).toContain('**مساحة الدائرة = π × نصف القطر × نصف القطر**');
+      expect(l4Model.data.body).not.toContain('\\text{');
+    }
+
+    const l4Grade = l4s4?.tiles.find((t) => t.id === 'ict-t-u1-l4-s4-cl-grade');
+    expect(l4Grade?.type).toBe('codeLab');
+    if (l4Grade?.type === 'codeLab') {
+      expect(l4Grade.data.quickChips).toContain('        else:');
+      for (const chk of l4Grade.data.checks) {
+        expect(chk.fullStdout).toBe(true);
+      }
+      expect(
+        evaluateStdoutCheck('Extra\nExcellent\nFail\n', l4Grade.data.checks[0]!, true).passed,
+      ).toBe(false);
+    }
+
+    // L2 loop checks enforce fullStdout and reject over-printing
+    const l2s4 = ICT_LESSON_2.sections.find((s) => s.id === 'ict-p3t1-u1-l2-s4');
+    const l2Fill = l2s4?.tiles.find((t) => t.id === 'ict-t-u1-l2-s4-cl-fill');
+    expect(l2Fill?.type).toBe('codeLab');
+    if (l2Fill?.type === 'codeLab') {
+      const chk = l2Fill.data.checks[0]!;
+      expect(chk.fullStdout).toBe(true);
+      expect(evaluateStdoutCheck('Hello\n'.repeat(5), chk, true).passed).toBe(true);
+      expect(evaluateStdoutCheck('Hello\n'.repeat(6), chk, true).passed).toBe(false);
+    }
+
+    const l2Free = l2s4?.tiles.find((t) => t.id === 'ict-t-u1-l2-s4-cl-free');
+    expect(l2Free?.type).toBe('codeLab');
+    if (l2Free?.type === 'codeLab') {
+      for (const chk of l2Free.data.checks) {
+        expect(chk.fullStdout).toBe(true);
+      }
+      expect(
+        evaluateStdoutCheck('Not found\nFound\n', l2Free.data.checks[0]!, true).passed,
+      ).toBe(false);
+    }
+
+    // L3 password checker uses fullStdout on multi-line checks
+    const l3s3 = ICT_LESSON_3.sections.find((s) => s.id === 'ict-p3t1-u1-l3-s3');
+    const l3Pw = l3s3?.tiles.find((t) => t.id === 'ict-t-u1-l3-s3-cl-pw');
+    expect(l3Pw?.type).toBe('codeLab');
+    if (l3Pw?.type === 'codeLab') {
+      for (const chk of l3Pw.data.checks) {
+        expect(chk.fullStdout).toBe(true);
+      }
+      expect(
+        evaluateStdoutCheck('Noise\n4\nVery Strong\n', l3Pw.data.checks[0]!, true).passed,
+      ).toBe(false);
+    }
+  });
 });

@@ -53,14 +53,16 @@ describe('Tier 2 — FG4 Edge: Phase 1 SEO, Error Boundaries & Contrast Complian
     vi.clearAllMocks();
   });
 
-  it('T2.4.1: lesson/[courseId]/[lessonId] generateMetadata returns fallback title for nonexistent lesson', async () => {
-    const meta = await generateLessonMetadata({
-      params: Promise.resolve({
-        courseId: 'prep3-term1-science',
-        lessonId: 'nonexistent-99',
-      }),
-    });
-    expect(meta).toEqual({ title: 'الدرس غير موجود' });
+  it('T2.4.1: lesson/[courseId]/[lessonId] generateMetadata returns fallback title for nonexistent Science or ICT lesson', async () => {
+    for (const courseId of ['prep3-term1-science', 'prep3-term1-ict']) {
+      const meta = await generateLessonMetadata({
+        params: Promise.resolve({
+          courseId,
+          lessonId: 'nonexistent-99',
+        }),
+      });
+      expect(meta).toEqual({ title: 'الدرس غير موجود' });
+    }
   });
 
   it('T2.4.2: canonicalUrl normalizes missing leading slash, trailing slash, and root path', () => {

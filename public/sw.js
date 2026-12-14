@@ -1,6 +1,6 @@
 // Service Worker for Zaty (ذاتي) Multi-Subject PWA (Mindsmith Orchid RTL)
 // Strategy:
-// 1. Precache core app shell, Phase 1 Science routes, and offline Skulpt Python engine.
+// 1. Precache core app shell, Science & ICT Unit 1 routes, and offline Skulpt Python engine.
 // 2. Cache-on-demand for heavy media (/media/*.mp4, *.mp3, *.vtt, and cross-origin R2 media URLs)
 //    with bounded LRU + byte-cap eviction — NO auto-download on install.
 // 3. RFC 7233 HTTP Range Request (206 Partial Content) support from Cache Storage using

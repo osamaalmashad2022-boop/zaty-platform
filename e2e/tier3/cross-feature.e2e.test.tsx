@@ -14,6 +14,7 @@ import { ClientShellProvider } from '@/components/layout/ClientShellProvider';
 import { SITE_URL } from '@/constants/seo';
 import {
   SCIENCE_PREP3_TERM1_PACK,
+  getAllCoursePacks,
   getAllLessons,
   getLessonPack,
 } from '@/content';
@@ -329,7 +330,8 @@ describe('Tier 3 — Cross-Feature Pairwise Combinations (Phase 1 Science + Mind
 
   it('CF7 (FG4 x FG1): EVERY route emitted by sitemap() resolves cleanly with zero 404s', async () => {
     const entries = sitemap();
-    const expectedCount = 4 + getAllLessons('prep3-term1-science').length;
+    const allLessons = getAllCoursePacks().flatMap((pack) => getAllLessons(pack.courseId));
+    const expectedCount = 4 + allLessons.length;
     expect(entries).toHaveLength(expectedCount);
 
     let resolved = 0;

@@ -239,6 +239,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     const seenSectionIds = new Set<string>();
     const seenTileIds = new Set<string>();
     const seenFlashcardIds = new Set<string>();
+    const seenExamIds = new Set<string>();
 
     for (const pack of getAllCoursePacks()) {
       expect(isSafeCurriculumId(pack.id)).toBe(true);
@@ -287,7 +288,6 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
           }
         }
 
-        const seenExamIds = new Set<string>();
         for (const q of unit.examBank) {
           expect(isSafeBlockId(q.id)).toBe(true);
           expect(q.id.length).toBeLessThanOrEqual(64);

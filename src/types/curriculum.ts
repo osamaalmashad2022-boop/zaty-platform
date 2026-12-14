@@ -838,6 +838,7 @@ export interface CodeLabCheck {
   label?: string;
   stdin?: string[];
   expectedOutputRegex?: string;
+  fullStdout?: boolean;
   contains?: string | string[];
 }
 

@@ -121,7 +121,7 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
       'href',
       '/exam?course=prep3-term1-ict&unit=ict-p3t1-u1',
     );
-    expect(document.body.textContent).not.toMatch(/طالب|طلاب/);
+    expect(document.body.textContent).not.toMatch(/طالب|طلاب|طالبة|طالبات/);
 
     // Unmount and remount without clearing localStorage -> ICT selection is restored with real COURSE_CATALOG
     unmount();

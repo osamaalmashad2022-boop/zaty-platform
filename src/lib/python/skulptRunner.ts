@@ -377,9 +377,12 @@ export function evaluateStdoutCheck(
   const normalizedOut = stdout.replace(/\r\n/g, '\n');
 
   if (check.expectedOutputRegex) {
+    const targetOut = check.fullStdout ? normalizedOut.replace(/\n$/, '') : normalizedOut;
     let regex: RegExp;
     try {
-      regex = new RegExp(check.expectedOutputRegex, 'm');
+      regex = check.fullStdout
+        ? new RegExp(check.expectedOutputRegex)
+        : new RegExp(check.expectedOutputRegex, 'm');
     } catch {
       return {
         checkId: check.id,
@@ -389,7 +392,7 @@ export function evaluateStdoutCheck(
         reasonAr: 'تعذر التحقق من نمط الإجابة المتوقع في هذا التمرين.',
       };
     }
-    if (!regex.test(normalizedOut)) {
+    if (!regex.test(targetOut)) {
       return {
         checkId: check.id,
         label: check.label,

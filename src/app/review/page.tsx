@@ -17,7 +17,7 @@ import { ReviewClient } from '@/app/_components/ReviewClient';
 const REVIEW_URL = canonicalUrl('/review');
 const REVIEW_TITLE = 'المراجعة بالبطاقات';
 const REVIEW_DESCRIPTION =
-  'بطاقات المراجعة التفاعلية لمفاهيم ومعادلات وحدتي العلوم للصف الثالث الإعدادي ٢٠٢٧ (التفاعلات الكيميائية وآثارها البيئية، والكهربية والمغناطيسية) بدون إنترنت.';
+  'بطاقات المراجعة التفاعلية لمفاهيم ومعادلات منهج العلوم ٢٠٢٧ الكامل (الوحدات الأربع) ومنهج الكمبيوتر وتكنولوجيا المعلومات (الوحدة الأولى: الذكاء الاصطناعي والبرمجة بلغة Python) للصف الثالث الإعدادي بدون إنترنت.';
 
 export const metadata: Metadata = {
   title: REVIEW_TITLE,

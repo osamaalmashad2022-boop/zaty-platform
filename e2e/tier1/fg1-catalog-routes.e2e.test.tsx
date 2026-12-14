@@ -42,7 +42,7 @@ vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
 }));
 
-describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes & Mindsmith Shell', () => {
+describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Routes & Mindsmith Shell', () => {
   let dbCtx: TempDbContext;
   let apiBridge: ApiFetchBridge;
 
@@ -60,7 +60,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
     await cleanupBrowserState();
   });
 
-  it('T1.1.1: HomePage renders Phase 1 Science Unit 1 (3 lessons) and dynamic ICT Phase 2 catalog topology without XP/login UI', async () => {
+  it('T1.1.1: HomePage renders Science Unit 1 (3 lessons) and live ICT Unit 1 catalog topology without XP/login UI', async () => {
     render(<HomePage />);
 
     await waitFor(() => {
