@@ -17,16 +17,21 @@ import {
   recordFlashcardReviewed,
 } from '@/lib/storage/progress';
 import type {
+  CourseBundle,
+  CourseManifest,
   CoursePack,
   FlashcardItem,
   FlashcardReviewState,
 } from '@/types/curriculum';
 import { buildUnitLessonMap, toArabicDigits } from './unitUtils';
+import { useResolvedCourseBundle } from './useResolvedCourseBundle';
 
 export interface ReviewClientProps {
   coursePack: CoursePack;
   flashcards: FlashcardItem[];
   initialUnitId?: string;
+  courseBundles?: CourseBundle[];
+  catalogCourses?: CourseManifest[];
 }
 
 function sortCardsByPriority(
@@ -49,10 +54,46 @@ function sortCardsByPriority(
 }
 
 export function ReviewClient({
+  coursePack: defaultCoursePack,
+  flashcards: defaultFlashcards,
+  initialUnitId,
+  courseBundles,
+  catalogCourses,
+}: ReviewClientProps) {
+  const { activeBundle, selectCourse } = useResolvedCourseBundle(
+    {
+      coursePack: defaultCoursePack,
+      flashcards: defaultFlashcards,
+      examBank: [],
+    },
+    courseBundles,
+  );
+
+  return (
+    <ReviewClientContent
+      key={activeBundle.coursePack.courseId}
+      coursePack={activeBundle.coursePack}
+      flashcards={activeBundle.flashcards}
+      initialUnitId={initialUnitId}
+      catalogCourses={catalogCourses}
+      onSelectCourse={selectCourse}
+    />
+  );
+}
+
+function ReviewClientContent({
   coursePack,
   flashcards,
   initialUnitId,
-}: ReviewClientProps) {
+  catalogCourses,
+  onSelectCourse,
+}: {
+  coursePack: CoursePack;
+  flashcards: FlashcardItem[];
+  initialUnitId?: string;
+  catalogCourses?: CourseManifest[];
+  onSelectCourse: (courseId: string) => void;
+}) {
   const searchParams = useSearchParams();
   const unitParam = initialUnitId ?? searchParams?.get('unit') ?? '';
 
@@ -229,6 +270,8 @@ export function ReviewClient({
   return (
     <MindsmithLibrarySidebar
       activeCourseId={coursePack.courseId}
+      courses={catalogCourses}
+      onSelectCourse={onSelectCourse}
       pageTitle="المراجعة بالبطاقات"
     >
       <div className="space-y-6">

@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getActivePhase1CoursePack, getExamBankForCourse } from '@/content';
+import { getAllCourseBundles } from '@/content/bundles';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -54,6 +55,7 @@ export const metadata: Metadata = {
 export default function ExamPage() {
   const coursePack = getActivePhase1CoursePack();
   const examBank = getExamBankForCourse(coursePack.courseId);
+  const courseBundles = getAllCourseBundles();
 
   return (
     <Suspense
@@ -66,7 +68,11 @@ export default function ExamPage() {
         </div>
       }
     >
-      <ExamClient coursePack={coursePack} examBank={examBank} />
+      <ExamClient
+        coursePack={coursePack}
+        examBank={examBank}
+        courseBundles={courseBundles}
+      />
     </Suspense>
   );
 }

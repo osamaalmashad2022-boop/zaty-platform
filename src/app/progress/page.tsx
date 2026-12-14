@@ -1,5 +1,7 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getActivePhase1CoursePack } from '@/content';
+import { getAllCourseBundles } from '@/content/bundles';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -52,5 +54,20 @@ export const metadata: Metadata = {
 
 export default function ProgressPage() {
   const coursePack = getActivePhase1CoursePack();
-  return <ProgressClient coursePack={coursePack} />;
+  const courseBundles = getAllCourseBundles();
+
+  return (
+    <Suspense
+      fallback={
+        <div
+          dir="rtl"
+          className="min-h-dvh bg-[#F6FAF9] flex items-center justify-center p-6 text-sm font-semibold text-[#3B5A58]"
+        >
+          جارٍ تحميل سجل التقدّم...
+        </div>
+      }
+    >
+      <ProgressClient coursePack={coursePack} courseBundles={courseBundles} />
+    </Suspense>
+  );
 }

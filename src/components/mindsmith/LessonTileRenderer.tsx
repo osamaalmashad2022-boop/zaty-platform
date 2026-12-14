@@ -22,6 +22,16 @@ import {
   SortingBucketsTileView,
   type TileAttemptHandler,
 } from './InteractiveTiles';
+import {
+  CodeViewTileView,
+  PredictOutputTileView,
+  SpotBugTileView,
+} from './CodingTiles';
+import { CodeLabTileView } from './CodeLabTileView';
+import {
+  InteractiveSimTileView,
+  OrderFlowBuilderTileView,
+} from './FlowAndSimTiles';
 
 export interface LessonTileRendererProps {
   tile: LessonTile;
@@ -31,7 +41,7 @@ export interface LessonTileRendererProps {
 }
 
 /**
- * Dispatches all 15 Mindsmith Orchid LessonTile types cleanly.
+ * Dispatches all 21 Mindsmith Orchid LessonTile types cleanly.
  */
 export function LessonTileRenderer({
   tile,
@@ -96,5 +106,47 @@ export function LessonTileRenderer({
       );
     case 'reflectionRecall':
       return <ReflectionRecallTileView data={tile.data} />;
+    case 'codeView':
+      return <CodeViewTileView tileId={tile.id} data={tile.data} />;
+    case 'predictOutput':
+      return (
+        <PredictOutputTileView
+          tileId={tile.id}
+          data={tile.data}
+          onAttempt={onAttempt}
+        />
+      );
+    case 'spotBug':
+      return (
+        <SpotBugTileView
+          tileId={tile.id}
+          data={tile.data}
+          onAttempt={onAttempt}
+        />
+      );
+    case 'codeLab':
+      return (
+        <CodeLabTileView
+          tileId={tile.id}
+          data={tile.data}
+          onAttempt={onAttempt}
+        />
+      );
+    case 'orderFlowBuilder':
+      return (
+        <OrderFlowBuilderTileView
+          tileId={tile.id}
+          data={tile.data}
+          onAttempt={onAttempt}
+        />
+      );
+    case 'interactiveSim':
+      return (
+        <InteractiveSimTileView
+          tileId={tile.id}
+          data={tile.data}
+          onAttempt={onAttempt}
+        />
+      );
   }
 }

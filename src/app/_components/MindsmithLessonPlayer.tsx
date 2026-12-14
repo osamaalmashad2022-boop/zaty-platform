@@ -30,7 +30,7 @@ import type {
   CourseProgressSummary,
   LessonPack,
 } from '@/types/curriculum';
-import { getArabicUnitOrdinal } from './unitUtils';
+import { buildCourseScopedHref, getArabicUnitOrdinal } from './unitUtils';
 
 export interface MindsmithLessonPlayerProps {
   coursePack: CoursePack;
@@ -222,7 +222,7 @@ export function MindsmithLessonPlayer({
       {/* Back to Library & Collapse */}
       <div className="px-4 py-3.5 border-b border-[#E2ECE9] flex items-center justify-between gap-2">
         <Link
-          href="/"
+          href={buildCourseScopedHref('/', coursePack.courseId)}
           className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-bold text-[#006E5A] hover:text-[#163A3A] transition-colors"
         >
           <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -386,7 +386,7 @@ export function MindsmithLessonPlayer({
             )}
 
             <Link
-              href="/"
+              href={buildCourseScopedHref('/', coursePack.courseId)}
               className="lg:hidden inline-flex items-center gap-1 min-h-[44px] px-2.5 text-sm font-semibold text-[#006E5A]"
             >
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -455,14 +455,18 @@ export function MindsmithLessonPlayer({
                   </Link>
                 )}
                 <Link
-                  href={`/review?unit=${encodeURIComponent(currentUnitId)}`}
+                  href={buildCourseScopedHref('/review', coursePack.courseId, {
+                    unit: currentUnitId,
+                  })}
                   className="orchid-btn-secondary text-sm"
                 >
                   <Layers className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
                   <span>المراجعة بالبطاقات</span>
                 </Link>
                 <Link
-                  href={`/exam?unit=${encodeURIComponent(currentUnitId)}`}
+                  href={buildCourseScopedHref('/exam', coursePack.courseId, {
+                    unit: currentUnitId,
+                  })}
                   className={
                     nextUnit && nextUnitFirstLesson
                       ? 'orchid-btn-secondary text-sm'
@@ -476,7 +480,10 @@ export function MindsmithLessonPlayer({
                   <span>ابدأ اختبار الوحدة</span>
                 </Link>
                 {!nextUnit && coursePack.units.length > 1 && (
-                  <Link href="/exam" className="orchid-btn-secondary text-sm">
+                  <Link
+                    href={buildCourseScopedHref('/exam', coursePack.courseId)}
+                    className="orchid-btn-secondary text-sm"
+                  >
                     <ClipboardCheck className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
                     <span>
                       {coursePack.units.length === 2

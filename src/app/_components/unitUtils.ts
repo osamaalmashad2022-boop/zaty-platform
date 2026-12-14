@@ -1,3 +1,4 @@
+import { ACTIVE_PHASE1_COURSE_ID } from '@/content/catalog';
 import { resolveMediaUrl } from '@/lib/storage/media';
 import type { CoursePack, CourseProgressSummary, UnitPack } from '@/types/curriculum';
 
@@ -85,4 +86,28 @@ export function getCourseMediaUrls(coursePack: CoursePack): string[] {
     }
   }
   return Array.from(urls);
+}
+
+/**
+ * Builds a course-scoped query URL, omitting `?course=` for the default
+ * Science course so legacy Phase 1 links stay concise and unchanged.
+ */
+export function buildCourseScopedHref(
+  basePath: string,
+  courseId?: string,
+  params?: Record<string, string | undefined>,
+): string {
+  const query = new URLSearchParams();
+  if (courseId && courseId !== ACTIVE_PHASE1_COURSE_ID) {
+    query.set('course', courseId);
+  }
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value.length > 0) {
+        query.set(key, value);
+      }
+    }
+  }
+  const qs = query.toString();
+  return qs ? `${basePath}?${qs}` : basePath;
 }

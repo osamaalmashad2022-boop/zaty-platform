@@ -560,7 +560,12 @@ export function isTrackedTile(tile: LessonTile): boolean {
   return (
     tile.type === 'mcqQuestion' ||
     tile.type === 'sortingBuckets' ||
-    tile.type === 'matchingPairs'
+    tile.type === 'matchingPairs' ||
+    tile.type === 'predictOutput' ||
+    tile.type === 'spotBug' ||
+    tile.type === 'orderFlowBuilder' ||
+    tile.type === 'codeLab' ||
+    tile.type === 'interactiveSim'
   );
 }
 
