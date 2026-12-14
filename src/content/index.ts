@@ -21,6 +21,16 @@ import { SCIENCE_U2_LESSON_2 } from './prep3-term1-science/unit2/u2-lesson2';
 import { SCIENCE_U2_LESSON_3 } from './prep3-term1-science/unit2/u2-lesson3';
 import { UNIT2_EXAM_BANK } from './prep3-term1-science/unit2/u2-examBank';
 import { UNIT2_SCIENCE_PACK } from './prep3-term1-science/unit2/unit2';
+import { ALL_UNIT3_FLASHCARDS } from './prep3-term1-science/unit3/u3-flashcards';
+import { SCIENCE_U3_LESSON_1 } from './prep3-term1-science/unit3/u3-lesson1';
+import { SCIENCE_U3_LESSON_2 } from './prep3-term1-science/unit3/u3-lesson2';
+import { UNIT3_EXAM_BANK } from './prep3-term1-science/unit3/u3-examBank';
+import { UNIT3_SCIENCE_PACK } from './prep3-term1-science/unit3/unit3';
+import { ALL_UNIT4_FLASHCARDS } from './prep3-term1-science/unit4/u4-flashcards';
+import { SCIENCE_U4_LESSON_1 } from './prep3-term1-science/unit4/u4-lesson1';
+import { SCIENCE_U4_LESSON_2 } from './prep3-term1-science/unit4/u4-lesson2';
+import { UNIT4_EXAM_BANK } from './prep3-term1-science/unit4/u4-examBank';
+import { UNIT4_SCIENCE_PACK } from './prep3-term1-science/unit4/unit4';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
@@ -43,6 +53,8 @@ export { COURSE_RUBRICS } from './rubrics';
 export {
   ALL_UNIT1_FLASHCARDS,
   ALL_UNIT2_FLASHCARDS,
+  ALL_UNIT3_FLASHCARDS,
+  ALL_UNIT4_FLASHCARDS,
   SCIENCE_LESSON_1,
   SCIENCE_LESSON_2,
   SCIENCE_LESSON_3,
@@ -50,10 +62,18 @@ export {
   SCIENCE_U2_LESSON_1,
   SCIENCE_U2_LESSON_2,
   SCIENCE_U2_LESSON_3,
+  SCIENCE_U3_LESSON_1,
+  SCIENCE_U3_LESSON_2,
+  SCIENCE_U4_LESSON_1,
+  SCIENCE_U4_LESSON_2,
   UNIT1_EXAM_BANK,
   UNIT1_SCIENCE_PACK,
   UNIT2_EXAM_BANK,
   UNIT2_SCIENCE_PACK,
+  UNIT3_EXAM_BANK,
+  UNIT3_SCIENCE_PACK,
+  UNIT4_EXAM_BANK,
+  UNIT4_SCIENCE_PACK,
 };
 
 const COURSE_PACK_REGISTRY: Record<string, CoursePack> = {

@@ -478,7 +478,11 @@ export function MindsmithLessonPlayer({
                 {!nextUnit && coursePack.units.length > 1 && (
                   <Link href="/exam" className="orchid-btn-secondary text-sm">
                     <ClipboardCheck className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
-                    <span>الاختبار الشامل للوحدتين</span>
+                    <span>
+                      {coursePack.units.length === 2
+                        ? 'الاختبار الشامل للوحدتين'
+                        : 'الاختبار الشامل للمنهج'}
+                    </span>
                   </Link>
                 )}
               </div>

@@ -10,8 +10,8 @@ const SHELL_CACHE = 'zaty-shell-v4';
 const PAGES_CACHE = 'zaty-pages-v5';
 const MEDIA_CACHE = 'zaty-media-v4';
 
-const MAX_MEDIA_CACHE_ENTRIES = 80;
-const MAX_MEDIA_CACHE_BYTES = 180 * 1024 * 1024;
+const MAX_MEDIA_CACHE_ENTRIES = 160;
+const MAX_MEDIA_CACHE_BYTES = 280 * 1024 * 1024;
 
 const PRECACHE_URLS = [
   '/',
@@ -24,6 +24,10 @@ const PRECACHE_URLS = [
   '/lesson/prep3-term1-science/sci-p3t1-u2-l1',
   '/lesson/prep3-term1-science/sci-p3t1-u2-l2',
   '/lesson/prep3-term1-science/sci-p3t1-u2-l3',
+  '/lesson/prep3-term1-science/sci-p3t1-u3-l1',
+  '/lesson/prep3-term1-science/sci-p3t1-u3-l2',
+  '/lesson/prep3-term1-science/sci-p3t1-u4-l1',
+  '/lesson/prep3-term1-science/sci-p3t1-u4-l2',
   '/manifest.webmanifest',
   '/icon.svg',
   '/vendor/skulpt/skulpt.min.js',

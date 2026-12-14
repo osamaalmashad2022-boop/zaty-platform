@@ -81,12 +81,15 @@ export function ExamClient({
     }
   }, [unitParam, validUnitIds]);
 
+  const allUnitsTitle =
+    units.length === 2 ? 'الاختبار الشامل للوحدتين' : 'الاختبار الشامل للمنهج';
+
   const scopeOptions = useMemo(() => {
     const options: Array<{ id: string; label: string; count: number }> = [];
     if (units.length > 1) {
       options.push({
         id: 'all',
-        label: 'الاختبار الشامل للوحدتين',
+        label: allUnitsTitle,
         count: examBank.length,
       });
     }
@@ -109,7 +112,7 @@ export function ExamClient({
       });
     }
     return options;
-  }, [units, unitLessonMap, examBank]);
+  }, [units, unitLessonMap, examBank, allUnitsTitle]);
 
   const activeUnit = useMemo(() => {
     if (selectedScope === 'all') {
@@ -267,11 +270,13 @@ export function ExamClient({
 
   const headingTitle = activeUnit
     ? `اختبار الوحدة ${getArabicUnitOrdinal(activeUnit.number)} الشامل`
-    : 'الاختبار الشامل للوحدتين';
+    : allUnitsTitle;
 
   const headingDescription = activeUnit
     ? `يغطي دروس الوحدة ${getArabicUnitOrdinal(activeUnit.number)} (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
-    : `يغطي جميع دروس الوحدتين الأولى والثانية (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`;
+    : units.length === 2
+      ? `يغطي جميع دروس الوحدتين الأولى والثانية (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
+      : `يغطي جميع دروس الوحدات الأربع (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`;
 
   return (
     <MindsmithLibrarySidebar
@@ -332,7 +337,9 @@ export function ExamClient({
                 {results.wrongIds.length === 0
                   ? activeUnit
                     ? `أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدة ${getArabicUnitOrdinal(activeUnit.number)} ومعادلاتها.`
-                    : 'أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدتين ومعادلاتهما.'
+                    : units.length === 2
+                      ? 'أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدتين ومعادلاتهما.'
+                      : 'أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدات الأربع بنجاح.'
                   : `لديك ${results.wrongIds.length} سؤالًا يحتاج إلى مراجعة؛ اضغط على «راجع القسم في الدرس» أسفل كل سؤال للتثبيت.`}
               </p>
             </div>

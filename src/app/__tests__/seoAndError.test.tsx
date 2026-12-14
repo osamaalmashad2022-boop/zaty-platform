@@ -98,6 +98,8 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
     const layoutSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8');
     expect(layoutSrc).toContain('PREP3-SCI-T1-U1');
     expect(layoutSrc).toContain('PREP3-SCI-T1-U2');
+    expect(layoutSrc).toContain('PREP3-SCI-T1-U3');
+    expect(layoutSrc).toContain('PREP3-SCI-T1-U4');
     expect(layoutSrc).toContain('PREP3-ICT-T1');
     expect(layoutSrc).toContain('id="newrelic-browser-agent"');
     expect(layoutSrc).toContain('src="/newrelic.js"');
