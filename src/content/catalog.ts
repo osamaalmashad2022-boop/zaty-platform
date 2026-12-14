@@ -156,11 +156,14 @@ export function getAllCourseManifests(): CourseManifest[] {
 
 export function getCourseManifest(
   courseId: string = ACTIVE_PHASE1_COURSE_ID,
+  catalog: CourseManifest[] = COURSE_CATALOG,
 ): CourseManifest {
   return (
-    COURSE_CATALOG.find(
+    catalog.find(
       (c) => c.id === courseId || c.packId === courseId,
-    ) ?? COURSE_CATALOG[0]
+    ) ??
+    catalog[0] ??
+    COURSE_CATALOG[0]
   );
 }
 
@@ -175,12 +178,14 @@ export function getCoursesByFilter(
   });
 }
 
-export function getStoredActiveCourseId(): string {
+export function getStoredActiveCourseId(
+  catalog: CourseManifest[] = COURSE_CATALOG,
+): string {
   if (typeof window === 'undefined') return ACTIVE_PHASE1_COURSE_ID;
   try {
     const raw = window.localStorage?.getItem(ACTIVE_COURSE_STORAGE_KEY);
     if (!raw) return ACTIVE_PHASE1_COURSE_ID;
-    const match = COURSE_CATALOG.find(
+    const match = catalog.find(
       (c) => c.id === raw && c.status === 'available',
     );
     return match ? match.id : ACTIVE_PHASE1_COURSE_ID;
@@ -189,8 +194,11 @@ export function getStoredActiveCourseId(): string {
   }
 }
 
-export function setStoredActiveCourseId(courseId: string): string {
-  const validCourse = getCourseManifest(courseId);
+export function setStoredActiveCourseId(
+  courseId: string,
+  catalog: CourseManifest[] = COURSE_CATALOG,
+): string {
+  const validCourse = getCourseManifest(courseId, catalog);
   if (typeof window !== 'undefined') {
     try {
       window.localStorage?.setItem(ACTIVE_COURSE_STORAGE_KEY, validCourse.id);

@@ -49,6 +49,24 @@ export {
 } from './catalog';
 
 export { COURSE_RUBRICS } from './rubrics';
+export {
+  assertValidCoursePack,
+  assertValidLessonSection,
+  getSpotBugCodeLines,
+  isValidGansArenaData,
+  isValidLessonTile,
+  isValidOrderFlowData,
+  isValidSpotBugData,
+  isValidTrapDetectorData,
+  validateCoursePack,
+  validateGansArenaData,
+  validateLessonSection,
+  validateLessonTile,
+  validateOrderFlowData,
+  validateSpotBugData,
+  validateTrapDetectorData,
+} from './validation';
+import { assertValidCoursePack } from './validation';
 
 export {
   ALL_UNIT1_FLASHCARDS,
@@ -77,7 +95,7 @@ export {
 };
 
 const COURSE_PACK_REGISTRY: Record<string, CoursePack> = {
-  'prep3-term1-science': SCIENCE_PREP3_TERM1_PACK,
+  'prep3-term1-science': assertValidCoursePack(SCIENCE_PREP3_TERM1_PACK),
 };
 
 export function getAllCoursePacks(): CoursePack[] {

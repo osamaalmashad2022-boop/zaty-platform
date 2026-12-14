@@ -1,5 +1,10 @@
 'use client';
 
+import type { CourseBundle, CourseManifest } from '@/types/curriculum';
+import { ACTIVE_PHASE1_COURSE_ID } from '@/content/catalog';
+import { buildCourseScopedHref } from './unitUtils';
+import { useResolvedCourseBundle } from './useResolvedCourseBundle';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -24,9 +29,40 @@ type ViewMode = 'grid' | 'list';
 
 export interface LibraryClientProps {
   coursePack: CoursePack;
+  courseBundles?: CourseBundle[];
+  catalogCourses?: CourseManifest[];
 }
 
-export function LibraryClient({ coursePack }: LibraryClientProps) {
+export function LibraryClient({
+  coursePack: defaultCoursePack,
+  courseBundles,
+  catalogCourses,
+}: LibraryClientProps) {
+  const { activeBundle, selectCourse } = useResolvedCourseBundle(
+    { coursePack: defaultCoursePack, flashcards: [], examBank: [] },
+    courseBundles,
+    { catalogCourses },
+  );
+
+  return (
+    <LibraryClientContent
+      key={activeBundle.coursePack.courseId}
+      coursePack={activeBundle.coursePack}
+      catalogCourses={catalogCourses}
+      onSelectCourse={selectCourse}
+    />
+  );
+}
+
+function LibraryClientContent({
+  coursePack,
+  catalogCourses,
+  onSelectCourse,
+}: {
+  coursePack: CoursePack;
+  catalogCourses?: CourseManifest[];
+  onSelectCourse: (courseId: string) => void;
+}) {
   const [summary, setSummary] = useState<CourseProgressSummary | null>(null);
   const [selectedUnitId, setSelectedUnitId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -110,7 +146,13 @@ export function LibraryClient({ coursePack }: LibraryClientProps) {
   return (
     <MindsmithLibrarySidebar
       activeCourseId={coursePack.courseId}
-      pageTitle="مكتبة العلوم"
+      courses={catalogCourses}
+      onSelectCourse={onSelectCourse}
+      pageTitle={
+        coursePack.courseId === ACTIVE_PHASE1_COURSE_ID
+          ? 'مكتبة العلوم'
+          : `مكتبة ${coursePack.title}`
+      }
     >
       <div className="space-y-6">
         {/* Thin 1-Line Resume Bar (Model B) */}
@@ -379,14 +421,18 @@ export function LibraryClient({ coursePack }: LibraryClientProps) {
 
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
-                            href={`/review?unit=${encodeURIComponent(unit.id)}`}
+                            href={buildCourseScopedHref('/review', coursePack.courseId, {
+                              unit: unit.id,
+                            })}
                             className="orchid-btn-secondary text-xs min-h-[38px] px-3 py-1.5"
                           >
                             <Layers className="w-3.5 h-3.5 text-[#006E5A]" aria-hidden="true" />
                             <span>بطاقات الوحدة {unitArNum}</span>
                           </Link>
                           <Link
-                            href={`/exam?unit=${encodeURIComponent(unit.id)}`}
+                            href={buildCourseScopedHref('/exam', coursePack.courseId, {
+                              unit: unit.id,
+                            })}
                             className="orchid-btn-secondary text-xs min-h-[38px] px-3 py-1.5"
                           >
                             <ClipboardCheck className="w-3.5 h-3.5 text-[#006E5A]" aria-hidden="true" />

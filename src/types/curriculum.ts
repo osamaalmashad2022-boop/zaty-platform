@@ -1,5 +1,5 @@
 /**
- * Core multi-subject curriculum contracts, Mindsmith 15-tile schema,
+ * Core multi-subject curriculum contracts, Mindsmith 21-tile schema,
  * objective exam & rubric contracts, and backend-compatible event-sourced types for Zaty (ذاتي).
  */
 
@@ -73,6 +73,12 @@ export interface UnitPack {
   lessons: LessonPack[];
   examBank: ExamQuestion[];
   mediaAssets?: string[];
+}
+
+export interface CourseBundle {
+  coursePack: CoursePack;
+  flashcards: FlashcardItem[];
+  examBank: ExamQuestion[];
 }
 
 export interface LessonPack {
@@ -308,6 +314,190 @@ export interface ReflectionRecallTileData {
   closingPrompt?: string;
 }
 
+export interface CodeViewTileData {
+  title?: string;
+  code: string;
+  /** Optional Python setup lines prepended before execution */
+  hiddenPrefix?: string;
+  /** Optional pre-seeded virtual files for Skulpt VFS open() examples */
+  files?: Record<string, string>;
+  caption?: string;
+  highlightLines?: number[];
+  runnable?: boolean;
+}
+
+export type FlowchartShape = 'oval' | 'parallelogram' | 'rectangle' | 'diamond';
+
+export interface OrderFlowItem {
+  id: string;
+  label: string;
+  shape?: FlowchartShape;
+}
+
+export interface OrderFlowBuilderTileData {
+  mode: 'steps' | 'flowchart';
+  prompt: string;
+  items: OrderFlowItem[];
+  correctOrder: string[];
+  feedback: {
+    correct: string;
+    incorrect: string;
+  };
+}
+
+export interface CodeLabTileData {
+  mode: 'fillLine' | 'scaffolded' | 'freeRun';
+  title?: string;
+  prompt: string;
+  starterCode: string;
+  hiddenPrefix?: string;
+  /** Optional pre-seeded virtual files for Skulpt VFS open() exercises */
+  files?: Record<string, string>;
+  solutionCode: string;
+  checks: CodeLabCheck[];
+  hint: string;
+  /** Progressive multi-level hints (Level 1 strategic -> Level 2 conceptual -> Level 3 procedural) */
+  hints?: string[];
+  /** Tappable code/line tokens above the editor for mobile-friendly entry */
+  quickChips?: string[];
+}
+
+export interface PredictOutputOption {
+  id: string;
+  text: string;
+  isCorrect: boolean;
+  feedback: string;
+}
+
+export interface PredictOutputTileData {
+  title?: string;
+  prompt: string;
+  code?: string;
+  /** Optional Python setup lines prepended before execution */
+  hiddenPrefix?: string;
+  /** Optional pre-seeded virtual files for Skulpt VFS open() predictions */
+  files?: Record<string, string>;
+  scenario?: string;
+  stdin?: string[];
+  runnable?: boolean;
+  expectedOutput?: string;
+  options: PredictOutputOption[];
+  explanation: string;
+}
+
+export interface SpotBugStepItem {
+  id: string;
+  text: string;
+  wrongFeedback?: string;
+}
+
+interface SpotBugBaseTileData {
+  title?: string;
+  prompt: string;
+  fixedLine: string;
+  fixExplanation: string;
+  cleanLineFeedback?: string;
+}
+
+export interface SpotBugCodeTileData extends SpotBugBaseTileData {
+  mode: 'code';
+  code: string;
+  codeLines?: string[];
+  lineFeedback?: Record<number, string>;
+  bugLine: number;
+}
+
+export interface SpotBugStepsTileData extends SpotBugBaseTileData {
+  mode: 'steps';
+  items: SpotBugStepItem[];
+  bugItemId: string;
+}
+
+export type SpotBugTileData = SpotBugCodeTileData | SpotBugStepsTileData;
+
+export interface InteractiveLinearModelData {
+  mode: 'linearModel';
+  title?: string;
+  prompt: string;
+  xLabel?: string;
+  yLabel?: string;
+  wLabel?: string;
+  bLabel?: string;
+  initialX?: number;
+  initialW?: number;
+  initialB?: number;
+  minX?: number;
+  maxX?: number;
+  stepX?: number;
+  minW?: number;
+  maxW?: number;
+  stepW?: number;
+  minB?: number;
+  maxB?: number;
+  stepB?: number;
+  maxY?: number;
+  unitSuffix?: string;
+  targetChallenge?: {
+    prompt: string;
+    targetY: number;
+    expectedW?: number;
+    expectedB?: number;
+    tolerance?: number;
+    lockX?: number;
+    successFeedback: string;
+  };
+}
+
+export type TrapDetectorScene = 'gamePopup' | 'aiChat' | 'newsPost' | 'privacyAlert';
+
+export interface TrapDetectorItem {
+  id: string;
+  label: string;
+  detail?: string;
+  isTrap: boolean;
+  clueAr: string;
+  trapTag?: string;
+}
+
+export interface InteractiveTrapDetectorData {
+  mode: 'trapDetector';
+  scene?: TrapDetectorScene;
+  title?: string;
+  prompt: string;
+  cardTitle: string;
+  cardSubtitle?: string;
+  cardBody?: string;
+  items: TrapDetectorItem[];
+  completionNote?: string;
+}
+
+export interface GansArenaRound {
+  id: string;
+  roundNumber: number;
+  generatorOutput: string;
+  visualHint?: string;
+  realismScore: number;
+  fooledDiscriminator: boolean;
+  flawCue?: string;
+  feedbackCorrect: string;
+  feedbackWrong: string;
+}
+
+export interface InteractiveGansArenaData {
+  mode: 'gansArena';
+  title?: string;
+  prompt: string;
+  generatorLabel?: string;
+  discriminatorLabel?: string;
+  rounds: [GansArenaRound, ...GansArenaRound[]];
+  completionNote?: string;
+}
+
+export type InteractiveSimTileData =
+  | InteractiveLinearModelData
+  | InteractiveTrapDetectorData
+  | InteractiveGansArenaData;
+
 interface BaseLessonTile<TType extends string, TData> {
   id: string;
   type: TType;
@@ -330,6 +520,17 @@ export type MatchingPairsTile = BaseLessonTile<'matchingPairs', MatchingPairsTil
 export type McqQuestionTile = BaseLessonTile<'mcqQuestion', McqQuestionTileData>;
 export type ShortAnswerTile = BaseLessonTile<'shortAnswer', ShortAnswerTileData>;
 export type ReflectionRecallTile = BaseLessonTile<'reflectionRecall', ReflectionRecallTileData>;
+export type CodeViewTile = Omit<
+  BaseLessonTile<'codeView', CodeViewTileData>,
+  'trackProgress'
+> & {
+  trackProgress?: never;
+};
+export type OrderFlowBuilderTile = BaseLessonTile<'orderFlowBuilder', OrderFlowBuilderTileData>;
+export type CodeLabTile = BaseLessonTile<'codeLab', CodeLabTileData>;
+export type PredictOutputTile = BaseLessonTile<'predictOutput', PredictOutputTileData>;
+export type SpotBugTile = BaseLessonTile<'spotBug', SpotBugTileData>;
+export type InteractiveSimTile = BaseLessonTile<'interactiveSim', InteractiveSimTileData>;
 
 export type LessonTile =
   | HeroBannerTile
@@ -346,7 +547,13 @@ export type LessonTile =
   | MatchingPairsTile
   | McqQuestionTile
   | ShortAnswerTile
-  | ReflectionRecallTile;
+  | ReflectionRecallTile
+  | CodeViewTile
+  | OrderFlowBuilderTile
+  | CodeLabTile
+  | PredictOutputTile
+  | SpotBugTile
+  | InteractiveSimTile;
 
 export type LessonTileType = LessonTile['type'];
 
@@ -466,19 +673,13 @@ export type LegacyBlockType =
   | 'heroHook'
   | 'listBlock'
   | 'imageBlock'
-  | 'codeView'
   | 'processStepper'
   | 'tableBlock'
   | 'accordionBlock'
   | 'flipCards'
   | 'comparisonTabs'
   | 'calloutWarning'
-  | 'quizQuestion'
-  | 'orderFlowBuilder'
-  | 'codeLab'
-  | 'predictOutput'
-  | 'spotBug'
-  | 'interactiveSim';
+  | 'quizQuestion';
 
 export type BlockType = LessonTileType | LegacyBlockType;
 

@@ -14,13 +14,21 @@ import { InlineFormulaText } from '@/components/math/FormulaText';
 import { MindsmithLibrarySidebar } from '@/components/mindsmith/MindsmithLibrarySidebar';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import { recordQuizSubmitted } from '@/lib/storage/progress';
-import type { CoursePack, ExamQuestion } from '@/types/curriculum';
+import type {
+  CourseBundle,
+  CourseManifest,
+  CoursePack,
+  ExamQuestion,
+} from '@/types/curriculum';
 import { buildUnitLessonMap, getArabicUnitOrdinal, toArabicDigits } from './unitUtils';
+import { useResolvedCourseBundle } from './useResolvedCourseBundle';
 
 export interface ExamClientProps {
   coursePack: CoursePack;
   examBank: ExamQuestion[];
   initialUnitId?: string;
+  courseBundles?: CourseBundle[];
+  catalogCourses?: CourseManifest[];
 }
 
 type McqAnswers = Record<string, string[]>;
@@ -50,10 +58,47 @@ function evaluateExamQuestion(
 }
 
 export function ExamClient({
+  coursePack: defaultCoursePack,
+  examBank: defaultExamBank,
+  initialUnitId,
+  courseBundles,
+  catalogCourses,
+}: ExamClientProps) {
+  const { activeBundle, selectCourse } = useResolvedCourseBundle(
+    {
+      coursePack: defaultCoursePack,
+      flashcards: [],
+      examBank: defaultExamBank,
+    },
+    courseBundles,
+    { catalogCourses, unitId: initialUnitId },
+  );
+
+  return (
+    <ExamClientContent
+      key={activeBundle.coursePack.courseId}
+      coursePack={activeBundle.coursePack}
+      examBank={activeBundle.examBank}
+      initialUnitId={initialUnitId}
+      catalogCourses={catalogCourses}
+      onSelectCourse={selectCourse}
+    />
+  );
+}
+
+function ExamClientContent({
   coursePack,
   examBank,
   initialUnitId,
-}: ExamClientProps) {
+  catalogCourses,
+  onSelectCourse,
+}: {
+  coursePack: CoursePack;
+  examBank: ExamQuestion[];
+  initialUnitId?: string;
+  catalogCourses?: CourseManifest[];
+  onSelectCourse: (courseId: string) => void;
+}) {
   const searchParams = useSearchParams();
   const unitParam = initialUnitId ?? searchParams?.get('unit') ?? '';
 
@@ -276,11 +321,15 @@ export function ExamClient({
     ? `يغطي دروس الوحدة ${getArabicUnitOrdinal(activeUnit.number)} (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
     : units.length === 2
       ? `يغطي جميع دروس الوحدتين الأولى والثانية (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
-      : `يغطي جميع دروس الوحدات الأربع (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`;
+      : units.length === 4
+        ? `يغطي جميع دروس الوحدات الأربع (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
+        : `يغطي جميع دروس الوحدات (${toArabicDigits(units.length)}) (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`;
 
   return (
     <MindsmithLibrarySidebar
       activeCourseId={coursePack.courseId}
+      courses={catalogCourses}
+      onSelectCourse={onSelectCourse}
       pageTitle={headingTitle}
     >
       <div className="space-y-6">

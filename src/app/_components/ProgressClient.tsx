@@ -21,19 +21,61 @@ import {
   getCourseProgressSummary,
   importProgressBackup,
 } from '@/lib/storage/progress';
-import type { CoursePack, CourseProgressSummary } from '@/types/curriculum';
+import type {
+  CourseBundle,
+  CourseManifest,
+  CoursePack,
+  CourseProgressSummary,
+} from '@/types/curriculum';
 import {
+  buildCourseScopedHref,
   computeUnitPercent,
   getCourseMediaUrls,
   getUnitMediaUrls,
   toArabicDigits,
 } from './unitUtils';
+import { useResolvedCourseBundle } from './useResolvedCourseBundle';
 
 export interface ProgressClientProps {
   coursePack: CoursePack;
+  courseBundles?: CourseBundle[];
+  catalogCourses?: CourseManifest[];
 }
 
-export function ProgressClient({ coursePack }: ProgressClientProps) {
+export function ProgressClient({
+  coursePack: defaultCoursePack,
+  courseBundles,
+  catalogCourses,
+}: ProgressClientProps) {
+  const { activeBundle, selectCourse } = useResolvedCourseBundle(
+    {
+      coursePack: defaultCoursePack,
+      flashcards: [],
+      examBank: [],
+    },
+    courseBundles,
+    { catalogCourses },
+  );
+
+  return (
+    <ProgressClientContent
+      key={activeBundle.coursePack.courseId}
+      coursePack={activeBundle.coursePack}
+      catalogCourses={catalogCourses}
+      onSelectCourse={selectCourse}
+    />
+  );
+}
+
+function ProgressClientContent({
+  coursePack,
+  catalogCourses,
+  onSelectCourse,
+}: {
+  coursePack: CoursePack;
+  catalogCourses?: CourseManifest[];
+  onSelectCourse: (courseId: string) => void;
+}) {
   const [summary, setSummary] = useState<CourseProgressSummary | null>(null);
   const [backupCode, setBackupCode] = useState('');
   const [importInput, setImportInput] = useState('');
@@ -175,6 +217,8 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
   return (
     <MindsmithLibrarySidebar
       activeCourseId={coursePack.courseId}
+      courses={catalogCourses}
+      onSelectCourse={onSelectCourse}
       pageTitle="حفظ التقدم والأوفلاين"
     >
       <div className="space-y-6">
@@ -283,7 +327,7 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
                 const sectionId = spot.stationId ?? targetLesson?.sections[0]?.id ?? '';
                 const href = targetLesson
                   ? `/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(targetLesson.id)}${sectionId ? `?section=${encodeURIComponent(sectionId)}` : ''}`
-                  : '/';
+                  : buildCourseScopedHref('/', coursePack.courseId);
 
                 return (
                   <li

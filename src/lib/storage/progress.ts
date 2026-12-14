@@ -25,6 +25,7 @@ import type {
   StationProgressSummary,
   StationUnlockedPayload,
 } from '@/types/curriculum';
+import { isValidLessonTile } from '@/content/validation';
 import { getDb, isIndexedDbAvailable, type IctDatabase } from './db';
 
 export const DEFAULT_COURSE_ID = 'prep3-term1';
@@ -552,6 +553,8 @@ export function deriveWeakSpots(frictionEvents: FrictionEvent[]): FrictionSummar
 }
 
 export function isTrackedTile(tile: LessonTile): boolean {
+  if (tile.type === 'codeView') return false;
+  if (!isValidLessonTile(tile)) return false;
   if (tile.trackProgress === false) return false;
   if (tile.trackProgress === true) return true;
   if (tile.type === 'shortAnswer') {
@@ -560,7 +563,12 @@ export function isTrackedTile(tile: LessonTile): boolean {
   return (
     tile.type === 'mcqQuestion' ||
     tile.type === 'sortingBuckets' ||
-    tile.type === 'matchingPairs'
+    tile.type === 'matchingPairs' ||
+    tile.type === 'predictOutput' ||
+    tile.type === 'spotBug' ||
+    tile.type === 'orderFlowBuilder' ||
+    tile.type === 'codeLab' ||
+    tile.type === 'interactiveSim'
   );
 }
 

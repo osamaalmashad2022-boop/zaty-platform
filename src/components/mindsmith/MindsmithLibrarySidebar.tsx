@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { ZatyEmblem } from '@/components/brand/ZatyEmblem';
 import { getAllCourseManifests } from '@/content';
+import { setStoredActiveCourseId } from '@/content/catalog';
+import { buildCourseScopedHref } from '@/app/_components/unitUtils';
 import type { CourseManifest, CourseSubjectId } from '@/types/curriculum';
 
 const SUBJECT_ICON_MAP: Record<
@@ -63,6 +65,7 @@ const QUIET_TOOL_LINKS = [
 
 export interface MindsmithLibrarySidebarProps {
   activeCourseId?: string;
+  courses?: CourseManifest[];
   onSelectCourse?: (courseId: string) => void;
   pageTitle?: string;
   children: React.ReactNode;
@@ -75,6 +78,7 @@ export interface MindsmithLibrarySidebarProps {
  */
 export function MindsmithLibrarySidebar({
   activeCourseId = 'prep3-term1-science',
+  courses: coursesProp,
   onSelectCourse,
   pageTitle,
   children,
@@ -82,7 +86,8 @@ export function MindsmithLibrarySidebar({
   const pathname = usePathname() || '/';
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const courses: CourseManifest[] = getAllCourseManifests();
+  const courses: CourseManifest[] = coursesProp ?? getAllCourseManifests();
+  const activeCourseManifest = courses.find((c) => c.id === activeCourseId);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -170,8 +175,9 @@ export function MindsmithLibrarySidebar({
               return (
                 <li key={course.id}>
                   <Link
-                    href="/"
+                    href={buildCourseScopedHref('/', course.id)}
                     onClick={() => {
+                      setStoredActiveCourseId(course.id, courses);
                       onSelectCourse?.(course.id);
                     }}
                     className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors min-h-[44px] ${
@@ -205,7 +211,7 @@ export function MindsmithLibrarySidebar({
                 return (
                   <li key={item.href}>
                     <Link
-                      href={item.href}
+                      href={buildCourseScopedHref(item.href, activeCourseId)}
                       aria-current={active ? 'page' : undefined}
                       className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors min-h-[44px] ${
                         active
@@ -229,9 +235,11 @@ export function MindsmithLibrarySidebar({
 
       {/* Quiet Footer Note */}
       <div className="px-4 py-3 border-t border-[#E2ECE9] text-xs text-[#3B5A58]">
-        <p className="font-semibold text-[#163A3A]">منهج العلوم ٢٠٢٧</p>
+        <p className="font-semibold text-[#163A3A]">
+          {activeCourseManifest ? `${activeCourseManifest.subjectName} · ٢٠٢٧` : 'منصة ذاتي ٢٠٢٧'}
+        </p>
         <p className="mt-0.5 leading-relaxed">
-          الوحدات الأربع متاحة كاملة للمتعلم بدون حساب أو اتصال دائم.
+          الدروس والمراجعة والتقييم متاحة كاملة للمتعلم بدون حساب أو اتصال دائم.
         </p>
       </div>
     </div>
