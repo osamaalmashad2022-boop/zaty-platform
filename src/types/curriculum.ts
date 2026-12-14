@@ -391,20 +391,29 @@ export interface SpotBugStepItem {
   wrongFeedback?: string;
 }
 
-export interface SpotBugTileData {
-  mode: 'code' | 'steps';
+interface SpotBugBaseTileData {
   title?: string;
   prompt: string;
-  code?: string;
-  codeLines?: string[];
-  lineFeedback?: Record<number, string>;
-  bugLine?: number;
-  items?: SpotBugStepItem[];
-  bugItemId?: string;
   fixedLine: string;
   fixExplanation: string;
   cleanLineFeedback?: string;
 }
+
+export interface SpotBugCodeTileData extends SpotBugBaseTileData {
+  mode: 'code';
+  code: string;
+  codeLines?: string[];
+  lineFeedback?: Record<number, string>;
+  bugLine: number;
+}
+
+export interface SpotBugStepsTileData extends SpotBugBaseTileData {
+  mode: 'steps';
+  items: SpotBugStepItem[];
+  bugItemId: string;
+}
+
+export type SpotBugTileData = SpotBugCodeTileData | SpotBugStepsTileData;
 
 export interface InteractiveLinearModelData {
   mode: 'linearModel';
@@ -480,7 +489,7 @@ export interface InteractiveGansArenaData {
   prompt: string;
   generatorLabel?: string;
   discriminatorLabel?: string;
-  rounds: GansArenaRound[];
+  rounds: [GansArenaRound, ...GansArenaRound[]];
   completionNote?: string;
 }
 
@@ -511,7 +520,12 @@ export type MatchingPairsTile = BaseLessonTile<'matchingPairs', MatchingPairsTil
 export type McqQuestionTile = BaseLessonTile<'mcqQuestion', McqQuestionTileData>;
 export type ShortAnswerTile = BaseLessonTile<'shortAnswer', ShortAnswerTileData>;
 export type ReflectionRecallTile = BaseLessonTile<'reflectionRecall', ReflectionRecallTileData>;
-export type CodeViewTile = BaseLessonTile<'codeView', CodeViewTileData>;
+export type CodeViewTile = Omit<
+  BaseLessonTile<'codeView', CodeViewTileData>,
+  'trackProgress'
+> & {
+  trackProgress?: never;
+};
 export type OrderFlowBuilderTile = BaseLessonTile<'orderFlowBuilder', OrderFlowBuilderTileData>;
 export type CodeLabTile = BaseLessonTile<'codeLab', CodeLabTileData>;
 export type PredictOutputTile = BaseLessonTile<'predictOutput', PredictOutputTileData>;

@@ -22,6 +22,7 @@ import { PythonTerminal } from './PythonTerminal';
 import { useSkulptRunner } from './useSkulptRunner';
 
 const FILL_MARKER_REGEX = /___|#\s*أكمل|#\s*TODO/i;
+const COMMENT_MARKER_REGEX = /#\s*(?:أكمل|TODO).*$/i;
 
 const MOBILE_PYTHON_SNIPPETS: Array<{ label: string; insert: string }> = [
   { label: 'print()', insert: 'print()' },
@@ -55,13 +56,21 @@ export function CodeLabTileView({
   className = '',
 }: CodeLabTileViewProps) {
   const [code, setCode] = useState(data.starterCode);
-  const [evalResult, setEvalResult] = useState<CodeLabEvaluationResult | null>(null);
+  const [codeRevision, setCodeRevision] = useState(0);
+  const [evalState, setEvalState] = useState<{
+    revision: number;
+    result: CodeLabEvaluationResult;
+  } | null>(null);
+  const [checkRetryMessage, setCheckRetryMessage] = useState<string | null>(null);
   const [hintsExpanded, setHintsExpanded] = useState(false);
   const [revealedHintCount, setRevealedHintCount] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
   const [attemptCount, setAttemptCount] = useState(0);
+  const [hasFailedCheck, setHasFailedCheck] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const codeRevisionRef = useRef(0);
+  const attemptCountRef = useRef(0);
   const skulpt = useSkulptRunner();
 
   const dataSignature = JSON.stringify({
@@ -78,12 +87,18 @@ export function CodeLabTileView({
 
   useEffect(() => {
     skulpt.reset();
+    const nextRevision = codeRevisionRef.current + 1;
+    codeRevisionRef.current = nextRevision;
+    setCodeRevision(nextRevision);
+    attemptCountRef.current = 0;
     setCode(data.starterCode);
-    setEvalResult(null);
+    setEvalState(null);
+    setCheckRetryMessage(null);
     setHintsExpanded(false);
     setRevealedHintCount(0);
     setShowSolution(false);
     setAttemptCount(0);
+    setHasFailedCheck(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataSignature]);
 
@@ -124,17 +139,28 @@ export function CodeLabTileView({
     setHintsExpanded((prev) => !prev);
   };
 
+  const applyCodeEdit = (nextCodeOrUpdater: string | ((prev: string) => string)) => {
+    const nextRevision = codeRevisionRef.current + 1;
+    codeRevisionRef.current = nextRevision;
+    setCodeRevision(nextRevision);
+    setCode(nextCodeOrUpdater);
+    setEvalState(null);
+    setCheckRetryMessage(null);
+  };
+
   const insertAtCursorOrEnd = (text: string, focusEditor = false) => {
     const textarea = textareaRef.current;
     if (!textarea) {
-      setCode((prev) => `${prev}${prev.endsWith('\n') || prev.length === 0 ? '' : '\n'}${text}`);
+      applyCodeEdit(
+        (prev) => `${prev}${prev.endsWith('\n') || prev.length === 0 ? '' : '\n'}${text}`,
+      );
       return;
     }
 
     const start = textarea.selectionStart ?? code.length;
     const end = textarea.selectionEnd ?? code.length;
     const updated = `${code.slice(0, start)}${text}${code.slice(end)}`;
-    setCode(updated);
+    applyCodeEdit(updated);
 
     if (focusEditor || (typeof document !== 'undefined' && document.activeElement === textarea)) {
       const nextCursor = start + text.length;
@@ -148,34 +174,42 @@ export function CodeLabTileView({
   };
 
   const insertQuickChip = (chip: string) => {
-    setEvalResult(null);
     if (code.includes('___')) {
-      setCode(code.replace('___', chip));
+      applyCodeEdit(code.replace('___', chip));
       return;
     }
 
     const lines = code.replace(/\r\n/g, '\n').split('\n');
-    const todoIndex = lines.findIndex((line) => FILL_MARKER_REGEX.test(line));
+    const todoIndex = lines.findIndex((line) => COMMENT_MARKER_REGEX.test(line));
     if (todoIndex >= 0) {
-      const targetLine = lines[todoIndex];
-      const indent = targetLine.match(/^\s*/)?.[0] ?? '';
-      lines[todoIndex] = `${indent}${chip}`;
-      setCode(lines.join('\n'));
-      return;
+      const targetLine = lines[todoIndex]!;
+      const match = COMMENT_MARKER_REGEX.exec(targetLine);
+      if (match && match.index !== undefined) {
+        const beforeMarker = targetLine.slice(0, match.index);
+        if (beforeMarker.trim().length === 0) {
+          const indent = targetLine.match(/^\s*/)?.[0] ?? '';
+          lines[todoIndex] = `${indent}${chip}`;
+        } else {
+          lines[todoIndex] = `${beforeMarker}${chip}`;
+        }
+        applyCodeEdit(lines.join('\n'));
+        return;
+      }
     }
 
     insertAtCursorOrEnd(chip, false);
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key === ']') {
       e.preventDefault();
       insertAtCursorOrEnd('    ', true);
     }
   };
 
   const handleRun = async () => {
-    setEvalResult(null);
+    setEvalState(null);
+    setCheckRetryMessage(null);
     await skulpt.run(
       code,
       {
@@ -188,15 +222,37 @@ export function CodeLabTileView({
   };
 
   const handleCheckSolution = async () => {
-    const evaluation = await skulpt.runChecks(code, data.checks, {
+    const submittedCode = code;
+    const submittedRevision = codeRevisionRef.current;
+    setEvalState(null);
+    setCheckRetryMessage(null);
+
+    const evaluation = await skulpt.runChecks(submittedCode, data.checks, {
       hiddenPrefix: data.hiddenPrefix,
       files: data.files,
     });
     if (!evaluation) return;
 
-    const nextAttempt = attemptCount + 1;
+    if (evaluation.unavailable) {
+      if (codeRevisionRef.current === submittedRevision) {
+        setCheckRetryMessage(
+          'تعذّر تشغيل مفسّر Python في المتصفح حاليًا. أعد المحاولة بعد لحظة دون احتساب محاولة.',
+        );
+      }
+      return;
+    }
+
+    const nextAttempt = attemptCountRef.current + 1;
+    attemptCountRef.current = nextAttempt;
     setAttemptCount(nextAttempt);
-    setEvalResult(evaluation);
+    setHasFailedCheck(!evaluation.allPassed);
+    if (evaluation.allPassed) {
+      setShowSolution(false);
+    }
+
+    if (codeRevisionRef.current === submittedRevision) {
+      setEvalState({ revision: submittedRevision, result: evaluation });
+    }
 
     const firstFailedWithError = evaluation.results.find((r) => !r.passed && r.error);
     onAttempt?.(
@@ -212,9 +268,16 @@ export function CodeLabTileView({
 
   const handleReset = () => {
     skulpt.reset();
+    const nextRevision = codeRevisionRef.current + 1;
+    codeRevisionRef.current = nextRevision;
+    setCodeRevision(nextRevision);
     setCode(data.starterCode);
-    setEvalResult(null);
+    setEvalState(null);
+    setCheckRetryMessage(null);
   };
+
+  const evalResult =
+    evalState && evalState.revision === codeRevision ? evalState.result : null;
 
   const isGuidedFillMode = data.mode === 'fillLine' || data.mode === 'scaffolded';
   const hasFillMarker = FILL_MARKER_REGEX.test(data.starterCode);
@@ -369,6 +432,7 @@ export function CodeLabTileView({
             <button
               key={item.label}
               type="button"
+              title={item.label === 'Tab' ? 'إدراج مسافة بادئة (Ctrl+])' : undefined}
               onClick={() => insertAtCursorOrEnd(item.insert, true)}
               className="min-h-[40px] min-w-[44px] shrink-0 rounded-md border border-[#2EC4B6]/30 bg-[#0F2929] px-2.5 font-mono text-xs font-bold text-[#8CE9C8] hover:bg-[#1E4745] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EC4B6]"
             >
@@ -394,8 +458,9 @@ export function CodeLabTileView({
             ref={textareaRef}
             dir="ltr"
             aria-label="محرر كود Python"
+            aria-keyshortcuts="Control+]"
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => applyCodeEdit(e.target.value)}
             onKeyDown={handleEditorKeyDown}
             rows={Math.min(16, Math.max(5, lineCount + 1))}
             spellCheck={false}
@@ -445,12 +510,22 @@ export function CodeLabTileView({
       {skulpt.hasActivity && (
         <PythonTerminal
           stdout={skulpt.stdout}
-          isRunning={skulpt.isRunning}
+          isRunning={skulpt.isRunning || skulpt.isChecking}
           runError={skulpt.runError}
           pendingInput={skulpt.pendingInput}
           onSubmitInput={skulpt.submitInput}
           onCancelInput={skulpt.cancelInput}
         />
+      )}
+
+      {checkRetryMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-[#F59E0B]/50 bg-[#FEF3C7] p-4 text-sm font-bold text-[#92400E]"
+        >
+          {checkRetryMessage}
+        </div>
       )}
 
       {evalResult && (
@@ -499,7 +574,7 @@ export function CodeLabTileView({
         </div>
       )}
 
-      {attemptCount > 0 && !evalResult?.allPassed && data.solutionCode && (
+      {hasFailedCheck && data.solutionCode && (
         <div className="space-y-2">
           <button
             type="button"

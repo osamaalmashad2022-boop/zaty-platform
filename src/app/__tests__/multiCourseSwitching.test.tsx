@@ -10,7 +10,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCIENCE_PREP3_TERM1_PACK, getExamBankForCourse, getFlashcardsForCourse } from '@/content';
-import { ACTIVE_COURSE_STORAGE_KEY, COURSE_CATALOG } from '@/content/catalog';
+import { ACTIVE_COURSE_STORAGE_KEY, COURSE_CATALOG, getStoredActiveCourseId } from '@/content/catalog';
 import { db } from '@/lib/storage/db';
 import type { CourseBundle, CourseManifest, CoursePack } from '@/types/curriculum';
 import { LibraryClient } from '../_components/LibraryClient';
@@ -187,7 +187,7 @@ describe('Multi-Course Switching Architecture (Phase 1 Science <-> CourseBundle 
     const testCatalog = buildTestCatalog();
 
     // 1. Default root URL starts on Science, and clicking available ICT in sidebar switches immediately
-    render(
+    const { unmount } = render(
       <LibraryClient
         coursePack={scienceBundle.coursePack}
         courseBundles={[scienceBundle, ictBundle]}
@@ -218,6 +218,24 @@ describe('Multi-Course Switching Architecture (Phase 1 Science <-> CourseBundle 
       '/exam?course=prep3-term1-ict&unit=ict-p3t1-u1',
     );
     expect(document.body.textContent).not.toMatch(/طالب|طلاب/);
+
+    // Unmount and remount without clearing localStorage -> ICT selection is restored with testCatalog
+    unmount();
+    const { unmount: unmountRestored } = render(
+      <LibraryClient
+        coursePack={scienceBundle.coursePack}
+        courseBundles={[scienceBundle, ictBundle]}
+        catalogCourses={testCatalog}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /بناء الخوارزميات وخرائط التدفق/ })).toBeInTheDocument();
+    });
+    unmountRestored();
+
+    // Default catalog preserves coming_soon restriction for ICT even when stored in localStorage
+    expect(getStoredActiveCourseId()).toBe('prep3-term1-science');
+    expect(getStoredActiveCourseId(testCatalog)).toBe('prep3-term1-ict');
   });
 
   it('resolves ReviewClient, ExamClient, ProgressClient, and MindsmithLessonPlayer for non-default course via ?course=', async () => {
@@ -293,6 +311,85 @@ describe('Multi-Course Switching Architecture (Phase 1 Science <-> CourseBundle 
         'href',
         '/exam?course=prep3-term1-ict&unit=ict-p3t1-u1',
       );
+    });
+  });
+
+  it('resolves ?unit= owning bundle before stored course in ReviewClient and ExamClient while keeping explicit ?course= precedence', async () => {
+    const ictBundle = buildSyntheticIctBundle();
+    const testCatalog = buildTestCatalog();
+    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-ict');
+
+    // 1. /review?unit=sci-p3t1-u1 (no ?course=) resolves Science even though localStorage saved ICT
+    mockPathname = '/review';
+    mockSearchParams = new URLSearchParams('unit=sci-p3t1-u1');
+    const { unmount: unmountReviewUnit } = render(
+      <ReviewClient
+        coursePack={scienceBundle.coursePack}
+        flashcards={scienceBundle.flashcards}
+        courseBundles={[scienceBundle, ictBundle]}
+        catalogCourses={testCatalog}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('الخوارزمية')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /الوحدة ١ \(/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+    unmountReviewUnit();
+
+    // 2. /exam?unit=sci-p3t1-u2 (no ?course=) resolves Science Unit 2 even though localStorage saved ICT
+    mockPathname = '/exam';
+    mockSearchParams = new URLSearchParams('unit=sci-p3t1-u2');
+    const { unmount: unmountExamUnit } = render(
+      <ExamClient
+        coursePack={scienceBundle.coursePack}
+        examBank={scienceBundle.examBank}
+        courseBundles={[scienceBundle, ictBundle]}
+        catalogCourses={testCatalog}
+      />,
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/ما الشكل الهندسي المستخدم لبداية ونهاية خريطة التدفق؟/),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 1, name: /اختبار الوحدة الثانية الشامل/ }),
+      ).toBeInTheDocument();
+    });
+    unmountExamUnit();
+
+    // 3. Explicit ?course= takes precedence over ?unit=
+    mockPathname = '/review';
+    mockSearchParams = new URLSearchParams('course=prep3-term1-ict&unit=sci-p3t1-u1');
+    const { unmount: unmountExplicit } = render(
+      <ReviewClient
+        coursePack={scienceBundle.coursePack}
+        flashcards={scienceBundle.flashcards}
+        courseBundles={[scienceBundle, ictBundle]}
+        catalogCourses={testCatalog}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('الخوارزمية')).toBeInTheDocument();
+    });
+    unmountExplicit();
+
+    // 4. URLs without ?unit= or ?course= restore saved ICT course from localStorage
+    mockSearchParams = new URLSearchParams();
+    render(
+      <ExamClient
+        coursePack={scienceBundle.coursePack}
+        examBank={scienceBundle.examBank}
+        courseBundles={[scienceBundle, ictBundle]}
+        catalogCourses={testCatalog}
+      />,
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText(/ما الشكل الهندسي المستخدم لبداية ونهاية خريطة التدفق؟/),
+      ).toBeInTheDocument();
     });
   });
 });

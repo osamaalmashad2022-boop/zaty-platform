@@ -9,61 +9,16 @@ import {
   formatPythonErrorAr,
 } from '../skulptRunner';
 import { createSkulptVfs, type SkulptRuntimeLike } from '../skulptVfs';
+import { createRealSkulptWorkerContext } from './skulptWorkerFixture';
 
 function createRealWorkerHarness() {
-  const workerPath = path.resolve(process.cwd(), 'public/workers/skulpt-worker.js');
-  const skulptMinPath = path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt.min.js');
-  const skulptStdlibPath = path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt-stdlib.js');
-
   const listeners = new Map<string, (msg: unknown) => void>();
-  let readyReceived = false;
-
-  const ctx: Record<string, unknown> = {
-    console,
-    setTimeout,
-    clearTimeout,
-    setInterval,
-    clearInterval,
-    Date,
-    Promise,
-    Error,
-    Math,
-    RegExp,
-    Array,
-    Object,
-    String,
-    Number,
-    Boolean,
-    JSON,
-    Map,
-    Set,
-    Uint8Array,
-    MessageChannel,
-  };
-  ctx.global = ctx;
-  ctx.self = ctx;
-  ctx.importScripts = (...urls: string[]) => {
-    for (const url of urls) {
-      if (url.endsWith('skulpt.min.js')) {
-        vm.runInContext(fs.readFileSync(skulptMinPath, 'utf8'), ctx);
-      } else if (url.endsWith('skulpt-stdlib.js')) {
-        vm.runInContext(fs.readFileSync(skulptStdlibPath, 'utf8'), ctx);
-      } else {
-        throw new Error(`Unexpected importScripts url: ${url}`);
-      }
-    }
-  };
-  ctx.postMessage = (msg: { type: string; runId?: string }) => {
-    if (msg.type === 'ready') {
-      readyReceived = true;
-    }
-    if (msg.runId && listeners.has(msg.runId)) {
+  const { ctx, isReadyReceived } = createRealSkulptWorkerContext((rawMsg) => {
+    const msg = rawMsg as { runId?: string };
+    if (msg?.runId && listeners.has(msg.runId)) {
       listeners.get(msg.runId)!(msg);
     }
-  };
-
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(workerPath, 'utf8'), ctx);
+  });
 
   function runInWorker(
     code: string,
@@ -123,7 +78,7 @@ function createRealWorkerHarness() {
     });
   }
 
-  return { readyReceived, runInWorker };
+  return { readyReceived: isReadyReceived(), runInWorker };
 }
 
 function createDirectSkulptVfsHarness() {
@@ -824,6 +779,107 @@ describe('python/skulptRunner helpers', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('marks Worker creation failures as unavailable and aborts runCodeLabChecks batches per-signal without dropping unrelated queued runs', async () => {
+    vi.stubGlobal('Worker', undefined);
+    const unavailableRunner = new SkulptWorkerRunner();
+
+    const runRes = await unavailableRunner.run('print(1)');
+    expect(runRes.ok).toBe(false);
+    expect(runRes.unavailable).toBe(true);
+    expect(runRes.error?.rawMessage).toContain('Web Workers');
+
+    const checkUnavailableRes = await unavailableRunner.runCodeLabChecks('print(1)', [
+      { id: 'c1', contains: '1' },
+      { id: 'c2', contains: '2' },
+    ]);
+    expect(checkUnavailableRes.allPassed).toBe(false);
+    expect(checkUnavailableRes.unavailable).toBe(true);
+    expect(checkUnavailableRes.results).toHaveLength(1);
+
+    // Per-batch AbortSignal stops submitting further checks and leaves unrelated queued work intact
+    const postedRuns: Array<{ runId: string; code: string }> = [];
+    const createdWorkers: Array<{
+      emit: (type: string, data: unknown) => void;
+      terminated: boolean;
+    }> = [];
+
+    class BatchWorker {
+      private listeners = new Map<string, Set<(ev: unknown) => void>>();
+      terminated = false;
+
+      constructor() {
+        createdWorkers.push(this);
+      }
+
+      addEventListener(type: string, cb: (ev: unknown) => void) {
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type)!.add(cb);
+      }
+
+      removeEventListener(type: string, cb: (ev: unknown) => void) {
+        this.listeners.get(type)?.delete(cb);
+      }
+
+      emit(type: string, data: unknown) {
+        for (const cb of this.listeners.get(type) ?? []) {
+          cb({ data });
+        }
+      }
+
+      postMessage(msg: { type: string; runId: string; code?: string }) {
+        if (msg.type === 'run') {
+          postedRuns.push({ runId: msg.runId, code: msg.code ?? '' });
+        }
+      }
+
+      terminate() {
+        this.terminated = true;
+      }
+    }
+
+    vi.stubGlobal('Worker', BatchWorker as unknown as typeof Worker);
+    const runner = new SkulptWorkerRunner();
+    const batchCtrl = new AbortController();
+
+    const batchPromise = runner.runCodeLabChecks(
+      'print(input())',
+      [
+        { id: 'case-1', stdin: ['A'], contains: 'A' },
+        { id: 'case-2', stdin: ['B'], contains: 'B' },
+        { id: 'case-3', stdin: ['C'], contains: 'C' },
+      ],
+      undefined,
+      3000,
+      undefined,
+      batchCtrl.signal,
+    );
+    const unrelatedPromise = runner.run('print("unrelated")');
+
+    expect(postedRuns).toHaveLength(1);
+    batchCtrl.abort();
+
+    const batchRes = await batchPromise;
+    expect(batchRes.allPassed).toBe(false);
+    expect(createdWorkers[0].terminated).toBe(true);
+
+    // Unrelated queued run advances onto a fresh worker and completes normally
+    await vi.waitFor(() => {
+      expect(createdWorkers).toHaveLength(2);
+      expect(postedRuns).toHaveLength(2);
+    });
+    expect(postedRuns[1].code).toBe('print("unrelated")');
+    createdWorkers[1].emit('message', {
+      type: 'result',
+      runId: postedRuns[1].runId,
+      ok: true,
+      stdout: 'unrelated\n',
+      durationMs: 2,
+    });
+    const unrelatedRes = await unrelatedPromise;
+    expect(unrelatedRes.ok).toBe(true);
+    expect(unrelatedRes.stdout).toBe('unrelated\n');
   });
 });
 

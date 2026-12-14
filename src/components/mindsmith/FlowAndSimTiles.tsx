@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type {
   FlowchartShape,
+  GansArenaRound,
   InteractiveGansArenaData,
   InteractiveLinearModelData,
   InteractiveSimTileData,
@@ -29,6 +30,11 @@ import type {
   OrderFlowItem,
   TrapDetectorScene,
 } from '@/types/curriculum';
+import {
+  isValidGansArenaData,
+  isValidOrderFlowData,
+  isValidTrapDetectorData,
+} from '@/content/validation';
 import { InlineFormulaText } from '@/components/math/FormulaText';
 import { toArabicDigits } from '@/app/_components/unitUtils';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
@@ -41,6 +47,14 @@ const SHAPE_LABELS: Record<FlowchartShape, string> = {
   diamond: 'قرار / شرط (معيّن)',
 };
 
+function isOrderMatching(
+  items: readonly OrderFlowItem[],
+  correctOrder: readonly string[],
+): boolean {
+  if (items.length === 0 || items.length !== correctOrder.length) return false;
+  return items.every((item, idx) => item.id === correctOrder[idx]);
+}
+
 function shuffleAvoidingAnswer(
   seed: string,
   items: OrderFlowItem[],
@@ -48,8 +62,7 @@ function shuffleAvoidingAnswer(
 ): OrderFlowItem[] {
   if (items.length <= 1) return [...items];
   const shuffled = shuffleOptionsDeterministically(seed, items);
-  const matchesAnswer = shuffled.every((item, idx) => item.id === correctOrder[idx]);
-  if (!matchesAnswer) return shuffled;
+  if (!isOrderMatching(shuffled, correctOrder)) return shuffled;
   return [shuffled[1], shuffled[0], ...shuffled.slice(2)];
 }
 
@@ -198,8 +211,9 @@ export function OrderFlowBuilderTileView({
   };
 
   const handleCheck = () => {
+    if (!isValidOrderFlowData(data)) return;
     const nextAttempt = attemptCount + 1;
-    const isCorrect = orderedItems.every((item, idx) => item.id === data.correctOrder[idx]);
+    const isCorrect = isOrderMatching(orderedItems, data.correctOrder);
     setAttemptCount(nextAttempt);
     setChecked(true);
     onAttempt?.(
@@ -222,8 +236,11 @@ export function OrderFlowBuilderTileView({
     setMoveAnnouncement('تمت إعادة خلط العناصر.');
   };
 
-  const isAllCorrect =
-    checked && orderedItems.every((item, idx) => item.id === data.correctOrder[idx]);
+  if (!isValidOrderFlowData(data)) {
+    return null;
+  }
+
+  const isAllCorrect = checked && isOrderMatching(orderedItems, data.correctOrder);
 
   return (
     <section
@@ -410,6 +427,24 @@ interface SimComponentBaseProps {
   className?: string;
 }
 
+function getStepPrecision(step: number): number {
+  if (!Number.isFinite(step) || step <= 0) return 0;
+  const str = step.toString().toLowerCase();
+  if (str.includes('e-')) {
+    const [mantissa, expPart] = str.split('e-');
+    const exp = Number.parseInt(expPart ?? '0', 10);
+    const fracLen = mantissa?.split('.')[1]?.length ?? 0;
+    return Math.min(10, Math.max(0, exp + fracLen));
+  }
+  const dotIdx = str.indexOf('.');
+  return dotIdx >= 0 ? Math.min(10, str.length - dotIdx - 1) : 0;
+}
+
+function normalizeToStepPrecision(value: number, step: number): number {
+  if (!Number.isFinite(value)) return value;
+  return Number(value.toFixed(getStepPrecision(step)));
+}
+
 function SliderControl({
   id,
   label,
@@ -442,7 +477,7 @@ function SliderControl({
           type="button"
           aria-label={`تقليل ${label}`}
           disabled={value <= min}
-          onClick={() => onChange(Math.max(min, value - step))}
+          onClick={() => onChange(normalizeToStepPrecision(Math.max(min, value - step), step))}
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-lg font-bold text-[#163A3A] hover:border-[#006E5A] disabled:opacity-40"
         >
           -
@@ -454,14 +489,14 @@ function SliderControl({
           max={max}
           step={step}
           value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(e) => onChange(normalizeToStepPrecision(Number(e.target.value), step))}
           className="h-3 flex-1 cursor-pointer accent-[#006E5A]"
         />
         <button
           type="button"
           aria-label={`زيادة ${label}`}
           disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + step))}
+          onClick={() => onChange(normalizeToStepPrecision(Math.min(max, value + step), step))}
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-lg font-bold text-[#163A3A] hover:border-[#006E5A] disabled:opacity-40"
         >
           +
@@ -523,9 +558,13 @@ function LinearModelSim({
     const tolerance = data.targetChallenge.tolerance ?? 0;
     const expectedW = data.targetChallenge.expectedW;
     const expectedB = data.targetChallenge.expectedB;
+    const normalizedW = normalizeToStepPrecision(w, stepW);
+    const normalizedB = normalizeToStepPrecision(b, stepB);
     const yMatches = Math.abs(predictedY - data.targetChallenge.targetY) <= tolerance;
-    const wMatches = expectedW === undefined || w === expectedW;
-    const bMatches = expectedB === undefined || b === expectedB;
+    const wMatches =
+      expectedW === undefined || normalizedW === normalizeToStepPrecision(expectedW, stepW);
+    const bMatches =
+      expectedB === undefined || normalizedB === normalizeToStepPrecision(expectedB, stepB);
     const passed = yMatches && wMatches && bMatches;
     const nextAttempt = attemptCount + 1;
     setAttemptCount(nextAttempt);
@@ -552,10 +591,10 @@ function LinearModelSim({
 
   const yStart = w * minX + b;
   const yEnd = w * maxX + b;
-  const toSvgY = (val: number) => {
-    const clamped = maxY > 0 ? Math.max(0, Math.min(maxY, val)) / maxY : 0;
-    return 72 - clamped * 60;
-  };
+  const chartMinY = Math.min(0, yStart, yEnd, predictedY, targetY ?? 0);
+  const chartMaxY = Math.max(maxY > 0 ? maxY : 0, yStart, yEnd, predictedY, targetY ?? 0);
+  const chartSpanY = chartMaxY - chartMinY || 1;
+  const toSvgY = (val: number) => 72 - ((val - chartMinY) / chartSpanY) * 60;
   const currentSvgX = maxX > minX ? 16 + ((effectiveX - minX) / (maxX - minX)) * 208 : 120;
   const currentSvgY = toSvgY(predictedY);
 
@@ -632,7 +671,7 @@ function LinearModelSim({
             role="img"
             aria-label={`رسم بياني خطي للنموذج y = ${w}x + ${b}`}
           >
-            <line x1="16" y1="72" x2="224" y2="72" stroke="#E2ECE9" strokeWidth="1.5" />
+            <line x1="16" y1={toSvgY(0)} x2="224" y2={toSvgY(0)} stroke="#E2ECE9" strokeWidth="1.5" />
             <line x1="16" y1="12" x2="16" y2="72" stroke="#E2ECE9" strokeWidth="1.5" />
             <line
               x1="16"
@@ -802,6 +841,7 @@ function TrapDetectorSim({
   const SceneIcon = sceneInfo.Icon;
 
   const handleTapItem = (itemId: string) => {
+    if (!isValidTrapDetectorData(data)) return;
     const item = data.items.find((i) => i.id === itemId);
     if (!item) return;
 
@@ -833,6 +873,10 @@ function TrapDetectorSim({
       onAttempt?.(tileId, 'interactiveSim', true, nextAttempt);
     }
   };
+
+  if (!isValidTrapDetectorData(data)) {
+    return null;
+  }
 
   return (
     <section
@@ -866,8 +910,15 @@ function TrapDetectorSim({
       <div className={`rounded-2xl border-2 p-4 space-y-3 ${sceneInfo.frameClass}`}>
         <div className="flex items-center justify-between gap-2 border-b border-[#E2ECE9] pb-2.5">
           <div className="flex items-center gap-2 text-[#163A3A]">
-            <SceneIcon className="h-5 w-5 text-[#006E5A]" aria-hidden="true" />
-            <span className="text-sm sm:text-base font-bold">{data.cardTitle}</span>
+            <SceneIcon className="h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
+            <div className="min-w-0">
+              <span className="block text-sm sm:text-base font-bold">{data.cardTitle}</span>
+              {data.cardSubtitle && (
+                <span className="block text-xs text-[#3B5A58]">
+                  <InlineFormulaText text={data.cardSubtitle} />
+                </span>
+              )}
+            </div>
           </div>
           <span className="rounded-md bg-white border border-[#E2ECE9] px-2.5 py-0.5 text-[11px] font-bold text-[#3B5A58]">
             {sceneInfo.badge}
@@ -996,7 +1047,9 @@ function GansArenaSim({
     setFinished(false);
   }, [sig]);
 
-  if (rounds.length === 0) return null;
+  if ((rounds as readonly GansArenaRound[]).length === 0 || !isValidGansArenaData(data)) {
+    return null;
+  }
 
   const currentRound = rounds[Math.min(roundIdx, rounds.length - 1)];
   const isChoiceCorrect =

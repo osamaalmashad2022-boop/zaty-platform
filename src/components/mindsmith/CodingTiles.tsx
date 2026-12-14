@@ -19,6 +19,8 @@ import type {
   PredictOutputTileData,
   SpotBugTileData,
 } from '@/types/curriculum';
+import { getSpotBugCodeLines, isValidSpotBugData } from '@/content/validation';
+import type { PythonRunResult } from '@/lib/python/skulptRunner';
 import { InlineFormulaText } from '@/components/math/FormulaText';
 import { toArabicDigits } from '@/app/_components/unitUtils';
 import type { TileAttemptHandler } from './InteractiveTiles';
@@ -45,10 +47,12 @@ export function CodeViewTileView({ data, className = '' }: CodeViewTileViewProps
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skulpt = useSkulptRunner();
 
+  const filesSignature = JSON.stringify(data.files ?? null);
+
   useEffect(() => {
     skulpt.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.code, data.hiddenPrefix]);
+  }, [data.code, data.hiddenPrefix, filesSignature]);
 
   useEffect(() => {
     return () => {
@@ -72,7 +76,7 @@ export function CodeViewTileView({ data, className = '' }: CodeViewTileViewProps
     if (!data.runnable) return;
     await skulpt.run(
       data.code,
-      { hiddenPrefix: data.hiddenPrefix },
+      { hiddenPrefix: data.hiddenPrefix, files: data.files },
       'حدث خطأ غير متوقع أثناء تشغيل الكود. جرّب مرة أخرى.',
       'جرّب الضغط على "جرّب تشغيل الكود" مرة أخرى.',
     );
@@ -170,6 +174,16 @@ export interface PredictOutputTileViewProps {
   className?: string;
 }
 
+function isCancelledRunResult(res: PythonRunResult | null): boolean {
+  if (!res || res.ok) return false;
+  const raw = res.error?.rawMessage ?? '';
+  return (
+    raw === 'Cancelled by learner' ||
+    raw === 'Worker terminated' ||
+    raw.includes('Input cancelled by learner')
+  );
+}
+
 /**
  * PRIMM Predict-Before-Run tile: requires selecting a prediction before
  * running the Python code live (or revealing expected output) and recording the attempt.
@@ -187,6 +201,7 @@ export function PredictOutputTileView({
 
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const stoppedByUserRef = useRef(false);
+  const revealSeqRef = useRef(0);
   const skulpt = useSkulptRunner();
 
   const dataSignature = JSON.stringify({
@@ -199,6 +214,7 @@ export function PredictOutputTileView({
   });
 
   useEffect(() => {
+    revealSeqRef.current += 1;
     skulpt.reset();
     stoppedByUserRef.current = false;
     setSelectedId(null);
@@ -218,12 +234,14 @@ export function PredictOutputTileView({
 
   const handleStopRun = () => {
     stoppedByUserRef.current = true;
+    revealSeqRef.current += 1;
     skulpt.stop();
   };
 
   const handleRevealOrRun = async () => {
     if (!selectedOption || revealed || skulpt.isRunning) return;
     stoppedByUserRef.current = false;
+    const runSeq = ++revealSeqRef.current;
 
     if (canRunLive && data.code) {
       const res = await skulpt.run(data.code, {
@@ -232,16 +250,22 @@ export function PredictOutputTileView({
         stdinQueue: data.stdin,
       });
 
-      if (stoppedByUserRef.current) return;
+      if (
+        !res ||
+        stoppedByUserRef.current ||
+        revealSeqRef.current !== runSeq ||
+        isCancelledRunResult(res)
+      ) {
+        return;
+      }
 
       if (
-        res &&
         !res.ok &&
-        res.error?.rawMessage.includes('Web Workers') &&
+        (res.unavailable || res.error?.rawMessage.includes('Web Workers')) &&
         data.expectedOutput !== undefined
       ) {
         setHasRunLive(false);
-      } else if (res) {
+      } else {
         setHasRunLive(true);
       }
     }
@@ -395,7 +419,7 @@ export function PredictOutputTileView({
         </button>
       )}
 
-      {hasRunLive && (
+      {(hasRunLive || skulpt.isRunning || Boolean(skulpt.pendingInput)) && (
         <PythonTerminal
           title="النتيجة الفعلية من بايثون"
           stdout={skulpt.stdout}
@@ -487,9 +511,9 @@ export function SpotBugTileView({
     tileId,
     mode: data.mode,
     prompt: data.prompt,
-    code: data.code ?? '',
-    bugLine: data.bugLine ?? null,
-    bugItemId: data.bugItemId ?? null,
+    code: data.mode === 'code' ? data.code : '',
+    bugLine: data.mode === 'code' ? data.bugLine : null,
+    bugItemId: data.mode === 'steps' ? data.bugItemId : null,
   });
 
   useEffect(() => {
@@ -499,13 +523,15 @@ export function SpotBugTileView({
     setAttemptCount(0);
   }, [dataSignature]);
 
-  const lines = data.codeLines
-    ? data.codeLines
-    : (data.code ?? '').replace(/\r\n/g, '\n').split('\n');
-  const items = data.items ?? [];
+  if (!isValidSpotBugData(data)) {
+    return null;
+  }
+
+  const lines = data.mode === 'code' ? getSpotBugCodeLines(data) : [];
+  const items = data.mode === 'steps' ? data.items : [];
 
   const handleInspectTarget = (targetKey: string, isBug: boolean, customFeedback?: string) => {
-    if (foundBug) return;
+    if (foundBug || !isValidSpotBugData(data)) return;
     const nextAttempt = attemptCount + 1;
     setAttemptCount(nextAttempt);
 

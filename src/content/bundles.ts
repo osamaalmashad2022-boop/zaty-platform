@@ -5,15 +5,17 @@ import {
   getExamBankForCourse,
   getFlashcardsForCourse,
 } from './index';
+import { assertValidCoursePack } from './validation';
 
 /**
  * Wraps a CoursePack together with its flashcards and exam bank into a unified CourseBundle.
  */
 export function toCourseBundle(coursePack: CoursePack): CourseBundle {
+  const validatedPack = assertValidCoursePack(coursePack);
   return {
-    coursePack,
-    flashcards: getFlashcardsForCourse(coursePack.courseId),
-    examBank: getExamBankForCourse(coursePack.courseId),
+    coursePack: validatedPack,
+    flashcards: getFlashcardsForCourse(validatedPack.courseId),
+    examBank: getExamBankForCourse(validatedPack.courseId),
   };
 }
 

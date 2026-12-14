@@ -45,6 +45,7 @@ export function useSkulptRunner() {
     if (isMountedRef.current) {
       setPendingInput(null);
       setIsRunning(false);
+      setIsChecking(false);
     }
   }, []);
 
@@ -154,6 +155,7 @@ export function useSkulptRunner() {
           runGenerationRef.current === runGeneration &&
           abortRef.current === controller
         ) {
+          abortRef.current = null;
           pendingInputRef.current = null;
           setPendingInput(null);
           setIsRunning(false);
@@ -170,9 +172,14 @@ export function useSkulptRunner() {
       options?: { hiddenPrefix?: string; execLimitMs?: number; files?: Record<string, string> },
     ): Promise<CodeLabEvaluationResult | null> => {
       if (isRunning || isChecking) return null;
-      const runGeneration = runGenerationRef.current;
+      const runGeneration = ++runGenerationRef.current;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       setIsChecking(true);
       setHasActivity(true);
+      setStdout('');
       setRunError(null);
 
       try {
@@ -182,9 +189,15 @@ export function useSkulptRunner() {
           options?.hiddenPrefix,
           options?.execLimitMs,
           options?.files,
+          controller.signal,
         );
 
-        if (!isMountedRef.current || runGenerationRef.current !== runGeneration) {
+        if (
+          !isMountedRef.current ||
+          runGenerationRef.current !== runGeneration ||
+          abortRef.current !== controller ||
+          controller.signal.aborted
+        ) {
           return null;
         }
 
@@ -192,13 +205,20 @@ export function useSkulptRunner() {
         if (firstFailedWithError?.error) {
           setRunError(firstFailedWithError.error);
         }
-        const latestOutput = evaluation.results[0]?.stdout;
-        if (latestOutput !== undefined) {
-          setStdout(latestOutput);
+        if (!evaluation.unavailable) {
+          const latestOutput = evaluation.results[0]?.stdout;
+          if (latestOutput !== undefined) {
+            setStdout(latestOutput);
+          }
         }
         return evaluation;
       } catch (err) {
-        if (!isMountedRef.current || runGenerationRef.current !== runGeneration) {
+        if (
+          !isMountedRef.current ||
+          runGenerationRef.current !== runGeneration ||
+          abortRef.current !== controller ||
+          controller.signal.aborted
+        ) {
           return null;
         }
         const rawMessage = err instanceof Error ? err.message : 'Unexpected evaluation error';
@@ -210,6 +230,7 @@ export function useSkulptRunner() {
         });
         return {
           allPassed: false,
+          unavailable: true,
           passedCount: 0,
           totalCount: Math.max(1, checks.length),
           results: [
@@ -222,7 +243,12 @@ export function useSkulptRunner() {
           ],
         };
       } finally {
-        if (isMountedRef.current && runGenerationRef.current === runGeneration) {
+        if (
+          isMountedRef.current &&
+          runGenerationRef.current === runGeneration &&
+          abortRef.current === controller
+        ) {
+          abortRef.current = null;
           setIsChecking(false);
         }
       }

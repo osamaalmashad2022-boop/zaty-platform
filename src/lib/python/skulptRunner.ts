@@ -34,6 +34,7 @@ export interface PythonRunOptions {
 
 export interface PythonRunResult {
   ok: boolean;
+  unavailable?: boolean;
   stdout: string;
   durationMs: number;
   error?: PythonErrorInfo;
@@ -50,6 +51,7 @@ export interface CodeLabCheckResult {
 
 export interface CodeLabEvaluationResult {
   allPassed: boolean;
+  unavailable?: boolean;
   passedCount: number;
   totalCount: number;
   results: CodeLabCheckResult[];
@@ -601,15 +603,19 @@ export class SkulptWorkerRunner {
     try {
       worker = this.ensureWorker();
     } catch (err) {
+      const rawMessage =
+        err instanceof Error ? err.message : 'Worker initialization failed';
       onFinish({
         ok: false,
+        unavailable: true,
         stdout: '',
         durationMs: 0,
-        error: formatPythonErrorAr(
-          err instanceof Error ? err.message : 'Worker initialization failed',
-          effectiveLineOffset,
-          execLimitMs,
-        ),
+        error: {
+          errorType: 'RuntimeError',
+          rawMessage,
+          friendlyMessageAr: 'تعذّر تشغيل مفسّر Python في هذا المتصفح حاليًا.',
+          hintAr: 'تأكد من دعم Web Workers أو أعد تحميل الصفحة وحاول مرة أخرى.',
+        },
       });
       this.advanceQueue();
       return;
@@ -813,13 +819,14 @@ export class SkulptWorkerRunner {
     hiddenPrefix?: string,
     execLimitMs = 3000,
     files?: Record<string, string>,
+    signal?: AbortSignal,
   ): Promise<CodeLabEvaluationResult> {
     const { fullCode, prefixLines } = composeCodeWithPrefix(code, hiddenPrefix);
 
     if (checks.length === 0) {
       const runRes = await this.run(
         fullCode,
-        { execLimitMs, stdinQueue: [], files },
+        { execLimitMs, stdinQueue: [], files, signal },
         prefixLines,
       );
       const singleResult: CodeLabCheckResult = {
@@ -830,7 +837,8 @@ export class SkulptWorkerRunner {
         reasonAr: runRes.ok ? undefined : runRes.error?.friendlyMessageAr,
       };
       return {
-        allPassed: runRes.ok,
+        allPassed: !signal?.aborted && runRes.ok,
+        ...(runRes.unavailable ? { unavailable: true } : {}),
         passedCount: runRes.ok ? 1 : 0,
         totalCount: 1,
         results: [singleResult],
@@ -839,19 +847,30 @@ export class SkulptWorkerRunner {
 
     const results: CodeLabCheckResult[] = [];
     for (const check of checks) {
+      if (signal?.aborted) break;
       const runRes = await this.run(
         fullCode,
-        { execLimitMs, stdinQueue: check.stdin ?? [], files },
+        { execLimitMs, stdinQueue: check.stdin ?? [], files, signal },
         prefixLines,
       );
+      if (runRes.unavailable) {
+        return {
+          allPassed: false,
+          unavailable: true,
+          passedCount: 0,
+          totalCount: checks.length,
+          results: [evaluateStdoutCheck(runRes.stdout, check, runRes.ok, runRes.error)],
+        };
+      }
       results.push(evaluateStdoutCheck(runRes.stdout, check, runRes.ok, runRes.error));
+      if (signal?.aborted) break;
     }
 
     const passedCount = results.filter((r) => r.passed).length;
     return {
-      allPassed: passedCount === results.length,
+      allPassed: !signal?.aborted && passedCount === checks.length,
       passedCount,
-      totalCount: results.length,
+      totalCount: checks.length,
       results,
     };
   }
@@ -879,8 +898,16 @@ export function runCodeLabChecks(
   hiddenPrefix?: string,
   execLimitMs?: number,
   files?: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<CodeLabEvaluationResult> {
-  return getSkulptRunner().runCodeLabChecks(code, checks, hiddenPrefix, execLimitMs, files);
+  return getSkulptRunner().runCodeLabChecks(
+    code,
+    checks,
+    hiddenPrefix,
+    execLimitMs,
+    files,
+    signal,
+  );
 }
 
 export function terminateSkulptWorker(): void {

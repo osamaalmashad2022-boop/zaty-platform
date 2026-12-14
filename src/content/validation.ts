@@ -1,0 +1,344 @@
+import type {
+  CoursePack,
+  InteractiveGansArenaData,
+  InteractiveTrapDetectorData,
+  LessonSection,
+  LessonTile,
+  OrderFlowBuilderTileData,
+  SpotBugCodeTileData,
+  SpotBugTileData,
+} from '@/types/curriculum';
+
+/**
+ * Resolves the displayable source lines for a code-mode SpotBug tile.
+ */
+export function getSpotBugCodeLines(data: SpotBugCodeTileData): string[] {
+  if (Array.isArray(data.codeLines)) {
+    return data.codeLines;
+  }
+  if (typeof data.code !== 'string' || data.code.length === 0) {
+    return [];
+  }
+  return data.code.replace(/\r\n/g, '\n').split('\n');
+}
+
+/**
+ * Validates a `spotBug` tile's authored code lines / step items and target bug pointer.
+ */
+export function validateSpotBugData(
+  data: SpotBugTileData | null | undefined,
+  context = 'spotBug',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+
+  if (data.mode === 'code') {
+    if (typeof data.code !== 'string' || data.code.length === 0) {
+      errors.push(`${context}: code mode requires a non-empty code string`);
+    }
+    const lines = getSpotBugCodeLines(data);
+    if (lines.length === 0) {
+      errors.push(`${context}: code mode must contain at least one source line`);
+    } else if (
+      !Number.isInteger(data.bugLine) ||
+      data.bugLine < 1 ||
+      data.bugLine > lines.length
+    ) {
+      errors.push(
+        `${context}: bugLine (${String(data.bugLine)}) must identify a line in 1..${lines.length}`,
+      );
+    }
+    return errors;
+  }
+
+  if (data.mode === 'steps') {
+    if (!Array.isArray(data.items) || data.items.length === 0) {
+      errors.push(`${context}: steps mode requires at least one item`);
+      return errors;
+    }
+
+    const itemIds = new Set<string>();
+    for (const item of data.items) {
+      if (!item || typeof item.id !== 'string' || item.id.trim().length === 0) {
+        errors.push(`${context}: every step item must have a non-empty id`);
+      } else if (itemIds.has(item.id)) {
+        errors.push(`${context}: duplicate step item id "${item.id}"`);
+      } else {
+        itemIds.add(item.id);
+      }
+    }
+
+    if (typeof data.bugItemId !== 'string' || !itemIds.has(data.bugItemId)) {
+      errors.push(
+        `${context}: bugItemId (${String(data.bugItemId)}) must identify an item in items`,
+      );
+    }
+    return errors;
+  }
+
+  errors.push(`${context}: unsupported spotBug mode`);
+  return errors;
+}
+
+export function isValidSpotBugData(data: SpotBugTileData | null | undefined): boolean {
+  return validateSpotBugData(data).length === 0;
+}
+
+/**
+ * Validates an `orderFlowBuilder` tile's items and `correctOrder` permutation.
+ */
+export function validateOrderFlowData(
+  data: OrderFlowBuilderTileData | null | undefined,
+  context = 'orderFlowBuilder',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  if (!Array.isArray(data.items) || data.items.length === 0) {
+    errors.push(`${context}: items must contain at least one entry`);
+    return errors;
+  }
+
+  const itemIds = new Set<string>();
+  for (const item of data.items) {
+    if (!item || typeof item.id !== 'string' || item.id.trim().length === 0) {
+      errors.push(`${context}: every item must have a non-empty id`);
+    } else if (itemIds.has(item.id)) {
+      errors.push(`${context}: duplicate item id "${item.id}"`);
+    } else {
+      itemIds.add(item.id);
+    }
+  }
+
+  if (!Array.isArray(data.correctOrder) || data.correctOrder.length !== data.items.length) {
+    errors.push(
+      `${context}: correctOrder length (${Array.isArray(data.correctOrder) ? data.correctOrder.length : 'invalid'}) must match items length (${data.items.length})`,
+    );
+    return errors;
+  }
+
+  const seenOrderIds = new Set<string>();
+  for (const id of data.correctOrder) {
+    if (typeof id !== 'string' || !itemIds.has(id)) {
+      errors.push(`${context}: correctOrder references unknown item id "${String(id)}"`);
+    } else if (seenOrderIds.has(id)) {
+      errors.push(`${context}: correctOrder contains duplicate item id "${id}"`);
+    } else {
+      seenOrderIds.add(id);
+    }
+  }
+
+  return errors;
+}
+
+export function isValidOrderFlowData(
+  data: OrderFlowBuilderTileData | null | undefined,
+): boolean {
+  return validateOrderFlowData(data).length === 0;
+}
+
+/**
+ * Validates an `interactiveSim` (`trapDetector`) card, rejecting all-safe cards with no traps.
+ */
+export function validateTrapDetectorData(
+  data: InteractiveTrapDetectorData | null | undefined,
+  context = 'interactiveSim(trapDetector)',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  if (!Array.isArray(data.items) || data.items.length === 0) {
+    errors.push(`${context}: items must contain at least one entry`);
+    return errors;
+  }
+
+  const itemIds = new Set<string>();
+  let trapCount = 0;
+  for (const item of data.items) {
+    if (!item || typeof item.id !== 'string' || item.id.trim().length === 0) {
+      errors.push(`${context}: every item must have a non-empty id`);
+    } else if (itemIds.has(item.id)) {
+      errors.push(`${context}: duplicate item id "${item.id}"`);
+    } else {
+      itemIds.add(item.id);
+    }
+    if (item && item.isTrap === true) {
+      trapCount += 1;
+    }
+  }
+
+  if (trapCount === 0) {
+    errors.push(`${context}: card must contain at least one trap item`);
+  }
+
+  return errors;
+}
+
+export function isValidTrapDetectorData(
+  data: InteractiveTrapDetectorData | null | undefined,
+): boolean {
+  return validateTrapDetectorData(data).length === 0;
+}
+
+/**
+ * Validates an `interactiveSim` (`gansArena`) tile, requiring at least one well-formed round.
+ */
+export function validateGansArenaData(
+  data: InteractiveGansArenaData | null | undefined,
+  context = 'interactiveSim(gansArena)',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  const rounds = data.rounds as unknown;
+  if (!Array.isArray(rounds) || rounds.length === 0) {
+    errors.push(`${context}: rounds must contain at least one round`);
+    return errors;
+  }
+
+  const roundIds = new Set<string>();
+  for (let i = 0; i < rounds.length; i += 1) {
+    const round = rounds[i] as Record<string, unknown> | null | undefined;
+    if (!round || typeof round !== 'object') {
+      errors.push(`${context}: round ${i + 1} must be an object`);
+      continue;
+    }
+    if (typeof round.id !== 'string' || round.id.trim().length === 0) {
+      errors.push(`${context}: round ${i + 1} must have a non-empty id`);
+    } else if (roundIds.has(round.id)) {
+      errors.push(`${context}: duplicate round id "${round.id}"`);
+    } else {
+      roundIds.add(round.id);
+    }
+
+    if (typeof round.roundNumber !== 'number' || !Number.isFinite(round.roundNumber)) {
+      errors.push(`${context}: round "${String(round.id)}" requires a finite roundNumber`);
+    }
+    if (typeof round.realismScore !== 'number' || !Number.isFinite(round.realismScore)) {
+      errors.push(`${context}: round "${String(round.id)}" requires a finite realismScore`);
+    }
+    if (typeof round.fooledDiscriminator !== 'boolean') {
+      errors.push(
+        `${context}: round "${String(round.id)}" requires boolean fooledDiscriminator`,
+      );
+    }
+    if (typeof round.generatorOutput !== 'string' || round.generatorOutput.trim().length === 0) {
+      errors.push(`${context}: round "${String(round.id)}" requires non-empty generatorOutput`);
+    }
+    if (typeof round.feedbackCorrect !== 'string' || round.feedbackCorrect.trim().length === 0) {
+      errors.push(`${context}: round "${String(round.id)}" requires non-empty feedbackCorrect`);
+    }
+    if (typeof round.feedbackWrong !== 'string' || round.feedbackWrong.trim().length === 0) {
+      errors.push(`${context}: round "${String(round.id)}" requires non-empty feedbackWrong`);
+    }
+  }
+
+  return errors;
+}
+
+export function isValidGansArenaData(
+  data: InteractiveGansArenaData | null | undefined,
+): boolean {
+  return validateGansArenaData(data).length === 0;
+}
+
+/**
+ * Validates authored LessonTile structural invariants prior to rendering or progress tracking.
+ */
+export function validateLessonTile(tile: LessonTile, contextPrefix = ''): string[] {
+  const ctx = contextPrefix ? `${contextPrefix} -> tile ${tile?.id ?? '?'}` : `tile ${tile?.id ?? '?'}`;
+  if (!tile || typeof tile !== 'object') {
+    return [`${ctx}: invalid tile object`];
+  }
+
+  if (tile.type === 'codeView') {
+    const rawTile = tile as { trackProgress?: unknown };
+    if (rawTile.trackProgress !== undefined) {
+      return [`${ctx} (codeView): display-only codeView tiles cannot override trackProgress`];
+    }
+    return [];
+  }
+
+  if (tile.type === 'orderFlowBuilder') {
+    return validateOrderFlowData(tile.data, `${ctx} (orderFlowBuilder)`);
+  }
+
+  if (tile.type === 'spotBug') {
+    return validateSpotBugData(tile.data, `${ctx} (spotBug)`);
+  }
+
+  if (tile.type === 'interactiveSim') {
+    if (!tile.data || typeof tile.data !== 'object') {
+      return [`${ctx} (interactiveSim): missing data`];
+    }
+    if (tile.data.mode === 'trapDetector') {
+      return validateTrapDetectorData(tile.data, `${ctx} (trapDetector)`);
+    }
+    if (tile.data.mode === 'gansArena') {
+      return validateGansArenaData(tile.data, `${ctx} (gansArena)`);
+    }
+  }
+
+  return [];
+}
+
+export function isValidLessonTile(tile: LessonTile): boolean {
+  return validateLessonTile(tile).length === 0;
+}
+
+/**
+ * Validates all tiles inside a LessonSection before inclusion in authored content.
+ */
+export function validateLessonSection(section: LessonSection, contextPrefix = ''): string[] {
+  const ctx = contextPrefix
+    ? `${contextPrefix} -> section ${section.id}`
+    : `section ${section.id}`;
+  const errors: string[] = [];
+  for (const tile of section.tiles) {
+    errors.push(...validateLessonTile(tile, ctx));
+  }
+  return errors;
+}
+
+/**
+ * Asserts that a LessonSection contains no invalid/malformed tiles before returning it.
+ */
+export function assertValidLessonSection(section: LessonSection): LessonSection {
+  const errors = validateLessonSection(section);
+  if (errors.length > 0) {
+    throw new Error(`Invalid lesson section (${section.id}):\n- ${errors.join('\n- ')}`);
+  }
+  return section;
+}
+
+/**
+ * Validates every tile across all units, lessons, and sections in a CoursePack.
+ */
+export function validateCoursePack(pack: CoursePack): string[] {
+  const errors: string[] = [];
+  for (const unit of pack.units) {
+    for (const lesson of unit.lessons) {
+      const lessonCtx = `${pack.courseId} -> ${unit.id} -> ${lesson.id}`;
+      for (const section of lesson.sections) {
+        errors.push(...validateLessonSection(section, lessonCtx));
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Asserts that a CoursePack satisfies all tile structural validation rules.
+ */
+export function assertValidCoursePack(pack: CoursePack): CoursePack {
+  const errors = validateCoursePack(pack);
+  if (errors.length > 0) {
+    throw new Error(`Invalid course pack (${pack.courseId}):\n- ${errors.join('\n- ')}`);
+  }
+  return pack;
+}

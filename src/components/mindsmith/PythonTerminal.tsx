@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CornerDownLeft, Terminal, X } from 'lucide-react';
 import type { PythonErrorInfo } from '@/lib/python/skulptRunner';
 import { toArabicDigits } from '@/app/_components/unitUtils';
@@ -36,13 +36,25 @@ export function PythonTerminal({
   onCancelInput,
   emptyOutputLabel = 'لم يتم طباعة أي مخرجات نصية.',
 }: PythonTerminalProps) {
-  const [inputDraft, setInputDraft] = useState('');
+  const [draftState, setDraftState] = useState<{
+    request: PendingPythonInput | null;
+    value: string;
+  }>({ request: null, value: '' });
+
+  const inputDraft =
+    pendingInput && draftState.request === pendingInput ? draftState.value : '';
+
+  useEffect(() => {
+    if (!pendingInput) {
+      setDraftState({ request: null, value: '' });
+    }
+  }, [pendingInput]);
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingInput || !onSubmitInput) return;
     const submitted = inputDraft;
-    setInputDraft('');
+    setDraftState({ request: null, value: '' });
     onSubmitInput(submitted);
   };
 
@@ -96,7 +108,9 @@ export function PythonTerminal({
                 dir="auto"
                 autoFocus
                 value={inputDraft}
-                onChange={(e) => setInputDraft(e.target.value)}
+                onChange={(e) =>
+                  setDraftState({ request: pendingInput, value: e.target.value })
+                }
                 placeholder="اكتب القيمة واضغط Enter..."
                 className="min-h-[44px] flex-1 rounded-lg border border-[#2EC4B6]/40 bg-[#0F2929] px-3 text-sm text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EC4B6]"
               />
@@ -111,7 +125,7 @@ export function PythonTerminal({
                 <button
                   type="button"
                   onClick={() => {
-                    setInputDraft('');
+                    setDraftState({ request: null, value: '' });
                     onCancelInput();
                   }}
                   aria-label="إلغاء الإدخال"

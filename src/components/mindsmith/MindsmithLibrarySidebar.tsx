@@ -177,7 +177,7 @@ export function MindsmithLibrarySidebar({
                   <Link
                     href={buildCourseScopedHref('/', course.id)}
                     onClick={() => {
-                      setStoredActiveCourseId(course.id);
+                      setStoredActiveCourseId(course.id, courses);
                       onSelectCourse?.(course.id);
                     }}
                     className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors min-h-[44px] ${

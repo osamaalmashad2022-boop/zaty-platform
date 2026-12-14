@@ -67,6 +67,7 @@ export function ReviewClient({
       examBank: [],
     },
     courseBundles,
+    { catalogCourses, unitId: initialUnitId },
   );
 
   return (

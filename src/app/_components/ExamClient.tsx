@@ -71,6 +71,7 @@ export function ExamClient({
       examBank: defaultExamBank,
     },
     courseBundles,
+    { catalogCourses, unitId: initialUnitId },
   );
 
   return (

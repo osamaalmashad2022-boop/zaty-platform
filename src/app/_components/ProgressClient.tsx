@@ -54,6 +54,7 @@ export function ProgressClient({
       examBank: [],
     },
     courseBundles,
+    { catalogCourses },
   );
 
   return (

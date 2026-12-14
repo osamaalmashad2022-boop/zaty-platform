@@ -41,6 +41,7 @@ export function LibraryClient({
   const { activeBundle, selectCourse } = useResolvedCourseBundle(
     { coursePack: defaultCoursePack, flashcards: [], examBank: [] },
     courseBundles,
+    { catalogCourses },
   );
 
   return (

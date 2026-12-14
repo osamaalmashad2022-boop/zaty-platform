@@ -22,7 +22,11 @@ import {
   getLessonPack,
   getNextLessonPack,
   getPreviousLessonPack,
+  validateCoursePack,
+  validateLessonSection,
+  validateLessonTile,
 } from '../index';
+import type { LessonTile } from '@/types/curriculum';
 import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 
 const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
@@ -633,5 +637,93 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
         `Safari-incompatible negative lookbehind found in ${file}`,
       ).toBe(false);
     }
+  });
+
+  it('validates SpotBug, OrderFlowBuilder, TrapDetector, GansArena, and CodeView invariants across course packs and authored tiles', () => {
+    for (const pack of getAllCoursePacks()) {
+      expect(validateCoursePack(pack)).toEqual([]);
+    }
+
+    const badCodeView = {
+      id: 'cv-bad',
+      type: 'codeView',
+      trackProgress: true,
+      data: { code: 'print(1)' },
+    } as unknown as LessonTile;
+    expect(validateLessonTile(badCodeView).length).toBeGreaterThan(0);
+
+    const badSpotBugCode: LessonTile = {
+      id: 'sb-bad-line',
+      type: 'spotBug',
+      data: {
+        mode: 'code',
+        prompt: 'find bug',
+        code: 'a = 1\nb = 2',
+        bugLine: 4,
+        fixedLine: 'b = 3',
+        fixExplanation: 'fix',
+      },
+    };
+    expect(validateLessonTile(badSpotBugCode).length).toBeGreaterThan(0);
+
+    const badSpotBugSteps: LessonTile = {
+      id: 'sb-bad-step',
+      type: 'spotBug',
+      data: {
+        mode: 'steps',
+        prompt: 'find step',
+        items: [{ id: 's1', text: 'Step 1' }],
+        bugItemId: 'missing-id',
+        fixedLine: 'fixed',
+        fixExplanation: 'fix',
+      },
+    };
+    expect(validateLessonTile(badSpotBugSteps).length).toBeGreaterThan(0);
+
+    const badOrderFlow: LessonTile = {
+      id: 'of-bad',
+      type: 'orderFlowBuilder',
+      data: {
+        mode: 'steps',
+        prompt: 'order',
+        items: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' },
+        ],
+        correctOrder: ['a', 'b', 'c'],
+        feedback: { correct: 'ok', incorrect: 'no' },
+      },
+    };
+    expect(validateLessonTile(badOrderFlow).length).toBeGreaterThan(0);
+
+    const allSafeTrap: LessonTile = {
+      id: 'trap-empty',
+      type: 'interactiveSim',
+      data: {
+        mode: 'trapDetector',
+        prompt: 'find traps',
+        cardTitle: 'card',
+        items: [{ id: 'i1', label: 'safe', isTrap: false, clueAr: 'safe' }],
+      },
+    };
+    expect(validateLessonTile(allSafeTrap).length).toBeGreaterThan(0);
+
+    const emptyGans = {
+      id: 'gans-empty',
+      type: 'interactiveSim',
+      data: {
+        mode: 'gansArena',
+        prompt: 'gan',
+        rounds: [],
+      },
+    } as unknown as LessonTile;
+    expect(
+      validateLessonSection({
+        id: 'sec-bad',
+        title: 'Bad Section',
+        kind: 'activity',
+        tiles: [emptyGans],
+      }).length,
+    ).toBeGreaterThan(0);
   });
 });
