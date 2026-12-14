@@ -16,6 +16,7 @@ import {
   verifyIctLessonContract,
 } from './ictContractHelpers';
 import { ICT_L1_RUBRIC_ACTIVITY, ICT_LESSON_1 } from '../prep3-term1-ict/lesson1';
+import { ICT_L2_RUBRIC_ACTIVITY, ICT_LESSON_2 } from '../prep3-term1-ict/lesson2';
 
 const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
 const FAKE_TERM2_RE = /prep3-term2|الترم الثاني|الفصل الدراسي الثاني/;
@@ -500,6 +501,109 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
           t.type === 'shortAnswer' &&
           !t.data.ungraded &&
           t.data.questionId === ICT_L1_RUBRIC_ACTIVITY.questionId,
+      ),
+    ).toBe(true);
+  });
+
+  it('Lesson 1.2 satisfies full Skulpt execution, Known-to-Unknown, Worked-Example Fading, 19 T/F + 20 MCQ + Rubric contract', async () => {
+    const l2ForbiddenRegexes = [
+      /\belif\b/,
+      /\bwhile\b/,
+      /\bdef\b/,
+      /\breturn\b/,
+      /\btry\b/,
+      /\bexcept\b/,
+      /\bbreak\b/,
+      /\bValueError\b/,
+      /\bZeroDivisionError\b/,
+      /\.sort\(/,
+      /\.append\(/,
+      /\.remove\(/,
+      /\.upper\(/,
+      /\.lower\(/,
+      /\blen\(/,
+      /\blist\(/,
+      /\[|\]/,
+    ];
+
+    await verifyIctLessonContract(ICT_LESSON_2, {
+      order: 2,
+      expectedTfCount: 19,
+      expectedMcqCount: 20,
+      forbidMembershipIn: true,
+      forbiddenRegexes: l2ForbiddenRegexes,
+    });
+
+    expect(ICT_LESSON_2.prevLessonId).toBe('ict-p3t1-u1-l1');
+    expect(ICT_LESSON_2.nextLessonId).toBe('ict-p3t1-u1-l3');
+    expect(ICT_LESSON_2.coverImage).toBe('');
+    expect(ICT_LESSON_2.mediaAssets ?? []).toEqual([]);
+    expect(ICT_LESSON_2.flashcards).toBe(ICT_U1_L2_FLASHCARDS);
+
+    expect(ICT_LESSON_2.sections.map((s) => s.id)).toEqual([
+      'ict-p3t1-u1-l2-s1',
+      'ict-p3t1-u1-l2-s2',
+      'ict-p3t1-u1-l2-s3',
+      'ict-p3t1-u1-l2-s4',
+      'ict-p3t1-u1-l2-s5',
+      'ict-p3t1-u1-l2-s6',
+    ]);
+
+    const sectionIds = new Set(ICT_LESSON_2.sections.map((s) => s.id));
+    for (const card of ICT_U1_L2_FLASHCARDS) {
+      if (card.sectionId) {
+        expect(sectionIds.has(card.sectionId)).toBe(true);
+      }
+    }
+    for (const q of UNIT1_ICT_EXAM_BANK.filter((item) => item.lessonId === 'ict-p3t1-u1-l2')) {
+      expect(sectionIds.has(q.sectionId)).toBe(true);
+    }
+
+    for (const section of ICT_LESSON_2.sections) {
+      for (const tile of section.tiles) {
+        if (tile.type === 'codeLab') {
+          expect(tile.data.hints?.length ?? 0, `3 hints required on ${tile.id}`).toBeGreaterThanOrEqual(3);
+        }
+        if (
+          tile.type === 'codeLab' ||
+          tile.type === 'shortAnswer' ||
+          tile.type === 'orderFlowBuilder' ||
+          tile.type === 'spotBug' ||
+          tile.type === 'interactiveSim'
+        ) {
+          for (const re of l2ForbiddenRegexes) {
+            expect(tile.data.prompt, `Forbidden pattern ${re} in ${tile.id}.prompt`).not.toMatch(re);
+          }
+          if (tile.type === 'shortAnswer') {
+            for (const chip of tile.data.quickChips ?? []) {
+              for (const re of l2ForbiddenRegexes) {
+                expect(chip, `Forbidden pattern ${re} in ${tile.id}.quickChips`).not.toMatch(re);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    expect(ICT_L2_RUBRIC_ACTIVITY).toMatchObject({
+      questionId: 'ict-q-l2-s4-ai-vs-trad',
+      courseId: 'prep3-term1-ict',
+      lessonId: 'ict-p3t1-u1-l2',
+      sectionId: 'ict-p3t1-u1-l2-s4',
+      gradeLevel: 'prep3',
+    });
+    expect(ICT_L2_RUBRIC_ACTIVITY.requiredConcepts.length).toBeGreaterThanOrEqual(3);
+    const rubricSerialized = JSON.stringify(ICT_L2_RUBRIC_ACTIVITY);
+    expect(rubricSerialized).not.toMatch(BANNED_TERM_RE);
+    expect(rubricSerialized).not.toMatch(FAKE_TERM2_RE);
+
+    const s4 = ICT_LESSON_2.sections.find((s) => s.id === 'ict-p3t1-u1-l2-s4');
+    expect(
+      s4?.tiles.some(
+        (t) =>
+          t.type === 'shortAnswer' &&
+          !t.data.ungraded &&
+          t.data.questionId === ICT_L2_RUBRIC_ACTIVITY.questionId,
       ),
     ).toBe(true);
   });
