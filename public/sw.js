@@ -1,13 +1,13 @@
 // Service Worker for Zaty (ذاتي) Multi-Subject PWA (Mindsmith Orchid RTL)
 // Strategy:
-// 1. Precache core app shell, Phase 1 Science routes, and offline Skulpt Python engine.
+// 1. Precache core app shell, Science & ICT Unit 1 routes, and offline Skulpt Python engine.
 // 2. Cache-on-demand for heavy media (/media/*.mp4, *.mp3, *.vtt, and cross-origin R2 media URLs)
 //    with bounded LRU + byte-cap eviction — NO auto-download on install.
 // 3. RFC 7233 HTTP Range Request (206 Partial Content) support from Cache Storage using
 //    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
-const SHELL_CACHE = 'zaty-shell-v4';
-const PAGES_CACHE = 'zaty-pages-v5';
+const SHELL_CACHE = 'zaty-shell-v5';
+const PAGES_CACHE = 'zaty-pages-v6';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 const MAX_MEDIA_CACHE_ENTRIES = 160;
@@ -28,6 +28,11 @@ const PRECACHE_URLS = [
   '/lesson/prep3-term1-science/sci-p3t1-u3-l2',
   '/lesson/prep3-term1-science/sci-p3t1-u4-l1',
   '/lesson/prep3-term1-science/sci-p3t1-u4-l2',
+  '/lesson/prep3-term1-ict/ict-p3t1-u1-l1',
+  '/lesson/prep3-term1-ict/ict-p3t1-u1-l2',
+  '/lesson/prep3-term1-ict/ict-p3t1-u1-l3',
+  '/lesson/prep3-term1-ict/ict-p3t1-u1-l4',
+  '/lesson/prep3-term1-ict/ict-p3t1-u1-l5',
   '/manifest.webmanifest',
   '/icon.svg',
   '/vendor/skulpt/skulpt.min.js',

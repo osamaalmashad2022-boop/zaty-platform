@@ -14,7 +14,7 @@ import {
   SITE_URL,
   canonicalUrl,
 } from '@/constants/seo';
-import { getAllLessons } from '@/content';
+import { getAllCoursePacks, getAllLessons } from '@/content';
 import manifest from '../manifest';
 import robots from '../robots';
 import sitemap from '../sitemap';
@@ -83,11 +83,14 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
     expect(SITE_DESCRIPTION).toContain('العلوم ٢٠٢٧');
     expect(SITE_DESCRIPTION).toContain('التفاعلات الكيميائية');
     expect(SITE_DESCRIPTION).toContain('الكهربية والمغناطيسية');
+    expect(SITE_DESCRIPTION).toContain('الكمبيوتر وتكنولوجيا المعلومات');
     expect(SITE_DESCRIPTION).toContain('متعلم');
-    expect(SITE_DESCRIPTION).not.toMatch(/طالب|طلاب/);
+    expect(SITE_DESCRIPTION).not.toMatch(/طالب|طلاب|طالبة|طالبات/);
     expect(SITE_KEYWORDS).toContain('العلوم للصف الثالث الإعدادي');
     expect(SITE_KEYWORDS).toContain('الكهربية والمغناطيسية');
+    expect(SITE_KEYWORDS).toContain('الكمبيوتر وتكنولوجيا المعلومات');
     expect(EDUCATIONAL_PROGRAM.grade).toContain('الثالث الإعدادي');
+    expect(EDUCATIONAL_PROGRAM.term).not.toContain('المرحلة ٢');
 
     const { metadata } = await import('../layout');
     expect(metadata.openGraph?.images).toEqual([
@@ -101,6 +104,8 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
     expect(layoutSrc).toContain('PREP3-SCI-T1-U3');
     expect(layoutSrc).toContain('PREP3-SCI-T1-U4');
     expect(layoutSrc).toContain('PREP3-ICT-T1');
+    expect(layoutSrc).not.toContain('المرحلة ٢');
+    expect(layoutSrc).not.toMatch(/طالب|طلاب|طالبة|طالبات/);
     expect(layoutSrc).toContain('id="newrelic-browser-agent"');
     expect(layoutSrc).toContain('src="/newrelic.js"');
     expect(layoutSrc).toContain('<PostHogProvider>');
@@ -138,16 +143,23 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
 
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
-    const scienceLessons = getAllLessons('prep3-term1-science');
-    expect(entries).toHaveLength(4 + scienceLessons.length);
+    const allPacks = getAllCoursePacks();
+    const allLessons = allPacks.flatMap((pack) =>
+      getAllLessons(pack.courseId).map((lesson) => ({
+        courseId: pack.courseId,
+        lessonId: lesson.id,
+      })),
+    );
+    expect(allLessons).toHaveLength(15);
+    expect(entries).toHaveLength(4 + allLessons.length);
     expect(urls).toContain(SITE_URL);
     expect(urls).toContain(`${SITE_URL}/review`);
     expect(urls).toContain(`${SITE_URL}/exam`);
     expect(urls).toContain(`${SITE_URL}/progress`);
     expect(urls.some((u) => u.includes('/station/'))).toBe(false);
-    for (const lesson of scienceLessons) {
+    for (const { courseId, lessonId } of allLessons) {
       expect(urls).toContain(
-        `${SITE_URL}/lesson/prep3-term1-science/${encodeURIComponent(lesson.id)}`,
+        `${SITE_URL}/lesson/${encodeURIComponent(courseId)}/${encodeURIComponent(lessonId)}`,
       );
     }
   });
@@ -161,10 +173,12 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
     ]);
 
     expect(lessonMod.generateStaticParams()).toEqual(
-      getAllLessons('prep3-term1-science').map((l) => ({
-        courseId: 'prep3-term1-science',
-        lessonId: l.id,
-      })),
+      getAllCoursePacks().flatMap((pack) =>
+        getAllLessons(pack.courseId).map((l) => ({
+          courseId: pack.courseId,
+          lessonId: l.id,
+        })),
+      ),
     );
 
     const lessonMeta = await lessonMod.generateMetadata({
@@ -178,6 +192,17 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
       canonicalUrl('/lesson/prep3-term1-science/sci-p3t1-u1-l1'),
     );
 
+    const ictLessonMeta = await lessonMod.generateMetadata({
+      params: Promise.resolve({
+        courseId: 'prep3-term1-ict',
+        lessonId: 'ict-p3t1-u1-l1',
+      }),
+    });
+    expect(ictLessonMeta.title).toContain('التفكير الحاسوبي');
+    expect(ictLessonMeta.alternates?.canonical).toBe(
+      canonicalUrl('/lesson/prep3-term1-ict/ict-p3t1-u1-l1'),
+    );
+
     for (const [routePath, meta] of [
       ['/review', reviewMod.metadata],
       ['/exam', examMod.metadata],
@@ -185,6 +210,11 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
     ] as const) {
       expect(meta.title).toBeTruthy();
       expect(meta.description).toBeTruthy();
+      expect(meta.description).toContain('العلوم');
+      expect(meta.description).toContain('الكمبيوتر وتكنولوجيا المعلومات');
+      expect(meta.description).not.toContain('وحدتي العلوم');
+      expect(meta.description).not.toContain('المرحلة ٢');
+      expect(meta.description).not.toMatch(/طالب|طلاب|طالبة|طالبات/);
       expect(meta.alternates?.canonical).toBe(`${SITE_URL}${routePath}`);
     }
   });

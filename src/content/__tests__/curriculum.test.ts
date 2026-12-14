@@ -7,8 +7,10 @@ import {
   CATALOG_TERMS_META,
   COURSE_CATALOG,
   COURSE_RUBRICS,
+  ICT_PREP3_TERM1_PACK,
   PLATFORM_BRAND,
   SCIENCE_PREP3_TERM1_PACK,
+  UNIT1_ICT_EXAM_BANK,
   getAllCoursePacks,
   getAllLessons,
   getAllUnits,
@@ -158,13 +160,22 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
 
     const ictManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict');
     expect(ictManifest).toMatchObject({
-      status: 'coming_soon',
-      badgeText: 'المرحلة ٢',
+      status: 'available',
+      badgeText: 'الوحدة ١ متاحة',
+      unitsCount: 1,
+      lessonsCount: 5,
+      quizCount: 40,
+      packId: 'prep3-term1-ict',
     });
+    expect(ictManifest?.quizCount).toBe(UNIT1_ICT_EXAM_BANK.length);
 
     expect(getCoursesByFilter('prep-3', 'term-1').length).toBeGreaterThanOrEqual(4);
-    expect(getAllCoursePacks().map((p) => p.id)).toEqual(['prep3-term1-science']);
+    expect(getAllCoursePacks().map((p) => p.id)).toEqual([
+      'prep3-term1-science',
+      'prep3-term1-ict',
+    ]);
     expect(getCoursePackById('prep3-term1-science')?.id).toBe('prep3-term1-science');
+    expect(getCoursePackById('prep3-term1-ict')?.id).toBe('prep3-term1-ict');
     expect(getCoursePackById('__proto__')).toBeUndefined();
 
     const units = getAllUnits(ACTIVE_PHASE1_COURSE_ID);
@@ -208,67 +219,81 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u3-l2')).toHaveLength(7);
     expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u4-l1')).toHaveLength(7);
     expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u4-l2')).toHaveLength(7);
+
+    expect(ICT_PREP3_TERM1_PACK.courseId).toBe('prep3-term1-ict');
+    expect(getAllUnits('prep3-term1-ict')).toHaveLength(1);
+    expect(getAllLessons('prep3-term1-ict').map((l) => l.id)).toEqual([
+      'ict-p3t1-u1-l1',
+      'ict-p3t1-u1-l2',
+      'ict-p3t1-u1-l3',
+      'ict-p3t1-u1-l4',
+      'ict-p3t1-u1-l5',
+    ]);
+    expect(getNextLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l1')?.id).toBe('ict-p3t1-u1-l2');
+    expect(getPreviousLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l5')?.id).toBe('ict-p3t1-u1-l4');
+    expect(getCourseMediaAssets('prep3-term1-ict')).toEqual([]);
   });
 
   it('enforces ASCII <= 64 char namespaced IDs and global uniqueness across CoursePack, Flashcards, ExamBank & Rubrics', () => {
-    const pack = SCIENCE_PREP3_TERM1_PACK;
-    expect(isSafeCurriculumId(pack.id)).toBe(true);
-    expect(isSafeCurriculumId(pack.courseId)).toBe(true);
-
     const seenLessonIds = new Set<string>();
     const seenSectionIds = new Set<string>();
     const seenTileIds = new Set<string>();
     const seenFlashcardIds = new Set<string>();
+    const seenExamIds = new Set<string>();
 
-    for (const unit of pack.units) {
-      expect(isSafeCurriculumId(unit.id)).toBe(true);
-      expect(unit.id.length).toBeLessThanOrEqual(64);
+    for (const pack of getAllCoursePacks()) {
+      expect(isSafeCurriculumId(pack.id)).toBe(true);
+      expect(isSafeCurriculumId(pack.courseId)).toBe(true);
 
-      for (const lesson of unit.lessons) {
-        expect(isSafeCurriculumId(lesson.id)).toBe(true);
-        expect(lesson.id.length).toBeLessThanOrEqual(64);
-        expect(seenLessonIds.has(lesson.id)).toBe(false);
-        seenLessonIds.add(lesson.id);
+      for (const unit of pack.units) {
+        expect(isSafeCurriculumId(unit.id)).toBe(true);
+        expect(unit.id.length).toBeLessThanOrEqual(64);
 
-        for (const section of lesson.sections) {
-          expect(isSafeCurriculumId(section.id)).toBe(true);
-          expect(section.id.length).toBeLessThanOrEqual(64);
-          expect(seenSectionIds.has(section.id)).toBe(false);
-          seenSectionIds.add(section.id);
+        for (const lesson of unit.lessons) {
+          expect(isSafeCurriculumId(lesson.id)).toBe(true);
+          expect(lesson.id.length).toBeLessThanOrEqual(64);
+          expect(seenLessonIds.has(lesson.id)).toBe(false);
+          seenLessonIds.add(lesson.id);
 
-          for (const tile of section.tiles) {
-            expect(isSafeBlockId(tile.id)).toBe(true);
-            expect(tile.id.length).toBeLessThanOrEqual(64);
-            expect(seenTileIds.has(tile.id)).toBe(false);
-            seenTileIds.add(tile.id);
+          for (const section of lesson.sections) {
+            expect(isSafeCurriculumId(section.id)).toBe(true);
+            expect(section.id.length).toBeLessThanOrEqual(64);
+            expect(seenSectionIds.has(section.id)).toBe(false);
+            seenSectionIds.add(section.id);
 
-            if (tile.type === 'shortAnswer') {
-              if (tile.data.questionId) {
-                expect(isSafeBlockId(tile.data.questionId)).toBe(true);
-                expect(tile.data.questionId.length).toBeLessThanOrEqual(64);
-              }
-              if (tile.data.reflectionKey) {
-                expect(isSafeBlockId(tile.data.reflectionKey)).toBe(true);
-                expect(tile.data.reflectionKey.length).toBeLessThanOrEqual(64);
+            for (const tile of section.tiles) {
+              expect(isSafeBlockId(tile.id)).toBe(true);
+              expect(tile.id.length).toBeLessThanOrEqual(64);
+              expect(seenTileIds.has(tile.id)).toBe(false);
+              seenTileIds.add(tile.id);
+
+              if (tile.type === 'shortAnswer') {
+                if (tile.data.questionId) {
+                  expect(isSafeBlockId(tile.data.questionId)).toBe(true);
+                  expect(tile.data.questionId.length).toBeLessThanOrEqual(64);
+                }
+                if (tile.data.reflectionKey) {
+                  expect(isSafeBlockId(tile.data.reflectionKey)).toBe(true);
+                  expect(tile.data.reflectionKey.length).toBeLessThanOrEqual(64);
+                }
               }
             }
           }
+
+          for (const fc of lesson.flashcards) {
+            expect(isSafeBlockId(fc.id)).toBe(true);
+            expect(fc.id.length).toBeLessThanOrEqual(64);
+            expect(seenFlashcardIds.has(fc.id)).toBe(false);
+            seenFlashcardIds.add(fc.id);
+          }
         }
 
-        for (const fc of lesson.flashcards) {
-          expect(isSafeBlockId(fc.id)).toBe(true);
-          expect(fc.id.length).toBeLessThanOrEqual(64);
-          expect(seenFlashcardIds.has(fc.id)).toBe(false);
-          seenFlashcardIds.add(fc.id);
+        for (const q of unit.examBank) {
+          expect(isSafeBlockId(q.id)).toBe(true);
+          expect(q.id.length).toBeLessThanOrEqual(64);
+          expect(seenExamIds.has(q.id)).toBe(false);
+          seenExamIds.add(q.id);
         }
-      }
-
-      const seenExamIds = new Set<string>();
-      for (const q of unit.examBank) {
-        expect(isSafeBlockId(q.id)).toBe(true);
-        expect(q.id.length).toBeLessThanOrEqual(64);
-        expect(seenExamIds.has(q.id)).toBe(false);
-        seenExamIds.add(q.id);
       }
     }
 
@@ -514,7 +539,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
   });
 
   it('maintains 100% parity between every graded shortAnswer tile and server-side COURSE_RUBRICS', () => {
-    const lessons = getAllLessons('prep3-term1-science');
+    const lessons = getAllCoursePacks().flatMap((p) => getAllLessons(p.id));
     const referencedRubricIds = new Set<string>();
 
     for (const lesson of lessons) {

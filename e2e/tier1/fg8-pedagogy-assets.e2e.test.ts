@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COURSE_CATALOG,
   COURSE_RUBRICS,
+  getAllCoursePacks,
   getAllLessons,
   getCourseMediaAssets,
   getExamBankForCourse,
@@ -123,7 +124,7 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     }
 
     const gradedIds = new Set<string>();
-    for (const l of getAllLessons('prep3-term1-science')) {
+    for (const l of getAllCoursePacks().flatMap((p) => getAllLessons(p.id))) {
       expect(isSafeCurriculumId(l.id)).toBe(true);
       for (const s of l.sections) {
         expect(isSafeCurriculumId(s.id)).toBe(true);

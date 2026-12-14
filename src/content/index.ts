@@ -31,6 +31,24 @@ import { SCIENCE_U4_LESSON_1 } from './prep3-term1-science/unit4/u4-lesson1';
 import { SCIENCE_U4_LESSON_2 } from './prep3-term1-science/unit4/u4-lesson2';
 import { UNIT4_EXAM_BANK } from './prep3-term1-science/unit4/u4-examBank';
 import { UNIT4_SCIENCE_PACK } from './prep3-term1-science/unit4/unit4';
+import {
+  ALL_ICT_U1_FLASHCARDS,
+  ICT_U1_L1_FLASHCARDS,
+  ICT_U1_L2_FLASHCARDS,
+  ICT_U1_L3_FLASHCARDS,
+  ICT_U1_L4_FLASHCARDS,
+  ICT_U1_L5_FLASHCARDS,
+} from './prep3-term1-ict/flashcards';
+import { UNIT1_ICT_EXAM_BANK } from './prep3-term1-ict/examBank';
+import { ICT_L1_RUBRIC_ACTIVITY, ICT_LESSON_1 } from './prep3-term1-ict/lesson1';
+import { ICT_L2_RUBRIC_ACTIVITY, ICT_LESSON_2 } from './prep3-term1-ict/lesson2';
+import { ICT_L3_RUBRIC_ACTIVITY, ICT_LESSON_3 } from './prep3-term1-ict/lesson3';
+import { ICT_L4_RUBRIC_ACTIVITY, ICT_LESSON_4 } from './prep3-term1-ict/lesson4';
+import { ICT_L5_RUBRIC_ACTIVITY, ICT_LESSON_5 } from './prep3-term1-ict/lesson5';
+import {
+  ICT_PREP3_TERM1_PACK,
+  UNIT1_ICT_PACK,
+} from './prep3-term1-ict/unit1';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
@@ -69,10 +87,27 @@ export {
 import { assertValidCoursePack } from './validation';
 
 export {
+  ALL_ICT_U1_FLASHCARDS,
   ALL_UNIT1_FLASHCARDS,
   ALL_UNIT2_FLASHCARDS,
   ALL_UNIT3_FLASHCARDS,
   ALL_UNIT4_FLASHCARDS,
+  ICT_L1_RUBRIC_ACTIVITY,
+  ICT_L2_RUBRIC_ACTIVITY,
+  ICT_L3_RUBRIC_ACTIVITY,
+  ICT_L4_RUBRIC_ACTIVITY,
+  ICT_L5_RUBRIC_ACTIVITY,
+  ICT_LESSON_1,
+  ICT_LESSON_2,
+  ICT_LESSON_3,
+  ICT_LESSON_4,
+  ICT_LESSON_5,
+  ICT_PREP3_TERM1_PACK,
+  ICT_U1_L1_FLASHCARDS,
+  ICT_U1_L2_FLASHCARDS,
+  ICT_U1_L3_FLASHCARDS,
+  ICT_U1_L4_FLASHCARDS,
+  ICT_U1_L5_FLASHCARDS,
   SCIENCE_LESSON_1,
   SCIENCE_LESSON_2,
   SCIENCE_LESSON_3,
@@ -85,6 +120,8 @@ export {
   SCIENCE_U4_LESSON_1,
   SCIENCE_U4_LESSON_2,
   UNIT1_EXAM_BANK,
+  UNIT1_ICT_EXAM_BANK,
+  UNIT1_ICT_PACK,
   UNIT1_SCIENCE_PACK,
   UNIT2_EXAM_BANK,
   UNIT2_SCIENCE_PACK,
@@ -96,6 +133,7 @@ export {
 
 const COURSE_PACK_REGISTRY: Record<string, CoursePack> = {
   'prep3-term1-science': assertValidCoursePack(SCIENCE_PREP3_TERM1_PACK),
+  'prep3-term1-ict': assertValidCoursePack(ICT_PREP3_TERM1_PACK),
 };
 
 export function getAllCoursePacks(): CoursePack[] {

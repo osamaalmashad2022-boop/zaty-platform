@@ -101,12 +101,13 @@ export const COURSE_CATALOG: CourseManifest[] = [
     title: 'الكمبيوتر وتكنولوجيا المعلومات — ٣ إعدادي (الترم الأول)',
     description:
       'مسار التفكير الحاسوبي ولغة Python والذكاء الاصطناعي والأمن السيبراني للمتعلم في المرحلة الإعدادية.',
-    status: 'coming_soon',
-    badgeText: 'المرحلة ٢',
+    status: 'available',
+    badgeText: 'الوحدة ١ متاحة',
     access: 'free',
-    unitsCount: 2,
-    lessonsCount: 29,
-    quizCount: 0,
+    unitsCount: 1,
+    lessonsCount: 5,
+    quizCount: 40,
+    packId: 'prep3-term1-ict',
   },
   {
     id: 'prep3-term1-math',

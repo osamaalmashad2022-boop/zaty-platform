@@ -7,7 +7,12 @@ import LessonPage from '@/app/lesson/[courseId]/[lessonId]/page';
 import ExamPage from '@/app/exam/page';
 import ReviewPage from '@/app/review/page';
 import ProgressPage from '@/app/progress/page';
-import { COURSE_CATALOG, getAllLessons, getExamBankForCourse } from '@/content';
+import {
+  COURSE_CATALOG,
+  getAllLessons,
+  getExamBankForCourse,
+  getFlashcardsForCourse,
+} from '@/content';
 import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
 import {
   createTempSqliteDb,
@@ -37,7 +42,7 @@ vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
 }));
 
-describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes & Mindsmith Shell', () => {
+describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Routes & Mindsmith Shell', () => {
   let dbCtx: TempDbContext;
   let apiBridge: ApiFetchBridge;
 
@@ -55,7 +60,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
     await cleanupBrowserState();
   });
 
-  it('T1.1.1: HomePage renders Phase 1 Science Unit 1 (3 lessons) and dynamic ICT Phase 2 catalog topology without XP/login UI', async () => {
+  it('T1.1.1: HomePage renders Science Unit 1 (3 lessons) and live ICT Unit 1 catalog topology without XP/login UI', async () => {
     render(<HomePage />);
 
     await waitFor(() => {
@@ -68,13 +73,22 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
     // Dynamic course manifest checks
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')?.status).toBe('available');
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')).toMatchObject({
-      status: 'coming_soon',
-      badgeText: 'المرحلة ٢',
+      status: 'available',
+      badgeText: 'الوحدة ١ متاحة',
+      unitsCount: 1,
+      lessonsCount: 5,
+      quizCount: 40,
+      packId: 'prep3-term1-ict',
     });
 
     expect(screen.getAllByText('العلوم (الترم الأول)').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('التكنولوجيا (ICT)').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('المرحلة ٢').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /التكنولوجيا \(ICT\)/ })).toHaveAttribute(
+      'href',
+      '/?course=prep3-term1-ict',
+    );
+    expect(screen.queryByText('المرحلة ٢')).not.toBeInTheDocument();
+    expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole('heading', { name: /التفاعلات الكيميائية وآثارها البيئية/ })).toBeInTheDocument();
 
     for (const lesson of getAllLessons('prep3-term1-science')) {
@@ -144,5 +158,103 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
     expect(screen.getByRole('button', { name: /تنزيل وسائط الوحدة ١/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /تصدير كود التقدّم/ })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/تسجيل الدخول|إنشاء حساب|كود التفعيل/);
+  });
+
+  it('T1.1.4: ICT Unit 1 lessons (L1–L5), HomePage, ExamPage, and ReviewPage render cleanly via ?course=prep3-term1-ict with zero broken images or banned/XP UI', async () => {
+    const BANNED_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+    const EXCLUDED_UI_RE = /XP|تسجيل الدخول|إنشاء حساب|كود التفعيل|سلسلة الأيام/;
+    const getSpacedBodyText = () => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const parts: string[] = [];
+      let current = walker.nextNode();
+      while (current) {
+        if (current.textContent) parts.push(current.textContent);
+        current = walker.nextNode();
+      }
+      return parts.join(' ');
+    };
+
+    mockPathname = '/';
+    mockSearchParams = new URLSearchParams('course=prep3-term1-ict');
+    const homeRendered = render(<HomePage />);
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /ابدأ الدرس الأول/ })).toHaveAttribute(
+        'href',
+        '/lesson/prep3-term1-ict/ict-p3t1-u1-l1',
+      );
+    });
+    expect(
+      screen.getByRole('heading', { name: /الذكاء الاصطناعي ولغات البرمجة/ }),
+    ).toBeInTheDocument();
+    expect(homeRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
+
+    const ictLessons = getAllLessons('prep3-term1-ict');
+    expect(ictLessons).toHaveLength(5);
+    for (const lesson of ictLessons) {
+      expect(
+        screen.getByRole('link', { name: new RegExp(lesson.title) }),
+      ).toHaveAttribute('href', `/lesson/prep3-term1-ict/${lesson.id}`);
+    }
+    expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+    expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+    homeRendered.unmount();
+
+    mockSearchParams = new URLSearchParams();
+    for (const lesson of ictLessons) {
+      mockPathname = `/lesson/prep3-term1-ict/${lesson.id}`;
+      const el = await LessonPage({
+        params: Promise.resolve({
+          courseId: 'prep3-term1-ict',
+          lessonId: lesson.id,
+        }),
+      });
+      const lessonRendered = render(el);
+      await waitFor(() => {
+        expect(screen.getByText(`القسم 1 من ${lesson.sections.length}`)).toBeInTheDocument();
+      });
+      expect(
+        screen.getAllByRole('link', { name: /العودة للمكتبة|المكتبة/ })[0],
+      ).toHaveAttribute('href', '/?course=prep3-term1-ict');
+      expect(lessonRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
+      expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+      expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+      lessonRendered.unmount();
+    }
+
+    const expectedIctExamCount = getExamBankForCourse('prep3-term1-ict').length;
+    expect(expectedIctExamCount).toBe(40);
+    mockPathname = '/exam';
+    mockSearchParams = new URLSearchParams('course=prep3-term1-ict');
+    const examRendered = render(<ExamPage />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /اختبار الوحدة الأولى الشامل/ }),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(new RegExp(`${expectedIctExamCount} سؤالًا موضوعيًا`)),
+    ).toBeInTheDocument();
+    expect(examRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
+    expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+    expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+    examRendered.unmount();
+
+    const expectedFlashcardCount = getFlashcardsForCourse('prep3-term1-ict').length;
+    mockPathname = '/review';
+    mockSearchParams = new URLSearchParams('course=prep3-term1-ict');
+    const reviewRendered = render(<ReviewPage />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /المراجعة بالبطاقات/ }),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole('button', { name: `الكل (${expectedFlashcardCount})` }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('التفكير الحاسوبي')).toBeInTheDocument();
+    expect(reviewRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
+    expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+    expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+    reviewRendered.unmount();
   });
 });

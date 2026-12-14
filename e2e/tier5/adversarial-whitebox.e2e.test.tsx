@@ -389,7 +389,7 @@ describe('Tier 5 — White-Box Adversarial Hardening & Regression Suite', () => 
       url: `${persistedOrigin}/science/u1/summary-l3.mp3`,
     });
     const shellEntries = Object.fromEntries(
-      sw1.storeMap.get('zaty-shell-v4')?.entries.entries() ?? [],
+      sw1.storeMap.get('zaty-shell-v5')?.entries.entries() ?? [],
     );
     expect(shellEntries['/__seraj_media_origins__']).toBeDefined();
 
@@ -397,7 +397,7 @@ describe('Tier 5 — White-Box Adversarial Hardening & Regression Suite', () => 
       origin: 'http://localhost',
       onLine: true,
       initialCaches: {
-        'zaty-shell-v4': shellEntries,
+        'zaty-shell-v5': shellEntries,
       },
       fetchImpl: async (input) => {
         const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
