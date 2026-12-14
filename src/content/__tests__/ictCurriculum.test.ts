@@ -17,11 +17,29 @@ import {
   countIctTextbookItems,
   verifyIctLessonContract,
 } from './ictContractHelpers';
-import { ICT_L1_RUBRIC_ACTIVITY, ICT_LESSON_1 } from '../prep3-term1-ict/lesson1';
-import { ICT_L2_RUBRIC_ACTIVITY, ICT_LESSON_2 } from '../prep3-term1-ict/lesson2';
-import { ICT_L3_RUBRIC_ACTIVITY, ICT_LESSON_3 } from '../prep3-term1-ict/lesson3';
-import { ICT_L4_RUBRIC_ACTIVITY, ICT_LESSON_4 } from '../prep3-term1-ict/lesson4';
-import { ICT_L5_RUBRIC_ACTIVITY, ICT_LESSON_5 } from '../prep3-term1-ict/lesson5';
+import {
+  ICT_L1_RUBRIC_ACTIVITY,
+  ICT_LESSON_1,
+} from '../prep3-term1-ict/lesson1';
+import {
+  ICT_L2_RUBRIC_ACTIVITY,
+  ICT_LESSON_2,
+} from '../prep3-term1-ict/lesson2';
+import {
+  ICT_L3_RUBRIC_ACTIVITY,
+  ICT_LESSON_3,
+} from '../prep3-term1-ict/lesson3';
+import {
+  ICT_L4_RUBRIC_ACTIVITY,
+  ICT_LESSON_4,
+} from '../prep3-term1-ict/lesson4';
+import {
+  ICT_L5_RUBRIC_ACTIVITY,
+  ICT_LESSON_5,
+} from '../prep3-term1-ict/lesson5';
+import { ICT_PREP3_TERM1_PACK, UNIT1_ICT_PACK } from '../prep3-term1-ict/unit1';
+import { getAllLessons, getCoursePackById, validateCoursePack } from '../index';
+import { getCourseBundleById } from '../bundles';
 
 const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
 const FAKE_TERM2_RE = /prep3-term2|الترم الثاني|الفصل الدراسي الثاني/;
@@ -1097,5 +1115,76 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       return sum + c.tfCount + c.mcqCount + c.gradedShortAnswerCount;
     }, 0);
     expect(totalTextbookItems).toBe(203);
+  });
+
+  it('resolves ICT_PREP3_TERM1_PACK via registry and CourseBundle, maps 100% of examBank sections, and counts 203 textbook items across getAllLessons("prep3-term1-ict")', () => {
+    expect(UNIT1_ICT_PACK).toMatchObject({
+      id: 'ict-p3t1-u1',
+      number: 1,
+      title: 'الذكاء الاصطناعي ولغات البرمجة',
+      textbookPages: 'ص ٤–٦٣ (PDF ٤–٦٣)',
+      mediaAssets: [],
+    });
+    expect(UNIT1_ICT_PACK.lessons).toEqual([
+      ICT_LESSON_1,
+      ICT_LESSON_2,
+      ICT_LESSON_3,
+      ICT_LESSON_4,
+      ICT_LESSON_5,
+    ]);
+    expect(UNIT1_ICT_PACK.examBank).toBe(UNIT1_ICT_EXAM_BANK);
+
+    expect(ICT_PREP3_TERM1_PACK).toMatchObject({
+      id: 'prep3-term1-ict',
+      courseId: 'prep3-term1-ict',
+      grade: 'الصف الثالث الإعدادي',
+      term: 'الفصل الدراسي الأول',
+      mediaAssets: [],
+    });
+    expect(ICT_PREP3_TERM1_PACK.units).toEqual([UNIT1_ICT_PACK]);
+
+    expect(getCoursePackById('prep3-term1-ict')).toBe(ICT_PREP3_TERM1_PACK);
+    expect(validateCoursePack(ICT_PREP3_TERM1_PACK)).toEqual([]);
+
+    const bundle = getCourseBundleById('prep3-term1-ict');
+    expect(bundle).toBeDefined();
+    expect(bundle?.coursePack).toBe(ICT_PREP3_TERM1_PACK);
+    expect(bundle?.flashcards).toEqual(ALL_ICT_U1_FLASHCARDS);
+    expect(bundle?.examBank).toEqual(UNIT1_ICT_EXAM_BANK);
+
+    const registeredLessons = getAllLessons('prep3-term1-ict');
+    expect(registeredLessons.map((l) => l.id)).toEqual([...ICT_U1_LESSON_IDS]);
+
+    const sectionIdsByLesson = new Map<string, Set<string>>();
+    for (const lesson of registeredLessons) {
+      sectionIdsByLesson.set(
+        lesson.id,
+        new Set(lesson.sections.map((section) => section.id)),
+      );
+    }
+
+    for (const q of UNIT1_ICT_EXAM_BANK) {
+      const lessonSections = sectionIdsByLesson.get(q.lessonId);
+      expect(lessonSections, `Missing lesson ${q.lessonId} for ${q.id}`).toBeDefined();
+      expect(
+        lessonSections!.has(q.sectionId),
+        `Missing section ${q.sectionId} inside ${q.lessonId} for ${q.id}`,
+      ).toBe(true);
+    }
+
+    let tfTotal = 0;
+    let mcqTotal = 0;
+    let saTotal = 0;
+    for (const lesson of registeredLessons) {
+      const counts = countIctTextbookItems(lesson);
+      tfTotal += counts.tfCount;
+      mcqTotal += counts.mcqCount;
+      saTotal += counts.gradedShortAnswerCount;
+    }
+
+    expect(tfTotal).toBe(99);
+    expect(mcqTotal).toBe(99);
+    expect(saTotal).toBe(5);
+    expect(tfTotal + mcqTotal + saTotal).toBe(203);
   });
 });

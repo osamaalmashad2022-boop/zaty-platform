@@ -14,7 +14,7 @@ import {
   SITE_URL,
   canonicalUrl,
 } from '@/constants/seo';
-import { getAllLessons } from '@/content';
+import { getAllCoursePacks, getAllLessons } from '@/content';
 import manifest from '../manifest';
 import robots from '../robots';
 import sitemap from '../sitemap';
@@ -161,10 +161,12 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
     ]);
 
     expect(lessonMod.generateStaticParams()).toEqual(
-      getAllLessons('prep3-term1-science').map((l) => ({
-        courseId: 'prep3-term1-science',
-        lessonId: l.id,
-      })),
+      getAllCoursePacks().flatMap((pack) =>
+        getAllLessons(pack.courseId).map((l) => ({
+          courseId: pack.courseId,
+          lessonId: l.id,
+        })),
+      ),
     );
 
     const lessonMeta = await lessonMod.generateMetadata({

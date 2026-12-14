@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SCIENCE_PREP3_TERM1_PACK } from '@/content';
+import { COURSE_CATALOG, SCIENCE_PREP3_TERM1_PACK } from '@/content';
 import { db } from '@/lib/storage/db';
 import {
   getCourseProgressSummary,
@@ -120,7 +120,15 @@ describe('Phase 1 & Unit 2 Mindsmith UI: LibraryClient & MindsmithLessonPlayer',
     // Dynamic course topology in MindsmithLibrarySidebar
     expect(screen.getAllByText('العلوم (الترم الأول)').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('التكنولوجيا (ICT)').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('المرحلة ٢').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /التكنولوجيا \(ICT\)/ })).toHaveAttribute(
+      'href',
+      '/?course=prep3-term1-ict',
+    );
+    expect(screen.queryByText('المرحلة ٢')).not.toBeInTheDocument();
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')?.badgeText).toBe(
+      'الوحدة ١ متاحة',
+    );
+    expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('الرياضيات').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('الدراسات الاجتماعية').length).toBeGreaterThanOrEqual(1);
 

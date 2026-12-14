@@ -55,9 +55,11 @@ describe('Tier 2 — FG1 Edge: Catalog Fallbacks, Route 404 Boundaries & Empty A
     expect(getCoursePackById('constructor')).toBeUndefined();
     expect(getCoursePackById('')).toBeUndefined();
 
-    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-ict');
-    // coming_soon course is not active in Phase 1 -> falls back to prep3-term1-science
+    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-math');
+    // coming_soon course cannot become active -> falls back to prep3-term1-science
     expect(getStoredActiveCourseId()).toBe('prep3-term1-science');
+    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-ict');
+    expect(getStoredActiveCourseId()).toBe('prep3-term1-ict');
     expect(getCourseManifest('unknown-id').id).toBe('prep3-term1-science');
   });
 

@@ -25,13 +25,15 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     await cleanupBrowserState();
   });
 
-  it('T1.5.1: sw.js install precaches Unit 1 & Unit 2 Science routes & Skulpt without heavy audio, and activate cleans legacy caches', async () => {
+  it('T1.5.1: sw.js install precaches Science & ICT Unit 1 routes & Skulpt without heavy audio, and activate cleans legacy caches', async () => {
     const harness = createSwHarness({
       initialCaches: {
         'ict-prep3-media-v1': { '/media/legacy.mp4': new Response('legacy') },
         'ict-prep3-media-v2': { '/media/old.mp4': new Response('old') },
         'ict-prep3-shell-v2': { '/': new Response('old-shell') },
         'zaty-shell-v3': { '/': new Response('old-v3-shell') },
+        'zaty-shell-v4': { '/': new Response('old-v4-shell') },
+        'zaty-pages-v5': { '/review': new Response('old-v5-page') },
         'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('old-v3-media') },
         'zaty-media-v4': { '/media/science/u1/summary-l1.mp3': new Response('current') },
       },
@@ -45,11 +47,13 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     expect(harness.storeMap.has('ict-prep3-media-v2')).toBe(false);
     expect(harness.storeMap.has('ict-prep3-shell-v2')).toBe(false);
     expect(harness.storeMap.has('zaty-shell-v3')).toBe(false);
+    expect(harness.storeMap.has('zaty-shell-v4')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v5')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v3')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v4')).toBe(true);
-    expect(harness.storeMap.has('zaty-shell-v4')).toBe(true);
+    expect(harness.storeMap.has('zaty-shell-v5')).toBe(true);
 
-    const shellKeys = Array.from(harness.storeMap.get('zaty-shell-v4')!.entries.keys());
+    const shellKeys = Array.from(harness.storeMap.get('zaty-shell-v5')!.entries.keys());
     expect(
       shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u1-l1')),
     ).toBe(true);
@@ -65,6 +69,11 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     expect(
       shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u4-l2')),
     ).toBe(true);
+    for (let i = 1; i <= 5; i += 1) {
+      expect(
+        shellKeys.some((u) => u.endsWith(`/lesson/prep3-term1-ict/ict-p3t1-u1-l${i}`)),
+      ).toBe(true);
+    }
     expect(shellKeys.some((u) => /\.mp3$/i.test(u))).toBe(false);
   });
 
