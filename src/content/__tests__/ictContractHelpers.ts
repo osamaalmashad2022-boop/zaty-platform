@@ -7,11 +7,19 @@ import { createRealSkulptWorkerConstructor } from '@/lib/python/__tests__/skulpt
 import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 import { getSpotBugCodeLines, validateLessonSection } from '@/content/validation';
 import type { LessonPack, LessonTile } from '@/types/curriculum';
+import {
+  ICT_SOURCE_TAG_MCQ_MARKER,
+  ICT_SOURCE_TAG_MCQ_PREFIX,
+  ICT_SOURCE_TAG_TF_MARKER,
+  ICT_SOURCE_TAG_TF_PREFIX,
+} from '../prep3-term1-ict/constants';
 
-export const ICT_SOURCE_TAG_TF_MARKER = 'صواب أو خطأ';
-export const ICT_SOURCE_TAG_MCQ_MARKER = 'اختيار من متعدد';
-export const ICT_SOURCE_TAG_TF_PREFIX = 'كتاب الوزارة — صواب أو خطأ';
-export const ICT_SOURCE_TAG_MCQ_PREFIX = 'كتاب الوزارة — اختيار من متعدد';
+export {
+  ICT_SOURCE_TAG_MCQ_MARKER,
+  ICT_SOURCE_TAG_MCQ_PREFIX,
+  ICT_SOURCE_TAG_TF_MARKER,
+  ICT_SOURCE_TAG_TF_PREFIX,
+};
 
 const BANNED_TERM_RE =
   /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;

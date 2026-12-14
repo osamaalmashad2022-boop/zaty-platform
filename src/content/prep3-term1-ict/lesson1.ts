@@ -2,7 +2,7 @@ import type { LessonPack, QuestionRubric } from '@/types/curriculum';
 import {
   ICT_SOURCE_TAG_MCQ_PREFIX,
   ICT_SOURCE_TAG_TF_PREFIX,
-} from '@/content/__tests__/ictContractHelpers';
+} from './constants';
 import { ICT_U1_L1_FLASHCARDS } from './flashcards';
 
 export const ICT_L1_RUBRIC_ACTIVITY: QuestionRubric = {
