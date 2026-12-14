@@ -231,7 +231,7 @@ export function MindsmithLibrarySidebar({
       <div className="px-4 py-3 border-t border-[#E2ECE9] text-xs text-[#3B5A58]">
         <p className="font-semibold text-[#163A3A]">منهج العلوم ٢٠٢٧</p>
         <p className="mt-0.5 leading-relaxed">
-          الوحدتان الأولى والثانية متاحتان كاملتان للمتعلم بدون حساب أو اتصال دائم.
+          الوحدات الأربع متاحة كاملة للمتعلم بدون حساب أو اتصال دائم.
         </p>
       </div>
     </div>

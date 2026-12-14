@@ -133,9 +133,11 @@ export function LibraryClient({ coursePack }: LibraryClientProps) {
               <p className="text-sm sm:text-[15px] text-[#163A3A] leading-relaxed sm:truncate">
                 <span className="font-bold">مرحبًا بك يا متعلم: </span>
                 <span className="text-[#3B5A58]">
-                  {units.length > 1
-                    ? 'الوحدتان الأولى والثانية جاهزتان بدون إنترنت وبدون قيود.'
-                    : 'الوحدة الأولى جاهزة بدون إنترنت وبدون قيود.'}
+                  {units.length > 2
+                    ? 'الوحدات الأربع جاهزة بدون إنترنت وبدون قيود.'
+                    : units.length === 2
+                      ? 'الوحدتان الأولى والثانية جاهزتان بدون إنترنت وبدون قيود.'
+                      : 'الوحدة الأولى جاهزة بدون إنترنت وبدون قيود.'}
                 </span>
               </p>
             )}

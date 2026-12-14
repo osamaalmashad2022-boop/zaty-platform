@@ -807,7 +807,7 @@ export function ShortAnswerTileView({
     <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
       <div className="space-y-1.5">
         <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
-          {data.ungraded ? 'وقفة تأمل شخصية (بدون درجات)' : 'سؤال مقالي / معادلة كيميائية'}
+          {data.ungraded ? 'وقفة تأمل شخصية (بدون درجات)' : 'إجابة علمية / معادلة'}
         </span>
         <h3 className="text-lg font-bold text-[#163A3A] pt-1 leading-snug">
           <InlineFormulaText text={data.prompt} />

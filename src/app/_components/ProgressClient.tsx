@@ -187,7 +187,7 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
             حفظ التقدم والأوفلاين
           </h1>
           <p className="text-[15px] text-[#3B5A58]">
-            تابع نسبة إنجازك في دروس وأقسام الوحدات الدراسية، واحفظ نسخة احتياطية (`SL1:`) أو حمّل الوسائط للمذاكرة بدون إنترنت.
+            تابع نسبة إنجازك في دروس وأقسام الوحدات الدراسية، واحفظ نسخة احتياطية (SL1:) أو حمّل الوسائط للمذاكرة بدون إنترنت.
           </p>
         </header>
 
@@ -387,7 +387,7 @@ export function ProgressClient({ coursePack }: ProgressClientProps) {
         {/* SL1: Backup Export & Import */}
         <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
           <h2 className="text-lg font-bold text-[#163A3A]">
-            النسخ الاحتياطي ونقل التقدم (`SL1:`)
+            النسخ الاحتياطي ونقل التقدم (SL1:)
           </h2>
 
           {statusMessage && (
