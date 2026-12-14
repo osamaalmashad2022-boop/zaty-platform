@@ -474,9 +474,9 @@ export const ICT_U1_L4_FLASHCARDS: FlashcardItem[] = [
     termAr: 'خطأ الاسم غير المعرّف (NameError)',
     termEn: 'NameError (Out-of-Scope)',
     definition:
-      'خطأ يظهر عندما نحاول الوصول من خارج الدالة إلى متغير محلي أُنشئ داخلها فقط دون إرجاعه عبر return.',
+      'خطأ يظهر عندما نحاول الوصول من خارج الدالة إلى اسم متغير محلي أُنشئ داخلها؛ فحتى عند استخدام return تمرَّر القيمة فقط للمستدعي ولا يصبح اسم المتغير المحلي مرئيًا خارج الدالة (نخزن النتيجة مثلًا في result = test() ثم نطبع result).',
     example:
-      'def test():\n    x = 10\n    return x\nprint(x)  # NameError لأن x محلي',
+      'def test():\n    x = 10\n    return x\n\nresult = test()\nprint(result)  # 10 (صحيح)\nprint(x)       # NameError لأن الاسم المحلي x غير مرئي خارج الدالة',
   },
 ];
 

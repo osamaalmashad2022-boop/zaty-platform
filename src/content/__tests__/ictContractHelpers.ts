@@ -122,7 +122,7 @@ function collectPythonSnippetsForTile(tile: LessonTile): Array<{ label: string; 
   }
   if (tile.type === 'spotBug' && tile.data.mode === 'code') {
     return [
-      { label: `${tile.id}.code`, snippet: tile.data.code },
+      { label: `${tile.id}.code`, snippet: getSpotBugCodeLines(tile.data).join('\n') },
       { label: `${tile.id}.fixedLine`, snippet: tile.data.fixedLine },
     ];
   }
@@ -311,6 +311,24 @@ function assertWorkedExampleFading(lesson: LessonPack): void {
     .filter((e) => e.tile.data.mode === 'freeRun')
     .map((e) => e.globalIdx);
 
+  if (codeLabEntries.length > 0) {
+    if (fillIndices.length === 0) {
+      throw new Error(
+        `Worked-Example Fading violation in ${lesson.id}: missing required fillLine codeLab stage`,
+      );
+    }
+    if (scaffoldIndices.length === 0) {
+      throw new Error(
+        `Worked-Example Fading violation in ${lesson.id}: missing required scaffolded codeLab stage`,
+      );
+    }
+    if (freeIndices.length === 0) {
+      throw new Error(
+        `Worked-Example Fading violation in ${lesson.id}: missing required freeRun codeLab stage`,
+      );
+    }
+  }
+
   if (
     fillIndices.length > 0 &&
     scaffoldIndices.length > 0 &&
@@ -386,6 +404,32 @@ async function executeLessonPythonTiles(lesson: LessonPack): Promise<void> {
               throw new Error(
                 `predictOutput ${tile.id} stdout mismatch: expected "${expected}", got "${actual}"`,
               );
+            }
+            const correctOpts = tile.data.options.filter((o) => o.isCorrect);
+            if (correctOpts.length !== 1) {
+              throw new Error(
+                `predictOutput ${tile.id} must mark exactly one correct option (found ${correctOpts.length})`,
+              );
+            }
+            const normalizePredictVal = (v: string) => v.replace(/\r\n/g, '\n').trim();
+            const correctOpt = correctOpts[0]!;
+            const expectedFromOption = normalizePredictVal(
+              correctOpt.expectedOutput ?? correctOpt.text,
+            );
+            if (expectedFromOption !== actual) {
+              throw new Error(
+                `predictOutput ${tile.id} correct option "${correctOpt.id}" (${expectedFromOption}) does not match observed stdout "${actual}"`,
+              );
+            }
+            for (const opt of tile.data.options) {
+              if (!opt.isCorrect) {
+                const wrongVal = normalizePredictVal(opt.expectedOutput ?? opt.text);
+                if (wrongVal === actual) {
+                  throw new Error(
+                    `predictOutput ${tile.id} distractor "${opt.id}" matches observed stdout "${actual}" while marked incorrect`,
+                  );
+                }
+              }
             }
           }
         } else if (tile.type === 'spotBug' && tile.data.mode === 'code') {
@@ -527,8 +571,11 @@ export async function verifyIctLessonContract(
           throw new Error(`MCQ mcqQuestion ${tile.id} must have at least 4 options`);
         }
       } else if (tile.type === 'predictOutput') {
-        if (!tile.data.options.some((o) => o.isCorrect)) {
-          throw new Error(`predictOutput ${tile.id} must have at least one correct option`);
+        const correctOpts = tile.data.options.filter((o) => o.isCorrect);
+        if (correctOpts.length !== 1) {
+          throw new Error(
+            `predictOutput ${tile.id} must mark exactly one correct option (found ${correctOpts.length})`,
+          );
         }
         for (const opt of tile.data.options) {
           if (opt.feedback.trim().length === 0) {

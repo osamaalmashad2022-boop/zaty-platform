@@ -136,6 +136,7 @@ export const ICT_LESSON_4: LessonPack = {
               {
                 id: 'po-s1-a',
                 text: '8 ثم 14',
+                expectedOutput: '8\n14',
                 isCorrect: true,
                 feedback:
                   'توقّع دقيق يا متعلم! في الاستدعاء الأول يأخذ num القيمة 4 فيطبع 8، وفي الاستدعاء الثاني يأخذ القيمة 7 فيطبع 14.',
@@ -244,6 +245,7 @@ export const ICT_LESSON_4: LessonPack = {
               {
                 id: 'po-s2-a',
                 text: '5 ثم None',
+                expectedOutput: '5\nNone',
                 isCorrect: true,
                 feedback:
                   'توقّع متميز يا متعلم! تطبع print(a + b) داخل الدالة الرقم 5 أولًا، وبما أن الدالة لا تستخدم return فإنها تعيد None إلى المتغير res فيطبع السطر الأخير None.',
@@ -994,7 +996,7 @@ export const ICT_LESSON_4: LessonPack = {
           data: {
             sourceTag: `${ICT_SOURCE_TAG_TF_PREFIX} (ص ٤٧)`,
             randomizeOptions: false,
-            question: '٨. الدالة التي تستخدم print() داخلها تُرجع قيمة يمكن تخزينها في متغير.',
+            question: '٨. الدالة التي تستخدم print() فقط داخلها (دون return) تُرجع قيمة يمكن تخزينها في متغير.',
             options: [
               {
                 id: 't',
@@ -1072,7 +1074,7 @@ export const ICT_LESSON_4: LessonPack = {
           data: {
             sourceTag: `${ICT_SOURCE_TAG_TF_PREFIX} (ص ٤٨)`,
             randomizeOptions: false,
-            question: '١١. الكود التالي صحيح: def add(a, b): print(a + b) ثم result = add(2, 3)',
+            question: '١١. الكود التالي يُخزّن ناتج الجمع (5) في المتغير result: def add(a, b): print(a + b) ثم result = add(2, 3)',
             options: [
               {
                 id: 't',

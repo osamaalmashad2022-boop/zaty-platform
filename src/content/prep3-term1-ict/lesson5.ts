@@ -537,6 +537,7 @@ export const ICT_LESSON_5: LessonPack = {
               {
                 id: 'po-s3-a',
                 text: 'Invalid! Try again. ثم You entered: 5 ويتوقف',
+                expectedOutput: 'Invalid! Try again.\nYou entered: 5',
                 isCorrect: true,
                 feedback:
                   'تتبع مثالي يا متعلم! تفشل "hello" فيطبع البرنامج Invalid! Try again. وتستمر الحلقة؛ وفي المرة الثانية ينجح الرقم 5 فيطبع You entered: 5 ثم ينفذ break ويتوقف.',

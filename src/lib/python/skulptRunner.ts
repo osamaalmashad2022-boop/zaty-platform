@@ -380,9 +380,12 @@ export function evaluateStdoutCheck(
     const targetOut = check.fullStdout ? normalizedOut.replace(/\n$/, '') : normalizedOut;
     let regex: RegExp;
     try {
-      regex = check.fullStdout
-        ? new RegExp(check.expectedOutputRegex)
-        : new RegExp(check.expectedOutputRegex, 'm');
+      if (check.fullStdout) {
+        new RegExp(check.expectedOutputRegex);
+        regex = new RegExp(`^(?:${check.expectedOutputRegex})$`);
+      } else {
+        regex = new RegExp(check.expectedOutputRegex, 'm');
+      }
     } catch {
       return {
         checkId: check.id,

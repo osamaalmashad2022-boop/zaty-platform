@@ -365,6 +365,8 @@ export interface CodeLabTileData {
 export interface PredictOutputOption {
   id: string;
   text: string;
+  /** Optional structured expected stdout used for exact contract comparison on prose options */
+  expectedOutput?: string;
   isCorrect: boolean;
   feedback: string;
 }

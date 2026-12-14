@@ -481,6 +481,35 @@ describe('python/skulptRunner helpers', () => {
       true,
     );
     expect(fullHello6Fail.passed).toBe(false);
+
+    // Unanchored pattern with fullStdout: true must still require matching the entire stdout
+    const unanchoredFullPass = evaluateStdoutCheck(
+      'Found\n',
+      { id: 'full-unanchored-pass', stdin: [], expectedOutputRegex: 'Found', fullStdout: true },
+      true,
+    );
+    expect(unanchoredFullPass.passed).toBe(true);
+
+    const unanchoredFullExtraLineFail = evaluateStdoutCheck(
+      'Not found\nFound\n',
+      { id: 'full-unanchored-fail-line', stdin: [], expectedOutputRegex: 'Found', fullStdout: true },
+      true,
+    );
+    expect(unanchoredFullExtraLineFail.passed).toBe(false);
+
+    const unanchoredFullPartialFail = evaluateStdoutCheck(
+      'Found extra\n',
+      { id: 'full-unanchored-fail-partial', stdin: [], expectedOutputRegex: 'Found', fullStdout: true },
+      true,
+    );
+    expect(unanchoredFullPartialFail.passed).toBe(false);
+
+    const unanchoredLegacyPass = evaluateStdoutCheck(
+      'Not found\nFound\n',
+      { id: 'legacy-unanchored-pass', stdin: [], expectedOutputRegex: 'Found' },
+      true,
+    );
+    expect(unanchoredLegacyPass.passed).toBe(true);
   });
 
   it('returns passed: false instead of throwing when expectedOutputRegex is invalid', () => {

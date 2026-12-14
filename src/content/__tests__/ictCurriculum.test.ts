@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonPack } from '@/types/curriculum';
+import { getSpotBugCodeLines } from '@/content/validation';
 import { isSafeBlockId } from '@/lib/storage/progress';
 import { evaluateShortAnswerLocally } from '@/lib/grading/localFallback';
 import {
@@ -126,6 +127,18 @@ function makeSampleValidLesson(): LessonPack {
               checks: [{ id: 'c1', stdin: ['4'], expectedOutputRegex: '^5$' }],
               hint: 'استخدم n + 1',
               quickChips: ['n + 1', 'for i in range(1, 6):'],
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-cl-scaff',
+            type: 'codeLab',
+            data: {
+              mode: 'scaffolded',
+              prompt: 'أكمل شرط الزوجية',
+              starterCode: 'x = 4\nif ___:\n    print("even")',
+              solutionCode: 'x = 4\nif x % 2 == 0:\n    print("even")',
+              checks: [{ id: 'c1', stdin: [], expectedOutputRegex: '^even$', fullStdout: true }],
+              hint: 'استخدم باقي القسمة % 2',
             },
           },
           {
@@ -338,7 +351,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
 
     // Rejects non-textbook methods in core codeLab solutionCode / checks
     const badMethod = makeSampleValidLesson();
-    const clTile = badMethod.sections[0]!.tiles[5]!;
+    const clTile = badMethod.sections[0]!.tiles.find((t) => t.id === 'ict-t-u1-l1-s1-cl-free')!;
     if (clTile.type === 'codeLab') {
       clTile.data.solutionCode = 's = "123"\nprint(s.isdigit())';
       clTile.data.checks = [{ id: 'c1', stdin: [], expectedOutputRegex: 'True' }];
@@ -367,23 +380,28 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       }),
     ).rejects.toThrow(/codeView.*codeLab/i);
 
+    // Rejects Worked-Example Fading violation when a required lab stage (scaffolded) is missing
+    const missingScaffold = makeSampleValidLesson();
+    missingScaffold.sections[0]!.tiles = missingScaffold.sections[0]!.tiles.filter(
+      (t) => t.id !== 'ict-t-u1-l1-s1-cl-scaff',
+    );
+    await expect(
+      verifyIctLessonContract(missingScaffold, {
+        order: 1,
+        forbiddenRegexes: [],
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/missing required scaffolded codeLab stage/i);
+
     // Rejects out-of-order fillLine -> scaffolded -> fillLine fading
     const badFillOrder = makeSampleValidLesson();
+    const scaffIdx = badFillOrder.sections[0]!.tiles.findIndex(
+      (t) => t.id === 'ict-t-u1-l1-s1-cl-scaff',
+    );
     badFillOrder.sections[0]!.tiles.splice(
-      5,
+      scaffIdx + 1,
       0,
-      {
-        id: 'ict-t-u1-l1-s1-cl-scaff',
-        type: 'codeLab',
-        data: {
-          mode: 'scaffolded',
-          prompt: 'أكمل الشرط',
-          starterCode: 'x = 4\nif ___:\n    print("even")',
-          solutionCode: 'x = 4\nif x % 2 == 0:\n    print("even")',
-          checks: [{ id: 'c1', stdin: [], expectedOutputRegex: 'even' }],
-          hint: 'استخدم باقي القسمة % 2',
-        },
-      },
       {
         id: 'ict-t-u1-l1-s1-cl-fill-late',
         type: 'codeLab',
@@ -405,6 +423,22 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
         expectedMcqCount: 1,
       }),
     ).rejects.toThrow(/fillLine codeLab must precede scaffolded codeLab/i);
+
+    // Rejects predictOutput when isCorrect flags are swapped between 6 and 10
+    const swappedPredict = makeSampleValidLesson();
+    const poTile = swappedPredict.sections[0]!.tiles.find((t) => t.id === 'ict-t-u1-l1-s1-po');
+    if (poTile?.type === 'predictOutput') {
+      poTile.data.options[0]!.isCorrect = false;
+      poTile.data.options[1]!.isCorrect = true;
+    }
+    await expect(
+      verifyIctLessonContract(swappedPredict, {
+        order: 1,
+        forbiddenRegexes: [],
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/does not match observed stdout/i);
 
     // Rejects forbidden keyword (e.g. elif) in quickChips or code
     const badKeyword = makeSampleValidLesson();
@@ -841,9 +875,10 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
           ).not.toMatch(nonTextbookMethodRe);
         } else if (tile.type === 'spotBug') {
           if (tile.data.mode === 'code') {
-            expect(tile.data.code, `Non-textbook method in ${tile.id}.code`).not.toMatch(
-              nonTextbookMethodRe,
-            );
+            expect(
+              getSpotBugCodeLines(tile.data).join('\n'),
+              `Non-textbook method in ${tile.id}.code`,
+            ).not.toMatch(nonTextbookMethodRe);
           }
           expect(tile.data.fixedLine, `Non-textbook method in ${tile.id}.fixedLine`).not.toMatch(
             nonTextbookMethodRe,
@@ -988,10 +1023,11 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
           }
         } else if (tile.type === 'spotBug') {
           if (tile.data.mode === 'code') {
-            expect(tile.data.code, `Non-textbook method in ${tile.id}.code`).not.toMatch(
+            const spotLines = getSpotBugCodeLines(tile.data);
+            expect(spotLines.join('\n'), `Non-textbook method in ${tile.id}.code`).not.toMatch(
               nonTextbookMethodRe,
             );
-            const bugRawLine = tile.data.code.replace(/\r\n/g, '\n').split('\n')[tile.data.bugLine - 1] ?? '';
+            const bugRawLine = spotLines[tile.data.bugLine - 1] ?? '';
             const expectedIndent = /^(\s*)/.exec(bugRawLine)?.[1] ?? '';
             const fixedIndent = /^(\s*)/.exec(tile.data.fixedLine)?.[1] ?? '';
             expect(fixedIndent, `Indentation mismatch in ${tile.id}.fixedLine`).toBe(expectedIndent);
@@ -1207,9 +1243,35 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       for (const chk of l4Grade.data.checks) {
         expect(chk.fullStdout).toBe(true);
       }
+      expect(evaluateStdoutCheck('Excellent\nFail\n', l4Grade.data.checks[0]!, true).passed).toBe(
+        true,
+      );
+      expect(
+        evaluateStdoutCheck('Excellent\nFail\nExtra\n', l4Grade.data.checks[0]!, true).passed,
+      ).toBe(false);
       expect(
         evaluateStdoutCheck('Extra\nExcellent\nFail\n', l4Grade.data.checks[0]!, true).passed,
       ).toBe(false);
+    }
+
+    // L1 checks require fullStdout matches and reject extra loop lines & numeric suffixes
+    const l1s3 = ICT_LESSON_1.sections.find((s) => s.id === 'ict-p3t1-u1-l1-s3');
+    const l1Area = l1s3?.tiles.find((t) => t.id === 'ict-t-u1-l1-s3-cl-area');
+    const l1Avg = l1s3?.tiles.find((t) => t.id === 'ict-t-u1-l1-s3-cl-avg');
+    const l1s4 = ICT_LESSON_1.sections.find((s) => s.id === 'ict-p3t1-u1-l1-s4');
+    const l1Sum = l1s4?.tiles.find((t) => t.id === 'ict-t-u1-l1-s4-cl-sum');
+    if (l1Area?.type === 'codeLab' && l1Avg?.type === 'codeLab' && l1Sum?.type === 'codeLab') {
+      for (const chk of [...l1Area.data.checks, ...l1Avg.data.checks, ...l1Sum.data.checks]) {
+        expect(chk.fullStdout).toBe(true);
+      }
+      expect(evaluateStdoutCheck('Area = 20.0\n', l1Area.data.checks[0]!, true).passed).toBe(true);
+      expect(evaluateStdoutCheck('Area = 20.05\n', l1Area.data.checks[0]!, true).passed).toBe(false);
+      expect(evaluateStdoutCheck('Average = 85.0\n', l1Avg.data.checks[0]!, true).passed).toBe(true);
+      expect(evaluateStdoutCheck('99\nAverage = 85.0\n', l1Avg.data.checks[0]!, true).passed).toBe(false);
+      expect(evaluateStdoutCheck('15\n', l1Sum.data.checks[0]!, true).passed).toBe(true);
+      expect(evaluateStdoutCheck('Sum = 15\n', l1Sum.data.checks[0]!, true).passed).toBe(true);
+      expect(evaluateStdoutCheck('1\n3\n6\n10\n15\n', l1Sum.data.checks[0]!, true).passed).toBe(false);
+      expect(evaluateStdoutCheck('150\n', l1Sum.data.checks[0]!, true).passed).toBe(false);
     }
 
     // L2 loop checks enforce fullStdout and reject over-printing
@@ -1229,6 +1291,10 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       for (const chk of l2Free.data.checks) {
         expect(chk.fullStdout).toBe(true);
       }
+      expect(evaluateStdoutCheck('Found\n', l2Free.data.checks[0]!, true).passed).toBe(true);
+      expect(evaluateStdoutCheck('Found\nExtra\n', l2Free.data.checks[0]!, true).passed).toBe(
+        false,
+      );
       expect(
         evaluateStdoutCheck('Not found\nFound\n', l2Free.data.checks[0]!, true).passed,
       ).toBe(false);
@@ -1242,6 +1308,10 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       for (const chk of l3Pw.data.checks) {
         expect(chk.fullStdout).toBe(true);
       }
+      expect(evaluateStdoutCheck('4\nVery Strong\n', l3Pw.data.checks[0]!, true).passed).toBe(true);
+      expect(
+        evaluateStdoutCheck('4\nVery Strong\nExtra\n', l3Pw.data.checks[0]!, true).passed,
+      ).toBe(false);
       expect(
         evaluateStdoutCheck('Noise\n4\nVery Strong\n', l3Pw.data.checks[0]!, true).passed,
       ).toBe(false);
