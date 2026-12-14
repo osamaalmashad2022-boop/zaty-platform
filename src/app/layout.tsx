@@ -163,6 +163,16 @@ export default function RootLayout({
           },
           {
             '@type': 'Course',
+            name: 'العلوم — الصف الثالث الإعدادي (الوحدة الثالثة: تنوع الصفات في الكائنات الحية)',
+            courseCode: 'PREP3-SCI-T1-U3',
+          },
+          {
+            '@type': 'Course',
+            name: 'العلوم — الصف الثالث الإعدادي (الوحدة الرابعة: تأريخ كوكب الأرض)',
+            courseCode: 'PREP3-SCI-T1-U4',
+          },
+          {
+            '@type': 'Course',
             name: 'الكمبيوتر وتكنولوجيا المعلومات — الصف الثالث الإعدادي (المرحلة ٢)',
             courseCode: 'PREP3-ICT-T1',
           },

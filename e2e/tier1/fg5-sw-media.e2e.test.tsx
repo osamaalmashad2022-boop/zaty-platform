@@ -59,6 +59,12 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     expect(
       shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u2-l3')),
     ).toBe(true);
+    expect(
+      shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u3-l1')),
+    ).toBe(true);
+    expect(
+      shellKeys.some((u) => u.endsWith('/lesson/prep3-term1-science/sci-p3t1-u4-l2')),
+    ).toBe(true);
     expect(shellKeys.some((u) => /\.mp3$/i.test(u))).toBe(false);
   });
 

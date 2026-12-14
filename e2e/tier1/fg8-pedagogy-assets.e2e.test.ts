@@ -22,15 +22,15 @@ function parseVttSeconds(ts: string): number {
   return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-describe('Tier 1 — FG8: Science Unit 1 & Unit 2 Pedagogy, AGENTS.md Invariants, Media & VTT', () => {
-  it('T1.8.1: Catalog counts match Science Unit 1 & Unit 2 exports (6 lessons, 36 exam items, >=43 flashcards) with zero authoring leaks', () => {
+describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Media & VTT', () => {
+  it('T1.8.1: Catalog counts match Science Units 1–4 exports (10 lessons, 60 exam items, >=70 flashcards) with zero authoring leaks', () => {
     const sciManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')!;
     const examBank = getExamBankForCourse('prep3-term1-science');
-    expect(sciManifest.unitsCount).toBe(2);
-    expect(sciManifest.lessonsCount).toBe(6);
+    expect(sciManifest.unitsCount).toBe(4);
+    expect(sciManifest.lessonsCount).toBe(10);
     expect(sciManifest.quizCount).toBe(examBank.length);
-    expect(examBank).toHaveLength(36);
-    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(43);
+    expect(examBank).toHaveLength(60);
+    expect(getFlashcardsForCourse('prep3-term1-science').length).toBeGreaterThanOrEqual(70);
 
     for (const lesson of getAllLessons('prep3-term1-science')) {
       expect(JSON.stringify(lesson)).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
@@ -139,12 +139,14 @@ describe('Tier 1 — FG8: Science Unit 1 & Unit 2 Pedagogy, AGENTS.md Invariants
     expect(new Set(Object.keys(COURSE_RUBRICS))).toEqual(gradedIds);
   });
 
-  it('T1.8.5: All 52 Science media files (25 u1 + 27 u2) exist under public/media/science/ (<25 MB) and all 12 VTT cues are monotonic & <=15s', () => {
+  it('T1.8.5: All 88 Science media files (25 u1 + 27 u2 + 18 u3 + 18 u4) exist under public/media/science/ (<25 MB) and all 20 VTT cues are monotonic & <=15s', () => {
     const declared = getCourseMediaAssets('prep3-term1-science');
-    expect(declared).toHaveLength(52);
+    expect(declared).toHaveLength(88);
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u1')).map((f) => `science/u1/${f}`),
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u2')).map((f) => `science/u2/${f}`),
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u3')).map((f) => `science/u3/${f}`),
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u4')).map((f) => `science/u4/${f}`),
     ];
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
@@ -156,7 +158,7 @@ describe('Tier 1 — FG8: Science Unit 1 & Unit 2 Pedagogy, AGENTS.md Invariants
     }
 
     const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
-    expect(vtts).toHaveLength(12);
+    expect(vtts).toHaveLength(20);
     for (const rel of vtts) {
       const content = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8').trimStart();
       expect(content.startsWith('WEBVTT')).toBe(true);

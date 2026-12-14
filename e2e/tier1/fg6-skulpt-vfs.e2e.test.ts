@@ -74,11 +74,11 @@ describe('Tier 1 — FG6: Preserved Skulpt Python VFS Engine & Phase 1 LessonPac
     expect(evaluation.passed).toBe(true);
   });
 
-  it('T1.6.5: CoursePack & LessonPack.sections topology exposes Unit 1 & Unit 2 Science lessons cleanly', () => {
+  it('T1.6.5: CoursePack & LessonPack.sections topology exposes Unit 1–4 Science lessons cleanly', () => {
     const pack = getCoursePackById('prep3-term1-science');
     expect(pack).toBeDefined();
     const lessons = getAllLessons('prep3-term1-science');
-    expect(lessons).toHaveLength(6);
+    expect(lessons).toHaveLength(10);
     for (const lesson of lessons) {
       const resolved = getLessonPack('prep3-term1-science', lesson.id);
       expect(resolved?.sections.length).toBeGreaterThanOrEqual(6);

@@ -118,7 +118,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Phase 1 Science Routes 
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: /اختبار الوحدة الأولى الشامل|الاختبار الشامل للوحدتين/,
+          name: /اختبار الوحدة الأولى الشامل|الاختبار الشامل للوحدتين|الاختبار الشامل للمنهج/,
         }),
       ).toBeInTheDocument();
     });

@@ -101,6 +101,10 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
       'sci-p3t1-u2-l1',
       'sci-p3t1-u2-l2',
       'sci-p3t1-u2-l3',
+      'sci-p3t1-u3-l1',
+      'sci-p3t1-u3-l2',
+      'sci-p3t1-u4-l1',
+      'sci-p3t1-u4-l2',
     ]) {
       expect(getFlashcardsForCourse('prep3-term1-science', lessonId).length).toBeGreaterThanOrEqual(6);
     }
@@ -111,6 +115,8 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     const mp4Specs: Array<[string, number, number]> = [
       ['u1', 13, 3],
       ['u2', 15, 3],
+      ['u3', 10, 2],
+      ['u4', 10, 2],
     ];
     for (const [unitDir, expectedPngs, expectedMp4s] of mp4Specs) {
       const dir = path.resolve(process.cwd(), 'public/media/science', unitDir);

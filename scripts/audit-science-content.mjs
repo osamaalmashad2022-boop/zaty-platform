@@ -292,8 +292,8 @@ for (const [key, rubric] of Object.entries(COURSE_RUBRICS)) {
 // 4. Pedagogical Known-to-Unknown & Scientific Accuracy Invariants
 // ---------------------------------------------------------------------------
 const lessons = getAllLessons('prep3-term1-science');
-assert(lessons.length === 6, `Expected 6 lessons across Unit 1 & Unit 2, found ${lessons.length}`);
-const [l1, l2, l3, u2l1, u2l2, u2l3] = lessons;
+assert(lessons.length === 10, `Expected 10 lessons across Units 1–4, found ${lessons.length}`);
+const [l1, l2, l3, u2l1, u2l2, u2l3, u3l1, u3l2, u4l1, u4l2] = lessons;
 
 const l1s1 = l1.sections[0];
 const openingRef = l1s1.tiles.find(
@@ -400,11 +400,25 @@ assert(u2l1Str.includes('1093') && u2l1Str.includes('التنجستين') && u2l
 assert(u2l2Str.includes('منظم ضربات القلب') && u2l2Str.includes('أكبر قيمة') && u2l2Str.includes('8.14'), 'Missing U2-L2 textbook accuracy terms');
 assert(u2l3Str.includes('هانز أورستد') && u2l3Str.includes('الحديد المطاوع') && u2l3Str.includes('عزم الازدواج') && u2l3Str.includes('دون فقد يُذكر'), 'Missing U2-L3 textbook accuracy terms');
 
+// Unit 3 & Unit 4 Known-to-Unknown & Scientific Accuracy Invariants
+const u3l1Str = JSON.stringify(u3l1);
+const u3l2Str = JSON.stringify(u3l2);
+const u4l1Str = JSON.stringify(u4l1);
+const u4l2Str = JSON.stringify(u4l2);
+assert(u3l1Str.includes('مثال محلول') && u3l1Str.includes('أكمل الحل'), 'Missing Worked-Example Fading in U3-L1');
+assert(u3l2Str.includes('مثال محلول') && u3l2Str.includes('أكمل التفسير'), 'Missing Worked-Example Fading in U3-L2');
+assert(u4l1Str.includes('مثال محلول') && u4l1Str.includes('أكمل التفسير'), 'Missing Worked-Example Fading in U4-L1');
+assert(u4l2Str.includes('مثال محلول') && u4l2Str.includes('أكمل الاستنتاج'), 'Missing Worked-Example Fading in U4-L2');
+assert(u3l1Str.includes('9 : 3 : 3 : 1') && u3l1Str.includes('أنيميا البحر المتوسط') && u3l1Str.includes('المسح الجيني الشامل'), 'Missing U3-L1 textbook accuracy terms');
+assert(u3l2Str.includes('السعة التحملية') && u3l2Str.includes('الأشنات') && u3l2Str.includes('فراش الفلفل'), 'Missing U3-L2 textbook accuracy terms');
+assert(u4l1Str.includes('وادي الحيتان') && u4l1Str.includes('الغابة المتحجرة') && u4l1Str.includes('الأركيوبتركس'), 'Missing U4-L1 textbook accuracy terms');
+assert(u4l2Str.includes('التعاقب الطبقي') && u4l2Str.includes('بلورات الزركون') && u4l2Str.includes('B \\\\rightarrow D \\\\rightarrow A \\\\rightarrow C'), 'Missing U4-L2 textbook accuracy terms');
+
 // ---------------------------------------------------------------------------
-// 5. Exam Bank (36 items across Unit 1 & Unit 2, all 6 lessons & mcq/matching/sorting, >= 25-char feedback)
+// 5. Exam Bank (60 items across Units 1–4, all 10 lessons & mcq/matching/sorting, >= 25-char feedback)
 // ---------------------------------------------------------------------------
 const examBank = getExamBankForCourse('prep3-term1-science');
-assert(examBank.length === 36, `Exam bank has ${examBank.length} items; expected 36`);
+assert(examBank.length === 60, `Exam bank has ${examBank.length} items; expected 60`);
 
 const examKinds = new Set(examBank.map((q) => q.kind));
 for (const k of ['mcq', 'matching', 'sorting']) {
@@ -419,6 +433,10 @@ for (const lid of [
   'sci-p3t1-u2-l1',
   'sci-p3t1-u2-l2',
   'sci-p3t1-u2-l3',
+  'sci-p3t1-u3-l1',
+  'sci-p3t1-u3-l2',
+  'sci-p3t1-u4-l1',
+  'sci-p3t1-u4-l2',
 ]) {
   assert(examLessons.has(lid), `Exam bank missing questions for lesson ${lid}`);
 }
@@ -453,15 +471,15 @@ for (const q of examBank) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Media Assets in public/media/science/u1/ and public/media/science/u2/ (52 total)
+// 6. Media Assets in public/media/science/u1..u4/ (88 total)
 // ---------------------------------------------------------------------------
 const declaredAssets = new Set(getCourseMediaAssets('prep3-term1-science'));
-assert(declaredAssets.size === 52, `Expected 52 declared media assets across u1 & u2, found ${declaredAssets.size}`);
+assert(declaredAssets.size === 88, `Expected 88 declared media assets across u1–u4, found ${declaredAssets.size}`);
 for (const ref of referencedMedia) {
   assert(declaredAssets.has(ref), `Media asset ${ref} referenced in tiles but missing from lesson.mediaAssets`);
 }
 
-for (const unitFolder of ['u1', 'u2']) {
+for (const unitFolder of ['u1', 'u2', 'u3', 'u4']) {
   const unitMediaDir = path.join(ROOT, 'public/media/science', unitFolder);
   if (fs.existsSync(unitMediaDir)) {
     for (const name of fs.readdirSync(unitMediaDir)) {

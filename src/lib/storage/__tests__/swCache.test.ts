@@ -482,7 +482,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(await offlineRes.response?.text()).toBe('CDN_PNG_OK');
   });
 
-  it('enforces bounded LRU entry count (80) and byte cap (180 MiB) eviction', async () => {
+  it('enforces bounded LRU entry count (160) and byte cap (280 MiB) eviction', async () => {
     const entryHarness = createSwHarness({
       fetchImpl: async (input) => {
         const reqUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -493,7 +493,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
       },
     });
 
-    for (let i = 1; i <= 80; i += 1) {
+    for (let i = 1; i <= 160; i += 1) {
       await entryHarness.dispatchFetch(`https://zaty.example/media/science/u1/a${i}.mp3`);
     }
 
@@ -502,22 +502,22 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     const hitA1 = await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a1.mp3');
     expect(hitA1.response?.status).toBe(200);
 
-    // Fetch a81 online -> evicts a2 (not a1)
+    // Fetch a161 online -> evicts a2 (not a1)
     entryHarness.navigatorObj.onLine = true;
-    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a81.mp3');
+    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a161.mp3');
 
     const store = entryHarness.storeMap.get(MEDIA_CACHE)!;
-    expect(store.entries.size).toBe(80);
+    expect(store.entries.size).toBe(160);
     expect(store.entries.has('/media/science/u1/a1.mp3')).toBe(true);
     expect(store.entries.has('/media/science/u1/a2.mp3')).toBe(false);
-    expect(store.entries.has('/media/science/u1/a81.mp3')).toBe(true);
+    expect(store.entries.has('/media/science/u1/a161.mp3')).toBe(true);
 
-    const seventyMb = String(70 * 1024 * 1024);
+    const hundredTenMb = String(110 * 1024 * 1024);
     const byteHarness = createSwHarness({
       fetchImpl: async () =>
         new Response('stub', {
           status: 200,
-          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': seventyMb },
+          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': hundredTenMb },
         }),
     });
 
