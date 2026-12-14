@@ -872,7 +872,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
   });
 
   it('Lesson 1.5 satisfies full Skulpt execution, Known-to-Unknown, Worked-Example Fading, 20 T/F + 20 MCQ + Textbook-only Core Checks + Rubric contract', async () => {
-    const l5ForbiddenRegexes = [/\belif\b/];
+    const l5ForbiddenRegexes = [/\belif\b/, /\bcontinue\b/];
     const nonTextbookMethodRe = /\b(isdigit|isupper|islower|isalpha|isalnum|isnumeric)\b/;
 
     await verifyIctLessonContract(ICT_LESSON_5, {
@@ -1008,6 +1008,18 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
               for (const re of l5ForbiddenRegexes) {
                 expect(text, `Forbidden pattern ${re} in ${tile.id}`).not.toMatch(re);
               }
+            }
+          }
+        } else if (tile.type === 'richText') {
+          for (const re of l5ForbiddenRegexes) {
+            expect(tile.data.body, `Forbidden pattern ${re} in ${tile.id}.body`).not.toMatch(re);
+          }
+        } else if (tile.type === 'mcqQuestion') {
+          for (const re of l5ForbiddenRegexes) {
+            expect(tile.data.question, `Forbidden pattern ${re} in ${tile.id}.question`).not.toMatch(re);
+            expect(tile.data.explanation, `Forbidden pattern ${re} in ${tile.id}.explanation`).not.toMatch(re);
+            for (const opt of tile.data.options) {
+              expect(opt.feedback, `Forbidden pattern ${re} in ${tile.id}/${opt.id}.feedback`).not.toMatch(re);
             }
           }
         }
