@@ -1,0 +1,384 @@
+import { describe, expect, it } from 'vitest';
+import type { LessonPack } from '@/types/curriculum';
+import { isSafeBlockId } from '@/lib/storage/progress';
+import {
+  ICT_U1_L1_FLASHCARDS,
+  ICT_U1_L2_FLASHCARDS,
+  ICT_U1_L3_FLASHCARDS,
+  ICT_U1_L4_FLASHCARDS,
+  ICT_U1_L5_FLASHCARDS,
+  ALL_ICT_U1_FLASHCARDS,
+} from '../prep3-term1-ict/flashcards';
+import { UNIT1_ICT_EXAM_BANK } from '../prep3-term1-ict/examBank';
+import {
+  ICT_SOURCE_TAG_MCQ_PREFIX,
+  ICT_SOURCE_TAG_TF_PREFIX,
+  verifyIctLessonContract,
+} from './ictContractHelpers';
+
+const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+const FAKE_TERM2_RE = /prep3-term2|الترم الثاني|الفصل الدراسي الثاني/;
+
+const ICT_U1_LESSON_IDS = [
+  'ict-p3t1-u1-l1',
+  'ict-p3t1-u1-l2',
+  'ict-p3t1-u1-l3',
+  'ict-p3t1-u1-l4',
+  'ict-p3t1-u1-l5',
+] as const;
+
+function makeSampleValidLesson(): LessonPack {
+  return {
+    id: 'ict-p3t1-u1-l1',
+    courseId: 'prep3-term1-ict',
+    unitId: 'ict-p3t1-u1',
+    order: 1,
+    title: 'درس اختباري',
+    durationMin: 15,
+    contentVersion: 1,
+    coverImage: '',
+    summary: 'ملخص اختباري للتحقق من عقد التحقق.',
+    objectives: ['اختبار التنفيذ الفعلي في Skulpt'],
+    flashcards: ICT_U1_L1_FLASHCARDS,
+    sections: [
+      {
+        id: 'ict-p3t1-u1-l1-s1',
+        title: 'الشرح والتنفيذ',
+        kind: 'concept',
+        tiles: [
+          {
+            id: 'ict-t-u1-l1-s1-model',
+            type: 'richText',
+            data: {
+              heading: 'النموذج الذهني',
+              body: 'نجمع الأعداد من 1 إلى 5 باستخدام حلقة `for` ومتغير مجموع.',
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-cv',
+            type: 'codeView',
+            data: {
+              title: 'قراءة رقم وطباعته',
+              code: 'x = int(input("Num: "))\nprint(x * 2)',
+              runnable: true,
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-po',
+            type: 'predictOutput',
+            data: {
+              prompt: 'توقع ناتج حلقة range',
+              code: 'total = 0\nfor i in range(1, 4):\n    total += i\nprint(total)',
+              runnable: true,
+              expectedOutput: '6',
+              options: [
+                { id: 'a', text: '6', isCorrect: true, feedback: 'صحيح: 1 + 2 + 3 = 6.' },
+                { id: 'b', text: '10', isCorrect: false, feedback: 'الحد الأعلى 4 مستبعد.' },
+              ],
+              explanation: 'range(1, 4) يولد 1 و 2 و 3 فقط.',
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-sb',
+            type: 'spotBug',
+            data: {
+              mode: 'code',
+              prompt: 'اكتشف الخطأ',
+              code: 'a = 5\nif a = 5:\n    print("ok")',
+              bugLine: 2,
+              fixedLine: 'if a == 5:',
+              fixExplanation: 'نستخدم == للمقارنة وليس =.',
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-cl-fill',
+            type: 'codeLab',
+            data: {
+              mode: 'fillLine',
+              prompt: 'أكمل الطباعة',
+              starterCode: 'n = int(input())\nprint(___)',
+              solutionCode: 'n = int(input())\nprint(n + 1)',
+              checks: [{ id: 'c1', stdin: ['4'], expectedOutputRegex: '^5$' }],
+              hint: 'استخدم n + 1',
+              quickChips: ['n + 1', 'for i in range(1, 6):'],
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-cl-free',
+            type: 'codeLab',
+            data: {
+              mode: 'freeRun',
+              prompt: 'اطبع المجموع من 1 إلى 5',
+              starterCode: 'total = 0',
+              solutionCode: 'total = 0\nfor i in range(1, 6):\n    total += i\nprint(total)',
+              checks: [{ id: 'c1', stdin: [], expectedOutputRegex: '15' }],
+              hint: 'استخدم حلقة for مع range(1, 6)',
+              quickChips: ['total += i'],
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-sa',
+            type: 'shortAnswer',
+            data: {
+              prompt: 'اشرح خطوات الحل.',
+              questionId: 'ict-q-l1-s1-sample',
+              modelAnswer: 'فهم المشكلة وتحديد المدخلات والمخرجات ثم كتابة الخوارزمية.',
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-tf1',
+            type: 'mcqQuestion',
+            data: {
+              sourceTag: `${ICT_SOURCE_TAG_TF_PREFIX} (ص 13)`,
+              question: 'التفكير الحاسوبي أسلوب منظم لحل المشكلات.',
+              options: [
+                { id: 't', text: 'صواب', isCorrect: true, feedback: 'أحسنت يا متعلم!' },
+                { id: 'f', text: 'خطأ', isCorrect: false, feedback: 'راجع التعريف في بداية الدرس.' },
+              ],
+              explanation: 'التفكير الحاسوبي يساعدنا على حل المشكلات بطريقة منظمة.',
+            },
+          },
+          {
+            id: 'ict-t-u1-l1-s1-mcq1',
+            type: 'mcqQuestion',
+            data: {
+              sourceTag: `${ICT_SOURCE_TAG_MCQ_PREFIX} (ص 14)`,
+              question: 'أي دالة تستقبل بيانات من المستخدم؟',
+              options: [
+                { id: 'a', text: 'print()', isCorrect: false, feedback: 'print للعرض فقط.' },
+                { id: 'b', text: 'int()', isCorrect: false, feedback: 'int للتحويل إلى عدد صحيح.' },
+                { id: 'c', text: 'range()', isCorrect: false, feedback: 'range لتوليد نطاق أعداد.' },
+                { id: 'd', text: 'input()', isCorrect: true, feedback: 'صحيح يا متعلم! input تستقبل الإدخال.' },
+              ],
+              explanation: 'دالة input() تستقبل المدخلات من المستخدم.',
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness', () => {
+  it('validates ICT Unit 1 flashcards coverage, structure, ASCII IDs, and banned terms', () => {
+    const perLessonArrays = [
+      { lessonId: 'ict-p3t1-u1-l1', cards: ICT_U1_L1_FLASHCARDS },
+      { lessonId: 'ict-p3t1-u1-l2', cards: ICT_U1_L2_FLASHCARDS },
+      { lessonId: 'ict-p3t1-u1-l3', cards: ICT_U1_L3_FLASHCARDS },
+      { lessonId: 'ict-p3t1-u1-l4', cards: ICT_U1_L4_FLASHCARDS },
+      { lessonId: 'ict-p3t1-u1-l5', cards: ICT_U1_L5_FLASHCARDS },
+    ];
+
+    expect(ALL_ICT_U1_FLASHCARDS.length).toBeGreaterThanOrEqual(45);
+    expect(ALL_ICT_U1_FLASHCARDS).toHaveLength(
+      perLessonArrays.reduce((sum, entry) => sum + entry.cards.length, 0),
+    );
+
+    const seenIds = new Set<string>();
+
+    for (const { lessonId, cards } of perLessonArrays) {
+      expect(cards.length, `${lessonId} must have >= 8 flashcards`).toBeGreaterThanOrEqual(8);
+      const lessonNumber = lessonId.slice(-1);
+      const sectionRe = new RegExp(`^ict-p3t1-u1-l${lessonNumber}-s\\d+$`);
+
+      for (const card of cards) {
+        expect(isSafeBlockId(card.id), `Unsafe flashcard id ${card.id}`).toBe(true);
+        expect(card.id.length).toBeLessThanOrEqual(64);
+        expect(seenIds.has(card.id), `Duplicate flashcard id ${card.id}`).toBe(false);
+        seenIds.add(card.id);
+
+        expect(card.courseId).toBe('prep3-term1-ict');
+        expect(card.unitId).toBe('ict-p3t1-u1');
+        expect(card.lessonId).toBe(lessonId);
+        expect(card.sectionId).toMatch(sectionRe);
+        expect(card.termAr.trim().length).toBeGreaterThan(2);
+        expect(card.termEn.trim().length).toBeGreaterThan(1);
+        expect(card.definition.trim().length).toBeGreaterThan(15);
+        expect(card.example?.trim().length ?? 0).toBeGreaterThan(5);
+
+        const serialized = JSON.stringify(card);
+        expect(serialized, `Banned term in flashcard ${card.id}`).not.toMatch(BANNED_TERM_RE);
+        expect(serialized, `Fake Term 2 reference in flashcard ${card.id}`).not.toMatch(
+          FAKE_TERM2_RE,
+        );
+      }
+    }
+  });
+
+  it('validates UNIT1_ICT_EXAM_BANK has 40 balanced items across L1–L5 with valid schemas and zero banned terms', () => {
+    expect(UNIT1_ICT_EXAM_BANK).toHaveLength(40);
+
+    const seenIds = new Set<string>();
+    const countsByLesson = new Map<string, number>(ICT_U1_LESSON_IDS.map((id) => [id, 0]));
+    const countsByKind = new Map<string, number>();
+
+    for (const q of UNIT1_ICT_EXAM_BANK) {
+      expect(isSafeBlockId(q.id), `Unsafe exam question id ${q.id}`).toBe(true);
+      expect(q.id.length).toBeLessThanOrEqual(64);
+      expect(seenIds.has(q.id), `Duplicate exam question id ${q.id}`).toBe(false);
+      seenIds.add(q.id);
+
+      expect(ICT_U1_LESSON_IDS).toContain(q.lessonId);
+      countsByLesson.set(q.lessonId, (countsByLesson.get(q.lessonId) ?? 0) + 1);
+      countsByKind.set(q.kind, (countsByKind.get(q.kind) ?? 0) + 1);
+
+      const lessonNum = q.lessonId.slice(-1);
+      expect(q.sectionId, `Invalid sectionId ${q.sectionId} on ${q.id}`).toMatch(
+        new RegExp(`^ict-p3t1-u1-l${lessonNum}-s\\d+$`),
+      );
+      expect(q.sourceTag?.trim().length ?? 0).toBeGreaterThan(3);
+      expect(
+        q.explanation.trim().length,
+        `Short explanation on exam question ${q.id}`,
+      ).toBeGreaterThanOrEqual(25);
+
+      if (q.kind === 'mcq') {
+        expect(q.options.length).toBeGreaterThanOrEqual(4);
+        expect(q.options.filter((o) => o.isCorrect)).toHaveLength(1);
+        for (const opt of q.options) {
+          expect(
+            opt.feedback.trim().length,
+            `Short feedback on ${q.id}/${opt.id}`,
+          ).toBeGreaterThanOrEqual(25);
+        }
+      } else if (q.kind === 'matching') {
+        expect(q.pairs.length).toBeGreaterThanOrEqual(3);
+        const pairIds = new Set<string>();
+        for (const pair of q.pairs) {
+          expect(pair.id.trim().length).toBeGreaterThan(0);
+          expect(pairIds.has(pair.id)).toBe(false);
+          pairIds.add(pair.id);
+          expect(pair.left.trim().length).toBeGreaterThan(0);
+          expect(pair.right.trim().length).toBeGreaterThan(0);
+        }
+      } else if (q.kind === 'sorting') {
+        expect(q.buckets.length).toBeGreaterThanOrEqual(2);
+        expect(q.items.length).toBeGreaterThanOrEqual(4);
+        const bucketIds = new Set(q.buckets.map((b) => b.id));
+        const itemIds = new Set<string>();
+        for (const item of q.items) {
+          expect(itemIds.has(item.id)).toBe(false);
+          itemIds.add(item.id);
+          expect(bucketIds.has(item.bucketId)).toBe(true);
+        }
+      }
+
+      const serialized = JSON.stringify(q);
+      expect(serialized, `Banned term in exam question ${q.id}`).not.toMatch(BANNED_TERM_RE);
+      expect(serialized, `Fake Term 2 reference in exam question ${q.id}`).not.toMatch(
+        FAKE_TERM2_RE,
+      );
+    }
+
+    for (const lessonId of ICT_U1_LESSON_IDS) {
+      expect(countsByLesson.get(lessonId), `${lessonId} exam count`).toBeGreaterThanOrEqual(6);
+    }
+
+    expect(countsByKind.get('mcq')).toBe(30);
+    expect(countsByKind.get('matching')).toBe(5);
+    expect(countsByKind.get('sorting')).toBe(5);
+  });
+
+  it('verifyIctLessonContract executes runnable Python tiles via real Skulpt worker and enforces Known-to-Unknown + fading rules', async () => {
+    const validLesson = makeSampleValidLesson();
+    await expect(
+      verifyIctLessonContract(validLesson, {
+        order: 1,
+        forbiddenRegexes: [/\belif\b/, /\bwhile\b/, /\bdef\b/, /\btry\s*:/, /\bexcept\b/],
+        forbidMembershipIn: true,
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).resolves.toBeUndefined();
+
+    // Rejects membership `in` outside `for <var> in range(...)` when forbidMembershipIn is enabled
+    const badMembership = makeSampleValidLesson();
+    badMembership.sections[0]!.tiles[1] = {
+      id: 'ict-t-u1-l1-s1-cv',
+      type: 'codeView',
+      data: {
+        code: 'print("h" in "hello")',
+        runnable: true,
+      },
+    };
+    await expect(
+      verifyIctLessonContract(badMembership, {
+        order: 1,
+        forbiddenRegexes: [],
+        forbidMembershipIn: true,
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/membership/i);
+
+    // Rejects non-textbook methods in core codeLab solutionCode / checks
+    const badMethod = makeSampleValidLesson();
+    const clTile = badMethod.sections[0]!.tiles[5]!;
+    if (clTile.type === 'codeLab') {
+      clTile.data.solutionCode = 's = "123"\nprint(s.isdigit())';
+      clTile.data.checks = [{ id: 'c1', stdin: [], expectedOutputRegex: 'True' }];
+    }
+    await expect(
+      verifyIctLessonContract(badMethod, {
+        order: 1,
+        forbiddenRegexes: [],
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/isdigit/);
+
+    // Rejects Worked-Example Fading violation (codeLab before codeView)
+    const badFading = makeSampleValidLesson();
+    const tiles = badFading.sections[0]!.tiles;
+    const cvTile = tiles[1]!;
+    tiles[1] = tiles[4]!;
+    tiles[4] = cvTile;
+    await expect(
+      verifyIctLessonContract(badFading, {
+        order: 1,
+        forbiddenRegexes: [],
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/codeView.*codeLab/i);
+
+    // Rejects forbidden keyword (e.g. elif) in quickChips or code
+    const badKeyword = makeSampleValidLesson();
+    const clFill = badKeyword.sections[0]!.tiles[4]!;
+    if (clFill.type === 'codeLab') {
+      clFill.data.quickChips = ['elif x > 0:'];
+    }
+    await expect(
+      verifyIctLessonContract(badKeyword, {
+        order: 1,
+        forbiddenRegexes: [/\belif\b/],
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/Known-to-Unknown/i);
+
+    // Rejects predictOutput without a preceding mental-model tile
+    const noMentalModel = makeSampleValidLesson();
+    noMentalModel.sections[0]!.tiles = noMentalModel.sections[0]!.tiles.filter(
+      (t) => t.type !== 'richText',
+    );
+    await expect(
+      verifyIctLessonContract(noMentalModel, {
+        order: 1,
+        forbiddenRegexes: [],
+        expectedTfCount: 1,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/PRIMM/i);
+
+    // Rejects mismatched textbook T/F count
+    await expect(
+      verifyIctLessonContract(makeSampleValidLesson(), {
+        order: 1,
+        forbiddenRegexes: [],
+        expectedTfCount: 2,
+        expectedMcqCount: 1,
+      }),
+    ).rejects.toThrow(/expected 2 textbook T\/F/i);
+  });
+});
