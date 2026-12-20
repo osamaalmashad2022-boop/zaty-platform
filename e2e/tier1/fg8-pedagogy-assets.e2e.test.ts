@@ -178,4 +178,46 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
       }
     }
   });
+
+  it('T1.8.6: All 45 ICT Unit 1 media files exist under public/media/ict/u1/ (<25 MB) and all 10 VTT cues are monotonic & <=15s with zero banned terms', () => {
+    const declared = getCourseMediaAssets('prep3-term1-ict');
+    expect(declared).toHaveLength(45);
+    const onDisk = fs
+      .readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1'))
+      .map((f) => `ict/u1/${f}`);
+    expect(new Set(onDisk)).toEqual(new Set(declared));
+
+    for (const rel of declared) {
+      const full = path.resolve(process.cwd(), 'public/media', rel);
+      const stat = fs.statSync(full);
+      expect(stat.size).toBeGreaterThan(0);
+      expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+    }
+
+    const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
+    expect(vtts).toHaveLength(10);
+    for (const rel of vtts) {
+      const raw = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8');
+      expect(raw.charCodeAt(0)).not.toBe(0xfeff);
+      expect(BANNED_TERM_RE.test(raw), `Banned term in ${rel}`).toBe(false);
+      const content = raw.trimStart();
+      expect(content.startsWith('WEBVTT')).toBe(true);
+      let prevStart = -1;
+      let cueCount = 0;
+      for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed.includes('-->')) continue;
+        const m = /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(trimmed);
+        expect(m, `Malformed VTT cue in ${rel}: ${line}`).not.toBeNull();
+        const start = parseVttSeconds(m![1]!);
+        const end = parseVttSeconds(m![2]!);
+        expect(end).toBeGreaterThan(start);
+        expect(start).toBeGreaterThanOrEqual(prevStart);
+        expect(end - start).toBeLessThanOrEqual(15);
+        prevStart = start;
+        cueCount += 1;
+      }
+      expect(cueCount).toBeGreaterThan(0);
+    }
+  });
 });

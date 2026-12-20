@@ -231,7 +231,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     ]);
     expect(getNextLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l1')?.id).toBe('ict-p3t1-u1-l2');
     expect(getPreviousLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l5')?.id).toBe('ict-p3t1-u1-l4');
-    expect(getCourseMediaAssets('prep3-term1-ict')).toEqual([]);
+    expect(getCourseMediaAssets('prep3-term1-ict')).toHaveLength(45);
   });
 
   it('enforces ASCII <= 64 char namespaced IDs and global uniqueness across CoursePack, Flashcards, ExamBank & Rubrics', () => {
@@ -634,6 +634,44 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     for (const relPath of LOCKED_SCIENCE_MEDIA_FILES) {
       const fullPath = path.resolve(process.cwd(), 'public/media', relPath);
       expect(fs.existsSync(fullPath), `Missing Science media file: ${fullPath}`).toBe(true);
+      const stat = fs.statSync(fullPath);
+      expect(stat.size).toBeGreaterThan(0);
+      expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+    }
+  });
+
+  it('maintains 1:1 parity across declared ICT Unit 1 mediaAssets (45 files), lesson tiles, and public/media/ict/u1', () => {
+    const declaredAssets = getCourseMediaAssets('prep3-term1-ict');
+    expect(declaredAssets).toHaveLength(45);
+
+    for (const lesson of getAllLessons('prep3-term1-ict')) {
+      expect(declaredAssets).toContain(lesson.coverImage);
+      expect(lesson.mediaAssets).toHaveLength(9);
+      for (const section of lesson.sections) {
+        for (const tile of section.tiles) {
+          if (tile.type === 'imageTile') {
+            expect(declaredAssets).toContain(tile.data.src);
+          } else if (tile.type === 'mediaPlayer') {
+            expect(declaredAssets).toContain(tile.data.src);
+            if (tile.data.vttSrc) {
+              expect(declaredAssets).toContain(tile.data.vttSrc);
+            }
+            if (tile.data.poster) {
+              expect(declaredAssets).toContain(tile.data.poster);
+            }
+          }
+        }
+      }
+    }
+
+    const diskFiles = fs
+      .readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1'))
+      .map((name) => `ict/u1/${name}`);
+    expect(new Set(diskFiles)).toEqual(new Set(declaredAssets));
+
+    for (const relPath of declaredAssets) {
+      const fullPath = path.resolve(process.cwd(), 'public/media', relPath);
+      expect(fs.existsSync(fullPath), `Missing ICT media file: ${fullPath}`).toBe(true);
       const stat = fs.statSync(fullPath);
       expect(stat.size).toBeGreaterThan(0);
       expect(stat.size).toBeLessThan(25 * 1024 * 1024);

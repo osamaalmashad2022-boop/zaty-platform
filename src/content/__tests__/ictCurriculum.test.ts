@@ -507,8 +507,8 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
     });
 
     expect(ICT_LESSON_1.nextLessonId).toBe('ict-p3t1-u1-l2');
-    expect(ICT_LESSON_1.coverImage).toBe('');
-    expect(ICT_LESSON_1.mediaAssets ?? []).toEqual([]);
+    expect(ICT_LESSON_1.coverImage).toBe('ict/u1/cover-l1.png');
+    expect(ICT_LESSON_1.mediaAssets ?? []).toHaveLength(9);
     expect(ICT_LESSON_1.flashcards).toBe(ICT_U1_L1_FLASHCARDS);
 
     expect(ICT_LESSON_1.sections.map((s) => s.id)).toEqual([
@@ -519,6 +519,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       'ict-p3t1-u1-l1-s5',
       'ict-p3t1-u1-l1-s6',
       'ict-p3t1-u1-l1-s7',
+      'ict-p3t1-u1-l1-s8',
     ]);
 
     const sectionIds = new Set(ICT_LESSON_1.sections.map((s) => s.id));
@@ -593,8 +594,8 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
 
     expect(ICT_LESSON_2.prevLessonId).toBe('ict-p3t1-u1-l1');
     expect(ICT_LESSON_2.nextLessonId).toBe('ict-p3t1-u1-l3');
-    expect(ICT_LESSON_2.coverImage).toBe('');
-    expect(ICT_LESSON_2.mediaAssets ?? []).toEqual([]);
+    expect(ICT_LESSON_2.coverImage).toBe('ict/u1/cover-l2.png');
+    expect(ICT_LESSON_2.mediaAssets ?? []).toHaveLength(9);
     expect(ICT_LESSON_2.flashcards).toBe(ICT_U1_L2_FLASHCARDS);
 
     expect(ICT_LESSON_2.sections.map((s) => s.id)).toEqual([
@@ -604,6 +605,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       'ict-p3t1-u1-l2-s4',
       'ict-p3t1-u1-l2-s5',
       'ict-p3t1-u1-l2-s6',
+      'ict-p3t1-u1-l2-s7',
     ]);
 
     const sectionIds = new Set(ICT_LESSON_2.sections.map((s) => s.id));
@@ -689,8 +691,8 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
 
     expect(ICT_LESSON_3.prevLessonId).toBe('ict-p3t1-u1-l2');
     expect(ICT_LESSON_3.nextLessonId).toBe('ict-p3t1-u1-l4');
-    expect(ICT_LESSON_3.coverImage).toBe('');
-    expect(ICT_LESSON_3.mediaAssets ?? []).toEqual([]);
+    expect(ICT_LESSON_3.coverImage).toBe('ict/u1/cover-l3.png');
+    expect(ICT_LESSON_3.mediaAssets ?? []).toHaveLength(9);
     expect(ICT_LESSON_3.flashcards).toBe(ICT_U1_L3_FLASHCARDS);
 
     expect(ICT_LESSON_3.sections.map((s) => s.id)).toEqual([
@@ -700,6 +702,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       'ict-p3t1-u1-l3-s4',
       'ict-p3t1-u1-l3-s5',
       'ict-p3t1-u1-l3-s6',
+      'ict-p3t1-u1-l3-s7',
     ]);
 
     const sectionIds = new Set(ICT_LESSON_3.sections.map((s) => s.id));
@@ -799,8 +802,8 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
 
     expect(ICT_LESSON_4.prevLessonId).toBe('ict-p3t1-u1-l3');
     expect(ICT_LESSON_4.nextLessonId).toBe('ict-p3t1-u1-l5');
-    expect(ICT_LESSON_4.coverImage).toBe('');
-    expect(ICT_LESSON_4.mediaAssets ?? []).toEqual([]);
+    expect(ICT_LESSON_4.coverImage).toBe('ict/u1/cover-l4.png');
+    expect(ICT_LESSON_4.mediaAssets ?? []).toHaveLength(9);
     expect(ICT_LESSON_4.flashcards).toBe(ICT_U1_L4_FLASHCARDS);
 
     expect(ICT_LESSON_4.sections.map((s) => s.id)).toEqual([
@@ -810,6 +813,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       'ict-p3t1-u1-l4-s4',
       'ict-p3t1-u1-l4-s5',
       'ict-p3t1-u1-l4-s6',
+      'ict-p3t1-u1-l4-s7',
     ]);
 
     const sectionIds = new Set(ICT_LESSON_4.sections.map((s) => s.id));
@@ -939,8 +943,8 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
 
     expect(ICT_LESSON_5.prevLessonId).toBe('ict-p3t1-u1-l4');
     expect(ICT_LESSON_5.nextLessonId).toBeUndefined();
-    expect(ICT_LESSON_5.coverImage).toBe('');
-    expect(ICT_LESSON_5.mediaAssets ?? []).toEqual([]);
+    expect(ICT_LESSON_5.coverImage).toBe('ict/u1/cover-l5.png');
+    expect(ICT_LESSON_5.mediaAssets ?? []).toHaveLength(9);
     expect(ICT_LESSON_5.flashcards).toBe(ICT_U1_L5_FLASHCARDS);
 
     expect(ICT_LESSON_5.sections.map((s) => s.id)).toEqual([
@@ -950,6 +954,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       'ict-p3t1-u1-l5-s4',
       'ict-p3t1-u1-l5-s5',
       'ict-p3t1-u1-l5-s6',
+      'ict-p3t1-u1-l5-s7',
     ]);
 
     const sectionIds = new Set(ICT_LESSON_5.sections.map((s) => s.id));
@@ -1159,8 +1164,8 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       number: 1,
       title: 'الذكاء الاصطناعي ولغات البرمجة',
       textbookPages: 'ص ٤–٦٣ (PDF ٤–٦٣)',
-      mediaAssets: [],
     });
+    expect(UNIT1_ICT_PACK.mediaAssets).toHaveLength(45);
     expect(UNIT1_ICT_PACK.lessons).toEqual([
       ICT_LESSON_1,
       ICT_LESSON_2,
@@ -1175,8 +1180,8 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       courseId: 'prep3-term1-ict',
       grade: 'الصف الثالث الإعدادي',
       term: 'الفصل الدراسي الأول',
-      mediaAssets: [],
     });
+    expect(ICT_PREP3_TERM1_PACK.mediaAssets).toEqual(UNIT1_ICT_PACK.mediaAssets);
     expect(ICT_PREP3_TERM1_PACK.units).toEqual([UNIT1_ICT_PACK]);
 
     expect(getCoursePackById('prep3-term1-ict')).toBe(ICT_PREP3_TERM1_PACK);
@@ -1315,6 +1320,88 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       expect(
         evaluateStdoutCheck('Noise\n4\nVery Strong\n', l3Pw.data.checks[0]!, true).passed,
       ).toBe(false);
+    }
+  });
+
+  it('wires coverImage/heroBanner, 2 mid-lesson figures, and closing reviewMap (mindmap + infographic + audio + video) for all 5 ICT lessons', () => {
+    const lessons = [ICT_LESSON_1, ICT_LESSON_2, ICT_LESSON_3, ICT_LESSON_4, ICT_LESSON_5];
+    for (let idx = 0; idx < lessons.length; idx++) {
+      const lesson = lessons[idx]!;
+      const n = idx + 1;
+      const declared = new Set(lesson.mediaAssets ?? []);
+      expect(declared.size).toBe(9);
+      expect(lesson.coverImage).toBe(`ict/u1/cover-l${n}.png`);
+      expect(declared.has(lesson.coverImage)).toBe(true);
+
+      const hero = lesson.sections[0]?.tiles.find((t) => t.type === 'heroBanner');
+      expect(hero?.type).toBe('heroBanner');
+      if (hero?.type === 'heroBanner') {
+        expect(hero.data.image).toBe(lesson.coverImage);
+      }
+
+      const closingSection = lesson.sections[lesson.sections.length - 1]!;
+      expect(closingSection.kind).toBe('reviewMap');
+
+      const earlierFigs = lesson.sections
+        .slice(0, -1)
+        .flatMap((s) => s.tiles)
+        .filter((t) => t.type === 'imageTile');
+      expect(earlierFigs.length).toBe(2);
+      for (const fig of earlierFigs) {
+        if (fig.type === 'imageTile') {
+          expect(fig.data.zoomable).toBe(true);
+          expect(declared.has(fig.data.src)).toBe(true);
+        }
+      }
+
+      const closingMindmap = closingSection.tiles.find(
+        (t) => t.type === 'imageTile' && t.data.kind === 'mindmap',
+      );
+      expect(closingMindmap?.type).toBe('imageTile');
+      if (closingMindmap?.type === 'imageTile') {
+        expect(closingMindmap.data.branches).toHaveLength(6);
+        expect(closingMindmap.data.src).toBe(`ict/u1/mindmap-l${n}.png`);
+        expect(declared.has(closingMindmap.data.src)).toBe(true);
+      }
+
+      const closingInfographic = closingSection.tiles.find(
+        (t) => t.type === 'imageTile' && t.data.kind === 'infographic',
+      );
+      expect(closingInfographic?.type).toBe('imageTile');
+      if (closingInfographic?.type === 'imageTile') {
+        expect(closingInfographic.data.src).toBe(`ict/u1/infographic-l${n}.png`);
+        expect(declared.has(closingInfographic.data.src)).toBe(true);
+      }
+
+      const players = closingSection.tiles.filter((t) => t.type === 'mediaPlayer');
+      expect(players).toHaveLength(2);
+      const audio = players.find((p) => p.type === 'mediaPlayer' && p.data.kind === 'audio');
+      const video = players.find((p) => p.type === 'mediaPlayer' && p.data.kind === 'video');
+      expect(audio?.type).toBe('mediaPlayer');
+      expect(video?.type).toBe('mediaPlayer');
+      if (audio?.type === 'mediaPlayer') {
+        expect(audio.data.src).toBe(`ict/u1/summary-l${n}.mp3`);
+        expect(audio.data.vttSrc).toBe(`ict/u1/summary-l${n}.vtt`);
+        expect(audio.data.durationSec).toBeGreaterThan(0);
+        expect((audio.data.transcript ?? '').trim().length).toBeGreaterThan(20);
+        expect(audio.data.transcript ?? '').not.toContain('\\n');
+        expect(declared.has(audio.data.src)).toBe(true);
+        expect(declared.has(audio.data.vttSrc!)).toBe(true);
+      }
+      if (video?.type === 'mediaPlayer') {
+        expect(video.data.src).toBe(`ict/u1/video-l${n}.mp4`);
+        expect(video.data.vttSrc).toBe(`ict/u1/video-l${n}.vtt`);
+        expect(video.data.poster).toBe(`ict/u1/cover-l${n}.png`);
+        expect(video.data.aspect).toBe('landscape');
+        expect(video.data.durationSec).toBeGreaterThan(0);
+        expect((video.data.transcript ?? '').trim().length).toBeGreaterThan(20);
+        expect(video.data.transcript ?? '').not.toContain('\\n');
+        expect(declared.has(video.data.src)).toBe(true);
+        expect(declared.has(video.data.vttSrc!)).toBe(true);
+        expect(declared.has(video.data.poster!)).toBe(true);
+      }
+
+      expect(BANNED_TERM_RE.test(JSON.stringify(closingSection))).toBe(false);
     }
   });
 });
