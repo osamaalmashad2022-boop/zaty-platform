@@ -19,6 +19,8 @@
 - [x] **Task 5: Wire Code & Update Tests**
   - Update `u2-lesson1..4.ts` (`coverImage`, `heroBanner.data.image`, 2 `fig-*.png`, closing `reviewMap` section, 9 `mediaAssets`), `unit2.ts` (`ALL_UNIT2_ICT_MEDIA_ASSETS`, 36 files; `ICT_PREP3_TERM1_PACK` totals 81).
   - Update `ictCurriculum.test.ts`, `curriculum.test.ts`, `media.test.ts`, `fg8-pedagogy-assets.e2e.test.ts`, `fg8-pedagogy-assets.edge.e2e.test.ts`.
-- [ ] **Task 6: Verify, Review, PR & R2 Upload**
-  - Run `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build`.
-  - Run whole-branch review, push `feat/ict-unit2-media`, open PR, resolve CodeRabbit review.
+- [x] **Task 6: Verify, Review, PR & R2 Upload**
+  - Run `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` (all passed).
+  - Run whole-branch review, push `feat/ict-unit2-media`, open PR #32, resolve CodeRabbit review (`SUCCESS`, merged at `4be0735`).
+  - Upload all 36 files in `public/media/ict/u2/` to Cloudflare R2 (`zaty-media`, verified `36/36` HTTP `200`, `8/8` HTTP `206`).
+  - Deploy live Worker `zaty` (`6e059d2f-3ad3-417c-b5e5-808ebd7e1bb1`) at `https://zaty.zaty-learn.workers.dev`.
