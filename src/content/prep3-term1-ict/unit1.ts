@@ -6,6 +6,16 @@ import { ICT_LESSON_3 } from './lesson3';
 import { ICT_LESSON_4 } from './lesson4';
 import { ICT_LESSON_5 } from './lesson5';
 
+const ALL_UNIT1_ICT_MEDIA_ASSETS: string[] = Array.from(
+  new Set([
+    ...(ICT_LESSON_1.mediaAssets ?? []),
+    ...(ICT_LESSON_2.mediaAssets ?? []),
+    ...(ICT_LESSON_3.mediaAssets ?? []),
+    ...(ICT_LESSON_4.mediaAssets ?? []),
+    ...(ICT_LESSON_5.mediaAssets ?? []),
+  ]),
+);
+
 export const UNIT1_ICT_PACK: UnitPack = {
   id: 'ict-p3t1-u1',
   number: 1,
@@ -21,7 +31,7 @@ export const UNIT1_ICT_PACK: UnitPack = {
     ICT_LESSON_5,
   ],
   examBank: UNIT1_ICT_EXAM_BANK,
-  mediaAssets: [],
+  mediaAssets: ALL_UNIT1_ICT_MEDIA_ASSETS,
 };
 
 export const ICT_PREP3_TERM1_PACK: CoursePack = {
@@ -31,5 +41,5 @@ export const ICT_PREP3_TERM1_PACK: CoursePack = {
   grade: 'الصف الثالث الإعدادي',
   term: 'الفصل الدراسي الأول',
   units: [UNIT1_ICT_PACK],
-  mediaAssets: [],
+  mediaAssets: ALL_UNIT1_ICT_MEDIA_ASSETS,
 };

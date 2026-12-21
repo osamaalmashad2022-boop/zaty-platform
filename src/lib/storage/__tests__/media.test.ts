@@ -129,9 +129,23 @@ describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () 
       expect(size).toBeLessThan(25 * 1024 * 1024);
     }
 
-    // Legacy ICT heavy media must be removed from public/media/ root on Phase 1 branch
+    // Only structured subject directories (ict, science) should live under public/media/
     const mediaRootEntries = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
-    expect(mediaRootEntries).toEqual(['science']);
+    expect([...mediaRootEntries].sort()).toEqual(['ict', 'science']);
+
+    // ICT Unit 1 contains all 45 production media files (< 25 MB each)
+    const ictU1Dir = path.resolve(process.cwd(), 'public/media/ict/u1');
+    const ictU1Files = fs.readdirSync(ictU1Dir);
+    expect(ictU1Files).toHaveLength(45);
+    expect(ictU1Files.filter((f) => f.endsWith('.png'))).toHaveLength(25);
+    expect(ictU1Files.filter((f) => f.endsWith('.mp3'))).toHaveLength(5);
+    expect(ictU1Files.filter((f) => f.endsWith('.mp4'))).toHaveLength(5);
+    expect(ictU1Files.filter((f) => f.endsWith('.vtt'))).toHaveLength(10);
+    for (const file of ictU1Files) {
+      const size = fs.statSync(path.join(ictU1Dir, file)).size;
+      expect(size).toBeGreaterThan(0);
+      expect(size).toBeLessThan(25 * 1024 * 1024);
+    }
 
     // Skulpt & worker assets remain intact
     const skulptMin = path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt.min.js');
