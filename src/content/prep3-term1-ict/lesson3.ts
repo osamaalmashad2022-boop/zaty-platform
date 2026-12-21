@@ -2047,7 +2047,7 @@ export const ICT_LESSON_3: LessonPack = {
                 tone: 'teal',
                 summary: 'يبدأ العدّ الموجب من 0 يسارًا، والسالب من -1 يمينًا.',
                 points: [
-                  'للكلمة `"hello"`: `text[0] = \'h\'` و`text[-1] = \'o\'`.',
+                  'للكلمة `"hello"`: `text[0]` يعيد `\'h\'` و`text[-1]` يعيد `\'o\'`.',
                   'أعلى فهرس موجب هو `len - 1` وتجاوزه يطلق `IndexError`.',
                 ],
                 formulas: [

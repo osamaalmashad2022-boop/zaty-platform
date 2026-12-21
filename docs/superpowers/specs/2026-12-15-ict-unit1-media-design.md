@@ -18,7 +18,7 @@
 
 ---
 
-## 2. البنية المعمارية للملفات (٥٠ ملف وسائط — ١٠ لكل درس)
+## 2. البنية المعمارية للملفات (٤٥ ملف وسائط فريدًا — ٩ لكل درس)
 
 يتبع كل درس من الدروس الخمسة نفس هيكل التسمية المعتمد في مادة العلوم:
 
@@ -32,7 +32,7 @@
 | ترجمة الملخص الصوتي | `summary-l{n}.vtt` | 1 | 5 | تفريغ زمني مطابق للصوت الفعلي | خاصية `vttSrc` في مشغل الصوت |
 | شرح مرئي (فيديو) | `video-l{n}.mp4` | 1 | 5 | **Gemini Notebook Studio (`video`)** | قسم المراجعة `reviewMap` (`mediaPlayer` `kind: 'video'`) |
 | ترجمة الفيديو | `video-l{n}.vtt` | 1 | 5 | تفريغ زمني مطابق للفيديو الفعلي | خاصية `vttSrc` في مشغل الفيديو |
-| **الإجمالي** | — | **10** | **50** | — | — |
+| **الإجمالي** | — | **9** | **45** | — | — |
 
 ---
 
@@ -88,10 +88,10 @@
 ## 5. تكامل الكود والاختبارات
 
 1. **تحديث بيانات المنهج (`src/content/prep3-term1-ict/`):**
-   - تحديث `lesson1.ts` – `lesson5.ts`: ضبط `coverImage` و`heroBanner.data.image` وقائمة `mediaAssets` (10 ملفات لكل درس)، إضافة بطاقتي `imageTile` في أقسام الشرح، وإضافة قسم `reviewMap` الختامي بالخريطة الذهنية التفاعلية (`branches` + PNG) والإنفوجرافيك والملخص الصوتي والفيديو.
-   - تحديث `unit1.ts`: تجميع `ALL_ICT_UNIT1_MEDIA_ASSETS` (50 ملفًا) داخل `UNIT1_ICT_PACK.mediaAssets` و`ICT_PREP3_TERM1_PACK.mediaAssets`.
+   - تحديث `lesson1.ts` – `lesson5.ts`: ضبط `coverImage` و`heroBanner.data.image` وقائمة `mediaAssets` (9 ملفات لكل درس)، إضافة بطاقتي `imageTile` في أقسام الشرح، وإضافة قسم `reviewMap` الختامي بالخريطة الذهنية التفاعلية (`branches` + PNG) والإنفوجرافيك والملخص الصوتي والفيديو.
+   - تحديث `unit1.ts`: تجميع `ALL_UNIT1_ICT_MEDIA_ASSETS` (45 ملفًا) داخل `UNIT1_ICT_PACK.mediaAssets` و`ICT_PREP3_TERM1_PACK.mediaAssets`.
 2. **تحديث وتوسيع الاختبارات:**
-   - `src/content/__tests__/ictCurriculum.test.ts`: استبدال تحقق الحالة الفارغة السابقة بالتحقق من وجود 50 ملفًا معلنًا في `prep3-term1-ict` وتوافقها 100% مع الأقراص المحلية والأقسام والحدود التربوية.
+   - `src/content/__tests__/ictCurriculum.test.ts`: استبدال تحقق الحالة الفارغة السابقة بالتحقق من وجود 45 ملفًا معلنًا في `prep3-term1-ict` وتوافقها 100% مع الأقراص المحلية والأقسام والحدود التربوية.
    - `src/content/__tests__/curriculum.test.ts`: توسيع فحص المصطلحات المحظورة وتكافؤ القرص/المعلن ليشمل `public/media/ict/u1/`.
    - `src/lib/storage/__tests__/media.test.ts`: تحديث الجذر المسموح في `public/media/` ليشمل `['ict', 'science']` والتحقق من أحجام ملفات ICT (`> 0` و`< 25 MB`).
    - `e2e/tier1/fg8-pedagogy-assets.e2e.test.ts` و`e2e/tier2/fg8-pedagogy-assets.edge.e2e.test.ts`: التحقق من رؤوس ملفات PNG (`89 50 4E 47`) وMP4 (`ftyp`) وصلاحية ملفات الـ 10 `.vtt` لوحدة ICT الأولى بجانب العلوم.
