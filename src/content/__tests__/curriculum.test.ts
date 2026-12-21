@@ -243,7 +243,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     expect(getPreviousLessonPack('prep3-term1-ict', 'ict-p3t1-u2-l1')?.id).toBe('ict-p3t1-u1-l5');
     expect(getNextLessonPack('prep3-term1-ict', 'ict-p3t1-u2-l4')).toBeUndefined();
     expect(getPreviousLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l5')?.id).toBe('ict-p3t1-u1-l4');
-    expect(getCourseMediaAssets('prep3-term1-ict')).toHaveLength(45);
+    expect(getCourseMediaAssets('prep3-term1-ict')).toHaveLength(81);
   });
 
   it('enforces ASCII <= 64 char namespaced IDs and global uniqueness across CoursePack, Flashcards, ExamBank & Rubrics', () => {
@@ -652,11 +652,11 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     }
   });
 
-  it('maintains 1:1 parity across declared ICT Unit 1 mediaAssets (45 files), Unit 1 lesson tiles, public/media/ict/u1, and defers Unit 2 media', () => {
+  it('maintains 1:1 parity across declared ICT mediaAssets (81 files: 45 u1 + 36 u2), all 9 lesson tiles, and public/media/ict/u1..u2', () => {
     const declaredAssets = getCourseMediaAssets('prep3-term1-ict');
-    expect(declaredAssets).toHaveLength(45);
+    expect(declaredAssets).toHaveLength(81);
 
-    for (const lesson of UNIT1_ICT_PACK.lessons) {
+    for (const lesson of [...UNIT1_ICT_PACK.lessons, ...UNIT2_ICT_PACK.lessons]) {
       expect(declaredAssets).toContain(lesson.coverImage);
       expect(lesson.mediaAssets).toHaveLength(9);
       for (const section of lesson.sections) {
@@ -676,15 +676,17 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
       }
     }
 
-    for (const lesson of UNIT2_ICT_PACK.lessons) {
-      expect(lesson.coverImage).toBe('');
-      expect(lesson.mediaAssets ?? []).toEqual([]);
-    }
-    expect(UNIT2_ICT_PACK.mediaAssets ?? []).toEqual([]);
+    expect(UNIT1_ICT_PACK.mediaAssets).toHaveLength(45);
+    expect(UNIT2_ICT_PACK.mediaAssets).toHaveLength(36);
 
-    const diskFiles = fs
-      .readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1'))
-      .map((name) => `ict/u1/${name}`);
+    const diskFiles = [
+      ...fs
+        .readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1'))
+        .map((name) => `ict/u1/${name}`),
+      ...fs
+        .readdirSync(path.resolve(process.cwd(), 'public/media/ict/u2'))
+        .map((name) => `ict/u2/${name}`),
+    ];
     expect(new Set(diskFiles)).toEqual(new Set(declaredAssets));
 
     for (const relPath of declaredAssets) {

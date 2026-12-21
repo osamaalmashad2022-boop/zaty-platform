@@ -5,6 +5,15 @@ import { ICT_U2_LESSON_2 } from './u2-lesson2';
 import { ICT_U2_LESSON_3 } from './u2-lesson3';
 import { ICT_U2_LESSON_4 } from './u2-lesson4';
 
+const ALL_UNIT2_ICT_MEDIA_ASSETS: string[] = Array.from(
+  new Set([
+    ...(ICT_U2_LESSON_1.mediaAssets ?? []),
+    ...(ICT_U2_LESSON_2.mediaAssets ?? []),
+    ...(ICT_U2_LESSON_3.mediaAssets ?? []),
+    ...(ICT_U2_LESSON_4.mediaAssets ?? []),
+  ]),
+);
+
 export const UNIT2_ICT_PACK: UnitPack = {
   id: 'ict-p3t1-u2',
   number: 2,
@@ -19,5 +28,5 @@ export const UNIT2_ICT_PACK: UnitPack = {
     ICT_U2_LESSON_4,
   ],
   examBank: UNIT2_ICT_EXAM_BANK,
-  mediaAssets: [],
+  mediaAssets: ALL_UNIT2_ICT_MEDIA_ASSETS,
 };

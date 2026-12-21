@@ -179,12 +179,13 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     }
   });
 
-  it('T1.8.6: All 45 ICT Unit 1 media files exist under public/media/ict/u1/ (<25 MB) and all 10 VTT cues are monotonic & <=15s with zero banned terms', () => {
+  it('T1.8.6: All 81 ICT media files (45 u1 + 36 u2) exist under public/media/ict/u1..u2/ (<25 MB) and all 18 VTT cues are monotonic & <=15s with zero banned terms', () => {
     const declared = getCourseMediaAssets('prep3-term1-ict');
-    expect(declared).toHaveLength(45);
-    const onDisk = fs
-      .readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1'))
-      .map((f) => `ict/u1/${f}`);
+    expect(declared).toHaveLength(81);
+    const onDisk = [
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1')).map((f) => `ict/u1/${f}`),
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/ict/u2')).map((f) => `ict/u2/${f}`),
+    ];
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {
@@ -195,14 +196,15 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     }
 
     const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
-    expect(vtts).toHaveLength(10);
+    expect(vtts).toHaveLength(18);
     for (const rel of vtts) {
       const raw = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8');
       expect(raw.charCodeAt(0)).not.toBe(0xfeff);
       expect(BANNED_TERM_RE.test(raw), `Banned term in ${rel}`).toBe(false);
+      expect(raw, `Unrendered TeX delimiter in ${rel}`).not.toContain('$');
       const content = raw.trimStart();
       expect(content.startsWith('WEBVTT')).toBe(true);
-      let prevStart = -1;
+      let prevEnd = -1;
       let cueCount = 0;
       for (const line of content.split(/\r?\n/)) {
         const trimmed = line.trim();
@@ -212,9 +214,9 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
         const start = parseVttSeconds(m![1]!);
         const end = parseVttSeconds(m![2]!);
         expect(end).toBeGreaterThan(start);
-        expect(start).toBeGreaterThanOrEqual(prevStart);
+        expect(start).toBeGreaterThanOrEqual(prevEnd);
         expect(end - start).toBeLessThanOrEqual(15);
-        prevStart = start;
+        prevEnd = end;
         cueCount += 1;
       }
       expect(cueCount).toBeGreaterThan(0);
