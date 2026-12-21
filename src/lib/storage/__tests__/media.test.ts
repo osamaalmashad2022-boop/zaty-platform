@@ -147,6 +147,20 @@ describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () 
       expect(size).toBeLessThan(25 * 1024 * 1024);
     }
 
+    // ICT Unit 2 contains all 36 production media files (< 25 MB each)
+    const ictU2Dir = path.resolve(process.cwd(), 'public/media/ict/u2');
+    const ictU2Files = fs.readdirSync(ictU2Dir);
+    expect(ictU2Files).toHaveLength(36);
+    expect(ictU2Files.filter((f) => f.endsWith('.png'))).toHaveLength(20);
+    expect(ictU2Files.filter((f) => f.endsWith('.mp3'))).toHaveLength(4);
+    expect(ictU2Files.filter((f) => f.endsWith('.mp4'))).toHaveLength(4);
+    expect(ictU2Files.filter((f) => f.endsWith('.vtt'))).toHaveLength(8);
+    for (const file of ictU2Files) {
+      const size = fs.statSync(path.join(ictU2Dir, file)).size;
+      expect(size).toBeGreaterThan(0);
+      expect(size).toBeLessThan(25 * 1024 * 1024);
+    }
+
     // Skulpt & worker assets remain intact
     const skulptMin = path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt.min.js');
     const skulptStdlib = path.resolve(process.cwd(), 'public/vendor/skulpt/skulpt-stdlib.js');

@@ -110,7 +110,7 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
   });
 
-  it('T2.8.5: PNG/MP4/MP3 assets across public/media/science/u1..u4/ and ict/u1/ have valid headers and clean media root', () => {
+  it('T2.8.5: PNG/MP4/MP3 assets across public/media/science/u1..u4/ and ict/u1..u2/ have valid headers and clean media root', () => {
     const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const mp4Specs: Array<[string, number, number]> = [
       ['u1', 13, 3],
@@ -138,28 +138,34 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     const mediaRoot = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
     expect([...mediaRoot].sort()).toEqual(['ict', 'science']);
 
-    const ictU1 = path.resolve(process.cwd(), 'public/media/ict/u1');
-    const ictPngs = fs.readdirSync(ictU1).filter((f) => f.endsWith('.png'));
-    expect(ictPngs).toHaveLength(25);
-    for (const png of ictPngs) {
-      const head = fs.readFileSync(path.join(ictU1, png)).subarray(0, 8);
-      expect(head.equals(pngMagic), `Invalid PNG header on ict/u1/${png}`).toBe(true);
-    }
+    const ictSpecs: Array<[string, number, number, number]> = [
+      ['u1', 25, 5, 5],
+      ['u2', 20, 4, 4],
+    ];
+    for (const [unitDir, expectedPngs, expectedMp4s, expectedMp3s] of ictSpecs) {
+      const dir = path.resolve(process.cwd(), 'public/media/ict', unitDir);
+      const ictPngs = fs.readdirSync(dir).filter((f) => f.endsWith('.png'));
+      expect(ictPngs).toHaveLength(expectedPngs);
+      for (const png of ictPngs) {
+        const head = fs.readFileSync(path.join(dir, png)).subarray(0, 8);
+        expect(head.equals(pngMagic), `Invalid PNG header on ict/${unitDir}/${png}`).toBe(true);
+      }
 
-    const ictMp4s = fs.readdirSync(ictU1).filter((f) => f.endsWith('.mp4'));
-    expect(ictMp4s).toHaveLength(5);
-    for (const mp4 of ictMp4s) {
-      const head = fs.readFileSync(path.join(ictU1, mp4)).subarray(0, 12);
-      expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ict/u1/${mp4}`).toBe('ftyp');
-    }
+      const ictMp4s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4'));
+      expect(ictMp4s).toHaveLength(expectedMp4s);
+      for (const mp4 of ictMp4s) {
+        const head = fs.readFileSync(path.join(dir, mp4)).subarray(0, 12);
+        expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ict/${unitDir}/${mp4}`).toBe('ftyp');
+      }
 
-    const ictMp3s = fs.readdirSync(ictU1).filter((f) => f.endsWith('.mp3'));
-    expect(ictMp3s).toHaveLength(5);
-    for (const mp3 of ictMp3s) {
-      const head = fs.readFileSync(path.join(ictU1, mp3)).subarray(0, 3);
-      const isId3 = head.toString('ascii') === 'ID3';
-      const isMpegSync = head[0] === 0xff && (head[1]! & 0xe0) === 0xe0;
-      expect(isId3 || isMpegSync, `Invalid MP3 header on ict/u1/${mp3}`).toBe(true);
+      const ictMp3s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp3'));
+      expect(ictMp3s).toHaveLength(expectedMp3s);
+      for (const mp3 of ictMp3s) {
+        const head = fs.readFileSync(path.join(dir, mp3)).subarray(0, 3);
+        const isId3 = head.toString('ascii') === 'ID3';
+        const isMpegSync = head[0] === 0xff && (head[1]! & 0xe0) === 0xe0;
+        expect(isId3 || isMpegSync, `Invalid MP3 header on ict/${unitDir}/${mp3}`).toBe(true);
+      }
     }
   });
 });
