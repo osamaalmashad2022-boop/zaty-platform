@@ -74,10 +74,10 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')?.status).toBe('available');
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')).toMatchObject({
       status: 'available',
-      badgeText: 'الوحدة ١ متاحة',
-      unitsCount: 1,
-      lessonsCount: 5,
-      quizCount: 40,
+      badgeText: 'المنهج كامل',
+      unitsCount: 2,
+      lessonsCount: 9,
+      quizCount: 72,
       packId: 'prep3-term1-ict',
     });
 
@@ -160,7 +160,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     expect(document.body.textContent).not.toMatch(/تسجيل الدخول|إنشاء حساب|كود التفعيل/);
   });
 
-  it('T1.1.4: ICT Unit 1 lessons (L1–L5), HomePage, ExamPage, and ReviewPage render cleanly via ?course=prep3-term1-ict with zero broken images or banned/XP UI', async () => {
+  it('T1.1.4: ICT Units 1–2 lessons (9 lessons), HomePage, ExamPage, and ReviewPage render cleanly via ?course=prep3-term1-ict with zero broken images or banned/XP UI', async () => {
     const BANNED_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
     const EXCLUDED_UI_RE = /XP|تسجيل الدخول|إنشاء حساب|كود التفعيل|سلسلة الأيام/;
     const getSpacedBodyText = () => {
@@ -186,13 +186,17 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     expect(
       screen.getByRole('heading', { name: /الذكاء الاصطناعي ولغات البرمجة/ }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /الذكاء الاصطناعي والأمن السيبراني/ }),
+    ).toBeInTheDocument();
     expect(homeRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
 
     const ictLessons = getAllLessons('prep3-term1-ict');
-    expect(ictLessons).toHaveLength(5);
+    expect(ictLessons).toHaveLength(9);
     for (const lesson of ictLessons) {
+      const escapedTitle = lesson.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       expect(
-        screen.getByRole('link', { name: new RegExp(lesson.title) }),
+        screen.getByRole('link', { name: new RegExp(escapedTitle) }),
       ).toHaveAttribute('href', `/lesson/prep3-term1-ict/${lesson.id}`);
     }
     expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
@@ -222,13 +226,16 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     }
 
     const expectedIctExamCount = getExamBankForCourse('prep3-term1-ict').length;
-    expect(expectedIctExamCount).toBe(40);
+    expect(expectedIctExamCount).toBe(72);
     mockPathname = '/exam';
     mockSearchParams = new URLSearchParams('course=prep3-term1-ict');
     const examRendered = render(<ExamPage />);
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { level: 1, name: /اختبار الوحدة الأولى الشامل/ }),
+        screen.getByRole('heading', {
+          level: 1,
+          name: /اختبار الوحدة الأولى الشامل|الاختبار الشامل للوحدتين|الاختبار الشامل للمنهج/,
+        }),
       ).toBeInTheDocument();
     });
     expect(

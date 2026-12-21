@@ -11,6 +11,9 @@ import {
   PLATFORM_BRAND,
   SCIENCE_PREP3_TERM1_PACK,
   UNIT1_ICT_EXAM_BANK,
+  UNIT1_ICT_PACK,
+  UNIT2_ICT_EXAM_BANK,
+  UNIT2_ICT_PACK,
   getAllCoursePacks,
   getAllLessons,
   getAllUnits,
@@ -161,13 +164,15 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     const ictManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict');
     expect(ictManifest).toMatchObject({
       status: 'available',
-      badgeText: 'الوحدة ١ متاحة',
-      unitsCount: 1,
-      lessonsCount: 5,
-      quizCount: 40,
+      badgeText: 'المنهج كامل',
+      unitsCount: 2,
+      lessonsCount: 9,
+      quizCount: 72,
       packId: 'prep3-term1-ict',
     });
-    expect(ictManifest?.quizCount).toBe(UNIT1_ICT_EXAM_BANK.length);
+    expect(ictManifest?.quizCount).toBe(
+      UNIT1_ICT_EXAM_BANK.length + UNIT2_ICT_EXAM_BANK.length,
+    );
 
     expect(getCoursesByFilter('prep-3', 'term-1').length).toBeGreaterThanOrEqual(4);
     expect(getAllCoursePacks().map((p) => p.id)).toEqual([
@@ -221,15 +226,22 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     expect(getFlashcardsForCourse('prep3-term1-science', 'sci-p3t1-u4-l2')).toHaveLength(7);
 
     expect(ICT_PREP3_TERM1_PACK.courseId).toBe('prep3-term1-ict');
-    expect(getAllUnits('prep3-term1-ict')).toHaveLength(1);
+    expect(getAllUnits('prep3-term1-ict')).toHaveLength(2);
     expect(getAllLessons('prep3-term1-ict').map((l) => l.id)).toEqual([
       'ict-p3t1-u1-l1',
       'ict-p3t1-u1-l2',
       'ict-p3t1-u1-l3',
       'ict-p3t1-u1-l4',
       'ict-p3t1-u1-l5',
+      'ict-p3t1-u2-l1',
+      'ict-p3t1-u2-l2',
+      'ict-p3t1-u2-l3',
+      'ict-p3t1-u2-l4',
     ]);
     expect(getNextLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l1')?.id).toBe('ict-p3t1-u1-l2');
+    expect(getNextLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l5')?.id).toBe('ict-p3t1-u2-l1');
+    expect(getPreviousLessonPack('prep3-term1-ict', 'ict-p3t1-u2-l1')?.id).toBe('ict-p3t1-u1-l5');
+    expect(getNextLessonPack('prep3-term1-ict', 'ict-p3t1-u2-l4')).toBeUndefined();
     expect(getPreviousLessonPack('prep3-term1-ict', 'ict-p3t1-u1-l5')?.id).toBe('ict-p3t1-u1-l4');
     expect(getCourseMediaAssets('prep3-term1-ict')).toHaveLength(45);
   });
@@ -640,11 +652,11 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     }
   });
 
-  it('maintains 1:1 parity across declared ICT Unit 1 mediaAssets (45 files), lesson tiles, and public/media/ict/u1', () => {
+  it('maintains 1:1 parity across declared ICT Unit 1 mediaAssets (45 files), Unit 1 lesson tiles, public/media/ict/u1, and defers Unit 2 media', () => {
     const declaredAssets = getCourseMediaAssets('prep3-term1-ict');
     expect(declaredAssets).toHaveLength(45);
 
-    for (const lesson of getAllLessons('prep3-term1-ict')) {
+    for (const lesson of UNIT1_ICT_PACK.lessons) {
       expect(declaredAssets).toContain(lesson.coverImage);
       expect(lesson.mediaAssets).toHaveLength(9);
       for (const section of lesson.sections) {
@@ -663,6 +675,12 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
         }
       }
     }
+
+    for (const lesson of UNIT2_ICT_PACK.lessons) {
+      expect(lesson.coverImage).toBe('');
+      expect(lesson.mediaAssets ?? []).toEqual([]);
+    }
+    expect(UNIT2_ICT_PACK.mediaAssets ?? []).toEqual([]);
 
     const diskFiles = fs
       .readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1'))

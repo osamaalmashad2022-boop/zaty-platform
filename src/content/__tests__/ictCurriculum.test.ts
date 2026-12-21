@@ -39,6 +39,32 @@ import {
   ICT_LESSON_5,
 } from '../prep3-term1-ict/lesson5';
 import { ICT_PREP3_TERM1_PACK, UNIT1_ICT_PACK } from '../prep3-term1-ict/unit1';
+import {
+  ALL_ICT_U2_FLASHCARDS,
+  ICT_U2_L1_FLASHCARDS,
+  ICT_U2_L2_FLASHCARDS,
+  ICT_U2_L3_FLASHCARDS,
+  ICT_U2_L4_FLASHCARDS,
+} from '../prep3-term1-ict/unit2/u2-flashcards';
+import { UNIT2_ICT_EXAM_BANK } from '../prep3-term1-ict/unit2/u2-examBank';
+import {
+  ICT_U2_L1_RUBRIC_ACTIVITY,
+  ICT_U2_LESSON_1,
+} from '../prep3-term1-ict/unit2/u2-lesson1';
+import {
+  ICT_U2_L2_RUBRIC_ACTIVITY,
+  ICT_U2_LESSON_2,
+} from '../prep3-term1-ict/unit2/u2-lesson2';
+import {
+  ICT_U2_L3_RUBRIC_ACTIVITY,
+  ICT_U2_LESSON_3,
+} from '../prep3-term1-ict/unit2/u2-lesson3';
+import {
+  ICT_U2_L4_RUBRIC_ACTIVITY,
+  ICT_U2_L4_RUBRIC_TRAINING,
+  ICT_U2_LESSON_4,
+} from '../prep3-term1-ict/unit2/u2-lesson4';
+import { UNIT2_ICT_PACK } from '../prep3-term1-ict/unit2/unit2';
 import { getAllLessons, getCoursePackById, validateCoursePack } from '../index';
 import { getCourseBundleById } from '../bundles';
 
@@ -51,6 +77,13 @@ const ICT_U1_LESSON_IDS = [
   'ict-p3t1-u1-l3',
   'ict-p3t1-u1-l4',
   'ict-p3t1-u1-l5',
+] as const;
+
+const ICT_U2_LESSON_IDS = [
+  'ict-p3t1-u2-l1',
+  'ict-p3t1-u2-l2',
+  'ict-p3t1-u2-l3',
+  'ict-p3t1-u2-l4',
 ] as const;
 
 function makeSampleValidLesson(): LessonPack {
@@ -942,7 +975,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
     });
 
     expect(ICT_LESSON_5.prevLessonId).toBe('ict-p3t1-u1-l4');
-    expect(ICT_LESSON_5.nextLessonId).toBeUndefined();
+    expect(ICT_LESSON_5.nextLessonId).toBe('ict-p3t1-u2-l1');
     expect(ICT_LESSON_5.coverImage).toBe('ict/u1/cover-l5.png');
     expect(ICT_LESSON_5.mediaAssets ?? []).toHaveLength(9);
     expect(ICT_LESSON_5.flashcards).toBe(ICT_U1_L5_FLASHCARDS);
@@ -1158,7 +1191,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
     expect(totalTextbookItems).toBe(203);
   });
 
-  it('resolves ICT_PREP3_TERM1_PACK via registry and CourseBundle, maps 100% of examBank sections, and counts 203 textbook items across getAllLessons("prep3-term1-ict")', () => {
+  it('resolves ICT_PREP3_TERM1_PACK (Units 1 & 2) via registry and CourseBundle, maps 100% of examBank sections, and counts 305 textbook items (203 U1 + 102 U2)', () => {
     expect(UNIT1_ICT_PACK).toMatchObject({
       id: 'ict-p3t1-u1',
       number: 1,
@@ -1175,6 +1208,21 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
     ]);
     expect(UNIT1_ICT_PACK.examBank).toBe(UNIT1_ICT_EXAM_BANK);
 
+    expect(UNIT2_ICT_PACK).toMatchObject({
+      id: 'ict-p3t1-u2',
+      number: 2,
+      title: 'الذكاء الاصطناعي والأمن السيبراني',
+      textbookPages: 'ص ٦٤–٩٥ (PDF ٦٤–٩٥)',
+    });
+    expect(UNIT2_ICT_PACK.mediaAssets ?? []).toEqual([]);
+    expect(UNIT2_ICT_PACK.lessons).toEqual([
+      ICT_U2_LESSON_1,
+      ICT_U2_LESSON_2,
+      ICT_U2_LESSON_3,
+      ICT_U2_LESSON_4,
+    ]);
+    expect(UNIT2_ICT_PACK.examBank).toBe(UNIT2_ICT_EXAM_BANK);
+
     expect(ICT_PREP3_TERM1_PACK).toMatchObject({
       id: 'prep3-term1-ict',
       courseId: 'prep3-term1-ict',
@@ -1182,7 +1230,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       term: 'الفصل الدراسي الأول',
     });
     expect(ICT_PREP3_TERM1_PACK.mediaAssets).toEqual(UNIT1_ICT_PACK.mediaAssets);
-    expect(ICT_PREP3_TERM1_PACK.units).toEqual([UNIT1_ICT_PACK]);
+    expect(ICT_PREP3_TERM1_PACK.units).toEqual([UNIT1_ICT_PACK, UNIT2_ICT_PACK]);
 
     expect(getCoursePackById('prep3-term1-ict')).toBe(ICT_PREP3_TERM1_PACK);
     expect(validateCoursePack(ICT_PREP3_TERM1_PACK)).toEqual([]);
@@ -1190,11 +1238,14 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
     const bundle = getCourseBundleById('prep3-term1-ict');
     expect(bundle).toBeDefined();
     expect(bundle?.coursePack).toBe(ICT_PREP3_TERM1_PACK);
-    expect(bundle?.flashcards).toEqual(ALL_ICT_U1_FLASHCARDS);
-    expect(bundle?.examBank).toEqual(UNIT1_ICT_EXAM_BANK);
+    expect(bundle?.flashcards).toEqual([...ALL_ICT_U1_FLASHCARDS, ...ALL_ICT_U2_FLASHCARDS]);
+    expect(bundle?.examBank).toEqual([...UNIT1_ICT_EXAM_BANK, ...UNIT2_ICT_EXAM_BANK]);
 
     const registeredLessons = getAllLessons('prep3-term1-ict');
-    expect(registeredLessons.map((l) => l.id)).toEqual([...ICT_U1_LESSON_IDS]);
+    expect(registeredLessons.map((l) => l.id)).toEqual([
+      ...ICT_U1_LESSON_IDS,
+      ...ICT_U2_LESSON_IDS,
+    ]);
 
     const sectionIdsByLesson = new Map<string, Set<string>>();
     for (const lesson of registeredLessons) {
@@ -1204,7 +1255,7 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       );
     }
 
-    for (const q of UNIT1_ICT_EXAM_BANK) {
+    for (const q of [...UNIT1_ICT_EXAM_BANK, ...UNIT2_ICT_EXAM_BANK]) {
       const lessonSections = sectionIdsByLesson.get(q.lessonId);
       expect(lessonSections, `Missing lesson ${q.lessonId} for ${q.id}`).toBeDefined();
       expect(
@@ -1223,10 +1274,10 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       saTotal += counts.gradedShortAnswerCount;
     }
 
-    expect(tfTotal).toBe(99);
-    expect(mcqTotal).toBe(99);
-    expect(saTotal).toBe(5);
-    expect(tfTotal + mcqTotal + saTotal).toBe(203);
+    expect(tfTotal).toBe(137);
+    expect(mcqTotal).toBe(158);
+    expect(saTotal).toBe(10);
+    expect(tfTotal + mcqTotal + saTotal).toBe(305);
   });
 
   it('enforces final fix wave regressions: L4 quickChips else:, plain RTL circle formula, and fullStdout loop checks', async () => {
@@ -1402,6 +1453,160 @@ describe('ICT Prep 3 Term 1 Unit 1 — Flashcards, Exam Bank & Contract Harness'
       }
 
       expect(BANNED_TERM_RE.test(JSON.stringify(closingSection))).toBe(false);
+    }
+  });
+});
+
+describe('ICT Prep 3 Term 1 Unit 2 — Flashcards, Exam Bank, Skulpt & Textbook Parity', () => {
+  it('validates ICT Unit 2 flashcards (33 cards) and UNIT2_ICT_EXAM_BANK (32 items)', () => {
+    const perLessonArrays = [
+      { lessonId: 'ict-p3t1-u2-l1', cards: ICT_U2_L1_FLASHCARDS, expected: 9 },
+      { lessonId: 'ict-p3t1-u2-l2', cards: ICT_U2_L2_FLASHCARDS, expected: 8 },
+      { lessonId: 'ict-p3t1-u2-l3', cards: ICT_U2_L3_FLASHCARDS, expected: 8 },
+      { lessonId: 'ict-p3t1-u2-l4', cards: ICT_U2_L4_FLASHCARDS, expected: 8 },
+    ];
+    expect(ALL_ICT_U2_FLASHCARDS).toHaveLength(33);
+
+    const seenFcIds = new Set<string>();
+    for (const { lessonId, cards, expected } of perLessonArrays) {
+      expect(cards).toHaveLength(expected);
+      for (const card of cards) {
+        expect(isSafeBlockId(card.id)).toBe(true);
+        expect(card.id.length).toBeLessThanOrEqual(64);
+        expect(seenFcIds.has(card.id)).toBe(false);
+        seenFcIds.add(card.id);
+        expect(card.courseId).toBe('prep3-term1-ict');
+        expect(card.unitId).toBe('ict-p3t1-u2');
+        expect(card.lessonId).toBe(lessonId);
+        const serialized = JSON.stringify(card);
+        expect(serialized).not.toMatch(BANNED_TERM_RE);
+        expect(serialized).not.toMatch(FAKE_TERM2_RE);
+      }
+    }
+
+    expect(UNIT2_ICT_EXAM_BANK).toHaveLength(32);
+    const kindCounts = new Map<string, number>();
+    const seenExamIds = new Set<string>();
+    for (const q of UNIT2_ICT_EXAM_BANK) {
+      expect(isSafeBlockId(q.id)).toBe(true);
+      expect(q.id.length).toBeLessThanOrEqual(64);
+      expect(seenExamIds.has(q.id)).toBe(false);
+      seenExamIds.add(q.id);
+      expect(ICT_U2_LESSON_IDS).toContain(q.lessonId);
+      kindCounts.set(q.kind, (kindCounts.get(q.kind) ?? 0) + 1);
+      expect(q.explanation.trim().length).toBeGreaterThanOrEqual(25);
+      const serialized = JSON.stringify(q);
+      expect(serialized).not.toMatch(BANNED_TERM_RE);
+      expect(serialized).not.toMatch(FAKE_TERM2_RE);
+    }
+    expect(kindCounts.get('mcq')).toBe(24);
+    expect(kindCounts.get('matching')).toBe(4);
+    expect(kindCounts.get('sorting')).toBe(4);
+  });
+
+  it('Lesson 2.1 satisfies real Skulpt execution, linearModel sim, Known-to-Unknown, fading, w/b consistency, and 20 T/F + 20 MCQ + 1 SA = 41', async () => {
+    await verifyIctLessonContract(ICT_U2_LESSON_1, {
+      unitNumber: 2,
+      order: 1,
+      expectedTfCount: 20,
+      expectedMcqCount: 20,
+      forbidNonTextbookMethodsInCoreChecks: true,
+      forbiddenRegexes: [
+        /\belif\b/,
+        /\bwhile\b/,
+        /\btry\s*:/,
+        /\bexcept\b/,
+        /\bValueError\b/,
+        /\bZeroDivisionError\b/,
+        /\[|\]/,
+      ],
+    });
+
+    expect(ICT_U2_LESSON_1.prevLessonId).toBe('ict-p3t1-u1-l5');
+    expect(ICT_U2_LESSON_1.nextLessonId).toBe('ict-p3t1-u2-l2');
+    expect(ICT_U2_LESSON_1.coverImage).toBe('');
+    expect(ICT_U2_LESSON_1.mediaAssets ?? []).toEqual([]);
+    const l1Counts = countIctTextbookItems(ICT_U2_LESSON_1);
+    expect(l1Counts).toEqual({ tfCount: 20, mcqCount: 20, gradedShortAnswerCount: 1 });
+
+    const serialized = JSON.stringify(ICT_U2_LESSON_1);
+    expect(serialized).not.toMatch(BANNED_TERM_RE);
+    expect(serialized).not.toMatch(FAKE_TERM2_RE);
+    expect(serialized).toContain('y = 8x + 20');
+    expect(serialized).toContain('linearModel');
+    expect(serialized).not.toContain('\\n> **تنبيه');
+    expect(ICT_U2_L1_RUBRIC_ACTIVITY.questionId).toBe('ict-q-u2-l1-s5-linear-model');
+  });
+
+  it('Lessons 2.2, 2.3, and 2.4 satisfy exact textbook counts (11, 11, 39), interactive sims, rubrics, and Unit 2 total = 102', () => {
+    expect(countIctTextbookItems(ICT_U2_LESSON_2)).toEqual({
+      tfCount: 0,
+      mcqCount: 10,
+      gradedShortAnswerCount: 1,
+    });
+    expect(ICT_U2_LESSON_2.prevLessonId).toBe('ict-p3t1-u2-l1');
+    expect(ICT_U2_LESSON_2.nextLessonId).toBe('ict-p3t1-u2-l3');
+    expect(ICT_U2_L2_RUBRIC_ACTIVITY.questionId).toBe('ict-q-u2-l2-s4-ip-privacy');
+    for (const sec of ICT_U2_LESSON_2.sections) {
+      for (const tile of sec.tiles) {
+        if (tile.type === 'mcqQuestion') {
+          for (const opt of tile.data.options) {
+            expect(opt.text).not.toMatch(/^(?:أ|ب|ج|د)\. /);
+          }
+        }
+      }
+    }
+
+    expect(countIctTextbookItems(ICT_U2_LESSON_3)).toEqual({
+      tfCount: 0,
+      mcqCount: 10,
+      gradedShortAnswerCount: 1,
+    });
+    expect(ICT_U2_LESSON_3.prevLessonId).toBe('ict-p3t1-u2-l2');
+    expect(ICT_U2_LESSON_3.nextLessonId).toBe('ict-p3t1-u2-l4');
+    const l3Serialized = JSON.stringify(ICT_U2_LESSON_3);
+    expect(l3Serialized).toContain('PUBG');
+    expect(l3Serialized).not.toContain('Pabg');
+    expect(ICT_U2_L3_RUBRIC_ACTIVITY.questionId).toBe('ict-q-u2-l3-s4-parental-controls');
+
+    expect(countIctTextbookItems(ICT_U2_LESSON_4)).toEqual({
+      tfCount: 18,
+      mcqCount: 19,
+      gradedShortAnswerCount: 2,
+    });
+    expect(ICT_U2_LESSON_4.prevLessonId).toBe('ict-p3t1-u2-l3');
+    expect(ICT_U2_LESSON_4.nextLessonId).toBeUndefined();
+    const l4Serialized = JSON.stringify(ICT_U2_LESSON_4);
+    for (const tool of [
+      'Deepware Scanner',
+      'Sensity AI',
+      'Hive Moderation',
+      'In VID',
+      'Microsoft Video Authenticator',
+    ]) {
+      expect(l4Serialized).toContain(tool);
+    }
+    expect(l4Serialized).toContain('gansArena');
+    expect(ICT_U2_L4_RUBRIC_TRAINING.questionId).toBe('ict-q-u2-l4-s4-suspicious-video');
+    expect(ICT_U2_L4_RUBRIC_ACTIVITY.questionId).toBe('ict-q-u2-l4-s4-deepfake-analysis');
+
+    const u2Total = [
+      ICT_U2_LESSON_1,
+      ICT_U2_LESSON_2,
+      ICT_U2_LESSON_3,
+      ICT_U2_LESSON_4,
+    ].reduce((sum, lesson) => {
+      const c = countIctTextbookItems(lesson);
+      return sum + c.tfCount + c.mcqCount + c.gradedShortAnswerCount;
+    }, 0);
+    expect(u2Total).toBe(102);
+
+    for (const lesson of [ICT_U2_LESSON_2, ICT_U2_LESSON_3, ICT_U2_LESSON_4]) {
+      expect(lesson.coverImage).toBe('');
+      expect(lesson.mediaAssets ?? []).toEqual([]);
+      const serialized = JSON.stringify(lesson);
+      expect(serialized).not.toMatch(BANNED_TERM_RE);
+      expect(serialized).not.toMatch(FAKE_TERM2_RE);
     }
   });
 });

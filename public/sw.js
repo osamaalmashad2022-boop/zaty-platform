@@ -1,17 +1,17 @@
 // Service Worker for Zaty (ذاتي) Multi-Subject PWA (Mindsmith Orchid RTL)
 // Strategy:
-// 1. Precache core app shell, Science & ICT Unit 1 routes, and offline Skulpt Python engine.
+// 1. Precache core app shell, Science & ICT Units 1–2 routes, and offline Skulpt Python engine.
 // 2. Cache-on-demand for heavy media (/media/*.mp4, *.mp3, *.vtt, and cross-origin R2 media URLs)
 //    with bounded LRU + byte-cap eviction — NO auto-download on install.
 // 3. RFC 7233 HTTP Range Request (206 Partial Content) support from Cache Storage using
 //    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v6';
+const PAGES_CACHE = 'zaty-pages-v7';
 const MEDIA_CACHE = 'zaty-media-v4';
 
-const MAX_MEDIA_CACHE_ENTRIES = 160;
-const MAX_MEDIA_CACHE_BYTES = 280 * 1024 * 1024;
+const MAX_MEDIA_CACHE_ENTRIES = 240;
+const MAX_MEDIA_CACHE_BYTES = 450 * 1024 * 1024;
 
 const PRECACHE_URLS = [
   '/',
@@ -33,6 +33,10 @@ const PRECACHE_URLS = [
   '/lesson/prep3-term1-ict/ict-p3t1-u1-l3',
   '/lesson/prep3-term1-ict/ict-p3t1-u1-l4',
   '/lesson/prep3-term1-ict/ict-p3t1-u1-l5',
+  '/lesson/prep3-term1-ict/ict-p3t1-u2-l1',
+  '/lesson/prep3-term1-ict/ict-p3t1-u2-l2',
+  '/lesson/prep3-term1-ict/ict-p3t1-u2-l3',
+  '/lesson/prep3-term1-ict/ict-p3t1-u2-l4',
   '/manifest.webmanifest',
   '/icon.svg',
   '/vendor/skulpt/skulpt.min.js',
@@ -50,6 +54,7 @@ const mediaAccessOrder = new Map();
 const mediaStorageKeys = new Map();
 let mediaOrderSeeded = false;
 let mediaSeedPromise = null;
+let mediaCacheMutationQueue = Promise.resolve();
 
 function isAnalyticsOrThirdPartyHost(hostname) {
   return /(?:^|\.)(?:posthog\.com|sentry\.io|newrelic\.com|nr-data\.net|googleapis\.com|gstatic\.com)$/i.test(
@@ -254,41 +259,52 @@ function getCurrentMediaBytes() {
 }
 
 async function putInMediaCache(mediaCache, cacheKey, response) {
-  await ensureMediaAccessOrderSeeded(mediaCache);
   const byteSize = await measureResponseByteSize(response);
   if (byteSize > MAX_MEDIA_CACHE_BYTES) {
     if (response && response.body && typeof response.body.cancel === 'function') {
       await response.body.cancel().catch(() => undefined);
     }
-    return;
+    return { stored: false, evictedCount: 0 };
   }
 
-  await mediaCache.put(cacheKey, response);
-  mediaAccessOrder.delete(cacheKey);
-  mediaAccessOrder.set(cacheKey, byteSize);
-  mediaStorageKeys.set(cacheKey, cacheKey);
+  let result = { stored: false, evictedCount: 0 };
+  const runMutation = async () => {
+    await ensureMediaAccessOrderSeeded(mediaCache);
+    await mediaCache.put(cacheKey, response);
+    mediaAccessOrder.delete(cacheKey);
+    mediaAccessOrder.set(cacheKey, byteSize);
+    mediaStorageKeys.set(cacheKey, cacheKey);
 
-  while (
-    mediaAccessOrder.size > 1 &&
-    (mediaAccessOrder.size > MAX_MEDIA_CACHE_ENTRIES || getCurrentMediaBytes() > MAX_MEDIA_CACHE_BYTES)
-  ) {
-    const oldestKey = mediaAccessOrder.keys().next().value;
-    if (!oldestKey || oldestKey === cacheKey) break;
-    const storageKey = mediaStorageKeys.get(oldestKey) || oldestKey;
-    if (typeof mediaCache.delete === 'function') {
-      let deleted = true;
-      try {
-        await mediaCache.delete(storageKey);
-      } catch {
-        deleted = false;
+    let evictedCount = 0;
+    while (
+      mediaAccessOrder.size > 1 &&
+      (mediaAccessOrder.size > MAX_MEDIA_CACHE_ENTRIES || getCurrentMediaBytes() > MAX_MEDIA_CACHE_BYTES)
+    ) {
+      const oldestKey = mediaAccessOrder.keys().next().value;
+      if (!oldestKey || oldestKey === cacheKey) break;
+      const storageKey = mediaStorageKeys.get(oldestKey) || oldestKey;
+      if (typeof mediaCache.delete === 'function') {
+        let deleted = false;
+        try {
+          deleted = (await mediaCache.delete(storageKey)) !== false;
+        } catch {
+          deleted = false;
+        }
+        if (!deleted) {
+          break;
+        }
       }
-      if (!deleted) {
-        break;
-      }
+      mediaAccessOrder.delete(oldestKey);
+      mediaStorageKeys.delete(oldestKey);
+      evictedCount += 1;
     }
-    mediaAccessOrder.delete(oldestKey);
-    mediaStorageKeys.delete(oldestKey);
-  }
+    result = { stored: true, evictedCount };
+  };
+
+  const nextTask = mediaCacheMutationQueue.then(runMutation, runMutation);
+  mediaCacheMutationQueue = nextTask.catch(() => undefined);
+  await nextTask;
+  return result;
 }
 
 self.addEventListener('install', (event) => {
@@ -353,13 +369,25 @@ self.addEventListener('message', (event) => {
     Array.isArray(event.data.urls)
   ) {
     const urls = event.data.urls;
+    const requestId = typeof event.data.requestId === 'string' ? event.data.requestId : null;
     const cacheWork = caches.open(MEDIA_CACHE).then(async (cache) => {
       let originsAdded = false;
       const uniqueTasks = new Map();
+      const missingUrls = [];
+      let cachedCount = 0;
+      let failedCount = 0;
+      let evictedCount = 0;
+
       for (const rawUrl of urls) {
         const { parsed, added } = registerMediaOrigin(rawUrl);
         if (added) originsAdded = true;
-        if (!parsed) continue;
+        if (!parsed) {
+          failedCount += 1;
+          if (typeof rawUrl === 'string' && rawUrl.trim()) {
+            missingUrls.push(rawUrl);
+          }
+          continue;
+        }
         const cacheKey = getMediaCacheKey(parsed);
         if (!uniqueTasks.has(cacheKey)) {
           uniqueTasks.set(cacheKey, { parsed, cacheKey });
@@ -369,31 +397,107 @@ self.addEventListener('message', (event) => {
         await persistAllowedMediaOrigins();
       }
 
-      await Promise.allSettled(
-        Array.from(uniqueTasks.values()).map(async ({ parsed, cacheKey }) => {
-          const already = await cache.match(cacheKey);
-          if (already) {
-            await touchMediaAccess(cache, cacheKey, already);
-            return;
-          }
-          if (inFlightMediaCaches.has(parsed.href)) {
-            await inFlightMediaCaches.get(parsed.href);
-            return;
-          }
-          const taskPromise = (async () => {
-            try {
-              const res = await fetch(new Request(parsed.href));
-              if (res.ok && res.status === 200) {
-                await putInMediaCache(cache, cacheKey, res);
-              }
-            } finally {
-              inFlightMediaCaches.delete(parsed.href);
+      const tasks = Array.from(uniqueTasks.values());
+      const total = tasks.length + failedCount;
+      const succeededTasks = [];
+      let nextIdx = 0;
+      const concurrency = Math.min(4, tasks.length);
+
+      const worker = async () => {
+        while (nextIdx < tasks.length) {
+          const currentIdx = nextIdx;
+          nextIdx += 1;
+          const { parsed, cacheKey } = tasks[currentIdx];
+          try {
+            const already = await cache.match(cacheKey);
+            if (already) {
+              await touchMediaAccess(cache, cacheKey, already);
+              succeededTasks.push({ parsed, cacheKey });
+              cachedCount += 1;
+              continue;
             }
-          })();
-          inFlightMediaCaches.set(parsed.href, taskPromise);
-          await taskPromise;
-        })
-      );
+            const existingInFlight = inFlightMediaCaches.get(cacheKey);
+            if (existingInFlight) {
+              const sharedOutcome = await existingInFlight;
+              if (sharedOutcome && sharedOutcome.stored) {
+                succeededTasks.push({ parsed, cacheKey });
+                cachedCount += 1;
+              } else {
+                failedCount += 1;
+                missingUrls.push(parsed.href);
+              }
+              continue;
+            }
+            const taskPromise = (async () => {
+              try {
+                const res = await fetch(new Request(parsed.href));
+                if (res.ok && res.status === 200) {
+                  return await putInMediaCache(cache, cacheKey, res);
+                }
+                return { stored: false, evictedCount: 0 };
+              } catch {
+                return { stored: false, evictedCount: 0 };
+              } finally {
+                inFlightMediaCaches.delete(cacheKey);
+              }
+            })();
+            inFlightMediaCaches.set(cacheKey, taskPromise);
+            const outcome = await taskPromise;
+            if (outcome.stored) {
+              succeededTasks.push({ parsed, cacheKey });
+              cachedCount += 1;
+              evictedCount += outcome.evictedCount;
+            } else {
+              failedCount += 1;
+              missingUrls.push(parsed.href);
+            }
+          } catch {
+            failedCount += 1;
+            missingUrls.push(parsed.href);
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+      for (const { parsed, cacheKey } of succeededTasks) {
+        const stillCached = await cache.match(cacheKey);
+        if (!stillCached) {
+          cachedCount -= 1;
+          failedCount += 1;
+          missingUrls.push(parsed.href);
+        }
+      }
+
+      let status = 'complete';
+      if (total > 0 && failedCount > 0) {
+        status = cachedCount > 0 ? 'partial' : 'error';
+      }
+
+      const reply = {
+        type: 'CACHE_MEDIA_RESULT',
+        requestId,
+        total,
+        cachedCount,
+        failedCount,
+        missingUrls,
+        evictedCount,
+        status,
+      };
+
+      if (event.source && typeof event.source.postMessage === 'function') {
+        event.source.postMessage(reply);
+      } else if (self.clients && typeof self.clients.matchAll === 'function') {
+        const clientList = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+        for (const client of clientList) {
+          if (client && typeof client.postMessage === 'function') {
+            client.postMessage(reply);
+          }
+        }
+      }
     });
     if (typeof event.waitUntil === 'function') {
       event.waitUntil(cacheWork);
@@ -638,25 +742,27 @@ async function handleMediaRequest(request, url, event) {
   }
 
   const ensureFullMediaCached = () => {
-    let bgPromise = inFlightMediaCaches.get(url.href);
+    let bgPromise = inFlightMediaCaches.get(cacheKey);
     if (!bgPromise) {
       // Cache API does not allow storing 206 responses directly.
       // Fetch full 200 resource once (preserving cross-origin URL) and share across concurrent callers.
       bgPromise = (async () => {
         try {
           const existing = await mediaCache.match(cacheKey);
-          if (existing) return;
+          if (existing) return { stored: true, evictedCount: 0 };
           const fullRes = await fetch(new Request(url.href));
           if (fullRes.ok && fullRes.status === 200) {
-            await putInMediaCache(mediaCache, cacheKey, fullRes);
+            return await putInMediaCache(mediaCache, cacheKey, fullRes);
           }
+          return { stored: false, evictedCount: 0 };
         } catch {
           // Ignore background cache warming failures
+          return { stored: false, evictedCount: 0 };
         } finally {
-          inFlightMediaCaches.delete(url.href);
+          inFlightMediaCaches.delete(cacheKey);
         }
       })();
-      inFlightMediaCaches.set(url.href, bgPromise);
+      inFlightMediaCaches.set(cacheKey, bgPromise);
     }
     if (event && typeof event.waitUntil === 'function') {
       event.waitUntil(bgPromise);

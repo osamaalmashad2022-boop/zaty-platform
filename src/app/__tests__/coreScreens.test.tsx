@@ -126,7 +126,7 @@ describe('Phase 1 & Unit 2 Mindsmith UI: LibraryClient & MindsmithLessonPlayer',
     );
     expect(screen.queryByText('المرحلة ٢')).not.toBeInTheDocument();
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')?.badgeText).toBe(
-      'الوحدة ١ متاحة',
+      'المنهج كامل',
     );
     expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('الرياضيات').length).toBeGreaterThanOrEqual(1);

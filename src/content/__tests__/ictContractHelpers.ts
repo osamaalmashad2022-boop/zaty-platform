@@ -35,6 +35,7 @@ const MENTAL_MODEL_TILE_TYPES = new Set<LessonTile['type']>([
 ]);
 
 export interface VerifyIctLessonContractOptions {
+  unitNumber?: number;
   order: number;
   forbiddenRegexes: RegExp[];
   expectedTfCount: number;
@@ -493,12 +494,14 @@ export async function verifyIctLessonContract(
   lesson: LessonPack,
   options: VerifyIctLessonContractOptions,
 ): Promise<void> {
-  const expectedLessonId = `ict-p3t1-u1-l${options.order}`;
+  const unitNumber = options.unitNumber ?? 1;
+  const expectedUnitId = `ict-p3t1-u${unitNumber}`;
+  const expectedLessonId = `${expectedUnitId}-l${options.order}`;
   if (lesson.courseId !== 'prep3-term1-ict') {
     throw new Error(`Lesson ${lesson.id}: expected courseId "prep3-term1-ict", got "${lesson.courseId}"`);
   }
-  if (lesson.unitId !== 'ict-p3t1-u1') {
-    throw new Error(`Lesson ${lesson.id}: expected unitId "ict-p3t1-u1", got "${lesson.unitId}"`);
+  if (lesson.unitId !== expectedUnitId) {
+    throw new Error(`Lesson ${lesson.id}: expected unitId "${expectedUnitId}", got "${lesson.unitId}"`);
   }
   if (lesson.order !== options.order || lesson.id !== expectedLessonId) {
     throw new Error(
@@ -519,7 +522,7 @@ export async function verifyIctLessonContract(
 
   const seenSectionIds = new Set<string>();
   const seenTileIds = new Set<string>();
-  const sectionPattern = new RegExp(`^ict-p3t1-u1-l${options.order}-s\\d+$`);
+  const sectionPattern = new RegExp(`^${expectedUnitId}-l${options.order}-s\\d+$`);
   const forbidNonTextbookMethods = options.forbidNonTextbookMethodsInCoreChecks !== false;
   const forbidMembershipIn = options.forbidMembershipIn === true;
 

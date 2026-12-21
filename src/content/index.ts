@@ -49,6 +49,32 @@ import {
   ICT_PREP3_TERM1_PACK,
   UNIT1_ICT_PACK,
 } from './prep3-term1-ict/unit1';
+import {
+  ALL_ICT_U2_FLASHCARDS,
+  ICT_U2_L1_FLASHCARDS,
+  ICT_U2_L2_FLASHCARDS,
+  ICT_U2_L3_FLASHCARDS,
+  ICT_U2_L4_FLASHCARDS,
+} from './prep3-term1-ict/unit2/u2-flashcards';
+import { UNIT2_ICT_EXAM_BANK } from './prep3-term1-ict/unit2/u2-examBank';
+import {
+  ICT_U2_L1_RUBRIC_ACTIVITY,
+  ICT_U2_LESSON_1,
+} from './prep3-term1-ict/unit2/u2-lesson1';
+import {
+  ICT_U2_L2_RUBRIC_ACTIVITY,
+  ICT_U2_LESSON_2,
+} from './prep3-term1-ict/unit2/u2-lesson2';
+import {
+  ICT_U2_L3_RUBRIC_ACTIVITY,
+  ICT_U2_LESSON_3,
+} from './prep3-term1-ict/unit2/u2-lesson3';
+import {
+  ICT_U2_L4_RUBRIC_ACTIVITY,
+  ICT_U2_L4_RUBRIC_TRAINING,
+  ICT_U2_LESSON_4,
+} from './prep3-term1-ict/unit2/u2-lesson4';
+import { UNIT2_ICT_PACK } from './prep3-term1-ict/unit2/unit2';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
@@ -88,6 +114,7 @@ import { assertValidCoursePack } from './validation';
 
 export {
   ALL_ICT_U1_FLASHCARDS,
+  ALL_ICT_U2_FLASHCARDS,
   ALL_UNIT1_FLASHCARDS,
   ALL_UNIT2_FLASHCARDS,
   ALL_UNIT3_FLASHCARDS,
@@ -108,6 +135,19 @@ export {
   ICT_U1_L3_FLASHCARDS,
   ICT_U1_L4_FLASHCARDS,
   ICT_U1_L5_FLASHCARDS,
+  ICT_U2_L1_FLASHCARDS,
+  ICT_U2_L1_RUBRIC_ACTIVITY,
+  ICT_U2_L2_FLASHCARDS,
+  ICT_U2_L2_RUBRIC_ACTIVITY,
+  ICT_U2_L3_FLASHCARDS,
+  ICT_U2_L3_RUBRIC_ACTIVITY,
+  ICT_U2_L4_FLASHCARDS,
+  ICT_U2_L4_RUBRIC_ACTIVITY,
+  ICT_U2_L4_RUBRIC_TRAINING,
+  ICT_U2_LESSON_1,
+  ICT_U2_LESSON_2,
+  ICT_U2_LESSON_3,
+  ICT_U2_LESSON_4,
   SCIENCE_LESSON_1,
   SCIENCE_LESSON_2,
   SCIENCE_LESSON_3,
@@ -124,6 +164,8 @@ export {
   UNIT1_ICT_PACK,
   UNIT1_SCIENCE_PACK,
   UNIT2_EXAM_BANK,
+  UNIT2_ICT_EXAM_BANK,
+  UNIT2_ICT_PACK,
   UNIT2_SCIENCE_PACK,
   UNIT3_EXAM_BANK,
   UNIT3_SCIENCE_PACK,

@@ -4,6 +4,13 @@ import { ICT_L2_RUBRIC_ACTIVITY } from './prep3-term1-ict/lesson2';
 import { ICT_L3_RUBRIC_ACTIVITY } from './prep3-term1-ict/lesson3';
 import { ICT_L4_RUBRIC_ACTIVITY } from './prep3-term1-ict/lesson4';
 import { ICT_L5_RUBRIC_ACTIVITY } from './prep3-term1-ict/lesson5';
+import { ICT_U2_L1_RUBRIC_ACTIVITY } from './prep3-term1-ict/unit2/u2-lesson1';
+import { ICT_U2_L2_RUBRIC_ACTIVITY } from './prep3-term1-ict/unit2/u2-lesson2';
+import { ICT_U2_L3_RUBRIC_ACTIVITY } from './prep3-term1-ict/unit2/u2-lesson3';
+import {
+  ICT_U2_L4_RUBRIC_ACTIVITY,
+  ICT_U2_L4_RUBRIC_TRAINING,
+} from './prep3-term1-ict/unit2/u2-lesson4';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -587,4 +594,9 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [ICT_L3_RUBRIC_ACTIVITY.questionId]: ICT_L3_RUBRIC_ACTIVITY,
   [ICT_L4_RUBRIC_ACTIVITY.questionId]: ICT_L4_RUBRIC_ACTIVITY,
   [ICT_L5_RUBRIC_ACTIVITY.questionId]: ICT_L5_RUBRIC_ACTIVITY,
+  [ICT_U2_L1_RUBRIC_ACTIVITY.questionId]: ICT_U2_L1_RUBRIC_ACTIVITY,
+  [ICT_U2_L2_RUBRIC_ACTIVITY.questionId]: ICT_U2_L2_RUBRIC_ACTIVITY,
+  [ICT_U2_L3_RUBRIC_ACTIVITY.questionId]: ICT_U2_L3_RUBRIC_ACTIVITY,
+  [ICT_U2_L4_RUBRIC_TRAINING.questionId]: ICT_U2_L4_RUBRIC_TRAINING,
+  [ICT_U2_L4_RUBRIC_ACTIVITY.questionId]: ICT_U2_L4_RUBRIC_ACTIVITY,
 };

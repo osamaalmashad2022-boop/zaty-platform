@@ -21,7 +21,11 @@ export interface SwHarness {
   navigatorObj: { onLine: boolean };
   dispatchInstall: () => Promise<void>;
   dispatchActivate: () => Promise<void>;
-  dispatchMessage: (data: unknown) => Promise<void>;
+  dispatchMessage: (
+    data: unknown,
+    options?: { source?: { postMessage: (msg: unknown) => void } },
+  ) => Promise<void>;
+  postedMessages: unknown[];
   flushSwMessages: () => Promise<void>;
   dispatchFetch: (
     url: string,
@@ -39,6 +43,7 @@ export function createSwHarness(options?: {
   const listeners = new Map<string, (event: unknown) => void>();
   const storeMap = new Map<string, SwCacheStore>();
   const pendingMessages = new Set<Promise<void>>();
+  const postedMessages: unknown[] = [];
 
   const fetchMock = vi.fn(
     options?.fetchImpl ??
@@ -158,7 +163,16 @@ export function createSwHarness(options?: {
       listeners.set(type, cb);
     },
     skipWaiting: vi.fn(async () => undefined),
-    clients: { claim: vi.fn(async () => undefined) },
+    clients: {
+      claim: vi.fn(async () => undefined),
+      matchAll: vi.fn(async () => [
+        {
+          postMessage: (msg: unknown) => {
+            postedMessages.push(msg);
+          },
+        },
+      ]),
+    },
   };
   ctx.self = ctx;
 
@@ -187,13 +201,22 @@ export function createSwHarness(options?: {
     await Promise.all(pending);
   }
 
-  async function dispatchMessage(data: unknown): Promise<void> {
+  async function dispatchMessage(
+    data: unknown,
+    options?: { source?: { postMessage: (msg: unknown) => void } },
+  ): Promise<void> {
     const cb = listeners.get('message');
     if (!cb) throw new Error('No message listener');
     const pending: Array<Promise<unknown>> = [];
+    const source = options?.source ?? {
+      postMessage: (msg: unknown) => {
+        postedMessages.push(msg);
+      },
+    };
     const work = (async () => {
       cb({
         data,
+        source,
         waitUntil: (p: Promise<unknown>) => pending.push(p),
       });
       await Promise.all(pending);
@@ -259,6 +282,7 @@ export function createSwHarness(options?: {
     dispatchMessage,
     flushSwMessages,
     dispatchFetch,
+    postedMessages,
   };
 }
 
@@ -275,9 +299,21 @@ export function installBrowserSwBridge(harness: SwHarness): () => void {
     value: harness.cachesApi,
   });
 
+  const messageListeners = new Set<(event: MessageEvent) => void>();
+
   const controller = {
     postMessage: (msg: unknown) => {
-      void harness.dispatchMessage(msg);
+      void harness.dispatchMessage(msg, {
+        source: {
+          postMessage: (reply: unknown) => {
+            harness.postedMessages.push(reply);
+            const ev = { data: reply } as MessageEvent;
+            for (const listener of Array.from(messageListeners)) {
+              listener(ev);
+            }
+          },
+        },
+      });
     },
   };
 
@@ -285,6 +321,12 @@ export function installBrowserSwBridge(harness: SwHarness): () => void {
     controller,
     ready: Promise.resolve({ active: controller }),
     register: vi.fn(async () => ({ active: controller })),
+    addEventListener: (type: string, cb: (event: MessageEvent) => void) => {
+      if (type === 'message') messageListeners.add(cb);
+    },
+    removeEventListener: (type: string, cb: (event: MessageEvent) => void) => {
+      if (type === 'message') messageListeners.delete(cb);
+    },
   };
 
   Object.defineProperty(window.navigator, 'serviceWorker', {

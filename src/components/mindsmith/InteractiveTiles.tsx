@@ -537,9 +537,51 @@ export function McqQuestionTileView({
             <span className="text-xs text-[#3B5A58]">{data.sourceTag}</span>
           )}
         </div>
-        <h3 className="text-lg font-bold text-[#163A3A] pt-1 leading-snug">
-          <InlineFormulaText text={data.question} />
-        </h3>
+        {(() => {
+          const parts = data.question.split(/```(?:[a-zA-Z0-9_+-]+)?\n([\s\S]*?)```/g);
+          if (parts.length === 1) {
+            return (
+              <h3 className="text-lg font-bold text-[#163A3A] pt-1 leading-snug">
+                <InlineFormulaText text={data.question} />
+              </h3>
+            );
+          }
+          return (
+            <div className="space-y-2.5 pt-1">
+              {parts.map((part, idx) => {
+                const isCode = idx % 2 === 1;
+                if (isCode) {
+                  return (
+                    <pre
+                      key={`q-code-${idx}`}
+                      dir="ltr"
+                      className="overflow-x-auto rounded-lg border border-[#D4E2DE] bg-[#0F2424] px-4 py-3 text-left font-mono text-sm leading-relaxed text-[#E9F5F2]"
+                    >
+                      <code>{part.replace(/\n$/, '')}</code>
+                    </pre>
+                  );
+                }
+                const trimmed = part.trim();
+                if (!trimmed) return null;
+                return idx === 0 ? (
+                  <h3
+                    key={`q-txt-${idx}`}
+                    className="text-lg font-bold text-[#163A3A] leading-snug"
+                  >
+                    <InlineFormulaText text={trimmed} />
+                  </h3>
+                ) : (
+                  <p
+                    key={`q-txt-${idx}`}
+                    className="text-base font-semibold text-[#163A3A] leading-snug"
+                  >
+                    <InlineFormulaText text={trimmed} />
+                  </p>
+                );
+              })}
+            </div>
+          );
+        })()}
       </div>
 
       <div className="space-y-2.5">

@@ -1011,8 +1011,12 @@ function TrapDetectorSim({
         >
           <Sparkles className="h-5 w-5 shrink-0 text-[#006E5A]" aria-hidden="true" />
           <span>
-            {data.completionNote ||
-              'عمل رائع! كشفت كل الفخاخ المخادعة وحميت بياناتك بوعي.'}
+            <InlineFormulaText
+              text={
+                data.completionNote ||
+                'عمل رائع! كشفت كل الفخاخ المخادعة وحميت بياناتك بوعي.'
+              }
+            />
           </span>
         </div>
       )}
