@@ -159,7 +159,7 @@ export const UNIT2_ICT_EXAM_BANK: ExamQuestion[] = [
     sectionId: 'ict-p3t1-u2-l1-s4',
     sourceTag: 'كتاب الوزارة — الوحدة ٢ الدرس ١ (ص ٦٩–٧٠ و٧٤)',
     question:
-      'ماذا تطبع دالة `predict_grade(x)` عند `w = 5` و`b = 10` إذا استُدعيت بالقيمة `predict_grade(3)`؟',
+      'ما القيمة التي تعيدها دالة `predict_grade(x)` عند `w = 5` و`b = 10` إذا استُدعيت بالقيمة `predict_grade(3)`؟',
     explanation:
       'بتطبيق المعادلة `y = w * x + b = 5 * 3 + 10 = 15 + 10 = 25`، تُعيد الدالة القيمة 25.',
     options: [

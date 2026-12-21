@@ -702,22 +702,32 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         });
       },
     });
+    const concUrls = Array.from({ length: 6 }, (_, i) => `https://r2.zaty.example/c${i}.mp4`);
     await concHarness.dispatchMessage({
       type: 'CACHE_COURSE_MEDIA',
       requestId: 'req-conc',
-      urls: Array.from({ length: 6 }, (_, i) => `https://r2.zaty.example/c${i}.mp4`),
+      urls: concUrls,
     });
     expect(maxActiveFetches).toBeLessThanOrEqual(4);
-    expect(concHarness.storeMap.get(MEDIA_CACHE)!.entries.size).toBe(2);
+    const remainingKeys = Array.from(concHarness.storeMap.get(MEDIA_CACHE)!.entries.keys());
+    expect(remainingKeys).toHaveLength(2);
+    const expectedMissing = concUrls.filter((u) => !remainingKeys.includes(u));
+    expect(expectedMissing).toHaveLength(4);
     expect(concHarness.postedMessages[0]).toMatchObject({
       type: 'CACHE_MEDIA_RESULT',
       requestId: 'req-conc',
       total: 6,
-      cachedCount: 6,
-      failedCount: 0,
+      cachedCount: 2,
+      failedCount: 4,
       evictedCount: 4,
-      status: 'complete',
+      status: 'partial',
     });
+    expect(
+      (concHarness.postedMessages[0] as { missingUrls: string[] }).missingUrls,
+    ).toEqual(expect.arrayContaining(expectedMissing));
+    expect(
+      (concHarness.postedMessages[0] as { missingUrls: string[] }).missingUrls,
+    ).toHaveLength(4);
   });
 
   it('never intercepts /api/ routes (including /api/grade) or third-party analytics/fonts hosts', async () => {

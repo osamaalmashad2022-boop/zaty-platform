@@ -399,6 +399,7 @@ self.addEventListener('message', (event) => {
 
       const tasks = Array.from(uniqueTasks.values());
       const total = tasks.length + failedCount;
+      const succeededTasks = [];
       let nextIdx = 0;
       const concurrency = Math.min(4, tasks.length);
 
@@ -411,6 +412,7 @@ self.addEventListener('message', (event) => {
             const already = await cache.match(cacheKey);
             if (already) {
               await touchMediaAccess(cache, cacheKey, already);
+              succeededTasks.push({ parsed, cacheKey });
               cachedCount += 1;
               continue;
             }
@@ -418,6 +420,7 @@ self.addEventListener('message', (event) => {
             if (existingInFlight) {
               const sharedOutcome = await existingInFlight;
               if (sharedOutcome && sharedOutcome.stored) {
+                succeededTasks.push({ parsed, cacheKey });
                 cachedCount += 1;
               } else {
                 failedCount += 1;
@@ -441,6 +444,7 @@ self.addEventListener('message', (event) => {
             inFlightMediaCaches.set(cacheKey, taskPromise);
             const outcome = await taskPromise;
             if (outcome.stored) {
+              succeededTasks.push({ parsed, cacheKey });
               cachedCount += 1;
               evictedCount += outcome.evictedCount;
             } else {
@@ -455,6 +459,15 @@ self.addEventListener('message', (event) => {
       };
 
       await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+      for (const { parsed, cacheKey } of succeededTasks) {
+        const stillCached = await cache.match(cacheKey);
+        if (!stillCached) {
+          cachedCount -= 1;
+          failedCount += 1;
+          missingUrls.push(parsed.href);
+        }
+      }
 
       let status = 'complete';
       if (total > 0 && failedCount > 0) {

@@ -294,7 +294,6 @@ function ProgressClientContent({
       cacheTimeoutRef.current = window.setTimeout(() => {
         if (!isMountedRef.current) return;
         if (activeCacheRequestRef.current?.requestId === requestId) {
-          activeCacheRequestRef.current = null;
           setCachingScope(null);
           setCachingResult({
             scope,
@@ -567,12 +566,11 @@ function ProgressClientContent({
               <p className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#8A5A00]">
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>
-                  اكتمل حفظ {toArabicDigits(cachingResult.cachedCount ?? 0)} من{' '}
-                  {toArabicDigits(cachingResult.total ?? 0)} ملفًا فقط، وتعذّر تحميل{' '}
-                  {toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا. يمكنك إعادة المحاولة عند تحسّن الاتصال.
+                  يتوفر الآن {toArabicDigits(cachingResult.cachedCount ?? 0)} من{' '}
+                  {toArabicDigits(cachingResult.total ?? 0)} ملفًا فقط،{' '}
                   {(cachingResult.evictedCount ?? 0) > 0
-                    ? ` (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا أقدم تلقائيًا).`
-                    : ''}
+                    ? `وتعذّر بقاء أو تحميل ${toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا ضمن سعة ٤٥٠ ميجابايت المشتركة؛ جرّب تحميل وحدة واحدة على حدة).`
+                    : `وتعذّر تحميل ${toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا. يمكنك إعادة المحاولة عند تحسّن الاتصال.`}
                 </span>
               </p>
             )}
