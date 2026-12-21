@@ -194,7 +194,7 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
     unmountProg();
 
     // MindsmithLessonPlayer preserves course scope in both library links & completion review/exam CTAs
-    const ictLastLesson = ictBundle.coursePack.units[0]!.lessons[4]!;
+    const ictLastLesson = ictBundle.coursePack.units[1]!.lessons[3]!;
     const lastSectionId = ictLastLesson.sections[ictLastLesson.sections.length - 1]!.id;
     mockPathname = `/lesson/prep3-term1-ict/${ictLastLesson.id}`;
     mockSearchParams = new URLSearchParams(`section=${lastSectionId}`);
@@ -212,11 +212,11 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
     await waitFor(() => {
       expect(screen.getByRole('link', { name: /المراجعة بالبطاقات/ })).toHaveAttribute(
         'href',
-        '/review?course=prep3-term1-ict&unit=ict-p3t1-u1',
+        '/review?course=prep3-term1-ict&unit=ict-p3t1-u2',
       );
       expect(screen.getByRole('link', { name: /ابدأ اختبار الوحدة/ })).toHaveAttribute(
         'href',
-        '/exam?course=prep3-term1-ict&unit=ict-p3t1-u1',
+        '/exam?course=prep3-term1-ict&unit=ict-p3t1-u2',
       );
     });
   });

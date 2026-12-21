@@ -56,6 +56,7 @@ export const ICT_LESSON_5: LessonPack = {
     'يكتب برامج ودوال بسيطة لا تتوقف عند حدوث خطأ وتسمح بإعادة المحاولة حتى صحة الإدخال.',
   ],
   prevLessonId: 'ict-p3t1-u1-l4',
+  nextLessonId: 'ict-p3t1-u2-l1',
   mediaAssets: [
     'ict/u1/cover-l5.png',
     'ict/u1/fig-try-except-flow.png',

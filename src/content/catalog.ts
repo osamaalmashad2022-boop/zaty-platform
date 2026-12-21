@@ -102,11 +102,11 @@ export const COURSE_CATALOG: CourseManifest[] = [
     description:
       'مسار التفكير الحاسوبي ولغة Python والذكاء الاصطناعي والأمن السيبراني للمتعلم في المرحلة الإعدادية.',
     status: 'available',
-    badgeText: 'الوحدة ١ متاحة',
+    badgeText: 'المنهج كامل',
     access: 'free',
-    unitsCount: 1,
-    lessonsCount: 5,
-    quizCount: 40,
+    unitsCount: 2,
+    lessonsCount: 9,
+    quizCount: 72,
     packId: 'prep3-term1-ict',
   },
   {

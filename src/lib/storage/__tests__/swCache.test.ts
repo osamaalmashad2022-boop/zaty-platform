@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v6';
+const PAGES_CACHE = 'zaty-pages-v7';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 interface MockCacheStore {
@@ -25,6 +25,7 @@ function createSwHarness(options?: {
   const origin = options?.origin ?? 'https://zaty.example';
   const listeners = new Map<string, (event: unknown) => void>();
   const storeMap = new Map<string, MockCacheStore>();
+  const postedMessages: unknown[] = [];
 
   const getOrCreateStore = (name: string): MockCacheStore => {
     let store = storeMap.get(name);
@@ -114,7 +115,16 @@ function createSwHarness(options?: {
       listeners.set(type, cb);
     },
     skipWaiting: vi.fn(),
-    clients: { claim: vi.fn() },
+    clients: {
+      claim: vi.fn(),
+      matchAll: vi.fn(async () => [
+        {
+          postMessage: (msg: unknown) => {
+            postedMessages.push(msg);
+          },
+        },
+      ]),
+    },
   };
   ctx.self = ctx;
 
@@ -143,12 +153,20 @@ function createSwHarness(options?: {
     await Promise.all(pending);
   }
 
-  async function dispatchMessage(data: unknown): Promise<void> {
+  async function dispatchMessage(
+    data: unknown,
+    source?: { postMessage: (msg: unknown) => void },
+  ): Promise<void> {
     const cb = listeners.get('message');
     if (!cb) throw new Error('No message listener');
     const pending: Array<Promise<unknown>> = [];
     cb({
       data,
+      source: source ?? {
+        postMessage: (msg: unknown) => {
+          postedMessages.push(msg);
+        },
+      },
       waitUntil: (p: Promise<unknown>) => pending.push(p),
     });
     await Promise.all(pending);
@@ -199,6 +217,7 @@ function createSwHarness(options?: {
     dispatchActivate,
     dispatchMessage,
     dispatchFetch,
+    postedMessages,
   };
 }
 
@@ -230,6 +249,10 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         '/lesson/prep3-term1-ict/ict-p3t1-u1-l3',
         '/lesson/prep3-term1-ict/ict-p3t1-u1-l4',
         '/lesson/prep3-term1-ict/ict-p3t1-u1-l5',
+        '/lesson/prep3-term1-ict/ict-p3t1-u2-l1',
+        '/lesson/prep3-term1-ict/ict-p3t1-u2-l2',
+        '/lesson/prep3-term1-ict/ict-p3t1-u2-l3',
+        '/lesson/prep3-term1-ict/ict-p3t1-u2-l4',
         '/manifest.webmanifest',
         '/icon.svg',
         '/vendor/skulpt/skulpt.min.js',
@@ -243,7 +266,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(cachedUrls.some((u) => /robot-(puzzle|path|shield)\.png/i.test(u))).toBe(false);
   });
 
-  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v6, and zaty-media-v4', async () => {
+  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v7, and zaty-media-v4', async () => {
     const harness = createSwHarness({
       initialCaches: {
         'ict-prep3-media-v1': { '/media/old.mp4': new Response('old') },
@@ -254,6 +277,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         'zaty-shell-v4': { '/': new Response('v4-shell') },
         'zaty-pages-v4': { '/review': new Response('v4-page') },
         'zaty-pages-v5': { '/exam': new Response('v5-page') },
+        'zaty-pages-v6': { '/lesson/prep3-term1-ict/ict-p3t1-u1-l5': new Response('v6-page') },
         'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('v3-audio') },
         [SHELL_CACHE]: { '/': new Response('new-shell') },
         [PAGES_CACHE]: { '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('new-page') },
@@ -270,6 +294,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-shell-v4')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v4')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v5')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v6')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v3')).toBe(false);
     expect(harness.storeMap.has(SHELL_CACHE)).toBe(true);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
@@ -491,7 +516,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(await offlineRes.response?.text()).toBe('CDN_PNG_OK');
   });
 
-  it('enforces bounded LRU entry count (160) and byte cap (280 MiB) eviction', async () => {
+  it('enforces bounded LRU entry count (240) and byte cap (450 MiB) eviction', async () => {
     const entryHarness = createSwHarness({
       fetchImpl: async (input) => {
         const reqUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -502,7 +527,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
       },
     });
 
-    for (let i = 1; i <= 160; i += 1) {
+    for (let i = 1; i <= 240; i += 1) {
       await entryHarness.dispatchFetch(`https://zaty.example/media/science/u1/a${i}.mp3`);
     }
 
@@ -511,22 +536,22 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     const hitA1 = await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a1.mp3');
     expect(hitA1.response?.status).toBe(200);
 
-    // Fetch a161 online -> evicts a2 (not a1)
+    // Fetch a241 online -> evicts a2 (not a1)
     entryHarness.navigatorObj.onLine = true;
-    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a161.mp3');
+    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a241.mp3');
 
     const store = entryHarness.storeMap.get(MEDIA_CACHE)!;
-    expect(store.entries.size).toBe(160);
+    expect(store.entries.size).toBe(240);
     expect(store.entries.has('/media/science/u1/a1.mp3')).toBe(true);
     expect(store.entries.has('/media/science/u1/a2.mp3')).toBe(false);
-    expect(store.entries.has('/media/science/u1/a161.mp3')).toBe(true);
+    expect(store.entries.has('/media/science/u1/a241.mp3')).toBe(true);
 
-    const hundredTenMb = String(110 * 1024 * 1024);
+    const hundredSeventyMb = String(170 * 1024 * 1024);
     const byteHarness = createSwHarness({
       fetchImpl: async () =>
         new Response('stub', {
           status: 200,
-          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': hundredTenMb },
+          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': hundredSeventyMb },
         }),
     });
 
@@ -538,6 +563,161 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(byteStore.entries.has('https://r2.zaty.example/big1.mp3')).toBe(false);
     expect(byteStore.entries.has('https://r2.zaty.example/big2.mp3')).toBe(true);
     expect(byteStore.entries.has('https://r2.zaty.example/big3.mp3')).toBe(true);
+  });
+
+  it('stores Science (221 MB / 88 files) and ICT Unit 1 (96 MB / 45 files) simultaneously with zero evictions and reports CACHE_MEDIA_RESULT accurately', async () => {
+    const sciSize = String(Math.ceil((221 * 1024 * 1024) / 88));
+    const ictSize = String(Math.ceil((96 * 1024 * 1024) / 45));
+    const sciUrls = Array.from({ length: 88 }, (_, i) => `https://r2.zaty.example/science/u1/f${i}.mp4`);
+    const ictUrls = Array.from({ length: 45 }, (_, i) => `https://r2.zaty.example/ict/u1/f${i}.mp4`);
+
+    const harness = createSwHarness({
+      fetchImpl: async (input) => {
+        const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (u.includes('/missing.mp3')) {
+          return new Response('not found', { status: 404 });
+        }
+        if (u.includes('/boom.mp3')) {
+          throw new Error('network error');
+        }
+        return new Response('ok', {
+          status: 200,
+          headers: {
+            'Content-Type': 'video/mp4',
+            'Content-Length': u.includes('/science/') ? sciSize : ictSize,
+          },
+        });
+      },
+    });
+
+    await harness.dispatchMessage({
+      type: 'CACHE_COURSE_MEDIA',
+      requestId: 'req-sci',
+      urls: sciUrls,
+    });
+    await harness.dispatchMessage({
+      type: 'CACHE_COURSE_MEDIA',
+      requestId: 'req-ict',
+      urls: ictUrls,
+    });
+
+    const mediaStore = harness.storeMap.get(MEDIA_CACHE)!;
+    expect(mediaStore.entries.size).toBe(133);
+    expect(harness.postedMessages[0]).toMatchObject({
+      type: 'CACHE_MEDIA_RESULT',
+      requestId: 'req-sci',
+      total: 88,
+      cachedCount: 88,
+      failedCount: 0,
+      evictedCount: 0,
+      status: 'complete',
+    });
+    expect(harness.postedMessages[1]).toMatchObject({
+      type: 'CACHE_MEDIA_RESULT',
+      requestId: 'req-ict',
+      total: 45,
+      cachedCount: 45,
+      failedCount: 0,
+      evictedCount: 0,
+      status: 'complete',
+    });
+
+    await harness.dispatchMessage({
+      type: 'CACHE_COURSE_MEDIA',
+      requestId: 'req-partial',
+      urls: [
+        'https://r2.zaty.example/ict/u1/f0.mp4',
+        'https://r2.zaty.example/ict/u1/missing.mp3',
+        'https://r2.zaty.example/ict/u1/boom.mp3',
+      ],
+    });
+    expect(harness.postedMessages[2]).toMatchObject({
+      type: 'CACHE_MEDIA_RESULT',
+      requestId: 'req-partial',
+      total: 3,
+      cachedCount: 1,
+      failedCount: 2,
+      status: 'partial',
+      missingUrls: expect.arrayContaining([
+        'https://r2.zaty.example/ict/u1/missing.mp3',
+        'https://r2.zaty.example/ict/u1/boom.mp3',
+      ]),
+    });
+
+    await harness.dispatchMessage({
+      type: 'CACHE_COURSE_MEDIA',
+      requestId: 'req-error',
+      urls: ['https://r2.zaty.example/ict/u1/missing.mp3'],
+    });
+    expect(harness.postedMessages[3]).toMatchObject({
+      type: 'CACHE_MEDIA_RESULT',
+      requestId: 'req-error',
+      total: 1,
+      cachedCount: 0,
+      failedCount: 1,
+      status: 'error',
+    });
+
+    // Verify evictedCount is reported when byte cap is exceeded
+    const twoHundredMb = String(200 * 1024 * 1024);
+    const evictHarness = createSwHarness({
+      fetchImpl: async () =>
+        new Response('big', {
+          status: 200,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': twoHundredMb },
+        }),
+    });
+    await evictHarness.dispatchMessage({
+      type: 'CACHE_COURSE_MEDIA',
+      requestId: 'req-evict-1',
+      urls: ['https://r2.zaty.example/ev1.mp4', 'https://r2.zaty.example/ev2.mp4'],
+    });
+    await evictHarness.dispatchMessage({
+      type: 'CACHE_COURSE_MEDIA',
+      requestId: 'req-evict-2',
+      urls: ['https://r2.zaty.example/ev3.mp4'],
+    });
+    expect(evictHarness.postedMessages[1]).toMatchObject({
+      type: 'CACHE_MEDIA_RESULT',
+      requestId: 'req-evict-2',
+      total: 1,
+      cachedCount: 1,
+      failedCount: 0,
+      evictedCount: 1,
+      status: 'complete',
+    });
+
+    // Verify bounded concurrency (<= 4 in-flight fetches) and accurate eviction count under batch load
+    let activeFetches = 0;
+    let maxActiveFetches = 0;
+    const concHarness = createSwHarness({
+      fetchImpl: async () => {
+        activeFetches += 1;
+        maxActiveFetches = Math.max(maxActiveFetches, activeFetches);
+        await new Promise((r) => setTimeout(r, 5));
+        activeFetches -= 1;
+        return new Response('big', {
+          status: 200,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': twoHundredMb },
+        });
+      },
+    });
+    await concHarness.dispatchMessage({
+      type: 'CACHE_COURSE_MEDIA',
+      requestId: 'req-conc',
+      urls: Array.from({ length: 6 }, (_, i) => `https://r2.zaty.example/c${i}.mp4`),
+    });
+    expect(maxActiveFetches).toBeLessThanOrEqual(4);
+    expect(concHarness.storeMap.get(MEDIA_CACHE)!.entries.size).toBe(2);
+    expect(concHarness.postedMessages[0]).toMatchObject({
+      type: 'CACHE_MEDIA_RESULT',
+      requestId: 'req-conc',
+      total: 6,
+      cachedCount: 6,
+      failedCount: 0,
+      evictedCount: 4,
+      status: 'complete',
+    });
   });
 
   it('never intercepts /api/ routes (including /api/grade) or third-party analytics/fonts hosts', async () => {

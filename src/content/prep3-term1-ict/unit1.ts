@@ -5,6 +5,7 @@ import { ICT_LESSON_2 } from './lesson2';
 import { ICT_LESSON_3 } from './lesson3';
 import { ICT_LESSON_4 } from './lesson4';
 import { ICT_LESSON_5 } from './lesson5';
+import { UNIT2_ICT_PACK } from './unit2/unit2';
 
 const ALL_UNIT1_ICT_MEDIA_ASSETS: string[] = Array.from(
   new Set([
@@ -40,6 +41,6 @@ export const ICT_PREP3_TERM1_PACK: CoursePack = {
   title: 'الكمبيوتر وتكنولوجيا المعلومات — ٣ إعدادي (الترم الأول)',
   grade: 'الصف الثالث الإعدادي',
   term: 'الفصل الدراسي الأول',
-  units: [UNIT1_ICT_PACK],
-  mediaAssets: ALL_UNIT1_ICT_MEDIA_ASSETS,
+  units: [UNIT1_ICT_PACK, UNIT2_ICT_PACK],
+  mediaAssets: [...ALL_UNIT1_ICT_MEDIA_ASSETS, ...(UNIT2_ICT_PACK.mediaAssets ?? [])],
 };

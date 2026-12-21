@@ -34,6 +34,7 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
         'zaty-shell-v3': { '/': new Response('old-v3-shell') },
         'zaty-shell-v4': { '/': new Response('old-v4-shell') },
         'zaty-pages-v5': { '/review': new Response('old-v5-page') },
+        'zaty-pages-v6': { '/lesson/prep3-term1-ict/ict-p3t1-u1-l5': new Response('old-v6-page') },
         'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('old-v3-media') },
         'zaty-media-v4': { '/media/science/u1/summary-l1.mp3': new Response('current') },
       },
@@ -49,6 +50,7 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     expect(harness.storeMap.has('zaty-shell-v3')).toBe(false);
     expect(harness.storeMap.has('zaty-shell-v4')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v5')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v6')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v3')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v4')).toBe(true);
     expect(harness.storeMap.has('zaty-shell-v5')).toBe(true);
@@ -72,6 +74,11 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     for (let i = 1; i <= 5; i += 1) {
       expect(
         shellKeys.some((u) => u.endsWith(`/lesson/prep3-term1-ict/ict-p3t1-u1-l${i}`)),
+      ).toBe(true);
+    }
+    for (let i = 1; i <= 4; i += 1) {
+      expect(
+        shellKeys.some((u) => u.endsWith(`/lesson/prep3-term1-ict/ict-p3t1-u2-l${i}`)),
       ).toBe(true);
     }
     expect(shellKeys.some((u) => /\.mp3$/i.test(u))).toBe(false);
@@ -133,7 +140,7 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     expect(await res.response?.text()).toBe('01234');
   });
 
-  it('T1.5.4: ProgressClient Cache-on-demand button caches all Science media into zaty-media-v4 and serves offline', async () => {
+  it('T1.5.4: ProgressClient Cache-on-demand button caches all Science media into zaty-media-v4, reports completion, and serves offline', async () => {
     const harness = createSwHarness({
       origin: window.location.origin,
       fetchImpl: async () =>
@@ -158,6 +165,10 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
         ).toBeInTheDocument();
       });
       await harness.flushSwMessages();
+      await waitFor(() => {
+        expect(screen.getByText(/اكتمل حفظ .* ملفًا للمذاكرة بدون إنترنت/)).toBeInTheDocument();
+      });
+      expect(screen.getByText(/٤٥٠ ميجابايت/)).toBeInTheDocument();
 
       const store = harness.storeMap.get('zaty-media-v4');
       expect(store).toBeDefined();
@@ -174,6 +185,36 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
       expect(offlinePng.intercepted).toBe(true);
       expect(offlinePng.response?.status).toBe(200);
       expect(await offlinePng.response?.text()).toBe('science-asset-bytes');
+    } finally {
+      restoreSw();
+    }
+  });
+
+  it('T1.5.6: ProgressClient reports partial failure clearly when SW returns CACHE_MEDIA_RESULT with failed files', async () => {
+    const harness = createSwHarness({
+      origin: window.location.origin,
+      fetchImpl: async (input) => {
+        const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (u.includes('summary-l1.mp3')) {
+          return new Response('missing', { status: 404 });
+        }
+        return new Response('ok-bytes', {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': '8' },
+        });
+      },
+    });
+    const restoreSw = installBrowserSwBridge(harness);
+
+    try {
+      render(<ProgressClient coursePack={SCIENCE_PREP3_TERM1_PACK} />);
+      fireEvent.click(
+        await screen.findByRole('button', { name: /تنزيل وسائط الوحدة ١/ }),
+      );
+      await harness.flushSwMessages();
+      await waitFor(() => {
+        expect(screen.getByText(/تعذّر تحميل ١ ملفًا/)).toBeInTheDocument();
+      });
     } finally {
       restoreSw();
     }

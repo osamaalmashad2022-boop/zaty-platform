@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -87,9 +87,80 @@ function ProgressClientContent({
   const [cachingScope, setCachingScope] = useState<string | null>(null);
   const [cachingResult, setCachingResult] = useState<{
     scope: string;
-    status: 'done' | 'unsupported';
+    requestId?: string;
+    status: 'pending' | 'complete' | 'partial' | 'error' | 'timeout' | 'sent' | 'unsupported';
+    total?: number;
+    cachedCount?: number;
+    failedCount?: number;
+    evictedCount?: number;
   } | null>(null);
+  const activeCacheRequestRef = useRef<{ scope: string; requestId: string } | null>(null);
+  const cacheTimeoutRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
   const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const hasSw =
+      typeof window !== 'undefined' &&
+      'serviceWorker' in window.navigator &&
+      typeof window.navigator.serviceWorker.addEventListener === 'function';
+
+    if (!hasSw) {
+      return () => {
+        isMountedRef.current = false;
+        if (cacheTimeoutRef.current !== null) {
+          window.clearTimeout(cacheTimeoutRef.current);
+          cacheTimeoutRef.current = null;
+        }
+      };
+    }
+
+    const handleSwMessage = (event: MessageEvent) => {
+      if (!isMountedRef.current) return;
+      const data = event.data as
+        | {
+            type?: string;
+            requestId?: string | null;
+            total?: number;
+            cachedCount?: number;
+            failedCount?: number;
+            evictedCount?: number;
+            status?: 'complete' | 'partial' | 'error';
+          }
+        | undefined;
+      if (!data || data.type !== 'CACHE_MEDIA_RESULT') return;
+      const activeReq = activeCacheRequestRef.current;
+      if (!activeReq || data.requestId !== activeReq.requestId) return;
+
+      if (cacheTimeoutRef.current !== null) {
+        window.clearTimeout(cacheTimeoutRef.current);
+        cacheTimeoutRef.current = null;
+      }
+      activeCacheRequestRef.current = null;
+      setCachingScope(null);
+      setCachingResult({
+        scope: activeReq.scope,
+        requestId: activeReq.requestId,
+        status: data.status ?? 'complete',
+        total: typeof data.total === 'number' ? data.total : undefined,
+        cachedCount: typeof data.cachedCount === 'number' ? data.cachedCount : undefined,
+        failedCount: typeof data.failedCount === 'number' ? data.failedCount : undefined,
+        evictedCount: typeof data.evictedCount === 'number' ? data.evictedCount : undefined,
+      });
+    };
+
+    const sw = window.navigator.serviceWorker;
+    sw.addEventListener('message', handleSwMessage);
+    return () => {
+      isMountedRef.current = false;
+      sw.removeEventListener?.('message', handleSwMessage);
+      if (cacheTimeoutRef.current !== null) {
+        window.clearTimeout(cacheTimeoutRef.current);
+        cacheTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -181,23 +252,62 @@ function ProgressClientContent({
       return;
     }
 
+    if (cacheTimeoutRef.current !== null) {
+      window.clearTimeout(cacheTimeoutRef.current);
+      cacheTimeoutRef.current = null;
+    }
+
+    const uniqueCount = new Set(urls).size;
+    const requestId = `cache-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    activeCacheRequestRef.current = { scope, requestId };
     setCachingScope(scope);
-    setCachingResult(null);
+    setCachingResult({
+      scope,
+      requestId,
+      status: 'pending',
+      total: uniqueCount,
+    });
+
     try {
       const reg = await window.navigator.serviceWorker.ready;
+      if (!isMountedRef.current) return;
       const target = window.navigator.serviceWorker.controller ?? reg.active;
       if (!target) {
+        activeCacheRequestRef.current = null;
         setCachingScope(null);
         setCachingResult({ scope, status: 'unsupported' });
         return;
       }
+      const canReceiveMessages =
+        typeof window.navigator.serviceWorker.addEventListener === 'function';
       target.postMessage({
         type: 'CACHE_COURSE_MEDIA',
+        requestId,
         urls,
       });
-      setCachingScope(null);
-      setCachingResult({ scope, status: 'done' });
+      if (!canReceiveMessages) {
+        activeCacheRequestRef.current = null;
+        setCachingScope(null);
+        setCachingResult({ scope, requestId, status: 'sent', total: uniqueCount });
+        return;
+      }
+      cacheTimeoutRef.current = window.setTimeout(() => {
+        if (!isMountedRef.current) return;
+        if (activeCacheRequestRef.current?.requestId === requestId) {
+          activeCacheRequestRef.current = null;
+          setCachingScope(null);
+          setCachingResult({
+            scope,
+            requestId,
+            status: 'timeout',
+            total: uniqueCount,
+          });
+        }
+        cacheTimeoutRef.current = null;
+      }, 120_000);
     } catch {
+      if (!isMountedRef.current) return;
+      activeCacheRequestRef.current = null;
       setCachingScope(null);
       setCachingResult({ scope, status: 'unsupported' });
     }
@@ -366,12 +476,12 @@ function ProgressClientContent({
             المذاكرة بدون إنترنت (الوسائط والملخصات الصوتية)
           </h2>
           <p className="text-sm text-[#3B5A58]">
-            اضغط لتحميل جميع صور الدروس والخرائط الذهنية والملخصات الصوتية والفيديوهات ({allMediaUrls.length} ملفًا) في ذاكرة المتصفح للعمل دون اتصال، أو حمّل كل وحدة على حدة لتوفير الباقة.
+            اضغط لتحميل جميع صور الدروس والخرائط الذهنية والملخصات الصوتية والفيديوهات ({allMediaUrls.length} ملفًا) في ذاكرة المتصفح للعمل دون اتصال، أو حمّل كل وحدة على حدة لتوفير الباقة. تتسع الذاكرة المشتركة للوسائط حتى ٤٥٠ ميجابايت (نحو ٢٤٠ ملفًا) عبر جميع المواد، وتُخلى الملفات الأقدم تلقائيًا عند الامتلاء.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              disabled={cachingScope !== null}
+              disabled={cachingScope !== null || allMediaUrls.length === 0}
               onClick={() => void handleCacheOfflineMedia('all', allMediaUrls)}
               className="orchid-btn-primary text-sm"
             >
@@ -415,17 +525,71 @@ function ProgressClientContent({
             })}
           </div>
 
-          {cachingResult?.status === 'done' && (
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006E5A]">
-              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              <span>تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح.</span>
-            </p>
-          )}
-          {cachingResult?.status === 'unsupported' && (
-            <p className="text-xs text-[#3B5A58]">
-              ميزة التخزين المسبق عبر Service Worker غير متاحة في نافذة التصفح الحالية.
-            </p>
-          )}
+          <div role="status" aria-live="polite">
+            {cachingResult?.status === 'pending' && (
+              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006E5A]">
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <span>
+                  تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح، جارٍ حفظ{' '}
+                  {toArabicDigits(cachingResult.total ?? 0)} ملفًا...
+                </span>
+              </p>
+            )}
+            {cachingResult?.status === 'sent' && (
+              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006E5A]">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح.</span>
+              </p>
+            )}
+            {cachingResult?.status === 'timeout' && (
+              <p className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#8A5A00]">
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح، وقد يستغرق حفظ{' '}
+                  {toArabicDigits(cachingResult.total ?? 0)} ملفًا بضع دقائق إضافية حسب سرعة الاتصال.
+                </span>
+              </p>
+            )}
+            {cachingResult?.status === 'complete' && (
+              <p className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#006E5A]">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  تم إرسال طلب تنزيل الوسائط في الخلفية بنجاح — اكتمل حفظ{' '}
+                  {toArabicDigits(cachingResult.cachedCount ?? 0)} من{' '}
+                  {toArabicDigits(cachingResult.total ?? 0)} ملفًا للمذاكرة بدون إنترنت.
+                  {(cachingResult.evictedCount ?? 0) > 0
+                    ? ` (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا أقدم تلقائيًا ضمن سعة ٤٥٠ ميجابايت المشتركة).`
+                    : ''}
+                </span>
+              </p>
+            )}
+            {cachingResult?.status === 'partial' && (
+              <p className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#8A5A00]">
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  اكتمل حفظ {toArabicDigits(cachingResult.cachedCount ?? 0)} من{' '}
+                  {toArabicDigits(cachingResult.total ?? 0)} ملفًا فقط، وتعذّر تحميل{' '}
+                  {toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا. يمكنك إعادة المحاولة عند تحسّن الاتصال.
+                  {(cachingResult.evictedCount ?? 0) > 0
+                    ? ` (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا أقدم تلقائيًا).`
+                    : ''}
+                </span>
+              </p>
+            )}
+            {cachingResult?.status === 'error' && (
+              <p className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#B42318]">
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  تعذّر حفظ الوسائط للمذاكرة بدون إنترنت ({toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا غير متاح حاليًا). تحقق من الاتصال وحاول مجددًا.
+                </span>
+              </p>
+            )}
+            {cachingResult?.status === 'unsupported' && (
+              <p className="text-xs text-[#3B5A58]">
+                ميزة التخزين المسبق عبر Service Worker غير متاحة في نافذة التصفح الحالية.
+              </p>
+            )}
+          </div>
         </section>
 
         {/* SL1: Backup Export & Import */}
