@@ -23,6 +23,18 @@ import {
   SOC_U1_L3_RUBRIC_MABO_RIGHTS,
   SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE,
 } from './prep3-term1-social/u1-lesson3';
+import {
+  SOC_U2_L1_RUBRIC_FRASER_1804,
+  SOC_U2_L1_RUBRIC_POPULAR,
+} from './prep3-term1-social/u2-lesson1';
+import {
+  SOC_U2_L2_RUBRIC_LONDON,
+  SOC_U2_L2_RUBRIC_MONOPOLY,
+} from './prep3-term1-social/u2-lesson2';
+import {
+  SOC_U2_L3_RUBRIC_DEBT,
+  SOC_U2_L3_RUBRIC_SUEZ,
+} from './prep3-term1-social/u2-lesson3';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -617,4 +629,10 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [SOC_U1_L2_RUBRIC_EGYPT.questionId]: SOC_U1_L2_RUBRIC_EGYPT,
   [SOC_U1_L3_RUBRIC_MABO_RIGHTS.questionId]: SOC_U1_L3_RUBRIC_MABO_RIGHTS,
   [SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE.questionId]: SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE,
+  [SOC_U2_L1_RUBRIC_FRASER_1804.questionId]: SOC_U2_L1_RUBRIC_FRASER_1804,
+  [SOC_U2_L1_RUBRIC_POPULAR.questionId]: SOC_U2_L1_RUBRIC_POPULAR,
+  [SOC_U2_L2_RUBRIC_MONOPOLY.questionId]: SOC_U2_L2_RUBRIC_MONOPOLY,
+  [SOC_U2_L2_RUBRIC_LONDON.questionId]: SOC_U2_L2_RUBRIC_LONDON,
+  [SOC_U2_L3_RUBRIC_SUEZ.questionId]: SOC_U2_L3_RUBRIC_SUEZ,
+  [SOC_U2_L3_RUBRIC_DEBT.questionId]: SOC_U2_L3_RUBRIC_DEBT,
 };

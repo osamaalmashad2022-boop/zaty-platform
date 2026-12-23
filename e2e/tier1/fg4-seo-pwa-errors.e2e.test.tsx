@@ -96,7 +96,7 @@ describe('Tier 1 — FG4: Phase 1 SEO, OG, PWA Manifest, Robots/Sitemap & Error 
         lessonId: lesson.id,
       })),
     );
-    expect(allLessonRoutes).toHaveLength(22);
+    expect(allLessonRoutes).toHaveLength(25);
     expect(entries).toHaveLength(4 + allLessonRoutes.length);
     expect(urls).toContain(SITE_URL);
     expect(urls).toContain(`${SITE_URL}/review`);
