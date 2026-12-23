@@ -136,7 +136,7 @@ describe('Phase 1 & Unit 2 Mindsmith UI: LibraryClient & MindsmithLessonPlayer',
       '/?course=prep3-term1-social',
     );
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-social')?.badgeText).toBe(
-      'الوحدتان ١–٢ جاهزتان',
+      'الوحدات ١–٣ جاهزة',
     );
 
     // Quiet tools navigation links
