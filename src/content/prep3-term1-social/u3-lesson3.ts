@@ -60,6 +60,7 @@ export const SOCIAL_U3_LESSON_3: LessonPack = {
     'يستنتج دور الفرد المصري في مواجهة التغير المناخي ويحلّل جدول IPCC وخريطة أستراليا ص ٨٨.',
   ],
   prevLessonId: 'soc-p3t1-u3-l2',
+  nextLessonId: 'soc-p3t1-u4-l1',
   mediaAssets: [
     'social/u3/cover-u3-l3.jpg',
     'social/u3/fig-u3-l3-greenhouse-chart.jpg',
