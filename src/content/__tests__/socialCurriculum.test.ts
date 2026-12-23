@@ -109,6 +109,20 @@ describe('Social Studies (prep3-term1-social) Unit 1 Curriculum & Textbook Fidel
     expect(examBank.filter((q) => q.kind === 'mcq')).toHaveLength(24);
     expect(examBank.filter((q) => q.kind === 'matching')).toHaveLength(3);
     expect(examBank.filter((q) => q.kind === 'sorting')).toHaveLength(3);
+    const u1Mcqs = UNIT1_SOCIAL_EXAM_BANK.filter((q) => q.kind === 'mcq');
+    const u1Pos: Record<string, number> = {};
+    for (const q of u1Mcqs) {
+      if (q.kind === 'mcq') {
+        const correctId = q.options.find((o) => o.isCorrect)?.id ?? '';
+        u1Pos[correctId] = (u1Pos[correctId] ?? 0) + 1;
+        for (const o of q.options) {
+          expect(o.text).not.toMatch(/\((?:صواب|خطأ|صحيح)\)/);
+        }
+      }
+    }
+    for (const count of Object.values(u1Pos)) {
+      expect(count / u1Mcqs.length).toBeLessThanOrEqual(0.45);
+    }
     for (const q of examBank) {
       expect(isSafeBlockId(q.id)).toBe(true);
       expect(q.explanation.trim().length).toBeGreaterThanOrEqual(25);
