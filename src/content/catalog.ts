@@ -135,15 +135,16 @@ export const COURSE_CATALOG: CourseManifest[] = [
     termLabel: 'الفصل الدراسي الأول',
     subjectId: 'social',
     subjectName: 'الدراسات الاجتماعية',
-    title: 'الدراسات الاجتماعية — ٣ إعدادي (الترم الأول)',
+    title: 'الدراسات الاجتماعية — مصر وقارات العالم الجديد (الترم الأول)',
     description:
-      'تضاريس ومناخ قارات العالم وتاريخ مصر الحديث عبر خرائط ذهنية ومقارنات تفاعلية للمتعلم الذاتي.',
-    status: 'coming_soon',
-    badgeText: 'قريبًا',
+      'الوحدة الأولى جاهزة: موقع ومظاهر سطح قارات العالم الجديد، وحضارتا المايا والإنكا، والكشوف الجغرافية ودور العلماء المسلمين بخرائط الكتاب الأصلية وتقييمات تفاعلية تعمل بدون إنترنت.',
+    status: 'available',
+    badgeText: 'الوحدة ١ جاهزة',
     access: 'free',
-    unitsCount: 0,
-    lessonsCount: 0,
-    quizCount: 0,
+    unitsCount: 1,
+    lessonsCount: 3,
+    quizCount: 30,
+    packId: 'prep3-term1-social',
   },
 ];
 

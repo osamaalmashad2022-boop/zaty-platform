@@ -75,6 +75,32 @@ import {
   ICT_U2_LESSON_4,
 } from './prep3-term1-ict/unit2/u2-lesson4';
 import { UNIT2_ICT_PACK } from './prep3-term1-ict/unit2/unit2';
+import {
+  ALL_SOCIAL_U1_FLASHCARDS,
+  SOC_U1_L1_FLASHCARDS,
+  SOC_U1_L2_FLASHCARDS,
+  SOC_U1_L3_FLASHCARDS,
+} from './prep3-term1-social/u1-flashcards';
+import { UNIT1_SOCIAL_EXAM_BANK } from './prep3-term1-social/u1-examBank';
+import {
+  SOCIAL_U1_LESSON_1,
+  SOC_U1_L1_RUBRIC_GREEN_BLUE,
+  SOC_U1_L1_RUBRIC_PANAMA_COASTS,
+} from './prep3-term1-social/u1-lesson1';
+import {
+  SOCIAL_U1_LESSON_2,
+  SOC_U1_L2_RUBRIC_EGYPT,
+  SOC_U1_L2_RUBRIC_MACHU,
+} from './prep3-term1-social/u1-lesson2';
+import {
+  SOCIAL_U1_LESSON_3,
+  SOC_U1_L3_RUBRIC_MABO_RIGHTS,
+  SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE,
+} from './prep3-term1-social/u1-lesson3';
+import {
+  SOCIAL_PREP3_TERM1_PACK,
+  UNIT1_SOCIAL_PACK,
+} from './prep3-term1-social/unit1';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
@@ -115,6 +141,7 @@ import { assertValidCoursePack } from './validation';
 export {
   ALL_ICT_U1_FLASHCARDS,
   ALL_ICT_U2_FLASHCARDS,
+  ALL_SOCIAL_U1_FLASHCARDS,
   ALL_UNIT1_FLASHCARDS,
   ALL_UNIT2_FLASHCARDS,
   ALL_UNIT3_FLASHCARDS,
@@ -159,7 +186,22 @@ export {
   SCIENCE_U3_LESSON_2,
   SCIENCE_U4_LESSON_1,
   SCIENCE_U4_LESSON_2,
+  SOCIAL_PREP3_TERM1_PACK,
+  SOCIAL_U1_LESSON_1,
+  SOCIAL_U1_LESSON_2,
+  SOCIAL_U1_LESSON_3,
+  SOC_U1_L1_FLASHCARDS,
+  SOC_U1_L1_RUBRIC_GREEN_BLUE,
+  SOC_U1_L1_RUBRIC_PANAMA_COASTS,
+  SOC_U1_L2_FLASHCARDS,
+  SOC_U1_L2_RUBRIC_EGYPT,
+  SOC_U1_L2_RUBRIC_MACHU,
+  SOC_U1_L3_FLASHCARDS,
+  SOC_U1_L3_RUBRIC_MABO_RIGHTS,
+  SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE,
   UNIT1_EXAM_BANK,
+  UNIT1_SOCIAL_EXAM_BANK,
+  UNIT1_SOCIAL_PACK,
   UNIT1_ICT_EXAM_BANK,
   UNIT1_ICT_PACK,
   UNIT1_SCIENCE_PACK,
@@ -176,6 +218,7 @@ export {
 const COURSE_PACK_REGISTRY: Record<string, CoursePack> = {
   'prep3-term1-science': assertValidCoursePack(SCIENCE_PREP3_TERM1_PACK),
   'prep3-term1-ict': assertValidCoursePack(ICT_PREP3_TERM1_PACK),
+  'prep3-term1-social': assertValidCoursePack(SOCIAL_PREP3_TERM1_PACK),
 };
 
 export function getAllCoursePacks(): CoursePack[] {
