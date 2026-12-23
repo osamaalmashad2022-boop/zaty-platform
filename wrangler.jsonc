@@ -7,6 +7,19 @@
   "vars": {
     "NEXT_PUBLIC_MEDIA_BASE_URL": "https://pub-eef3e06377964320a7d399b66870a699.r2.dev"
   },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
   "assets": {
     "directory": "dist/client",
     "html_handling": "none",

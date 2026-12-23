@@ -79,7 +79,7 @@ export const ICT_U2_LESSON_2: LessonPack = {
           type: 'heroBanner',
           data: {
             title: 'الدرس الثاني: الذكاء الاصطناعي وحقوق الملكية الفكرية',
-            subtitle: 'الوحدة الثانية: الذكاء الاصطناعي والوعي الرقمي (كتاب الوزارة ص ٧٦–٨٠)',
+            subtitle: 'الوحدة الثانية: الذكاء الاصطناعي والأمن السيبراني (كتاب الوزارة ص ٧٦–٨٠)',
             badge: 'الدرس ٢ من ٤',
             durationMin: 20,
             image: 'ict/u2/cover-l2.png',

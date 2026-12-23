@@ -107,7 +107,7 @@ export const ICT_U2_LESSON_4: LessonPack = {
           type: 'heroBanner',
           data: {
             title: 'الدرس الرابع: الذكاء الاصطناعي والتزييف العميق (Deepfake)',
-            subtitle: 'الوحدة الثانية · الدرس ٤ (كتاب الوزارة ص ٨٧–٩٥)',
+            subtitle: 'الوحدة الثانية: الذكاء الاصطناعي والأمن السيبراني (كتاب الوزارة ص ٨٧–٩٥)',
             badge: 'الدرس ٤ من ٤',
             durationMin: 25,
             image: 'ict/u2/cover-l4.png',
