@@ -39,6 +39,12 @@ import { InlineFormulaText } from '@/components/math/FormulaText';
 import { toArabicDigits } from '@/app/_components/unitUtils';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import type { TileAttemptHandler } from './InteractiveTiles';
+import {
+  DispersionLabView,
+  LineSlopeExplorerView,
+  QuadraticExplorerView,
+  TrigRightTriangleView,
+} from './MathSimTiles';
 
 const SHAPE_LABELS: Record<FlowchartShape, string> = {
   oval: 'بداية / نهاية (شكل بيضاوي)',
@@ -1262,8 +1268,9 @@ export interface InteractiveSimTileViewProps {
 }
 
 /**
- * Discriminated dispatcher for AI/Cybersecurity simulation tiles
- * (`linearModel`, `trapDetector`, `gansArena`).
+ * Discriminated dispatcher for AI/Cybersecurity and Math simulation tiles
+ * (`linearModel`, `trapDetector`, `gansArena`, `quadraticExplorer`,
+ * `trigRightTriangle`, `lineSlopeExplorer`, `dispersionLab`).
  */
 export function InteractiveSimTileView({
   data,
@@ -1276,5 +1283,13 @@ export function InteractiveSimTileView({
       return <TrapDetectorSim data={data} {...props} />;
     case 'gansArena':
       return <GansArenaSim data={data} {...props} />;
+    case 'quadraticExplorer':
+      return <QuadraticExplorerView data={data} {...props} />;
+    case 'trigRightTriangle':
+      return <TrigRightTriangleView data={data} {...props} />;
+    case 'lineSlopeExplorer':
+      return <LineSlopeExplorerView data={data} {...props} />;
+    case 'dispersionLab':
+      return <DispersionLabView data={data} {...props} />;
   }
 }

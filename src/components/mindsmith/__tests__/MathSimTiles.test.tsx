@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   isValidDispersionLabData,
   isValidLineSlopeData,
@@ -25,6 +25,13 @@ import type {
   WorkedExampleTileData,
 } from '@/types/curriculum';
 import { LessonTileRenderer } from '../LessonTileRenderer';
+import { InteractiveSimTileView } from '../FlowAndSimTiles';
+import {
+  DispersionLabView,
+  LineSlopeExplorerView,
+  QuadraticExplorerView,
+  TrigRightTriangleView,
+} from '../MathSimTiles';
 import { WorkedExampleTileView } from '../WorkedExampleTileView';
 import {
   classifyLinePair,
@@ -645,5 +652,308 @@ describe('math interactiveSim validation contracts', () => {
         data: { ...validDispersion, initialGrouped: [] },
       }).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe('MathSimTiles React/SVG components & dispatch wiring', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('QuadraticExplorerView handles a=0 degenerate linear notice, updates vertex/axis on h/k change, resets, and triggers onAttempt', () => {
+    const onAttempt = vi.fn();
+    const { container } = render(
+      <QuadraticExplorerView
+        tileId="quad-1"
+        onAttempt={onAttempt}
+        data={{
+          mode: 'quadraticExplorer',
+          title: 'مختبر القطع المكافئ',
+          prompt: 'عدّل معاملات الدالة التربيعية.',
+          initialA: 1,
+          initialH: 0,
+          initialK: 0,
+          minA: -3,
+          maxA: 3,
+          stepA: 0.5,
+          minH: -5,
+          maxH: 5,
+          stepH: 1,
+          minK: -5,
+          maxK: 5,
+          stepK: 1,
+          targetChallenge: {
+            prompt: 'اضبط الرأس عند (2, -1) واجعل a = 1.',
+            expectedA: 1,
+            expectedH: 2,
+            expectedK: -1,
+            tolerance: 0.05,
+            successFeedback: 'ممتاز! وصلت للرأس المطلوب.',
+          },
+        }}
+      />,
+    );
+
+    const svg = screen.getByRole('img', { name: /رسم بياني للدالة/ });
+    expect(svg.querySelector('title')).not.toBeNull();
+    expect(container.textContent ?? '').not.toMatch(BANNED_TERM_RE);
+
+    const sliderA = screen.getByRole('slider', { name: /معامل الفتحة/ });
+    const sliderH = screen.getByRole('slider', { name: /الإزاحة الأفقية/ });
+    const sliderK = screen.getByRole('slider', { name: /الإزاحة الرأسية/ });
+
+    // Degenerate case: a = 0 -> linear notice, zero NaN/Infinity
+    fireEvent.change(sliderA, { target: { value: '0' } });
+    expect(screen.getByText(/معادلة خطية/)).toBeInTheDocument();
+    expect(screen.getByText(/ليست دالة تربيعية/)).toBeInTheDocument();
+    expect(container.textContent ?? '').not.toMatch(/NaN|Infinity/);
+
+    // Restore a = 1, set h = 2, k = -1 -> vertex (2, -1), axis x = 2
+    fireEvent.change(sliderA, { target: { value: '1' } });
+    fireEvent.change(sliderH, { target: { value: '2' } });
+    fireEvent.change(sliderK, { target: { value: '-1' } });
+    expect(screen.queryByText(/ليست دالة تربيعية/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(2, -1)');
+    expect(screen.getByTestId('quadratic-axis')).toHaveTextContent('x = 2');
+
+    // Check target challenge -> passes and calls onAttempt
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    expect(screen.getByText('ممتاز! وصلت للرأس المطلوب.')).toBeInTheDocument();
+    expect(onAttempt).toHaveBeenCalledWith('quad-1', 'interactiveSim', true, 1, undefined);
+
+    // Reset restores initial values (0, 0)
+    fireEvent.click(screen.getByRole('button', { name: /إعادة الضبط/ }));
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(0, 0)');
+  });
+
+  it('TrigRightTriangleView switches to 30° preset with exact labels, updates SVG, and exposes accessible slider', () => {
+    const onAttempt = vi.fn();
+    const { container } = render(
+      <TrigRightTriangleView
+        tileId="trig-1"
+        onAttempt={onAttempt}
+        data={{
+          mode: 'trigRightTriangle',
+          prompt: 'استكشف النسب المثلثية للزاوية الحادة.',
+          initialAngleDeg: 45,
+          initialAdjacent: 10,
+          showSpecialPresets: true,
+          targetChallenge: {
+            prompt: 'اضبط الزاوية على 30°.',
+            expectedAngleDeg: 30,
+            expectedSin: 0.5,
+            tolerance: 0.02,
+            successFeedback: 'رائع! جيب الزاوية 30 هو نصف.',
+          },
+        }}
+      />,
+    );
+
+    const svg = screen.getByRole('img', { name: /مثلث قائم الزاوية/ });
+    expect(svg.querySelector('title')).not.toBeNull();
+    const initialPath = svg.querySelector('polygon')?.getAttribute('points');
+
+    const angleSlider = screen.getByRole('slider', { name: /الزاوية/ });
+    expect(angleSlider).toHaveAttribute('min', '1');
+    expect(angleSlider).toHaveAttribute('max', '89');
+
+    fireEvent.click(screen.getByRole('button', { name: /30°/ }));
+    expect(screen.getByTestId('trig-sin-exact')).toHaveTextContent('1/2');
+    expect(screen.getByTestId('trig-cos-exact')).toHaveTextContent('√3/2');
+    expect(screen.getByTestId('trig-tan-exact')).toHaveTextContent('1/√3');
+    const updatedPath = svg.querySelector('polygon')?.getAttribute('points');
+    expect(updatedPath).not.toBe(initialPath);
+
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    expect(screen.getByText('رائع! جيب الزاوية 30 هو نصف.')).toBeInTheDocument();
+    expect(onAttempt).toHaveBeenCalledWith('trig-1', 'interactiveSim', true, 1, undefined);
+    expect(container.textContent ?? '').not.toMatch(/NaN|Infinity/);
+    expect(container.textContent ?? '').not.toMatch(BANNED_TERM_RE);
+  });
+
+  it('LineSlopeExplorerView classifies parallel, perpendicular, coincident, and intersecting pairs with decimal precision note', () => {
+    const onAttempt = vi.fn();
+    const { container } = render(
+      <LineSlopeExplorerView
+        tileId="line-1"
+        onAttempt={onAttempt}
+        data={{
+          mode: 'lineSlopeExplorer',
+          prompt: 'قارن ميل المستقيمين.',
+          initialM1: 0.5,
+          initialC1: 1,
+          initialM2: 1,
+          initialC2: -2,
+          minM: -5,
+          maxM: 5,
+          stepM: 0.5,
+          minC: -5,
+          maxC: 5,
+          stepC: 1,
+          targetChallenge: {
+            prompt: 'اجعل المستقيمين متعامدين.',
+            relation: 'perpendicular',
+            expectedM2: -2,
+            tolerance: 0.01,
+            successFeedback: 'أحسنت! المستقيمان متعامدان.',
+          },
+        }}
+      />,
+    );
+
+    const svg = screen.getByRole('img', { name: /مستقيمان في المستوى الإحداثي/ });
+    expect(svg.querySelector('title')).not.toBeNull();
+    expect(screen.getByTestId('line-relation-badge')).toHaveTextContent('متقاطعان');
+
+    const sliderM2 = screen.getByRole('slider', { name: /ميل المستقيم الثاني/ });
+    const sliderC2 = screen.getByRole('slider', { name: /الجزء المقطوع للمستقيم الثاني/ });
+
+    // Match m1 (0.5) with different c2 -> متوازيان
+    fireEvent.change(sliderM2, { target: { value: '0.5' } });
+    expect(screen.getByTestId('line-relation-badge')).toHaveTextContent('متوازيان');
+
+    // Match both m1 and c1 -> متطابقان
+    fireEvent.change(sliderC2, { target: { value: '1' } });
+    expect(screen.getByTestId('line-relation-badge')).toHaveTextContent('متطابقان');
+
+    // Adjust to -1/m1 = -2 -> متعامدان
+    fireEvent.change(sliderM2, { target: { value: '-2' } });
+    expect(screen.getByTestId('line-relation-badge')).toHaveTextContent('متعامدان');
+    expect(screen.getByText(/0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/-3\.33/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    expect(screen.getByText('أحسنت! المستقيمان متعامدان.')).toBeInTheDocument();
+    expect(onAttempt).toHaveBeenCalledWith('line-1', 'interactiveSim', true, 1, undefined);
+
+    // Vertical vs horizontal edge case: m1 = 0 and L2 vertical -> متعامدان
+    const sliderM1 = screen.getByRole('slider', { name: /ميل المستقيم الأول/ });
+    fireEvent.change(sliderM1, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: /جعل المستقيم الثاني رأسيًا/ }));
+    expect(screen.getByTestId('line-relation-badge')).toHaveTextContent('متعامدان');
+    expect(container.textContent ?? '').not.toMatch(/NaN|Infinity/);
+    expect(container.textContent ?? '').not.toMatch(BANNED_TERM_RE);
+  });
+
+  it('DispersionLabView renders grouped table, recalculates stats and histogram bars, validates integer frequencies, and handles zero total frequency cleanly', () => {
+    const { container } = render(
+      <DispersionLabView
+        tileId="disp-1"
+        data={{
+          mode: 'dispersionLab',
+          prompt: 'حلل توزيع الدرجات في المجموعات.',
+          datasetMode: 'grouped',
+          initialGrouped: [
+            { lower: 10, upper: 20, freq: 2 },
+            { lower: 20, upper: 30, freq: 2 },
+          ],
+          unitLabel: 'درجة',
+        }}
+      />,
+    );
+
+    expect(screen.getByText('المجموعات')).toBeInTheDocument();
+    expect(screen.getByTestId('dispersion-mean')).toHaveTextContent('20');
+    expect(screen.getByTestId('dispersion-stddev')).toHaveTextContent('5');
+
+    const svg = screen.getByRole('img', { name: /مدرج تكراري/ });
+    expect(svg.querySelector('title')).not.toBeNull();
+    const initialBars = svg.querySelectorAll('[data-testid="dispersion-bar"]');
+    expect(initialBars).toHaveLength(2);
+    const bar0InitialHeight = Number(initialBars[0].getAttribute('height'));
+
+    const freq0 = screen.getByLabelText('تكرار المجموعة 1');
+    const freq1 = screen.getByLabelText('تكرار المجموعة 2');
+    expect(freq0).toHaveAttribute('min', '0');
+    expect(freq0).toHaveAttribute('step', '1');
+
+    // Update freq0 from 2 to 6 -> mean = (15*6 + 25*2)/8 = 140/8 = 17.5
+    fireEvent.change(freq0, { target: { value: '6' } });
+    expect(screen.getByTestId('dispersion-mean')).toHaveTextContent('17.5');
+    // stdDev = sqrt((6*6.25 + 2*56.25)/8) = sqrt(150/8) = sqrt(18.75) ≈ 4.33
+    expect(screen.getByTestId('dispersion-stddev')).toHaveTextContent('4.33');
+    const updatedBars = svg.querySelectorAll('[data-testid="dispersion-bar"]');
+    expect(Number(updatedBars[0].getAttribute('height'))).toBeGreaterThanOrEqual(
+      bar0InitialHeight,
+    );
+    expect(Number(updatedBars[1].getAttribute('height'))).toBeLessThan(
+      Number(updatedBars[0].getAttribute('height')),
+    );
+
+    // Reject fractional frequency with Arabic validation notice
+    fireEvent.change(freq0, { target: { value: '2.5' } });
+    expect(screen.getByText(/عددًا صحيحًا غير سالب/)).toBeInTheDocument();
+    expect(container.textContent ?? '').not.toMatch(/NaN|Infinity/);
+
+    // Zero total frequency shows Arabic error message cleanly
+    fireEvent.change(freq0, { target: { value: '0' } });
+    fireEvent.change(freq1, { target: { value: '0' } });
+    expect(screen.getByText(/مجموع التكرارات يجب أن يكون أكبر من صفر/)).toBeInTheDocument();
+
+    // Inverted bounds show clear Arabic error message without NaN
+    fireEvent.change(freq0, { target: { value: '2' } });
+    const upper0 = screen.getByLabelText('الحد الأعلى للمجموعة 1');
+    fireEvent.change(upper0, { target: { value: '5' } });
+    expect(screen.getByText(/الحد الأعلى لكل مجموعة أكبر من حدها الأدنى/)).toBeInTheDocument();
+    expect(container.textContent ?? '').not.toMatch(/NaN|Infinity/);
+    expect(container.textContent ?? '').not.toMatch(BANNED_TERM_RE);
+  });
+
+  it('InteractiveSimTileView dispatches all 4 math sim modes and validates them cleanly', () => {
+    const tiles: LessonTile[] = [
+      {
+        id: 'dispatch-q',
+        type: 'interactiveSim',
+        data: {
+          mode: 'quadraticExplorer',
+          prompt: 'اختبار الدالة التربيعية.',
+          initialA: 1,
+          initialH: 1,
+          initialK: -4,
+        },
+      },
+      {
+        id: 'dispatch-t',
+        type: 'interactiveSim',
+        data: {
+          mode: 'trigRightTriangle',
+          prompt: 'اختبار المثلث القائم.',
+          initialAngleDeg: 60,
+          initialAdjacent: 8,
+        },
+      },
+      {
+        id: 'dispatch-l',
+        type: 'interactiveSim',
+        data: {
+          mode: 'lineSlopeExplorer',
+          prompt: 'اختبار ميل المستقيم.',
+          initialM1: 2,
+          initialC1: 0,
+          initialM2: 2,
+          initialC2: 3,
+        },
+      },
+      {
+        id: 'dispatch-d',
+        type: 'interactiveSim',
+        data: {
+          mode: 'dispersionLab',
+          prompt: 'اختبار مختبر التشتت.',
+          datasetMode: 'raw',
+          initialRaw: [5, 7, 9],
+        },
+      },
+    ];
+
+    for (const tile of tiles) {
+      expect(validateLessonTile(tile)).toEqual([]);
+      if (tile.type !== 'interactiveSim') continue;
+      const { unmount } = render(
+        <InteractiveSimTileView tileId={tile.id} data={tile.data} />,
+      );
+      expect(screen.getByText(tile.data.prompt)).toBeInTheDocument();
+      unmount();
+    }
   });
 });
