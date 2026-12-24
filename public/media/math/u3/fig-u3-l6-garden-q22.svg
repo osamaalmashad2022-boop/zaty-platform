@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img" aria-label="تطبيقا التعامد س٢١ وس٢٢">
+  <title>تطبيقا التعامد س٢١ وس٢٢</title>
+  <desc>إيجاد A(0,6) بالتعامد وإثبات تعامد مساري الحديقة AC و BD</desc>
+  <rect width="760" height="290" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="190" y="32" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E5A">س٢١ (ص ٨٥): <tspan direction="ltr" unicode-bidi="isolate">l₁ ⊥ l₂ ⇒ A(0, 6)</tspan></text>
+  <text x="570" y="32" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E5A">س٢٢ (ص ٨٥): تعامد مساري الحديقة</text>
+  <line x1="380" y1="20" x2="380" y2="270" stroke="#E2ECE9" stroke-width="2" stroke-dasharray="6,5"/>
+  <!-- Q21: origin=(160, 212), scale=26px/u -->
+  <line x1="48" y1="212" x2="335" y2="212" stroke="#163A3A" stroke-width="1.8"/>
+  <line x1="160" y1="252" x2="160" y2="48" stroke="#163A3A" stroke-width="1.8"/>
+  <!-- l1: (-3,0) -> (0,2) -> (3,4) -->
+  <line x1="65" y1="224" x2="270" y2="87" stroke="#006E5A" stroke-width="2.5"/>
+  <!-- l2: (0,6) -> (4,0) -->
+  <line x1="152" y1="46" x2="290" y2="250" stroke="#B91C3C" stroke-width="2.5"/>
+  <circle cx="82" cy="212" r="4" fill="#006E5A"/>
+  <circle cx="160" cy="160" r="4" fill="#006E5A"/>
+  <circle cx="160" cy="56" r="4.5" fill="#B91C3C"/>
+  <circle cx="264" cy="212" r="4" fill="#B91C3C"/>
+  <text x="82" y="232" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#006E5A">-3</text>
+  <text x="147" y="156" text-anchor="end" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#006E5A">2</text>
+  <text x="264" y="232" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#B91C3C">4</text>
+  <text x="172" y="60" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">A(0, 6)</text>
+  <text x="275" y="92" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#006E5A">m₁ = 2/3</text>
+  <text x="272" y="180" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#B91C3C">m₂ = -3/2</text>
+  <!-- Q22 -->
+  <line x1="428" y1="208" x2="700" y2="208" stroke="#163A3A" stroke-width="1.8"/>
+  <line x1="550" y1="268" x2="550" y2="54" stroke="#163A3A" stroke-width="1.8"/>
+  <polygon points="510,191 610,259 650,89 490,140" fill="#E5F1EE" stroke="#009179" stroke-width="2"/>
+  <line x1="510" y1="191" x2="650" y2="89" stroke="#006E5A" stroke-width="2.5"/>
+  <line x1="610" y1="259" x2="490" y2="140" stroke="#B91C3C" stroke-width="2.5"/>
+  <text x="502" y="207" text-anchor="end" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#163A3A">A(-2,1)</text>
+  <text x="620" y="252" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#163A3A">B(3,-3)</text>
+  <text x="656" y="93" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#163A3A">C(5,7)</text>
+  <text x="484" y="134" text-anchor="end" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#163A3A">D(-3,4)</text>
+  <text x="570" y="278" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#B91C3C">m(AC)=6/7 , m(BD)=-7/6 ⇒ AC ⊥ BD</text>
+</svg>

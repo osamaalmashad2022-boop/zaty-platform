@@ -224,6 +224,10 @@ import {
   MATH_U3_L1_FLASHCARDS,
   MATH_U3_L2_FLASHCARDS,
   MATH_U3_L3_FLASHCARDS,
+  MATH_U3_L4_FLASHCARDS,
+  MATH_U3_L5_FLASHCARDS,
+  MATH_U3_L6_FLASHCARDS,
+  MATH_U3_L7_FLASHCARDS,
 } from './prep3-term1-math/u3-flashcards';
 import { UNIT3_MATH_EXAM_BANK } from './prep3-term1-math/u3-examBank';
 import {
@@ -241,6 +245,26 @@ import {
   MATH_U3_L3_RUBRIC_Q14,
   MATH_U3_LESSON_3,
 } from './prep3-term1-math/u3-lesson3';
+import {
+  MATH_U3_L4_RUBRIC_Q17,
+  MATH_U3_L4_RUBRIC_Q19,
+  MATH_U3_LESSON_4,
+} from './prep3-term1-math/u3-lesson4';
+import {
+  MATH_U3_L5_RUBRIC_Q14,
+  MATH_U3_L5_RUBRIC_Q17,
+  MATH_U3_LESSON_5,
+} from './prep3-term1-math/u3-lesson5';
+import {
+  MATH_U3_L6_RUBRIC_Q21,
+  MATH_U3_L6_RUBRIC_Q22,
+  MATH_U3_LESSON_6,
+} from './prep3-term1-math/u3-lesson6';
+import {
+  MATH_U3_L7_RUBRIC_Q19,
+  MATH_U3_L7_RUBRIC_Q20,
+  MATH_U3_LESSON_7,
+} from './prep3-term1-math/u3-lesson7';
 import { UNIT3_MATH_PACK } from './prep3-term1-math/unit3';
 
 export {
@@ -430,6 +454,22 @@ export {
   MATH_U3_LESSON_1,
   MATH_U3_LESSON_2,
   MATH_U3_LESSON_3,
+  MATH_U3_L4_FLASHCARDS,
+  MATH_U3_L4_RUBRIC_Q17,
+  MATH_U3_L4_RUBRIC_Q19,
+  MATH_U3_L5_FLASHCARDS,
+  MATH_U3_L5_RUBRIC_Q14,
+  MATH_U3_L5_RUBRIC_Q17,
+  MATH_U3_L6_FLASHCARDS,
+  MATH_U3_L6_RUBRIC_Q21,
+  MATH_U3_L6_RUBRIC_Q22,
+  MATH_U3_L7_FLASHCARDS,
+  MATH_U3_L7_RUBRIC_Q19,
+  MATH_U3_L7_RUBRIC_Q20,
+  MATH_U3_LESSON_4,
+  MATH_U3_LESSON_5,
+  MATH_U3_LESSON_6,
+  MATH_U3_LESSON_7,
   UNIT3_MATH_EXAM_BANK,
   UNIT3_MATH_PACK,
   UNIT4_SOCIAL_EXAM_BANK,

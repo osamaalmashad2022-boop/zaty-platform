@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img" aria-label="النسب المثلثية للزاوية الحادة">
+  <title>النسب المثلثية للزاوية الحادة</title>
+  <desc>مثلث قائم يوضح المقابل والمجاور والوتر وتعريفات sin و cos و tan</desc>
+  <rect width="760" height="290" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="380" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">النسب المثلثية للزاوية الحادة <tspan direction="ltr" unicode-bidi="isolate">θ</tspan> في المثلث القائم</text>
+  <polygon points="75,232 335,232 75,86" fill="#E5F1EE" stroke="#006E5A" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="75,214 93,214 93,232" fill="none" stroke="#163A3A" stroke-width="2"/>
+  <path d="M 297,232 A 38,38 0 0,0 302,213" fill="none" stroke="#B91C3C" stroke-width="2.5"/>
+  <text x="281" y="222" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#B91C3C">θ</text>
+  <text x="62" y="78" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">B</text>
+  <text x="62" y="246" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">C</text>
+  <text x="350" y="246" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">A</text>
+  <text x="48" y="160" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C" transform="rotate(-90 48 160)">المقابل (<tspan direction="ltr" unicode-bidi="isolate">a</tspan>)</text>
+  <text x="205" y="256" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#006E5A">المجاور (<tspan direction="ltr" unicode-bidi="isolate">b</tspan>)</text>
+  <text x="220" y="144" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#163A3A" transform="rotate(29 220 144)">الوتر (<tspan direction="ltr" unicode-bidi="isolate">c</tspan>)</text>
+  <!-- Ratio cards -->
+  <rect x="392" y="58" width="340" height="60" rx="10" fill="#FFFFFF" stroke="#B91C3C" stroke-width="2"/>
+  <text x="562" y="95" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#163A3A"><tspan direction="ltr" unicode-bidi="isolate">sin θ = a / c</tspan>   =   المقابل ÷ الوتر</text>
+  <rect x="392" y="128" width="340" height="60" rx="10" fill="#FFFFFF" stroke="#006E5A" stroke-width="2"/>
+  <text x="562" y="165" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#163A3A"><tspan direction="ltr" unicode-bidi="isolate">cos θ = b / c</tspan>   =   المجاور ÷ الوتر</text>
+  <rect x="392" y="198" width="340" height="60" rx="10" fill="#FFFFFF" stroke="#009179" stroke-width="2"/>
+  <text x="562" y="235" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#163A3A"><tspan direction="ltr" unicode-bidi="isolate">tan θ = a / b</tspan>   =   المقابل ÷ المجاور</text>
+</svg>
