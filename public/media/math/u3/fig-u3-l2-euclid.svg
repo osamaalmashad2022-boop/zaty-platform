@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" role="img" aria-label="التشابه في المثلث القائم والعمود على الوتر">
+  <title>التشابه في المثلث القائم والعمود على الوتر</title>
+  <desc>مثلث ABC قائم عند B تمامًا والعمود BD على AC لحساب DC</desc>
+  <rect width="720" height="290" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="360" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">التشابه في المثلث القائم (<tspan direction="ltr" unicode-bidi="isolate">△ADB ~ △BDC ~ △ABC</tspan>)</text>
+  <polygon points="90,228 390,228 282,84" fill="#E5F1EE" stroke="#006E5A" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="282" y1="84" x2="282" y2="228" stroke="#B91C3C" stroke-width="3"/>
+  <polyline points="282,213 297,213 297,228" fill="none" stroke="#B91C3C" stroke-width="2"/>
+  <!-- Exact unit vectors at B(282,84): uA=(-0.8, 0.6), uC=(0.6, 0.8) -->
+  <polyline points="270,93 279,105 291,96" fill="none" stroke="#006E5A" stroke-width="2"/>
+  <text x="72" y="233" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">A</text>
+  <text x="399" y="233" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">C</text>
+  <text x="282" y="72" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">B</text>
+  <text x="282" y="250" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#B91C3C">D</text>
+  <text x="186" y="250" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">AD = 6.4</text>
+  <text x="338" y="250" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">DC = ?</text>
+  <text x="242" y="168" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">BD = 4.8</text>
+  <rect x="456" y="72" width="238" height="176" rx="12" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="575" y="102" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">نتيجة التشابه (إقليدس)</text>
+  <text x="575" y="138" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#163A3A">BD² = AD × DC</text>
+  <line x1="478" y1="156" x2="672" y2="156" stroke="#E2ECE9" stroke-width="1.5"/>
+  <text x="575" y="186" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" fill="#3B5A58">(4.8)² = 6.4 × DC</text>
+  <text x="575" y="218" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#B91C3C">DC = 3.6 cm</text>
+</svg>

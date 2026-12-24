@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-label="حالات تشابه مثلثين AA و SSS و SAS">
+  <title>حالات تشابه مثلثين AA و SSS و SAS</title>
+  <desc>ملخص مرئي للحالات الثلاث لتشابه المثلثات</desc>
+  <rect width="760" height="260" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="380" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">حالات تشابه مثلثين الثلاث (<tspan direction="ltr" unicode-bidi="isolate">AA · SSS · SAS</tspan>)</text>
+  <rect x="24" y="54" width="224" height="184" rx="12" fill="#FFFFFF" stroke="#006E5A" stroke-width="2"/>
+  <rect x="24" y="54" width="224" height="32" rx="12" fill="#006E5A"/>
+  <text x="136" y="76" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">زاويتان (<tspan direction="ltr" unicode-bidi="isolate">AA</tspan>)</text>
+  <polygon points="48,162 126,162 72,102" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.5"/>
+  <polygon points="152,162 214,162 171,114" fill="#E5F1EE" stroke="#009179" stroke-width="2.5"/>
+  <path d="M 65,162 A 17,17 0 0,0 59,149" fill="none" stroke="#B91C3C" stroke-width="2.5"/>
+  <path d="M 110,162 A 16,16 0 0,1 114,151" fill="none" stroke="#006E5A" stroke-width="2.5"/>
+  <path d="M 166,162 A 14,14 0 0,0 161,152" fill="none" stroke="#B91C3C" stroke-width="2.5"/>
+  <path d="M 200,162 A 14,14 0 0,1 204,152" fill="none" stroke="#006E5A" stroke-width="2.5"/>
+  <text x="136" y="196" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#163A3A">∠A = ∠D ,  ∠B = ∠E</text>
+  <text x="136" y="218" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" fill="#3B5A58">تطابق زاويتين يكفي للتشابه</text>
+  <rect x="268" y="54" width="224" height="184" rx="12" fill="#FFFFFF" stroke="#009179" stroke-width="2"/>
+  <rect x="268" y="54" width="224" height="32" rx="12" fill="#009179"/>
+  <text x="380" y="76" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">ثلاثة أضلاع (<tspan direction="ltr" unicode-bidi="isolate">SSS</tspan>)</text>
+  <polygon points="292,162 370,162 322,102" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.5"/>
+  <polygon points="398,162 460,162 422,114" fill="#E5F1EE" stroke="#009179" stroke-width="2.5"/>
+  <text x="331" y="177" text-anchor="middle" direction="ltr" font-size="11" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-weight="700" fill="#006E5A">2a</text>
+  <text x="298" y="130" text-anchor="middle" direction="ltr" font-size="11" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-weight="700" fill="#006E5A">2b</text>
+  <text x="357" y="130" text-anchor="middle" direction="ltr" font-size="11" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-weight="700" fill="#006E5A">2c</text>
+  <text x="429" y="177" text-anchor="middle" direction="ltr" font-size="11" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-weight="700" fill="#009179">a</text>
+  <text x="401" y="136" text-anchor="middle" direction="ltr" font-size="11" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-weight="700" fill="#009179">b</text>
+  <text x="451" y="136" text-anchor="middle" direction="ltr" font-size="11" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-weight="700" fill="#009179">c</text>
+  <text x="380" y="196" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#163A3A">AB/DE = BC/EF = AC/DF</text>
+  <text x="380" y="218" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" fill="#3B5A58">تناسب الأضلاع الثلاثة المتناظرة</text>
+  <rect x="512" y="54" width="224" height="184" rx="12" fill="#FFFFFF" stroke="#B91C3C" stroke-width="2"/>
+  <rect x="512" y="54" width="224" height="32" rx="12" fill="#B91C3C"/>
+  <text x="624" y="76" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">ضلعان وزاوية (<tspan direction="ltr" unicode-bidi="isolate">SAS</tspan>)</text>
+  <polygon points="536,162 614,162 560,104" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.5"/>
+  <polygon points="642,162 704,162 661,115" fill="#E5F1EE" stroke="#009179" stroke-width="2.5"/>
+  <path d="M 554,162 A 18,18 0 0,0 547,148" fill="none" stroke="#B91C3C" stroke-width="2.5"/>
+  <path d="M 656,162 A 14,14 0 0,0 651,151" fill="none" stroke="#B91C3C" stroke-width="2.5"/>
+  <text x="624" y="196" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#163A3A">∠A = ∠D ,  AB/DE = AC/DF</text>
+  <text x="624" y="218" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" fill="#3B5A58">شرط أساسي: الزاوية محصورة!</text>
+</svg>
