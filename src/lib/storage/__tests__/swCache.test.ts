@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v14';
+const PAGES_CACHE = 'zaty-pages-v15';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 interface MockCacheStore {
@@ -886,8 +886,8 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             headers: { 'Content-Type': 'text/html' },
           }),
         },
-        'zaty-pages-v15': {
-          '/lesson/future-rollback': new Response('future-v15', {
+        'zaty-pages-v16': {
+          '/lesson/future-rollback': new Response('future-v16', {
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
@@ -909,7 +909,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v10')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v11')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v12')).toBe(false);
-    expect(harness.storeMap.has('zaty-pages-v15')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v16')).toBe(false);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
 
     // Offline RSC fetch hits migrated v10 response (taking precedence over v9) instead of 503

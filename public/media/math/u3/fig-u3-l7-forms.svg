@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img" aria-label="صور معادلة الخط المستقيم ومسألة س٢٠">
+  <title>صور معادلة الخط المستقيم ومسألة س٢٠</title>
+  <desc>صورة الميل والمقطع وصورة الميل ونقطة والصورة القياسية ومثال مثلث ABC</desc>
+  <rect width="760" height="290" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="380" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">الصور الثلاث لمعادلة الخط المستقيم وتطبيقها (<tspan direction="ltr" unicode-bidi="isolate">ص ٨٦–٩٢</tspan>)</text>
+  <!-- 3 formula cards on right/left -->
+  <rect x="24" y="58" width="376" height="60" rx="10" fill="#FFFFFF" stroke="#006E5A" stroke-width="2"/>
+  <text x="212" y="82" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#006E5A">١. بدلالة الميل <tspan direction="ltr" unicode-bidi="isolate">m</tspan> والمقطع <tspan direction="ltr" unicode-bidi="isolate">y = b</tspan></text>
+  <text x="212" y="106" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#163A3A">y = mx + b</text>
+
+  <rect x="24" y="128" width="376" height="60" rx="10" fill="#FFFFFF" stroke="#009179" stroke-width="2"/>
+  <text x="212" y="152" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#009179">٢. بدلالة الميل <tspan direction="ltr" unicode-bidi="isolate">m</tspan> ونقطة <tspan direction="ltr" unicode-bidi="isolate">(x₁, y₁)</tspan></text>
+  <text x="212" y="176" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#163A3A">y - y₁ = m(x - x₁)</text>
+
+  <rect x="24" y="198" width="376" height="66" rx="10" fill="#FFFFFF" stroke="#B91C3C" stroke-width="2"/>
+  <text x="212" y="222" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#B91C3C">٣. الصورة القياسية (<tspan direction="ltr" unicode-bidi="isolate">A ≥ 0</tspan> أعداد صحيحة)</text>
+  <text x="212" y="246" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#163A3A">Ax + By = C   ⇒   m = -A/B , b = C/B</text>
+
+  <!-- Q20(1) visual -->
+  <rect x="424" y="58" width="312" height="206" rx="12" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="580" y="82" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#163A3A">س٢٠ ① (ص ٩٢): مساحة <tspan direction="ltr" unicode-bidi="isolate">△ABC = 12</tspan></text>
+  <line x1="452" y1="214" x2="708" y2="214" stroke="#163A3A" stroke-width="1.5"/>
+  <line x1="654" y1="234" x2="654" y2="94" stroke="#163A3A" stroke-width="1.5"/>
+  <line x1="456" y1="186" x2="704" y2="186" stroke="#009179" stroke-width="2" stroke-dasharray="4,3"/>
+  <polygon points="654,102 654,186 550,186" fill="#B91C3C" fill-opacity="0.16" stroke="#B91C3C" stroke-width="2.5"/>
+  <text x="664" y="108" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#163A3A">A(0, 8)</text>
+  <text x="664" y="202" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#009179">B(0, 2)</text>
+  <text x="536" y="203" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#B91C3C">C(-4, 2)</text>
+  <text x="480" y="178" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#009179">y = 2</text>
+  <text x="580" y="250" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">AC: y = (3/2)x + 8</text>
+</svg>
