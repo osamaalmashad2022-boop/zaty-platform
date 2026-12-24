@@ -1409,4 +1409,53 @@ describe('MathSimTiles React/SVG components & dispatch wiring', () => {
     const dot = v1x * v2x + v1y * v2y;
     expect(dot).toBeCloseTo(0, 6);
   });
+
+  it('preserves negative fractional slider min-offset precision and readout', () => {
+    render(
+      <QuadraticExplorerView
+        tileId="quad-neg-offset"
+        data={{
+          mode: 'quadraticExplorer',
+          prompt: 'اختبر خطوة الإزاحة السالبة.',
+          minH: -0.35,
+          maxH: 0.35,
+          stepH: 0.1,
+          initialH: -0.35,
+        }}
+      />,
+    );
+
+    const sliderH = screen.getByRole('slider', { name: /الإزاحة الأفقية/ });
+    const sliderCard = sliderH.closest('div')?.parentElement as HTMLElement;
+    expect(sliderCard).not.toBeNull();
+    expect(sliderCard.querySelector('span')?.textContent).toBe('-0.35');
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(-0.35, 0)');
+    fireEvent.click(screen.getByRole('button', { name: 'زيادة الإزاحة الأفقية (h)' }));
+    expect(sliderCard.querySelector('span')?.textContent).toBe('-0.25');
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(-0.25, 0)');
+    fireEvent.change(sliderH, { target: { value: '0.05' } });
+    expect(sliderCard.querySelector('span')?.textContent).toBe('0.05');
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(0.05, 0)');
+  });
+
+  it('places θ label left of vertex A at 70° so it does not cross the opposite leg', () => {
+    render(
+      <TrigRightTriangleView
+        tileId="trig-70"
+        data={{
+          mode: 'trigRightTriangle',
+          prompt: 'موضع تسمية الزاوية عند 70°.',
+          initialAngleDeg: 70,
+          initialAdjacent: 10,
+        }}
+      />,
+    );
+
+    const svg = screen.getByRole('img', { name: /مثلث قائم الزاوية/ });
+    const thetaLabel = Array.from(svg.querySelectorAll('text')).find((el) =>
+      el.textContent?.includes('θ=70°'),
+    );
+    expect(thetaLabel).toBeDefined();
+    expect(thetaLabel?.getAttribute('text-anchor')).toBe('end');
+  });
 });

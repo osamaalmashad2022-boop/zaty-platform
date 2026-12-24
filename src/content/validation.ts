@@ -834,7 +834,7 @@ export function validateDispersionLabData(
     if (!ch || typeof ch !== 'object') {
       errors.push(`${context}: targetChallenge must be an object`);
     } else {
-      validateTargetChallengeBase(errors, context, ch, 0.1);
+      validateTargetChallengeBase(errors, context, ch, 0.05);
       let hasExpected = false;
       if (ch.expectedMean !== undefined) {
         hasExpected = true;

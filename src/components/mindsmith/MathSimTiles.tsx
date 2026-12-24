@@ -63,9 +63,9 @@ function normalizeAsciiDigits(input: string): string {
     .replace(/،/g, ',');
 }
 
-function getStepPrecision(step: number): number {
-  if (!Number.isFinite(step) || step <= 0) return 0;
-  const str = step.toString().toLowerCase();
+function getDecimalPrecision(value: number): number {
+  if (!Number.isFinite(value) || value === 0) return 0;
+  const str = Math.abs(value).toString().toLowerCase();
   if (str.includes('e-')) {
     const [mantissa, expPart] = str.split('e-');
     const exp = Number.parseInt(expPart ?? '0', 10);
@@ -74,6 +74,11 @@ function getStepPrecision(step: number): number {
   }
   const dotIdx = str.indexOf('.');
   return dotIdx >= 0 ? Math.min(10, str.length - dotIdx - 1) : 0;
+}
+
+function getStepPrecision(step: number): number {
+  if (!Number.isFinite(step) || step <= 0) return 0;
+  return getDecimalPrecision(step);
 }
 
 function normalizeToStepPrecision(
@@ -85,7 +90,7 @@ function normalizeToStepPrecision(
   if (!Number.isFinite(value)) return value;
   const precision =
     min !== undefined && Number.isFinite(min)
-      ? Math.max(getStepPrecision(step), getStepPrecision(min))
+      ? Math.max(getStepPrecision(step), getDecimalPrecision(min))
       : getStepPrecision(step);
   let snapped = value;
   if (
@@ -113,7 +118,7 @@ function pickFractionalStep(values: Array<number | undefined>): number {
   let allHalfOrInt = true;
   for (const val of values) {
     if (val === undefined || !Number.isFinite(val)) continue;
-    const prec = getStepPrecision(val);
+    const prec = getDecimalPrecision(val);
     if (prec > maxPrec) maxPrec = prec;
     const scaled = Math.abs(val * 2);
     if (Math.abs(scaled - Math.round(scaled)) > 1e-9) {
@@ -223,7 +228,7 @@ function MathSlider({
           style={{ direction: 'ltr', unicodeBidi: 'isolate' }}
           className="rounded-md border border-[#E2ECE9] bg-white px-2.5 py-0.5 font-mono text-sm font-bold text-[#006E5A] tabular-nums"
         >
-          {formatNum(value, Math.max(getStepPrecision(step), getStepPrecision(min)))}
+          {formatNum(value, Math.max(getStepPrecision(step), getDecimalPrecision(min)))}
           {unit}
         </span>
       </div>
@@ -846,6 +851,7 @@ export function TrigRightTriangleView({
   const arcRadius = Math.max(0, Math.min(28, drawAdj * 0.35, drawOpp * 0.35));
   const arcEndX = xA + arcRadius * metrics.cos;
   const arcEndY = yA - arcRadius * metrics.sin;
+  const placeAngleLabelLeft = xA + arcRadius + 6 + 38 > xC;
 
   return (
     <section
@@ -978,9 +984,9 @@ export function TrigRightTriangleView({
             {formatNum(metrics.hypotenuse)}
           </text>
           <text
-            x={drawAdj < 40 ? xA - 8 : xA + arcRadius + 6}
+            x={placeAngleLabelLeft ? xA - 8 : xA + arcRadius + 6}
             y={yA - 6}
-            textAnchor={drawAdj < 40 ? 'end' : 'start'}
+            textAnchor={placeAngleLabelLeft ? 'end' : 'start'}
             fontSize="11"
             fontWeight="bold"
             fill="#006E5A"
