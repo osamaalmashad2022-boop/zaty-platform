@@ -35,7 +35,14 @@ function createSwHarness(options?: {
       store = {
         entries,
         match: async (k) => {
-          const hit = entries.get(toKey(k));
+          const rawKey = toKey(k);
+          let hit = entries.get(rawKey);
+          if (!hit && rawKey.startsWith(origin)) {
+            hit = entries.get(rawKey.slice(origin.length));
+          }
+          if (!hit && rawKey.startsWith('/')) {
+            hit = entries.get(`${origin}${rawKey}`);
+          }
           if (!hit) return undefined;
           return typeof hit === 'function' ? hit() : hit.clone();
         },
@@ -816,5 +823,229 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     );
     expect(offline503.response?.status).toBe(503);
     expect(await offline503.response?.text()).toContain('أنت بدون إنترنت حاليًا');
+  });
+
+  it('migrates compatible HTML and RSC entries from prior zaty-pages-v* caches on activate before deleting them', async () => {
+    const harness = createSwHarness({
+      onLine: false,
+      initialCaches: {
+        'ict-prep3-pages-v3': {
+          '/legacy-route': new Response('legacy-html', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+        'zaty-pages-v9': {
+          '/lesson/prep3-term1-science/sci-p3t1-u1-l2?_rsc=u1': new Response('rsc-from-v9', {
+            status: 200,
+            headers: { 'Content-Type': 'text/x-component' },
+          }),
+          '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('older-v9-html', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+        'zaty-pages-v10': {
+          '/lesson/prep3-term1-science/sci-p3t1-u1-l2?_rsc=u1': new Response('rsc-from-v10', {
+            status: 200,
+            headers: { 'Content-Type': 'text/x-component' },
+          }),
+          '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('v10-html', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+          '/lesson/prep3-term1-social/soc-p3t1-u3-l1': new Response('migrated-social-html', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+          '/lesson/prep3-term1-ict/ict-p3t1-u1-l1?_rsc=bad': new Response('<html>wrong</html>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+          '/lesson/prep3-term1-ict/ict-p3t1-u1-l2': new Response('partial', { status: 206 }),
+          '/api/grade': new Response('{"ok":true}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+          '/_next/static/chunks/app.js': new Response('js', {
+            status: 200,
+            headers: { 'Content-Type': 'application/javascript' },
+          }),
+          'https://other.example/lesson/evil': new Response('evil', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+        'zaty-pages-v12': {
+          '/lesson/future-rollback': new Response('future-v12', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+        [PAGES_CACHE]: {
+          '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('fresh-v11-html', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+      },
+    });
+
+    await harness.dispatchActivate();
+
+    // All obsolete caches are deleted after migration
+    expect(harness.storeMap.has('ict-prep3-pages-v3')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v9')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v10')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v12')).toBe(false);
+    expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
+
+    // Offline RSC fetch hits migrated v10 response (taking precedence over v9) instead of 503
+    const migratedRsc = await harness.dispatchFetch(
+      'https://zaty.example/lesson/prep3-term1-science/sci-p3t1-u1-l2?_rsc=u1',
+      { headers: { RSC: '1' } },
+    );
+    expect(migratedRsc.response?.status).toBe(200);
+    expect(await migratedRsc.response?.text()).toBe('rsc-from-v10');
+
+    // Existing v11 entry is never overwritten by older caches
+    const existingV11 = await harness.dispatchFetch(
+      'https://zaty.example/lesson/prep3-term1-science/sci-p3t1-u1-l1',
+      { mode: 'navigate' },
+    );
+    expect(existingV11.response?.status).toBe(200);
+    expect(await existingV11.response?.text()).toBe('fresh-v11-html');
+
+    // Migrated HTML page stays available offline
+    const migratedPage = await harness.dispatchFetch(
+      'https://zaty.example/lesson/prep3-term1-social/soc-p3t1-u3-l1',
+      { mode: 'navigate' },
+    );
+    expect(migratedPage.response?.status).toBe(200);
+    expect(await migratedPage.response?.text()).toBe('migrated-social-html');
+
+    // Unsafe/incompatible entries are excluded from migration
+    const pagesStore = harness.storeMap.get(PAGES_CACHE)!;
+    expect(pagesStore.entries.has('https://zaty.example/legacy-route')).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/prep3-term1-ict/ict-p3t1-u1-l1?_rsc=bad')).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/prep3-term1-ict/ict-p3t1-u1-l2')).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/api/grade')).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/_next/static/chunks/app.js')).toBe(false);
+    expect(pagesStore.entries.has('https://other.example/lesson/evil')).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/future-rollback')).toBe(false);
+  });
+
+  it('caps migrated pages cache entries at 160 while keeping the newest entries', async () => {
+    const oldEntries: Record<string, Response> = {};
+    for (let i = 1; i <= 180; i += 1) {
+      oldEntries[`/lesson/cap/item-${i}`] = new Response(`html-${i}`, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      });
+    }
+    const harness = createSwHarness({
+      initialCaches: {
+        'zaty-pages-v10': oldEntries,
+      },
+    });
+
+    await harness.dispatchActivate();
+
+    const pagesStore = harness.storeMap.get(PAGES_CACHE)!;
+    expect(harness.storeMap.has('zaty-pages-v10')).toBe(false);
+    expect(pagesStore.entries.size).toBe(160);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-180')).toBe(true);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-21')).toBe(true);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-20')).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-1')).toBe(false);
+  });
+
+  it('preserves a source cache when put() fails so a later activation retries, excludes RSC-header-only HTML, and keeps 200-only RSC writes', async () => {
+    const harness = createSwHarness({
+      onLine: false,
+      initialCaches: {
+        'zaty-pages-v9': {
+          '/lesson/from-v9': new Response('v9-ok', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+        'zaty-pages-v10': {
+          '/lesson/retry-me': new Response('v10-retry', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+        [PAGES_CACHE]: {},
+      },
+      fetchImpl: async () => new Response(null, { status: 204 }),
+    });
+
+    // Simulate quota error on first migration write for v10 entry
+    const targetStore = harness.storeMap.get(PAGES_CACHE)!;
+    const realPut = targetStore.put;
+    let shouldFailRetryMe = true;
+    targetStore.put = async (k, val) => {
+      const keyStr = typeof k === 'string' ? k : k.url;
+      if (shouldFailRetryMe && keyStr.includes('/lesson/retry-me')) {
+        throw new Error('QuotaExceededError');
+      }
+      return realPut(k, val);
+    };
+
+    // Add an RSC-header-only Request mapped to text/html in v9 (must be excluded)
+    const v9Store = harness.storeMap.get('zaty-pages-v9')!;
+    const realV9Keys = v9Store.keys;
+    const rscHeaderOnlyReq = new Request('https://zaty.example/lesson/rsc-header-html', {
+      headers: { RSC: '1' },
+    });
+    v9Store.entries.set(
+      rscHeaderOnlyReq.url,
+      new Response('<html>bad-rsc</html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+    v9Store.keys = async () => [
+      ...(await realV9Keys()).filter((item) => item.url !== rscHeaderOnlyReq.url),
+      rscHeaderOnlyReq as unknown as { url: string },
+    ];
+
+    await harness.dispatchActivate();
+
+    // v9 had no copy failure -> cleaned up, and RSC-header-only HTML was excluded
+    expect(harness.storeMap.has('zaty-pages-v9')).toBe(false);
+    expect(targetStore.entries.has('https://zaty.example/lesson/from-v9')).toBe(true);
+    expect(targetStore.entries.has('https://zaty.example/lesson/rsc-header-html')).toBe(false);
+    // v10 had a failed eligible copy -> preserved for retry
+    expect(harness.storeMap.has('zaty-pages-v10')).toBe(true);
+
+    // Retry activation after storage recovers -> migrates and cleans up v10
+    shouldFailRetryMe = false;
+    await harness.dispatchActivate();
+    expect(harness.storeMap.has('zaty-pages-v10')).toBe(false);
+    const migratedRetry = await harness.dispatchFetch('https://zaty.example/lesson/retry-me', {
+      mode: 'navigate',
+    });
+    expect(migratedRetry.response?.status).toBe(200);
+    expect(await migratedRetry.response?.text()).toBe('v10-retry');
+
+    // Verify default/RSC runtime writer ignores non-200 (204) responses while returning them online
+    const rscUrl = 'https://zaty.example/lesson/prep3-term1-science/sci-p3t1-u1-l1?_rsc=abc';
+    targetStore.entries.set(
+      rscUrl,
+      new Response('cached-200-rsc', {
+        status: 200,
+        headers: { 'Content-Type': 'text/x-component' },
+      }),
+    );
+    harness.navigatorObj.onLine = true;
+    const online204 = await harness.dispatchFetch(rscUrl, { headers: { RSC: '1' } });
+    expect(online204.response?.status).toBe(204);
+
+    harness.navigatorObj.onLine = false;
+    const offlineStill200 = await harness.dispatchFetch(rscUrl, { headers: { RSC: '1' } });
+    expect(offlineStill200.response?.status).toBe(200);
+    expect(await offlineStill200.response?.text()).toBe('cached-200-rsc');
   });
 });
