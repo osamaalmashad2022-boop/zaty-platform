@@ -341,22 +341,30 @@ function parsePagesCacheVersion(cacheName) {
 }
 
 async function migratePreviousPagesCache(allKeys) {
+  const failedSourceCaches = new Set();
   const currentVersion = parsePagesCacheVersion(PAGES_CACHE);
-  if (currentVersion === null || !Array.isArray(allKeys)) return;
+  if (currentVersion === null || !Array.isArray(allKeys)) return failedSourceCaches;
 
   const priorCaches = allKeys
     .map((name) => ({ name, version: parsePagesCacheVersion(name) }))
     .filter((item) => item.version !== null && item.version < currentVersion)
     .sort((a, b) => b.version - a.version);
 
-  if (priorCaches.length === 0) return;
+  if (priorCaches.length === 0) return failedSourceCaches;
 
-  const targetCache = await caches.open(PAGES_CACHE);
+  let targetCache;
+  try {
+    targetCache = await caches.open(PAGES_CACHE);
+  } catch {
+    for (const { name } of priorCaches) failedSourceCaches.add(name);
+    return failedSourceCaches;
+  }
   if (
     typeof targetCache.match !== 'function' ||
     typeof targetCache.put !== 'function'
   ) {
-    return;
+    for (const { name } of priorCaches) failedSourceCaches.add(name);
+    return failedSourceCaches;
   }
 
   let entryCount = 0;
@@ -377,10 +385,12 @@ async function migratePreviousPagesCache(allKeys) {
         typeof oldCache.keys !== 'function' ||
         typeof oldCache.match !== 'function'
       ) {
+        failedSourceCaches.add(name);
         continue;
       }
       const oldKeys = await oldCache.keys();
-      for (const entry of oldKeys) {
+      // Copy newest entries first (cache.keys() is oldest-first insertion order)
+      for (const entry of Array.from(oldKeys).reverse()) {
         if (entryCount >= MAX_PAGES_CACHE_ENTRIES) break;
         try {
           const rawUrl =
@@ -412,10 +422,15 @@ async function migratePreviousPagesCache(allKeys) {
             cached.headers && typeof cached.headers.get === 'function'
               ? (cached.headers.get('Content-Type') || '').toLowerCase()
               : '';
-          if (
-            parsed.searchParams.has('_rsc') &&
-            contentType.includes('text/html')
-          ) {
+          const isRscRequest =
+            parsed.searchParams.has('_rsc') ||
+            Boolean(
+              entry &&
+                entry.headers &&
+                typeof entry.headers.get === 'function' &&
+                entry.headers.get('RSC')
+            );
+          if (isRscRequest && contentType.includes('text/html')) {
             continue;
           }
 
@@ -427,13 +442,16 @@ async function migratePreviousPagesCache(allKeys) {
           await targetCache.put(putKey, cached);
           entryCount += 1;
         } catch {
-          // Skip corrupt entries so migration never blocks activation
+          // Keep the source cache so a later activation can retry failed eligible copies
+          failedSourceCaches.add(name);
         }
       }
     } catch {
-      // Ignore failures opening a prior cache and continue cleanup
+      failedSourceCaches.add(name);
     }
   }
+
+  return failedSourceCaches;
 }
 
 self.addEventListener('activate', (event) => {
@@ -441,10 +459,25 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then(async (keys) => {
-        await migratePreviousPagesCache(keys).catch(() => undefined);
+        let failedSourceCaches = new Set();
+        try {
+          failedSourceCaches = await migratePreviousPagesCache(keys);
+        } catch {
+          const currentVersion = parsePagesCacheVersion(PAGES_CACHE);
+          failedSourceCaches = new Set(
+            keys.filter((key) => {
+              const version = parsePagesCacheVersion(key);
+              return (
+                currentVersion !== null &&
+                version !== null &&
+                version < currentVersion
+              );
+            })
+          );
+        }
         await Promise.all(
           keys.map((key) => {
-            if (!allowed.has(key)) {
+            if (!allowed.has(key) && !failedSourceCaches.has(key)) {
               return caches.delete(key);
             }
             return Promise.resolve(false);
@@ -1115,7 +1148,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok) {
+        if (response.ok && response.status === 200) {
           const copy = response.clone();
           event.waitUntil(
             caches.open(PAGES_CACHE).then((cache) => cache.put(request, copy))
