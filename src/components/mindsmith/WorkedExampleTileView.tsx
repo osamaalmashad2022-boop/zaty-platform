@@ -91,7 +91,13 @@ export function WorkedExampleTileView({ data }: { data: WorkedExampleTileData })
                       style={{ direction: 'ltr', unicodeBidi: 'isolate' }}
                       className="rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] px-4 py-2.5 text-center text-[#163A3A] overflow-x-auto"
                     >
-                      <FormulaText text={step.formula} />
+                      <FormulaText
+                        text={
+                          step.formula.includes('$')
+                            ? step.formula
+                            : `$$${step.formula.trim()}$$`
+                        }
+                      />
                     </div>
                   )}
 

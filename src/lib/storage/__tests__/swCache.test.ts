@@ -902,6 +902,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v9')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v10')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v11')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v13')).toBe(false);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
 
     // Offline RSC fetch hits migrated v10 response (taking precedence over v9) instead of 503
@@ -979,6 +980,10 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
+          '/lesson/retry-rsc?_rsc=m1': new Response('v10-retry-rsc', {
+            status: 200,
+            headers: { 'Content-Type': 'text/x-component' },
+          }),
         },
         [PAGES_CACHE]: {},
       },
@@ -991,7 +996,10 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     let shouldFailRetryMe = true;
     targetStore.put = async (k, val) => {
       const keyStr = typeof k === 'string' ? k : k.url;
-      if (shouldFailRetryMe && keyStr.includes('/lesson/retry-me')) {
+      if (
+        shouldFailRetryMe &&
+        (keyStr.includes('/lesson/retry-me') || keyStr.includes('/lesson/retry-rsc'))
+      ) {
         throw new Error('QuotaExceededError');
       }
       return realPut(k, val);
@@ -1023,6 +1031,20 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(targetStore.entries.has('https://zaty.example/lesson/rsc-header-html')).toBe(false);
     // v10 had a failed eligible copy -> preserved for retry
     expect(harness.storeMap.has('zaty-pages-v10')).toBe(true);
+
+    // Immediately after failed activation (no second activate), retained v10 page & RSC remain readable offline
+    const retainedPage = await harness.dispatchFetch('https://zaty.example/lesson/retry-me', {
+      mode: 'navigate',
+    });
+    expect(retainedPage.response?.status).toBe(200);
+    expect(await retainedPage.response?.text()).toBe('v10-retry');
+
+    const retainedRsc = await harness.dispatchFetch(
+      'https://zaty.example/lesson/retry-rsc?_rsc=m1',
+      { headers: { RSC: '1' } },
+    );
+    expect(retainedRsc.response?.status).toBe(200);
+    expect(await retainedRsc.response?.text()).toBe('v10-retry-rsc');
 
     // Retry activation after storage recovers -> migrates and cleans up v10
     shouldFailRetryMe = false;

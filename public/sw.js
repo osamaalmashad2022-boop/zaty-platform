@@ -973,10 +973,66 @@ async function handleMediaRequest(request, url, event) {
   }
 }
 
-async function serveOfflineNavigationFallback(request, url) {
+async function matchPagesCacheWithFallback(
+  request,
+  pathname,
+  allowPathnameFallback,
+  isRscRequest = false
+) {
   const pagesCache = await caches.open(PAGES_CACHE);
-  const cachedPage =
-    (await pagesCache.match(request)) || (await pagesCache.match(url.pathname));
+  const directHit =
+    (await pagesCache.match(request)) ||
+    (allowPathnameFallback ? await pagesCache.match(pathname) : null);
+  if (directHit) return directHit;
+
+  const currentVersion = parsePagesCacheVersion(PAGES_CACHE);
+  if (currentVersion === null || typeof caches.keys !== 'function') {
+    return null;
+  }
+
+  let allKeys;
+  try {
+    allKeys = await caches.keys();
+  } catch {
+    return null;
+  }
+
+  const priorCaches = allKeys
+    .map((name) => ({ name, version: parsePagesCacheVersion(name) }))
+    .filter((item) => item.version !== null && item.version < currentVersion)
+    .sort((a, b) => b.version - a.version);
+
+  for (const { name } of priorCaches) {
+    try {
+      const oldCache = await caches.open(name);
+      if (typeof oldCache.match !== 'function') continue;
+      const candidate =
+        (await oldCache.match(request)) ||
+        (allowPathnameFallback ? await oldCache.match(pathname) : null);
+      if (!candidate || !candidate.ok || candidate.status !== 200) continue;
+      if (isRscRequest) {
+        const contentType =
+          candidate.headers && typeof candidate.headers.get === 'function'
+            ? (candidate.headers.get('Content-Type') || '').toLowerCase()
+            : '';
+        if (contentType.includes('text/html')) continue;
+      }
+      return candidate;
+    } catch {
+      // Skip unreadable retained cache and continue checking older caches
+    }
+  }
+
+  return null;
+}
+
+async function serveOfflineNavigationFallback(request, url) {
+  const cachedPage = await matchPagesCacheWithFallback(
+    request,
+    url.pathname,
+    true,
+    false
+  );
   if (cachedPage) return cachedPage;
   const shellCache = await caches.open(SHELL_CACHE);
   const cachedHome =
@@ -1135,14 +1191,15 @@ self.addEventListener('fetch', (event) => {
     typeof request.headers.get === 'function' &&
     request.headers.get('RSC')
   );
+  const isRscRequest = hasRscHeader || url.searchParams.has('_rsc');
   if (!isOnline) {
     event.respondWith(
-      caches.open(PAGES_CACHE).then(async (pagesCache) => {
-        const cached =
-          (await pagesCache.match(request)) ||
-          (!hasRscHeader ? await pagesCache.match(url.pathname) : null);
-        return cached || new Response('', { status: 503 });
-      })
+      matchPagesCacheWithFallback(
+        request,
+        url.pathname,
+        !hasRscHeader,
+        isRscRequest
+      ).then((cached) => cached || new Response('', { status: 503 }))
     );
     return;
   }
@@ -1159,10 +1216,12 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(async () => {
-        const pagesCache = await caches.open(PAGES_CACHE);
-        const cached =
-          (await pagesCache.match(request)) ||
-          (!hasRscHeader ? await pagesCache.match(url.pathname) : null);
+        const cached = await matchPagesCacheWithFallback(
+          request,
+          url.pathname,
+          !hasRscHeader,
+          isRscRequest
+        );
         return cached || new Response('', { status: 503 });
       })
   );

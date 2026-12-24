@@ -306,7 +306,7 @@ export const MATH_U1_LESSON_2: LessonPack = {
                 id: 'l2-ex5-s2',
                 label: 'الخطوة ٢: إيجاد قيمة $x$',
                 formula: '3x + 3 = 0 \\implies 3x = -3 \\implies x = -1',
-                justification: 'بما أن الطرف الأيسر $1$، فإن الأس يساوي صفرًا.',
+                justification: 'بما أن الطرف الأيمن $1$، فإن الأس يساوي صفرًا.',
               },
               {
                 id: 'l2-ex5-s3',
@@ -447,6 +447,7 @@ export const MATH_U1_LESSON_2: LessonPack = {
             modelAnswer:
               'من $9^y = 9^{2y-2}$ نجد $y = 2$ (البُعد الأول $= 81\\text{ سم}$)، ومن $2^{4x} = 2^{3x+2}$ نجد $x = 2$ (البُعد الثاني $= 256\\text{ سم}$)، إذن المحيط $= 2(81 + 256) = 674\\text{ سم}$.',
             localFormulaTokens: ['y=2', 'x=2', '81', '256', '674'],
+            localRequiredFormulaTokens: ['674'],
           },
         },
         {
@@ -473,6 +474,7 @@ export const MATH_U1_LESSON_2: LessonPack = {
             modelAnswer:
               '$2^{x+8} = (2^{-3})^x = 2^{-3x} \\implies x + 8 = -3x \\implies 4x = -8 \\implies x = -2$. (طول الضلع المشترك $= 2^6 = 64$).',
             localFormulaTokens: ['2^-3x', '4x=-8', 'x=-2'],
+            localRequiredFormulaTokens: ['x=-2'],
           },
         },
         {
@@ -567,8 +569,8 @@ export const MATH_U1_LESSON_2: LessonPack = {
             sourceTag: 'كتاب الوزارة ص ١٠ س٣',
             randomizeOptions: true,
             options: [
-              { id: 'a', text: '$-3$', isCorrect: false, feedback: 'عند التعويض بـ $-3$ يصبح الطرف الأيمن $3^3 = 27 \\neq 3$.' },
-              { id: 'b', text: '$-1$', isCorrect: true, feedback: 'ممتاز! الطرف الأيسر $3^1$، إذن $-x = 1$ ومنها $x = -1$.' },
+              { id: 'a', text: '$-3$', isCorrect: false, feedback: 'عند التعويض بـ $-3$ يصبح الطرف الأيسر $3^3 = 27 \\neq 3$.' },
+              { id: 'b', text: '$-1$', isCorrect: true, feedback: 'ممتاز! الطرف الأيمن $3^1$، إذن $-x = 1$ ومنها $x = -1$.' },
               { id: 'c', text: '$1$', isCorrect: false, feedback: 'انتبه لإشارة السالب: $3^{-1} = \\frac{1}{3}$ وليست $3$.' },
               { id: 'd', text: '$3$', isCorrect: false, feedback: 'عند التعويض بـ $3$ نحصل على $3^{-3} = \\frac{1}{27} \\neq 3$.' },
             ],

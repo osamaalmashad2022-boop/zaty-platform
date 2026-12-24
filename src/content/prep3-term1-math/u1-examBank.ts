@@ -270,11 +270,11 @@ export const UNIT1_MATH_EXAM_BANK: ExamQuestion[] = [
     question: 'إذا كان $\\frac{3^x \\times 27^x}{81^x} = 2^{-2x}$، فما قيمة $x$؟',
     options: [
       { id: 'a', text: '$1$', isCorrect: false, feedback: 'بالتعويض بـ $1$ نحصل على $1 = \\frac{1}{4}$ وهي عبارة خاطئة.' },
-      { id: 'b', text: '$0$', isCorrect: true, feedback: 'صحيح! الطرف الأيمن يُختصر إلى $\\frac{3^{4x}}{3^{4x}} = 1$، إذن $2^{-2x} = 1 \\implies x = 0$.' },
+      { id: 'b', text: '$0$', isCorrect: true, feedback: 'صحيح! الطرف الأيسر يُختصر إلى $\\frac{3^{4x}}{3^{4x}} = 1$، إذن $2^{-2x} = 1 \\implies x = 0$.' },
       { id: 'c', text: '$2$', isCorrect: false, feedback: 'بالتعويض بـ $2$ نحصل على $1 = 2^{-4}$ وهي عبارة خاطئة.' },
       { id: 'd', text: '$-1$', isCorrect: false, feedback: 'بالتعويض بـ $-1$ نحصل على $1 = 4$ وهي عبارة خاطئة.' },
     ],
-    explanation: 'نُبسّط الطرف الأيمن: $\\frac{3^x \\times 3^{3x}}{3^{4x}} = \\frac{3^{4x}}{3^{4x}} = 1$؛ إذن $2^{-2x} = 1 \\implies -2x = 0 \\implies x = 0$.',
+    explanation: 'نُبسّط الطرف الأيسر: $\\frac{3^x \\times 3^{3x}}{3^{4x}} = \\frac{3^{4x}}{3^{4x}} = 1$؛ إذن $2^{-2x} = 1 \\implies -2x = 0 \\implies x = 0$.',
   },
   {
     id: 'math-ex-u1-ev-03',
@@ -359,9 +359,9 @@ export const UNIT1_MATH_EXAM_BANK: ExamQuestion[] = [
     sourceTag: 'تقييم الوحدة ١ · ص ١٢ س١٢',
     question: 'إذا كان $3^{-2m+1} \\times 9^{2m} = \\frac{1}{27}$، فما قيمة $m$؟',
     options: [
-      { id: 'a', text: '$2$', isCorrect: false, feedback: 'بالتعويض بـ $2$ يصبح الطرف الأيمن $3^5 = 243 \\neq \\frac{1}{27}$.' },
-      { id: 'b', text: '$-1$', isCorrect: false, feedback: 'بالتعويض بـ $-1$ يصبح الطرف الأيمن $3^{-1} = \\frac{1}{3} \\neq \\frac{1}{27}$.' },
-      { id: 'c', text: '$1$', isCorrect: false, feedback: 'بالتعويض بـ $1$ يصبح الطرف الأيمن $3^3 = 27 \\neq \\frac{1}{27}$.' },
+      { id: 'a', text: '$2$', isCorrect: false, feedback: 'بالتعويض بـ $2$ يصبح الطرف الأيسر $3^5 = 243 \\neq \\frac{1}{27}$.' },
+      { id: 'b', text: '$-1$', isCorrect: false, feedback: 'بالتعويض بـ $-1$ يصبح الطرف الأيسر $3^{-1} = \\frac{1}{3} \\neq \\frac{1}{27}$.' },
+      { id: 'c', text: '$1$', isCorrect: false, feedback: 'بالتعويض بـ $1$ يصبح الطرف الأيسر $3^3 = 27 \\neq \\frac{1}{27}$.' },
       { id: 'd', text: '$-2$', isCorrect: true, feedback: 'ممتاز! $3^{2m+1} = 3^{-3} \\implies 2m + 1 = -3 \\implies 2m = -4 \\implies m = -2$.' },
     ],
     explanation: 'نكتب $9^{2m} = 3^{4m}$ و$\\frac{1}{27} = 3^{-3}$، فتصبح $3^{-2m+1+4m} = 3^{2m+1} = 3^{-3} \\implies 2m = -4 \\implies m = -2$.',

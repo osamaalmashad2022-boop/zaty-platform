@@ -15,7 +15,7 @@ export const MATH_U1_L1_RUBRIC_SIMPLIFY: QuestionRubric = {
     'تطبيق قوة حاصل الضرب وقوة القوة للحصول على $2x^4$ للمربع',
     'تطبيق قانون مساحة الدائرة $\\pi r^2$ للحصول على $9\\pi a^4b^2$',
   ],
-  acceptedFormulas: ['2x^4', '9\\pi a^4b^2', '9πa^4b^2', 'a^4b^2'],
+  acceptedFormulas: ['2x^4', '9\\pi a^4b^2', '9πa^4b^2'],
   commonMisconceptions: [
     'حساب مساحة المربع بتربيع القطر مباشرة $(2x^2)^2 = 4x^4$ ونسيان الضرب في $\\frac{1}{2}$',
     'جمع الأسس بدل ضربها أو نسيان تربيع المعامل العددي $3$ ليصبح $9$',
@@ -439,7 +439,7 @@ export const MATH_U1_LESSON_1: LessonPack = {
             questionId: 'math-q-u1-l1-simplify',
             modelAnswer:
               'مساحة المربع $= \\frac{1}{2}(2x^2)^2 = \\frac{1}{2}(4x^4) = 2x^4\\text{ سم}^2$، ومساحة الدائرة $= \\pi(3a^2b)^2 = 9\\pi a^4b^2\\text{ سم}^2$.',
-            localFormulaTokens: ['2x^4', 'a^4b^2'],
+            localFormulaTokens: ['2x^4', '9πa^4b^2'],
           },
         },
         {
@@ -466,6 +466,7 @@ export const MATH_U1_LESSON_1: LessonPack = {
             modelAnswer:
               '$a = (5^2)^{15} = 25^{15}$، و$b = (3^3)^{15} = 27^{15}$، و$c = (2^4)^{15} = 16^{15}$. وبما أن $16 < 25 < 27$ فإن الترتيب التصاعدي هو $c < a < b$.',
             localFormulaTokens: ['25^15', '27^15', '16^15', 'c<a<b'],
+            localRequiredFormulaTokens: ['c<a<b'],
           },
         },
         {

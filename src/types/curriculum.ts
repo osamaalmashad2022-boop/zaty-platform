@@ -304,6 +304,7 @@ export interface ShortAnswerTileData {
   modelAnswer?: string;
   localKeywords?: string[];
   localFormulaTokens?: string[];
+  localRequiredFormulaTokens?: string[];
 }
 
 export interface ReflectionRecallTileData {

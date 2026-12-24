@@ -965,6 +965,51 @@ describe('POST /api/grade & grading subsystem', () => {
     });
     expect(explicitScience.status).toBe('correct');
     expect(explicitScience.score).toBe(1);
+
+    // Required final-result tokens cap status at partial when missing despite >= 65% intermediate ratio
+    const flowerbedWrongPerimeter = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'y=2 و x=2 والأبعاد 81 و256 والمحيط 337 سم',
+      localFormulaTokens: ['y=2', 'x=2', '81', '256', '674'],
+      localRequiredFormulaTokens: ['674'],
+    });
+    expect(flowerbedWrongPerimeter.status).toBe('partial');
+    expect(flowerbedWrongPerimeter.score).toBe(0.5);
+
+    const polygonsWrongSign = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: '2^-3x ومنها 4x=-8 إذن x=2',
+      localFormulaTokens: ['2^-3x', '4x=-8', 'x=-2'],
+      localRequiredFormulaTokens: ['x=-2'],
+    });
+    expect(polygonsWrongSign.status).toBe('partial');
+    expect(polygonsWrongSign.score).toBe(0.5);
+
+    const compareWrongOrder = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'a=25^15 و b=27^15 و c=16^15 إذن b<a<c',
+      localFormulaTokens: ['25^15', '27^15', '16^15', 'c<a<b'],
+      localRequiredFormulaTokens: ['c<a<b'],
+    });
+    expect(compareWrongOrder.status).toBe('partial');
+    expect(compareWrongOrder.score).toBe(0.5);
+
+    const compareAllCorrect = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'a=25^15 و b=27^15 و c=16^15 إذن c<a<b',
+      localFormulaTokens: ['25^15', '27^15', '16^15', 'c<a<b'],
+      localRequiredFormulaTokens: ['c<a<b'],
+    });
+    expect(compareAllCorrect.status).toBe('correct');
+    expect(compareAllCorrect.score).toBe(1);
+
+    const circleIncomplete = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'المربع 2x^4 والدائرة a^4b^2',
+      localFormulaTokens: ['2x^4', '9πa^4b^2'],
+    });
+    expect(circleIncomplete.status).toBe('partial');
+    expect(circleIncomplete.score).toBe(0.5);
   });
 
   it('builds subject-aware system prompts for math, social, ict, science, and fallback courseIds', async () => {

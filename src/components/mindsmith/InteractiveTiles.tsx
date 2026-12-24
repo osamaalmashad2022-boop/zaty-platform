@@ -745,6 +745,7 @@ export function ShortAnswerTileView({
       answer: trimmed,
       localKeywords: data.localKeywords,
       localFormulaTokens: data.localFormulaTokens,
+      localRequiredFormulaTokens: data.localRequiredFormulaTokens,
       modelAnswer: data.modelAnswer,
     });
     setGradeResult(localResult);
