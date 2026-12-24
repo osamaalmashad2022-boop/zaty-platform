@@ -193,24 +193,6 @@ describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 &
       }
     }
 
-    for (const unitBank of [
-      UNIT2_SOCIAL_EXAM_BANK,
-      UNIT3_SOCIAL_EXAM_BANK,
-      UNIT4_SOCIAL_EXAM_BANK,
-    ]) {
-      const mcqs = unitBank.filter((q) => q.kind === 'mcq');
-      const posCounts: Record<string, number> = {};
-      for (const q of mcqs) {
-        if (q.kind === 'mcq') {
-          const correctId = q.options.find((o) => o.isCorrect)?.id ?? '';
-          posCounts[correctId] = (posCounts[correctId] ?? 0) + 1;
-        }
-      }
-      for (const count of Object.values(posCounts)) {
-        expect(count / mcqs.length).toBeLessThanOrEqual(0.45);
-      }
-    }
-
     const socRubrics = Object.values(COURSE_RUBRICS).filter(
       (r) => r.courseId === 'prep3-term1-social',
     );

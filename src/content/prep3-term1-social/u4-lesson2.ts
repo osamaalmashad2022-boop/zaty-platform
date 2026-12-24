@@ -184,6 +184,15 @@ export const SOCIAL_U4_LESSON_2: LessonPack = {
           },
         },
         {
+          id: 'soc-t-u4-l2-s4-const',
+          type: 'richText',
+          data: {
+            heading: 'خطبة محمد فريد عن الدستور',
+            variant: 'callout',
+            body: 'دعا **محمد فريد** في خطبته عن الدستور إلى وضع دستور للبلاد بعد الجلاء مباشرةً؛ لأنه يضع **سلطة التشريع والرقابة المالية في يد نواب الأمة**، ويُحقّق مبدأ حق الشعوب في حكم نفسها بنفسها.',
+          },
+        },
+        {
           id: 'soc-t-u4-l2-s4-sort',
           type: 'sortingBuckets',
           trackProgress: true,
