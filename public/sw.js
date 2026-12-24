@@ -12,6 +12,8 @@ const MEDIA_CACHE = 'zaty-media-v4';
 
 const MAX_MEDIA_CACHE_ENTRIES = 240;
 const MAX_MEDIA_CACHE_BYTES = 450 * 1024 * 1024;
+const MAX_PAGES_CACHE_ENTRIES = 160;
+const PAGES_CACHE_PREFIX_RE = /^zaty-pages-v(\d+)$/;
 
 const PRECACHE_URLS = [
   '/',
@@ -331,19 +333,124 @@ self.addEventListener('install', (event) => {
   );
 });
 
+function parsePagesCacheVersion(cacheName) {
+  const match = PAGES_CACHE_PREFIX_RE.exec(String(cacheName || ''));
+  if (!match) return null;
+  const version = Number.parseInt(match[1], 10);
+  return Number.isFinite(version) ? version : null;
+}
+
+async function migratePreviousPagesCache(allKeys) {
+  const currentVersion = parsePagesCacheVersion(PAGES_CACHE);
+  if (currentVersion === null || !Array.isArray(allKeys)) return;
+
+  const priorCaches = allKeys
+    .map((name) => ({ name, version: parsePagesCacheVersion(name) }))
+    .filter((item) => item.version !== null && item.version < currentVersion)
+    .sort((a, b) => b.version - a.version);
+
+  if (priorCaches.length === 0) return;
+
+  const targetCache = await caches.open(PAGES_CACHE);
+  if (
+    typeof targetCache.match !== 'function' ||
+    typeof targetCache.put !== 'function'
+  ) {
+    return;
+  }
+
+  let entryCount = 0;
+  if (typeof targetCache.keys === 'function') {
+    try {
+      const existingKeys = await targetCache.keys();
+      entryCount = Array.isArray(existingKeys) ? existingKeys.length : 0;
+    } catch {
+      entryCount = 0;
+    }
+  }
+
+  for (const { name } of priorCaches) {
+    if (entryCount >= MAX_PAGES_CACHE_ENTRIES) break;
+    try {
+      const oldCache = await caches.open(name);
+      if (
+        typeof oldCache.keys !== 'function' ||
+        typeof oldCache.match !== 'function'
+      ) {
+        continue;
+      }
+      const oldKeys = await oldCache.keys();
+      for (const entry of oldKeys) {
+        if (entryCount >= MAX_PAGES_CACHE_ENTRIES) break;
+        try {
+          const rawUrl =
+            typeof entry === 'string'
+              ? entry
+              : entry && entry.url
+                ? entry.url
+                : '';
+          if (!rawUrl) continue;
+
+          const parsed = new URL(rawUrl, self.location.origin);
+          if (
+            (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+            parsed.origin !== self.location.origin ||
+            parsed.pathname === '/api' ||
+            parsed.pathname.startsWith('/api/') ||
+            isStaticAsset(parsed.pathname)
+          ) {
+            continue;
+          }
+
+          const already = await targetCache.match(entry);
+          if (already) continue;
+
+          const cached = await oldCache.match(entry);
+          if (!cached || !cached.ok || cached.status !== 200) continue;
+
+          const contentType =
+            cached.headers && typeof cached.headers.get === 'function'
+              ? (cached.headers.get('Content-Type') || '').toLowerCase()
+              : '';
+          if (
+            parsed.searchParams.has('_rsc') &&
+            contentType.includes('text/html')
+          ) {
+            continue;
+          }
+
+          const putKey =
+            typeof entry === 'string' ||
+            (typeof Request === 'function' && entry instanceof Request)
+              ? entry
+              : rawUrl;
+          await targetCache.put(putKey, cached);
+          entryCount += 1;
+        } catch {
+          // Skip corrupt entries so migration never blocks activation
+        }
+      }
+    } catch {
+      // Ignore failures opening a prior cache and continue cleanup
+    }
+  }
+}
+
 self.addEventListener('activate', (event) => {
   const allowed = new Set([SHELL_CACHE, PAGES_CACHE, MEDIA_CACHE]);
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (!allowed.has(key)) {
-            return caches.delete(key);
-          }
-          return Promise.resolve(false);
-        })
-      )
-    )
+    caches.keys()
+      .then(async (keys) => {
+        await migratePreviousPagesCache(keys).catch(() => undefined);
+        await Promise.all(
+          keys.map((key) => {
+            if (!allowed.has(key)) {
+              return caches.delete(key);
+            }
+            return Promise.resolve(false);
+          })
+        );
+      })
       .then(() => ensureAllowedMediaOriginsLoaded())
       .then(() => caches.open(MEDIA_CACHE).then((c) => ensureMediaAccessOrderSeeded(c)).catch(() => undefined))
       .then(() => self.clients.claim())
@@ -925,7 +1032,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && response.status === 200) {
             const copy = response.clone();
             event.waitUntil(
               caches.open(PAGES_CACHE).then((cache) => cache.put(request, copy))
