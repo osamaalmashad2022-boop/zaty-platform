@@ -40,8 +40,7 @@ export function normalizeArabicText(raw: string): string {
   return out.replace(/\s+/g, ' ').trim();
 }
 
-export function normalizeChemicalToken(raw: string): string {
-  if (typeof raw !== 'string') return '';
+function mapSubscriptsAndDigits(raw: string): string {
   let mapped = '';
   for (let i = 0; i < raw.length; i += 1) {
     const ch = raw[i];
@@ -50,7 +49,12 @@ export function normalizeChemicalToken(raw: string): string {
 
   return mapped
     .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
-    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0))
+    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0));
+}
+
+export function normalizeChemicalToken(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  return mapSubscriptsAndDigits(raw)
     .replace(/\((?:s|l|g|aq|v)\)/gi, '')
     .replace(/(?:-->|->|⟶|→|=>|=)/g, '->')
     .replace(/[↑↓Δ▲]/g, '')
@@ -58,7 +62,18 @@ export function normalizeChemicalToken(raw: string): string {
     .toLowerCase();
 }
 
+export function normalizeMathToken(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  return mapSubscriptsAndDigits(raw)
+    .replace(/−/g, '-')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
 export interface LocalEvaluationInput {
+  courseId?: string;
   answer: string;
   localKeywords?: string[];
   localFormulaTokens?: string[];
@@ -68,8 +83,12 @@ export interface LocalEvaluationInput {
 export function evaluateShortAnswerLocally(
   input: LocalEvaluationInput,
 ): GradeResponse {
+  const normalizeToken =
+    input.courseId === 'prep3-term1-math'
+      ? normalizeMathToken
+      : normalizeChemicalToken;
   const normalizedAnswer = normalizeArabicText(input.answer);
-  const normalizedFormulaAnswer = normalizeChemicalToken(input.answer);
+  const normalizedFormulaAnswer = normalizeToken(input.answer);
 
   const keywords = (input.localKeywords ?? [])
     .map((k) => k.trim())
@@ -92,7 +111,7 @@ export function evaluateShortAnswerLocally(
   }
 
   for (const token of formulaTokens) {
-    const normToken = normalizeChemicalToken(token);
+    const normToken = normalizeToken(token);
     if (!normToken) continue;
     if (normalizedFormulaAnswer.includes(normToken)) {
       matchedConcepts.push(token);

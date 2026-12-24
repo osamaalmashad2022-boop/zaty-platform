@@ -741,6 +741,7 @@ export function ShortAnswerTileView({
 
   const runLocalFallback = (trimmed: string, notice?: string) => {
     const localResult = evaluateShortAnswerLocally({
+      courseId,
       answer: trimmed,
       localKeywords: data.localKeywords,
       localFormulaTokens: data.localFormulaTokens,
