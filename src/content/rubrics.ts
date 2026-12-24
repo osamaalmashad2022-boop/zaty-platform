@@ -63,6 +63,26 @@ import {
   MATH_U1_L2_RUBRIC_FLOWERBED,
   MATH_U1_L2_RUBRIC_POLYGONS,
 } from './prep3-term1-math/u1-lesson2';
+import {
+  MATH_U2_L1_RUBRIC_Q12,
+  MATH_U2_L1_RUBRIC_Q13,
+} from './prep3-term1-math/u2-lesson1';
+import {
+  MATH_U2_L2_RUBRIC_Q12,
+  MATH_U2_L2_RUBRIC_Q13,
+} from './prep3-term1-math/u2-lesson2';
+import {
+  MATH_U2_L3_RUBRIC_Q15,
+  MATH_U2_L3_RUBRIC_Q17,
+} from './prep3-term1-math/u2-lesson3';
+import {
+  MATH_U2_L4_RUBRIC_Q10,
+  MATH_U2_L4_RUBRIC_Q11,
+} from './prep3-term1-math/u2-lesson4';
+import {
+  MATH_U2_L5_RUBRIC_Q15,
+  MATH_U2_L5_RUBRIC_Q16,
+} from './prep3-term1-math/u2-lesson5';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -677,4 +697,14 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [MATH_U1_L1_RUBRIC_COMPARE.questionId]: MATH_U1_L1_RUBRIC_COMPARE,
   [MATH_U1_L2_RUBRIC_FLOWERBED.questionId]: MATH_U1_L2_RUBRIC_FLOWERBED,
   [MATH_U1_L2_RUBRIC_POLYGONS.questionId]: MATH_U1_L2_RUBRIC_POLYGONS,
+  [MATH_U2_L1_RUBRIC_Q12.questionId]: MATH_U2_L1_RUBRIC_Q12,
+  [MATH_U2_L1_RUBRIC_Q13.questionId]: MATH_U2_L1_RUBRIC_Q13,
+  [MATH_U2_L2_RUBRIC_Q12.questionId]: MATH_U2_L2_RUBRIC_Q12,
+  [MATH_U2_L2_RUBRIC_Q13.questionId]: MATH_U2_L2_RUBRIC_Q13,
+  [MATH_U2_L3_RUBRIC_Q15.questionId]: MATH_U2_L3_RUBRIC_Q15,
+  [MATH_U2_L3_RUBRIC_Q17.questionId]: MATH_U2_L3_RUBRIC_Q17,
+  [MATH_U2_L4_RUBRIC_Q10.questionId]: MATH_U2_L4_RUBRIC_Q10,
+  [MATH_U2_L4_RUBRIC_Q11.questionId]: MATH_U2_L4_RUBRIC_Q11,
+  [MATH_U2_L5_RUBRIC_Q15.questionId]: MATH_U2_L5_RUBRIC_Q15,
+  [MATH_U2_L5_RUBRIC_Q16.questionId]: MATH_U2_L5_RUBRIC_Q16,
 };
