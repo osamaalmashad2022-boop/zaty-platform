@@ -71,6 +71,7 @@ export const VALID_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set([
   'listBlock',
   'imageBlock',
   'codeView',
+  'workedExample',
   'processStepper',
   'tableBlock',
   'accordionBlock',
@@ -85,6 +86,15 @@ export const VALID_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set([
   'interactiveSim',
   'quiz',
 ]);
+
+export const NON_TRACKABLE_DISPLAY_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set([
+  'codeView',
+  'workedExample',
+]);
+
+export const TRACKABLE_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set(
+  Array.from(VALID_BLOCK_TYPES).filter((t) => !NON_TRACKABLE_DISPLAY_BLOCK_TYPES.has(t)),
+);
 
 export function canonicalCourseId(courseId?: string | null): string {
   const trimmed = typeof courseId === 'string' ? courseId.trim() : '';
@@ -553,7 +563,7 @@ export function deriveWeakSpots(frictionEvents: FrictionEvent[]): FrictionSummar
 }
 
 export function isTrackedTile(tile: LessonTile): boolean {
-  if (tile.type === 'codeView') return false;
+  if (NON_TRACKABLE_DISPLAY_BLOCK_TYPES.has(tile.type)) return false;
   if (!isValidLessonTile(tile)) return false;
   if (tile.trackProgress === false) return false;
   if (tile.trackProgress === true) return true;
@@ -1968,7 +1978,7 @@ function sanitizePayloadJsonForEvent(type: LearningEventType, value: unknown): s
       if (Object.hasOwn(obj, 'blockType') && obj.blockType !== undefined) {
         if (
           typeof obj.blockType !== 'string' ||
-          !VALID_BLOCK_TYPES.has(obj.blockType as BlockType | 'quiz')
+          !TRACKABLE_BLOCK_TYPES.has(obj.blockType as BlockType | 'quiz')
         ) {
           return null;
         }
@@ -2172,7 +2182,7 @@ export async function importProgressBackup(
       }
       if (
         typeof fe.blockType !== 'string' ||
-        !VALID_BLOCK_TYPES.has(fe.blockType as BlockType | 'quiz')
+        !TRACKABLE_BLOCK_TYPES.has(fe.blockType as BlockType | 'quiz')
       ) {
         continue;
       }

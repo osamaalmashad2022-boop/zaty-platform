@@ -19,8 +19,10 @@ import {
   checkGradeRateLimit,
   evaluateShortAnswerLocally,
   getQuestionRubricById,
+  gradeWithProviders,
   normalizeArabicText,
   normalizeChemicalToken,
+  normalizeMathToken,
   parseAndClampProviderOutput,
 } from '@/lib/grading';
 import { COURSE_RUBRICS } from '@/content/rubrics';
@@ -809,6 +811,221 @@ describe('POST /api/grade & grading subsystem', () => {
     } finally {
       vi.doUnmock('cloudflare:workers');
       vi.resetModules();
+    }
+  });
+
+  it('normalizes math tokens without stripping state-like parens or converting = to ->, while keeping Science default unchanged', () => {
+    expect(normalizeMathToken('f(x) = x² - 4; m₁*m₂ = -1; P(s)')).toBe(
+      'f(x)=x^2-4;m1*m2=-1;p(s)',
+    );
+    expect(normalizeMathToken('x¹² + a⁻³')).toBe('x^12+a^-3');
+    expect(normalizeMathToken('2³')).toBe('2^3');
+    expect(normalizeMathToken('٢^٣=٨')).toBe('2^3=8');
+    expect(normalizeMathToken('m₁ × m₂ = −1 و ۶ ÷ ۲ = ۳')).toBe(
+      'm1*m2=-1و6/2=3',
+    );
+    expect(normalizeMathToken('P(l) + P(g) + P(aq) + P(v)')).toBe(
+      'p(l)+p(g)+p(aq)+p(v)',
+    );
+
+    const mathExact = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'f(x)=0 و P(s)',
+      localFormulaTokens: ['f(x)=0', 'P(s)'],
+    });
+    expect(mathExact.status).toBe('correct');
+    expect(mathExact.score).toBe(1);
+
+    const mathMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'f(x)->0 و P',
+      localFormulaTokens: ['f(x)=0', 'P(s)'],
+    });
+    expect(mathMismatch.status).toBe('incorrect');
+    expect(mathMismatch.score).toBe(0);
+
+    const mathSuperscriptMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x² - 4 = 0',
+      localFormulaTokens: ['x^2-4=0'],
+    });
+    expect(mathSuperscriptMatch.status).toBe('correct');
+    expect(mathSuperscriptMatch.score).toBe(1);
+
+    const mathSubscriptMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x₂ - 4 = 0',
+      localFormulaTokens: ['x^2-4=0'],
+    });
+    expect(mathSubscriptMismatch.status).toBe('incorrect');
+    expect(mathSubscriptMismatch.score).toBe(0);
+
+    const mathExponentBoundaryMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'f(x)=x²⁰',
+      localFormulaTokens: ['f(x)=x^2'],
+    });
+    expect(mathExponentBoundaryMismatch.status).toBe('incorrect');
+    expect(mathExponentBoundaryMismatch.score).toBe(0);
+
+    const mathDigitBoundaryMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x=25',
+      localFormulaTokens: ['x=2'],
+    });
+    expect(mathDigitBoundaryMismatch.status).toBe('incorrect');
+    expect(mathDigitBoundaryMismatch.score).toBe(0);
+
+    const mathDecimalBoundaryMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x=2.5',
+      localFormulaTokens: ['x=2'],
+    });
+    expect(mathDecimalBoundaryMismatch.status).toBe('incorrect');
+    expect(mathDecimalBoundaryMismatch.score).toBe(0);
+
+    const mathArabicContextMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'الحل هو f(x)=x² عند الصفر',
+      localFormulaTokens: ['f(x)=x^2'],
+    });
+    expect(mathArabicContextMatch.status).toBe('correct');
+    expect(mathArabicContextMatch.score).toBe(1);
+
+    const mathSemicolonMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x^2=4;m1*m2=-1',
+      localFormulaTokens: ['x^2=4', 'm1*m2=-1'],
+    });
+    expect(mathSemicolonMatch.status).toBe('correct');
+    expect(mathSemicolonMatch.score).toBe(1);
+
+    const mathLaterValidMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'ليس f(x)=x²⁰ بل f(x)=x²',
+      localFormulaTokens: ['f(x)=x^2'],
+    });
+    expect(mathLaterValidMatch.status).toBe('correct');
+    expect(mathLaterValidMatch.score).toBe(1);
+
+    const mathArabicDecimalSeparatorMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x=2٫5',
+      localFormulaTokens: ['x=2'],
+    });
+    expect(mathArabicDecimalSeparatorMismatch.status).toBe('incorrect');
+    expect(mathArabicDecimalSeparatorMismatch.score).toBe(0);
+
+    const mathUnaryMinusAfterDigitMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'a=1-2',
+      localFormulaTokens: ['-2'],
+    });
+    expect(mathUnaryMinusAfterDigitMismatch.status).toBe('incorrect');
+    expect(mathUnaryMinusAfterDigitMismatch.score).toBe(0);
+
+    const mathUnaryMinusStandaloneMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'a=-2 و (-3)',
+      localFormulaTokens: ['-2', '-3'],
+    });
+    expect(mathUnaryMinusStandaloneMatch.status).toBe('correct');
+    expect(mathUnaryMinusStandaloneMatch.score).toBe(1);
+
+    for (const attached of ['x=2/3', 'x=2-3', 'x=2+1', 'x=2*3', 'x=2(x+1)']) {
+      const res = evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-math',
+        answer: attached,
+        localFormulaTokens: ['x=2'],
+      });
+      expect(res.status, `Expected ${attached} not to match x=2`).toBe('incorrect');
+      expect(res.score).toBe(0);
+    }
+
+    const mathEdge = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'm₁×m₂ = −1 و x^2 - 4 = 0 و ٢^٣=٨',
+      localFormulaTokens: ['m1*m2=-1', 'x^2-4=0', '2^3=8'],
+    });
+    expect(mathEdge.status).toBe('correct');
+    expect(mathEdge.score).toBe(1);
+
+    // Legacy omitted courseId and explicit science courseId keep normalizeChemicalToken
+    const legacyChem = evaluateShortAnswerLocally({
+      answer: '2Mg(s) + O₂(g) → 2MgO(s)',
+      localFormulaTokens: ['2Mg+O2->2MgO'],
+    });
+    expect(legacyChem.status).toBe('correct');
+    expect(legacyChem.score).toBe(1);
+
+    const explicitScience = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-science',
+      answer: '2Mg(s) + O₂(g) = 2MgO(s)',
+      localFormulaTokens: ['2Mg+O2->2MgO'],
+    });
+    expect(explicitScience.status).toBe('correct');
+    expect(explicitScience.score).toBe(1);
+  });
+
+  it('builds subject-aware system prompts for math, social, ict, science, and fallback courseIds', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+    const capturedSystemPrompts: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as { system_instruction?: string };
+        capturedSystemPrompts.push(body.system_instruction ?? '');
+        return new Response(
+          JSON.stringify({
+            steps: [
+              {
+                type: 'model_output',
+                content: [
+                  {
+                    type: 'text',
+                    text: JSON.stringify({
+                      status: 'correct',
+                      score: 1,
+                      feedback: 'إجابة ممتازة يا متعلم!',
+                      matchedConcepts: [],
+                      missingConcepts: [],
+                    }),
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+
+    const baseRubric = COURSE_RUBRICS['sci-q-l1-s2-hgo'];
+    const cases = [
+      { courseId: 'prep3-term1-math', expected: 'الرياضيات', excluded: 'العلوم' },
+      {
+        courseId: 'prep3-term1-social',
+        expected: 'الدراسات الاجتماعية',
+        excluded: 'العلوم',
+      },
+      {
+        courseId: 'prep3-term1-ict',
+        expected: 'الكمبيوتر وتكنولوجيا المعلومات',
+        excluded: 'العلوم',
+      },
+      { courseId: 'prep3-term1-science', expected: 'العلوم', excluded: null },
+      { courseId: 'prep3-term1-unknown', expected: 'العلوم', excluded: null },
+    ];
+
+    for (let i = 0; i < cases.length; i += 1) {
+      const c = cases[i];
+      await gradeWithProviders({ ...baseRubric, courseId: c.courseId }, 'إجابة تجريبية');
+      const prompt = capturedSystemPrompts[i] ?? '';
+      expect(prompt).toContain(c.expected);
+      if (c.excluded) {
+        expect(prompt).not.toContain(c.excluded);
+      }
     }
   });
 });

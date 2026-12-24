@@ -326,6 +326,22 @@ export interface CodeViewTileData {
   runnable?: boolean;
 }
 
+export interface WorkedExampleStep {
+  id: string;
+  label: string;          // e.g. 'الخطوة ١: طبّق قانون قوة القوة'
+  formula?: string;       // KaTeX-ready string e.g. '$(2^3)^4 = 2^{3 \\times 4} = 2^{12}$'
+  justification: string;  // Arabic reasoning supporting the step
+}
+
+export interface WorkedExampleTileData {
+  title?: string;
+  problem: string;        // FormulaText-enabled statement
+  given?: string[];
+  steps: [WorkedExampleStep, ...WorkedExampleStep[]];
+  finalAnswer: string;
+  checkNote?: string;
+}
+
 export type FlowchartShape = 'oval' | 'parallelogram' | 'rectangle' | 'diamond';
 
 export interface OrderFlowItem {
@@ -495,10 +511,112 @@ export interface InteractiveGansArenaData {
   completionNote?: string;
 }
 
+export interface InteractiveQuadraticExplorerData {
+  mode: 'quadraticExplorer';
+  title?: string;
+  prompt: string;
+  initialA?: number;
+  initialH?: number;
+  initialK?: number;
+  minA?: number;
+  maxA?: number;
+  stepA?: number;
+  minH?: number;
+  maxH?: number;
+  stepH?: number;
+  minK?: number;
+  maxK?: number;
+  stepK?: number;
+  targetChallenge?: {
+    prompt: string;
+    expectedA?: number;
+    expectedH?: number;
+    expectedK?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
+export interface InteractiveTrigTriangleData {
+  mode: 'trigRightTriangle';
+  title?: string;
+  prompt: string;
+  initialAngleDeg: number;
+  initialAdjacent: number;
+  showSpecialPresets?: boolean;
+  targetChallenge?: {
+    prompt: string;
+    expectedAngleDeg?: number;
+    expectedSin?: number;
+    expectedTan?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
+export interface InteractiveLineSlopeData {
+  mode: 'lineSlopeExplorer';
+  title?: string;
+  prompt: string;
+  initialM1: number;
+  initialC1: number;
+  initialM2: number;
+  initialC2: number;
+  minM?: number;
+  maxM?: number;
+  stepM?: number;
+  minC?: number;
+  maxC?: number;
+  stepC?: number;
+  targetChallenge?: {
+    prompt: string;
+    relation?: 'parallel' | 'perpendicular';
+    expectedM2?: number;
+    expectedC2?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
+export interface DispersionDiscreteEntry {
+  value: number;
+  freq: number;
+}
+
+export interface DispersionGroupedEntry {
+  lower: number;
+  upper: number;
+  freq: number;
+}
+
+export type DispersionDatasetMode = 'raw' | 'discrete' | 'grouped';
+
+export interface InteractiveDispersionLabData {
+  mode: 'dispersionLab';
+  title?: string;
+  prompt: string;
+  datasetMode: DispersionDatasetMode;
+  initialRaw?: number[];
+  initialDiscrete?: DispersionDiscreteEntry[];
+  initialGrouped?: DispersionGroupedEntry[];
+  unitLabel?: string;
+  targetChallenge?: {
+    prompt: string;
+    expectedMean?: number;
+    expectedStdDev?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
 export type InteractiveSimTileData =
   | InteractiveLinearModelData
   | InteractiveTrapDetectorData
-  | InteractiveGansArenaData;
+  | InteractiveGansArenaData
+  | InteractiveQuadraticExplorerData
+  | InteractiveTrigTriangleData
+  | InteractiveLineSlopeData
+  | InteractiveDispersionLabData;
 
 interface BaseLessonTile<TType extends string, TData> {
   id: string;
@@ -528,6 +646,12 @@ export type CodeViewTile = Omit<
 > & {
   trackProgress?: never;
 };
+export type WorkedExampleTile = Omit<
+  BaseLessonTile<'workedExample', WorkedExampleTileData>,
+  'trackProgress'
+> & {
+  trackProgress?: never;
+};
 export type OrderFlowBuilderTile = BaseLessonTile<'orderFlowBuilder', OrderFlowBuilderTileData>;
 export type CodeLabTile = BaseLessonTile<'codeLab', CodeLabTileData>;
 export type PredictOutputTile = BaseLessonTile<'predictOutput', PredictOutputTileData>;
@@ -551,6 +675,7 @@ export type LessonTile =
   | ShortAnswerTile
   | ReflectionRecallTile
   | CodeViewTile
+  | WorkedExampleTile
   | OrderFlowBuilderTile
   | CodeLabTile
   | PredictOutputTile

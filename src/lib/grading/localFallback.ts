@@ -40,8 +40,7 @@ export function normalizeArabicText(raw: string): string {
   return out.replace(/\s+/g, ' ').trim();
 }
 
-export function normalizeChemicalToken(raw: string): string {
-  if (typeof raw !== 'string') return '';
+function mapSubscriptsAndDigits(raw: string): string {
   let mapped = '';
   for (let i = 0; i < raw.length; i += 1) {
     const ch = raw[i];
@@ -50,7 +49,12 @@ export function normalizeChemicalToken(raw: string): string {
 
   return mapped
     .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
-    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0))
+    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0));
+}
+
+export function normalizeChemicalToken(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  return mapSubscriptsAndDigits(raw)
     .replace(/\((?:s|l|g|aq|v)\)/gi, '')
     .replace(/(?:-->|->|⟶|→|=>|=)/g, '->')
     .replace(/[↑↓Δ▲]/g, '')
@@ -58,18 +62,84 @@ export function normalizeChemicalToken(raw: string): string {
     .toLowerCase();
 }
 
+const SUPERSCRIPT_MAP: Record<string, string> = {
+  '⁰': '0',
+  '¹': '1',
+  '²': '2',
+  '³': '3',
+  '⁴': '4',
+  '⁵': '5',
+  '⁶': '6',
+  '⁷': '7',
+  '⁸': '8',
+  '⁹': '9',
+  '⁺': '+',
+  '⁻': '-',
+};
+
+export function normalizeMathToken(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  const withExponents = raw.replace(
+    /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g,
+    (run) => `^${Array.from(run, (ch) => SUPERSCRIPT_MAP[ch] ?? ch).join('')}`,
+  );
+  return mapSubscriptsAndDigits(withExponents)
+    .replace(/\u066b/g, '.')
+    .replace(/−/g, '-')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
 export interface LocalEvaluationInput {
+  courseId?: string;
   answer: string;
   localKeywords?: string[];
   localFormulaTokens?: string[];
   modelAnswer?: string;
 }
 
+const MATH_TOKEN_LEFT_CHAR_RE = /[a-z0-9_^]/;
+const MATH_TOKEN_UNARY_MINUS_LEFT_BLOCK_RE = /[a-z0-9_)\]]/;
+const MATH_TOKEN_RIGHT_CHAR_RE = /[a-z0-9^/*+\-(]/;
+
+function includesMathFormulaToken(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  const startsWithMinus = needle[0] === '-';
+  const checkLeft = startsWithMinus || MATH_TOKEN_LEFT_CHAR_RE.test(needle[0]);
+  const checkRight = MATH_TOKEN_RIGHT_CHAR_RE.test(needle[needle.length - 1]);
+
+  let fromIndex = 0;
+  while (fromIndex <= haystack.length - needle.length) {
+    const idx = haystack.indexOf(needle, fromIndex);
+    if (idx === -1) return false;
+    const prev = idx > 0 ? haystack[idx - 1] : '';
+    const nextIdx = idx + needle.length;
+    const next = nextIdx < haystack.length ? haystack[nextIdx] : '';
+    const leftBlocked = startsWithMinus
+      ? MATH_TOKEN_UNARY_MINUS_LEFT_BLOCK_RE.test(prev)
+      : MATH_TOKEN_LEFT_CHAR_RE.test(prev);
+    const leftOk = !checkLeft || !leftBlocked;
+    const afterNext = nextIdx + 1 < haystack.length ? haystack[nextIdx + 1] : '';
+    const rightBlockedByDecimal = next === '.' && /[0-9]/.test(afterNext);
+    const rightOk =
+      !checkRight || (!MATH_TOKEN_RIGHT_CHAR_RE.test(next) && !rightBlockedByDecimal);
+    if (leftOk && rightOk) return true;
+    fromIndex = idx + 1;
+  }
+  return false;
+}
+
 export function evaluateShortAnswerLocally(
   input: LocalEvaluationInput,
 ): GradeResponse {
+  const normalizeToken =
+    input.courseId === 'prep3-term1-math'
+      ? normalizeMathToken
+      : normalizeChemicalToken;
   const normalizedAnswer = normalizeArabicText(input.answer);
-  const normalizedFormulaAnswer = normalizeChemicalToken(input.answer);
+  const normalizedFormulaAnswer = normalizeToken(input.answer);
 
   const keywords = (input.localKeywords ?? [])
     .map((k) => k.trim())
@@ -92,9 +162,13 @@ export function evaluateShortAnswerLocally(
   }
 
   for (const token of formulaTokens) {
-    const normToken = normalizeChemicalToken(token);
+    const normToken = normalizeToken(token);
     if (!normToken) continue;
-    if (normalizedFormulaAnswer.includes(normToken)) {
+    const matched =
+      input.courseId === 'prep3-term1-math'
+        ? includesMathFormulaToken(normalizedFormulaAnswer, normToken)
+        : normalizedFormulaAnswer.includes(normToken);
+    if (matched) {
       matchedConcepts.push(token);
     } else {
       missingConcepts.push(token);

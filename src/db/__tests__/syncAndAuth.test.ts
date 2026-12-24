@@ -2147,4 +2147,138 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
       await dexieDb.delete();
     }
   });
+
+  it('rejects non-trackable display-only workedExample/codeView blockTypes in sync friction and anonymous telemetry while accepting heroHook', async () => {
+    const reg = await registerWithEmail({
+      email: 'trackable-block-check@example.com',
+      password: 'password123',
+      guardianConsent: true,
+    });
+    expect(reg.ok).toBe(true);
+    const userId = reg.user!.id;
+    const baseTs = Date.UTC(2026, 11, 6, 12, 0, 0);
+
+    const syncRes = await syncUserProgress(
+      userId,
+      {
+        learningEvents: [
+          {
+            eventId: 'evt-we-rejected',
+            courseId: 'prep3-term1-science',
+            type: 'activity_attempt',
+            lessonId: 'sci-p3t1-u1-l1',
+            payloadJson: JSON.stringify({
+              blockId: 'we-1',
+              blockType: 'workedExample',
+              isCorrect: false,
+              attemptNumber: 1,
+            }),
+            cairoDate: '2026-12-06',
+            createdAt: baseTs,
+          },
+          {
+            eventId: 'evt-cv-rejected',
+            courseId: 'prep3-term1-science',
+            type: 'activity_attempt',
+            lessonId: 'sci-p3t1-u1-l1',
+            payloadJson: JSON.stringify({
+              blockId: 'cv-1',
+              blockType: 'codeView',
+              isCorrect: false,
+              attemptNumber: 1,
+            }),
+            cairoDate: '2026-12-06',
+            createdAt: baseTs + 1,
+          },
+          {
+            eventId: 'evt-hh-accepted',
+            courseId: 'prep3-term1-science',
+            type: 'activity_attempt',
+            lessonId: 'sci-p3t1-u1-l1',
+            payloadJson: JSON.stringify({
+              blockId: 'hh-1',
+              blockType: 'heroHook',
+              isCorrect: false,
+              attemptNumber: 1,
+            }),
+            cairoDate: '2026-12-06',
+            createdAt: baseTs + 2,
+          },
+        ],
+        frictionEvents: [
+          {
+            eventId: 'sync-we-rejected',
+            courseId: 'prep3-term1-science',
+            lessonId: 'sci-p3t1-u1-l1',
+            blockId: 'we-1',
+            blockType: 'workedExample',
+            isCorrect: false,
+            attemptCount: 1,
+            cairoDate: '2026-12-06',
+            createdAt: baseTs,
+          },
+          {
+            eventId: 'sync-cv-rejected',
+            courseId: 'prep3-term1-science',
+            lessonId: 'sci-p3t1-u1-l1',
+            blockId: 'cv-1',
+            blockType: 'codeView',
+            isCorrect: false,
+            attemptCount: 1,
+            cairoDate: '2026-12-06',
+            createdAt: baseTs + 1,
+          },
+          {
+            eventId: 'sync-hh-accepted',
+            courseId: 'prep3-term1-science',
+            lessonId: 'sci-p3t1-u1-l1',
+            blockId: 'hh-1',
+            blockType: 'heroHook',
+            isCorrect: false,
+            attemptCount: 1,
+            cairoDate: '2026-12-06',
+            createdAt: baseTs + 2,
+          },
+        ],
+      },
+      client,
+    );
+    expect(syncRes.ok).toBe(true);
+    if (syncRes.ok) {
+      expect(syncRes.rejectedLearningIds).toEqual(['evt-we-rejected', 'evt-cv-rejected']);
+      expect(syncRes.learningEvents.map((e) => e.eventId)).toContain('evt-hh-accepted');
+      expect(syncRes.rejectedFrictionIds).toEqual(['sync-we-rejected', 'sync-cv-rejected']);
+      expect(syncRes.frictionEvents.map((f) => f.eventId)).toContain('sync-hh-accepted');
+    }
+
+    const telWe = await frictionRoute(
+      new Request('http://localhost/api/telemetry/friction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lessonId: 'sci-p3t1-u1-l1',
+          blockId: 'we-1',
+          blockType: 'workedExample',
+          isCorrect: false,
+          attempts: 1,
+        }),
+      }),
+    );
+    expect(telWe.status).toBe(400);
+
+    const telHh = await frictionRoute(
+      new Request('http://localhost/api/telemetry/friction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lessonId: '1.1',
+          blockId: 'hh-1',
+          blockType: 'heroHook',
+          isCorrect: false,
+          attempts: 1,
+        }),
+      }),
+    );
+    expect(telHh.status).toBe(200);
+  });
 });
