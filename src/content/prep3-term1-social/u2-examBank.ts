@@ -436,7 +436,7 @@ export const UNIT2_SOCIAL_EXAM_BANK: ExamQuestion[] = [
       { id: 'nat', label: 'تحرّك الحركة الوطنية' },
     ],
     items: [
-      { id: 'u2s3-1', text: 'بعثة كييف ١٨٧٥م وصندوق الدَّين ١٨٧٦م', bucketId: 'for' },
+      { id: 'u2s3-1', text: 'بعثة كيف ١٨٧٥م وصندوق الدَّين ١٨٧٦م', bucketId: 'for' },
       { id: 'u2s3-2', text: 'المراقبة الثنائية ولجنة التحقيق العليا الأوروبية ١٨٧٨م', bucketId: 'for' },
       { id: 'u2s3-3', text: 'وضع اللائحة الوطنية في مارس ١٨٧٩م', bucketId: 'nat' },
       { id: 'u2s3-4', text: 'تكليف شريف باشا بتشكيل وزارة وطنية بلا وزيرَين أجنبيَّين', bucketId: 'nat' },
