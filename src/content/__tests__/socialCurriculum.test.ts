@@ -143,7 +143,7 @@ describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 &
     expect(allJson).not.toContain('$');
   });
 
-  it('maintains 1:1 parity for 43 media assets, 114 flashcards, 120 balanced exam items, and 22 rubrics', () => {
+  it('maintains 1:1 parity for 52 media assets, 114 flashcards, 120 balanced exam items, and 22 rubrics', () => {
     const declared = getCourseMediaAssets('prep3-term1-social');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u1')).map((f) => `social/u1/${f}`),
@@ -151,7 +151,7 @@ describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 &
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u3')).map((f) => `social/u3/${f}`),
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u4')).map((f) => `social/u4/${f}`),
     ];
-    expect(declared).toHaveLength(43);
+    expect(declared).toHaveLength(52);
     expect(new Set(onDisk)).toEqual(new Set(declared));
     for (const rel of declared) {
       const stat = fs.statSync(path.resolve(process.cwd(), 'public/media', rel));
