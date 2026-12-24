@@ -47,6 +47,14 @@ import {
   SOC_U3_L3_RUBRIC_CAUSES_IMPACTS,
   SOC_U3_L3_RUBRIC_INDIVIDUAL_ZERO,
 } from './prep3-term1-social/u3-lesson3';
+import {
+  SOC_U4_L1_RUBRIC_CAUSES,
+  SOC_U4_L1_RUBRIC_OCCUPATION,
+} from './prep3-term1-social/u4-lesson1';
+import {
+  SOC_U4_L2_RUBRIC_FARID,
+  SOC_U4_L2_RUBRIC_KAMIL,
+} from './prep3-term1-social/u4-lesson2';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -653,4 +661,8 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [SOC_U3_L2_RUBRIC_MARINE.questionId]: SOC_U3_L2_RUBRIC_MARINE,
   [SOC_U3_L3_RUBRIC_CAUSES_IMPACTS.questionId]: SOC_U3_L3_RUBRIC_CAUSES_IMPACTS,
   [SOC_U3_L3_RUBRIC_INDIVIDUAL_ZERO.questionId]: SOC_U3_L3_RUBRIC_INDIVIDUAL_ZERO,
+  [SOC_U4_L1_RUBRIC_CAUSES.questionId]: SOC_U4_L1_RUBRIC_CAUSES,
+  [SOC_U4_L1_RUBRIC_OCCUPATION.questionId]: SOC_U4_L1_RUBRIC_OCCUPATION,
+  [SOC_U4_L2_RUBRIC_KAMIL.questionId]: SOC_U4_L2_RUBRIC_KAMIL,
+  [SOC_U4_L2_RUBRIC_FARID.questionId]: SOC_U4_L2_RUBRIC_FARID,
 };

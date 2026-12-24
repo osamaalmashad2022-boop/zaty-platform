@@ -8,6 +8,7 @@ import {
   UNIT1_SOCIAL_EXAM_BANK,
   UNIT2_SOCIAL_EXAM_BANK,
   UNIT3_SOCIAL_EXAM_BANK,
+  UNIT4_SOCIAL_EXAM_BANK,
   getAllLessons,
   getCourseMediaAssets,
   getCoursePackById,
@@ -22,25 +23,27 @@ import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 
 const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
 
-describe('Social Studies (prep3-term1-social) Units 1–3 Curriculum & Textbook Fidelity', () => {
-  it('registers prep3-term1-social as available with exact Units 1–3 counts and links', () => {
+describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 & General Review)', () => {
+  it('registers prep3-term1-social as complete with exact Units 1–4 counts and links', () => {
     const manifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-social');
     expect(manifest).toMatchObject({
       id: 'prep3-term1-social',
       subjectId: 'social',
       status: 'available',
-      badgeText: 'الوحدات ١–٣ جاهزة',
-      unitsCount: 3,
-      lessonsCount: 9,
+      badgeText: 'المنهج كامل',
+      unitsCount: 4,
+      lessonsCount: 11,
       quizCount:
         UNIT1_SOCIAL_EXAM_BANK.length +
         UNIT2_SOCIAL_EXAM_BANK.length +
-        UNIT3_SOCIAL_EXAM_BANK.length,
+        UNIT3_SOCIAL_EXAM_BANK.length +
+        UNIT4_SOCIAL_EXAM_BANK.length,
       packId: 'prep3-term1-social',
     });
     expect(UNIT1_SOCIAL_EXAM_BANK).toHaveLength(30);
     expect(UNIT2_SOCIAL_EXAM_BANK).toHaveLength(30);
     expect(UNIT3_SOCIAL_EXAM_BANK).toHaveLength(30);
+    expect(UNIT4_SOCIAL_EXAM_BANK).toHaveLength(30);
     expect(getCoursePackById('prep3-term1-social')?.id).toBe('prep3-term1-social');
     expect(validateCoursePack(SOCIAL_PREP3_TERM1_PACK)).toEqual([]);
 
@@ -55,17 +58,19 @@ describe('Social Studies (prep3-term1-social) Units 1–3 Curriculum & Textbook 
       'soc-p3t1-u3-l1',
       'soc-p3t1-u3-l2',
       'soc-p3t1-u3-l3',
+      'soc-p3t1-u4-l1',
+      'soc-p3t1-u4-l2',
     ]);
     expect(getPreviousLessonPack('prep3-term1-social', 'soc-p3t1-u1-l1')).toBeUndefined();
     expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u1-l3')?.id).toBe('soc-p3t1-u2-l1');
     expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u2-l3')?.id).toBe('soc-p3t1-u3-l1');
-    expect(getPreviousLessonPack('prep3-term1-social', 'soc-p3t1-u3-l1')?.id).toBe('soc-p3t1-u2-l3');
-    expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u3-l1')?.id).toBe('soc-p3t1-u3-l2');
-    expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u3-l2')?.id).toBe('soc-p3t1-u3-l3');
-    expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u3-l3')).toBeUndefined();
+    expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u3-l3')?.id).toBe('soc-p3t1-u4-l1');
+    expect(getPreviousLessonPack('prep3-term1-social', 'soc-p3t1-u4-l1')?.id).toBe('soc-p3t1-u3-l3');
+    expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u4-l1')?.id).toBe('soc-p3t1-u4-l2');
+    expect(getNextLessonPack('prep3-term1-social', 'soc-p3t1-u4-l2')).toBeUndefined();
   });
 
-  it('preserves visually verified PDF facts, dates, coordinates, and AGENTS.md invariants across Units 1–3', () => {
+  it('preserves visually verified PDF facts, dates, coordinates, and AGENTS.md invariants across Units 1–4', () => {
     const l1 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u1-l1')!);
     const l2 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u1-l2')!);
     const l3 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u1-l3')!);
@@ -75,7 +80,9 @@ describe('Social Studies (prep3-term1-social) Units 1–3 Curriculum & Textbook 
     const u3l1 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u3-l1')!);
     const u3l2 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u3-l2')!);
     const u3l3 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u3-l3')!);
-    const allJson = l1 + l2 + l3 + u2l1 + u2l2 + u2l3 + u3l1 + u3l2 + u3l3;
+    const u4l1 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u4-l1')!);
+    const u4l2 = JSON.stringify(getLessonPack('prep3-term1-social', 'soc-p3t1-u4-l2')!);
+    const allJson = l1 + l2 + l3 + u2l1 + u2l2 + u2l3 + u3l1 + u3l2 + u3l3 + u4l1 + u4l2;
 
     expect(l1).toContain('7°30′');
     expect(l1).toContain('٢٤,٢');
@@ -117,19 +124,34 @@ describe('Social Studies (prep3-term1-social) Units 1–3 Curriculum & Textbook 
     expect(u3l3).toContain('٥٩ مليار طن');
     expect(u3l3).toContain('١٤٠ مليون');
 
+    expect(u4l1).toContain('١٨٨١م');
+    expect(u4l1).toContain('١١ يوليو ١٨٨٢م');
+    expect(u4l1).toContain('١١ سبتمبر ١٨٨٢م');
+    expect(u4l1).toContain('سيلان');
+    expect(u4l2).toContain('١٨٩٩م');
+    expect(u4l2).toContain('١٩٠٠م');
+    expect(u4l2).toContain('١٩٠٤م');
+    expect(u4l2).toContain('١٩٠٦م');
+    expect(u4l2).toContain('١٩٠٧م');
+    expect(u4l2).toContain('١٩٠٨م');
+    expect(u4l2).toContain('١٩١٠م');
+    expect(u4l2).toContain('١٩١٩م');
+    expect(u4l2).toContain('فوكلاند');
+
     expect(allJson).not.toMatch(BANNED_TERM_RE);
     expect(allJson).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
     expect(allJson).not.toContain('$');
   });
 
-  it('maintains 1:1 parity for 36 media assets, 90 flashcards, 90 balanced exam items, and 18 rubrics', () => {
+  it('maintains 1:1 parity for 43 media assets, 114 flashcards, 120 balanced exam items, and 22 rubrics', () => {
     const declared = getCourseMediaAssets('prep3-term1-social');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u1')).map((f) => `social/u1/${f}`),
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u2')).map((f) => `social/u2/${f}`),
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u3')).map((f) => `social/u3/${f}`),
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u4')).map((f) => `social/u4/${f}`),
     ];
-    expect(declared).toHaveLength(36);
+    expect(declared).toHaveLength(43);
     expect(new Set(onDisk)).toEqual(new Set(declared));
     for (const rel of declared) {
       const stat = fs.statSync(path.resolve(process.cwd(), 'public/media', rel));
@@ -137,13 +159,14 @@ describe('Social Studies (prep3-term1-social) Units 1–3 Curriculum & Textbook 
       expect(stat.size).toBeLessThan(25 * 1024 * 1024);
     }
 
-    expect(getFlashcardsForCourse('prep3-term1-social')).toHaveLength(90);
+    expect(getFlashcardsForCourse('prep3-term1-social')).toHaveLength(114);
 
     const examBank = getExamBankForCourse('prep3-term1-social');
     for (const unitBank of [
       UNIT1_SOCIAL_EXAM_BANK,
       UNIT2_SOCIAL_EXAM_BANK,
       UNIT3_SOCIAL_EXAM_BANK,
+      UNIT4_SOCIAL_EXAM_BANK,
     ]) {
       const mcqs = unitBank.filter((q) => q.kind === 'mcq');
       const posCounts: Record<string, number> = {};
@@ -170,24 +193,10 @@ describe('Social Studies (prep3-term1-social) Units 1–3 Curriculum & Textbook 
       }
     }
 
-    for (const unitBank of [UNIT2_SOCIAL_EXAM_BANK, UNIT3_SOCIAL_EXAM_BANK]) {
-      const mcqs = unitBank.filter((q) => q.kind === 'mcq');
-      const posCounts: Record<string, number> = {};
-      for (const q of mcqs) {
-        if (q.kind === 'mcq') {
-          const correctId = q.options.find((o) => o.isCorrect)?.id ?? '';
-          posCounts[correctId] = (posCounts[correctId] ?? 0) + 1;
-        }
-      }
-      for (const count of Object.values(posCounts)) {
-        expect(count / mcqs.length).toBeLessThanOrEqual(0.45);
-      }
-    }
-
     const socRubrics = Object.values(COURSE_RUBRICS).filter(
       (r) => r.courseId === 'prep3-term1-social',
     );
-    expect(socRubrics).toHaveLength(18);
+    expect(socRubrics).toHaveLength(22);
     for (const lesson of getAllLessons('prep3-term1-social')) {
       expect(isSafeCurriculumId(lesson.id)).toBe(true);
       expect(declared).toContain(lesson.coverImage);
@@ -197,6 +206,13 @@ describe('Social Studies (prep3-term1-social) Units 1–3 Curriculum & Textbook 
           expect(isSafeBlockId(t.id)).toBe(true);
           if (t.type === 'imageTile') {
             expect(declared).toContain(t.data.src);
+          }
+          if (t.type === 'mcqQuestion' && t.data.options.length === 2) {
+            const texts = t.data.options.map((o) => o.text.trim());
+            const isTrueFalse = texts.some((txt) => /^صواب|^خطأ/.test(txt));
+            if (isTrueFalse) {
+              expect(new Set(texts)).toEqual(new Set(['صواب', 'خطأ']));
+            }
           }
         }
       }
