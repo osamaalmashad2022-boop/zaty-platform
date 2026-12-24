@@ -145,6 +145,41 @@ describe('workedExample Tile Validation & Rendering', () => {
     ).toBe(true);
   });
 
+  it('validates optional title/given/checkNote fields and trims step.id before duplicate detection', () => {
+    const trimmedDup: WorkedExampleTileData = {
+      ...VALID_WORKED_EXAMPLE_DATA,
+      steps: [
+        { id: ' s1 ', label: 'خطوة ١', justification: 'تبرير أول' },
+        { id: 's1', label: 'خطوة ٢', justification: 'تبرير ثانٍ' },
+      ],
+    };
+    expect(validateWorkedExampleData(trimmedDup).some((e) => e.includes('s1'))).toBe(true);
+
+    const blankTitle: WorkedExampleTileData = {
+      ...VALID_WORKED_EXAMPLE_DATA,
+      title: '   ',
+    };
+    expect(validateWorkedExampleData(blankTitle).some((e) => e.includes('title'))).toBe(true);
+
+    const badGivenType = {
+      ...VALID_WORKED_EXAMPLE_DATA,
+      given: 'not-an-array',
+    } as unknown as WorkedExampleTileData;
+    expect(validateWorkedExampleData(badGivenType).some((e) => e.includes('given'))).toBe(true);
+
+    const badGivenItem = {
+      ...VALID_WORKED_EXAMPLE_DATA,
+      given: ['valid', 123],
+    } as unknown as WorkedExampleTileData;
+    expect(validateWorkedExampleData(badGivenItem).some((e) => e.includes('given'))).toBe(true);
+
+    const badCheckNote = {
+      ...VALID_WORKED_EXAMPLE_DATA,
+      checkNote: 42,
+    } as unknown as WorkedExampleTileData;
+    expect(validateWorkedExampleData(badCheckNote).some((e) => e.includes('checkNote'))).toBe(true);
+  });
+
   it('renders problem, given items, numbered Arabic steps, RTL-isolated KaTeX formulas, justifications, and final answer badge with zero banned terms', () => {
     const { container } = render(
       <WorkedExampleTileView data={VALID_WORKED_EXAMPLE_DATA} />,
@@ -433,6 +468,27 @@ describe('mathSimCalculators', () => {
       expect(discrete.stdDev).toBeCloseTo(Math.sqrt(1.6), 6);
     });
 
+    it('returns mode: null symmetrically for bimodal ties, preserves unique and single-bucket modes, and rejects non-integer freq', () => {
+      expect(computeDispersionMetrics({ kind: 'raw', values: [1, 1, 2, 2, 3] }).mode).toBeNull();
+      expect(computeDispersionMetrics({ kind: 'raw', values: [1, 2, 2, 3, 3] }).mode).toBeNull();
+      expect(computeDispersionMetrics({ kind: 'raw', values: [1, 2, 2, 3] }).mode).toBe(2);
+      expect(computeDispersionMetrics({ kind: 'raw', values: [5, 5, 5] }).mode).toBe(5);
+
+      const nonIntDiscrete = computeDispersionMetrics({
+        kind: 'discrete',
+        entries: [{ value: 10, freq: 2.5 }],
+      });
+      expect(nonIntDiscrete.valid).toBe(false);
+      expect(nonIntDiscrete.error).toBeTruthy();
+
+      const nonIntGrouped = computeDispersionMetrics({
+        kind: 'grouped',
+        groups: [{ lower: 10, upper: 20, freq: 2.5 }],
+      });
+      expect(nonIntGrouped.valid).toBe(false);
+      expect(nonIntGrouped.error).toBeTruthy();
+    });
+
     it('returns stdDev = 0 for single-value datasets and safe errors for invalid inputs', () => {
       const single = computeDispersionMetrics({ kind: 'raw', values: [42] });
       expect(single.valid).toBe(true);
@@ -643,6 +699,20 @@ describe('math interactiveSim validation contracts', () => {
       validateDispersionLabData({
         ...validDispersion,
         initialGrouped: [{ lower: 60, upper: 50, freq: 4 }],
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateDispersionLabData({
+        ...validDispersion,
+        datasetMode: 'discrete',
+        initialDiscrete: [{ value: 10, freq: 2.5 }],
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateDispersionLabData({
+        ...validDispersion,
+        datasetMode: 'grouped',
+        initialGrouped: [{ lower: 10, upper: 20, freq: 2.5 }],
       }).length,
     ).toBeGreaterThan(0);
     expect(
@@ -955,5 +1025,31 @@ describe('MathSimTiles React/SVG components & dispatch wiring', () => {
       expect(screen.getByText(tile.data.prompt)).toBeInTheDocument();
       unmount();
     }
+  });
+
+  it('ChallengeFeedbackBanner renders inline KaTeX formulas in successFeedback', () => {
+    render(
+      <QuadraticExplorerView
+        tileId="quad-katex-fb"
+        data={{
+          mode: 'quadraticExplorer',
+          prompt: 'تحقق من صيغة الرأس.',
+          initialA: 1,
+          initialH: 2,
+          initialK: -1,
+          targetChallenge: {
+            prompt: 'تأكد من الرأس.',
+            expectedA: 1,
+            expectedH: 2,
+            expectedK: -1,
+            successFeedback: 'ممتاز! الرأس هو $(2, -1)$ ومحور التماثل $x = 2$.',
+          },
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    const statusBanner = screen.getByRole('status');
+    expect(statusBanner.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -348,9 +348,10 @@ export function computeDispersionMetrics(input: DispersionInput): DispersionMetr
         !Number.isFinite(entry.value) ||
         typeof entry.freq !== 'number' ||
         !Number.isFinite(entry.freq) ||
+        !Number.isInteger(entry.freq) ||
         entry.freq < 0
       ) {
-        return invalidDispersion('تحقق من أن كل قيمة منتهية وكل تكرار عدد غير سالب.');
+        return invalidDispersion('تحقق من أن كل قيمة منتهية وكل تكرار عدد صحيح غير سالب.');
       }
       const val = cleanZero(entry.value);
       counts.set(val, (counts.get(val) ?? 0) + entry.freq);
@@ -372,9 +373,10 @@ export function computeDispersionMetrics(input: DispersionInput): DispersionMetr
         !Number.isFinite(group.upper) ||
         typeof group.freq !== 'number' ||
         !Number.isFinite(group.freq) ||
+        !Number.isInteger(group.freq) ||
         group.freq < 0
       ) {
-        return invalidDispersion('تحقق من حدود المجموعات والتكرارات (قيم منتهية وغير سالبة).');
+        return invalidDispersion('تحقق من حدود المجموعات والتكرارات (قيم منتهية وتكرارات أعداد صحيحة غير سالبة).');
       }
       if (group.upper <= group.lower) {
         return invalidDispersion('يجب أن يكون الحد الأعلى لكل مجموعة أكبر من حدها الأدنى.');
@@ -437,18 +439,18 @@ export function computeDispersionMetrics(input: DispersionInput): DispersionMetr
       : activeBuckets[activeBuckets.length - 1].x - activeBuckets[0].x;
 
   let maxFreq = -1;
+  let maxFreqCount = 0;
   let modeBucket = activeBuckets[0];
-  let allTied = true;
   for (const bucket of activeBuckets) {
     if (bucket.freq > maxFreq) {
-      if (maxFreq !== -1) allTied = false;
       maxFreq = bucket.freq;
+      maxFreqCount = 1;
       modeBucket = bucket;
-    } else if (bucket.freq < maxFreq) {
-      allTied = false;
+    } else if (bucket.freq === maxFreq) {
+      maxFreqCount += 1;
     }
   }
-  const mode = activeBuckets.length === 1 || !allTied ? modeBucket.x : null;
+  const mode = maxFreqCount === 1 ? modeBucket.x : null;
 
   const median = computeWeightedMedian(activeBuckets, 1, n);
   let q1 = activeBuckets[0].x;

@@ -234,7 +234,9 @@ function ChallengeFeedbackBanner({
       ) : (
         <XCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
       )}
-      <span>{status.message}</span>
+      <span>
+        <InlineFormulaText text={status.message} />
+      </span>
     </div>
   );
 }

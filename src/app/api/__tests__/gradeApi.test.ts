@@ -816,8 +816,10 @@ describe('POST /api/grade & grading subsystem', () => {
 
   it('normalizes math tokens without stripping state-like parens or converting = to ->, while keeping Science default unchanged', () => {
     expect(normalizeMathToken('f(x) = x² - 4; m₁*m₂ = -1; P(s)')).toBe(
-      'f(x)=x2-4;m1*m2=-1;p(s)',
+      'f(x)=x^2-4;m1*m2=-1;p(s)',
     );
+    expect(normalizeMathToken('x¹² + a⁻³')).toBe('x^12+a^-3');
+    expect(normalizeMathToken('2³')).toBe('2^3');
     expect(normalizeMathToken('٢^٣=٨')).toBe('2^3=8');
     expect(normalizeMathToken('m₁ × m₂ = −1 و ۶ ÷ ۲ = ۳')).toBe(
       'm1*m2=-1و6/2=3',
@@ -841,6 +843,22 @@ describe('POST /api/grade & grading subsystem', () => {
     });
     expect(mathMismatch.status).toBe('incorrect');
     expect(mathMismatch.score).toBe(0);
+
+    const mathSuperscriptMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x² - 4 = 0',
+      localFormulaTokens: ['x^2-4=0'],
+    });
+    expect(mathSuperscriptMatch.status).toBe('correct');
+    expect(mathSuperscriptMatch.score).toBe(1);
+
+    const mathSubscriptMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x₂ - 4 = 0',
+      localFormulaTokens: ['x^2-4=0'],
+    });
+    expect(mathSubscriptMismatch.status).toBe('incorrect');
+    expect(mathSubscriptMismatch.score).toBe(0);
 
     const mathEdge = evaluateShortAnswerLocally({
       courseId: 'prep3-term1-math',

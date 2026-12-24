@@ -263,11 +263,23 @@ export function validateWorkedExampleData(
   if (!data || typeof data !== 'object') {
     return [`${context}: missing tile data`];
   }
+  if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim().length === 0)) {
+    errors.push(`${context}: title must be a non-empty string when provided`);
+  }
   if (typeof data.problem !== 'string' || data.problem.trim().length === 0) {
     errors.push(`${context}: problem must be a non-empty string`);
   }
+  if (
+    data.given !== undefined &&
+    (!Array.isArray(data.given) || data.given.some((item) => typeof item !== 'string'))
+  ) {
+    errors.push(`${context}: given must be an array of strings when provided`);
+  }
   if (typeof data.finalAnswer !== 'string' || data.finalAnswer.trim().length === 0) {
     errors.push(`${context}: finalAnswer must be a non-empty string`);
+  }
+  if (data.checkNote !== undefined && typeof data.checkNote !== 'string') {
+    errors.push(`${context}: checkNote must be a string when provided`);
   }
 
   const steps = data.steps as unknown;
@@ -283,12 +295,13 @@ export function validateWorkedExampleData(
       errors.push(`${context}: step ${i + 1} must be an object`);
       continue;
     }
-    if (typeof step.id !== 'string' || step.id.trim().length === 0) {
+    const trimmedId = typeof step.id === 'string' ? step.id.trim() : '';
+    if (trimmedId.length === 0) {
       errors.push(`${context}: step ${i + 1} must have a non-empty id`);
-    } else if (stepIds.has(step.id)) {
-      errors.push(`${context}: duplicate step id "${step.id}"`);
+    } else if (stepIds.has(trimmedId)) {
+      errors.push(`${context}: duplicate step id "${trimmedId}"`);
     } else {
-      stepIds.add(step.id);
+      stepIds.add(trimmedId);
     }
     if (typeof step.label !== 'string' || step.label.trim().length === 0) {
       errors.push(`${context}: step "${String(step.id)}" requires a non-empty label`);
@@ -591,10 +604,11 @@ export function validateDispersionLabData(
           !Number.isFinite(entry.value) ||
           typeof entry.freq !== 'number' ||
           !Number.isFinite(entry.freq) ||
+          !Number.isInteger(entry.freq) ||
           entry.freq < 0
         ) {
           errors.push(
-            `${context}: initialDiscrete[${i}] requires a finite value and finite freq >= 0`,
+            `${context}: initialDiscrete[${i}] requires a finite value and non-negative integer freq`,
           );
         } else {
           totalFreq += entry.freq;
@@ -619,10 +633,11 @@ export function validateDispersionLabData(
           !Number.isFinite(group.upper) ||
           typeof group.freq !== 'number' ||
           !Number.isFinite(group.freq) ||
+          !Number.isInteger(group.freq) ||
           group.freq < 0
         ) {
           errors.push(
-            `${context}: initialGrouped[${i}] requires finite lower, upper, and freq >= 0`,
+            `${context}: initialGrouped[${i}] requires finite lower, upper, and non-negative integer freq`,
           );
         } else {
           if (group.upper <= group.lower) {

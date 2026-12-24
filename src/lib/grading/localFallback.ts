@@ -62,9 +62,28 @@ export function normalizeChemicalToken(raw: string): string {
     .toLowerCase();
 }
 
+const SUPERSCRIPT_MAP: Record<string, string> = {
+  '⁰': '0',
+  '¹': '1',
+  '²': '2',
+  '³': '3',
+  '⁴': '4',
+  '⁵': '5',
+  '⁶': '6',
+  '⁷': '7',
+  '⁸': '8',
+  '⁹': '9',
+  '⁺': '+',
+  '⁻': '-',
+};
+
 export function normalizeMathToken(raw: string): string {
   if (typeof raw !== 'string') return '';
-  return mapSubscriptsAndDigits(raw)
+  const withExponents = raw.replace(
+    /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g,
+    (run) => `^${Array.from(run, (ch) => SUPERSCRIPT_MAP[ch] ?? ch).join('')}`,
+  );
+  return mapSubscriptsAndDigits(withExponents)
     .replace(/−/g, '-')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
