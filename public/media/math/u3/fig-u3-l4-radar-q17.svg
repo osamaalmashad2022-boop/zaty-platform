@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img" aria-label="سؤال ١٧ الرادار والطائرة">
+  <title>سؤال ١٧ الرادار والطائرة</title>
+  <desc>مثلث قائم أضلاعه 12 و 5 والوتر 13 عند زاوية θ</desc>
+  <rect width="760" height="290" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="380" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">س١٧ (ص ٧٣): إحداثيات الطائرة <tspan direction="ltr" unicode-bidi="isolate">(12, 5)</tspan> والوتر = <tspan direction="ltr" unicode-bidi="isolate">13</tspan></text>
+  <line x1="75" y1="225" x2="75" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="107" y1="225" x2="107" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="139" y1="225" x2="139" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="171" y1="225" x2="171" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="203" y1="225" x2="203" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="235" y1="225" x2="235" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="267" y1="225" x2="267" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="299" y1="225" x2="299" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="331" y1="225" x2="331" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="363" y1="225" x2="363" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="395" y1="225" x2="395" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="427" y1="225" x2="427" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="459" y1="225" x2="459" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="491" y1="225" x2="491" y2="57" stroke="#E2ECE9" stroke-width="1"/><line x1="75" y1="225" x2="491" y2="225" stroke="#E2ECE9" stroke-width="1"/><line x1="75" y1="197" x2="491" y2="197" stroke="#E2ECE9" stroke-width="1"/><line x1="75" y1="169" x2="491" y2="169" stroke="#E2ECE9" stroke-width="1"/><line x1="75" y1="141" x2="491" y2="141" stroke="#E2ECE9" stroke-width="1"/><line x1="75" y1="113" x2="491" y2="113" stroke="#E2ECE9" stroke-width="1"/><line x1="75" y1="85" x2="491" y2="85" stroke="#E2ECE9" stroke-width="1"/><line x1="75" y1="57" x2="491" y2="57" stroke="#E2ECE9" stroke-width="1"/>
+  <line x1="75" y1="225" x2="501" y2="225" stroke="#163A3A" stroke-width="2"/>
+  <line x1="75" y1="225" x2="75" y2="47" stroke="#163A3A" stroke-width="2"/>
+  <polygon points="75,225 459,225 459,85" fill="#009179" fill-opacity="0.16" stroke="#006E5A" stroke-width="2.5"/>
+  <polyline points="445,225 445,211 459,211" fill="none" stroke="#163A3A" stroke-width="2"/>
+  <path d="M 121,225 A 46,46 0 0,0 117,209" fill="none" stroke="#B91C3C" stroke-width="2.5"/>
+  <circle cx="75" cy="225" r="5" fill="#163A3A"/>
+  <circle cx="459" cy="85" r="6" fill="#B91C3C"/>
+  <text x="131" y="219" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#B91C3C">θ</text>
+  <text x="267" y="247" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">12</text>
+  <text x="477" y="160.0" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">5</text>
+  <text x="251.0" y="138.2" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">√(12²+5²) = 13</text>
+  <text x="459" y="73" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">(12, 5)</text>
+  <rect x="524" y="68" width="212" height="170" rx="12" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="630" y="96" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">النسب الثلاث</text>
+  <text x="630" y="132" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#B91C3C">sin θ = 5 / 13</text>
+  <text x="630" y="168" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#006E5A">cos θ = 12 / 13</text>
+  <text x="630" y="204" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#009179">tan θ = 5 / 12</text>
+</svg>

@@ -96,8 +96,8 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
       status: 'available',
       badgeText: 'الوحدات ١–٣',
       unitsCount: 3,
-      lessonsCount: 10,
-      quizCount: 74,
+      lessonsCount: 14,
+      quizCount: 94,
       packId: 'prep3-term1-math',
     });
     expect(screen.getByRole('link', { name: /الدراسات الاجتماعية/ })).toHaveAttribute(
