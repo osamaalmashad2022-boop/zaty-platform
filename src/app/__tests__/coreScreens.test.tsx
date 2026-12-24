@@ -128,9 +128,16 @@ describe('Phase 1 & Unit 2 Mindsmith UI: LibraryClient & MindsmithLessonPlayer',
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')?.badgeText).toBe(
       'المنهج كامل',
     );
-    expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('الرياضيات').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('الدراسات الاجتماعية').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /الدراسات الاجتماعية/ })).toHaveAttribute(
+      'href',
+      '/?course=prep3-term1-social',
+    );
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-social')?.badgeText).toBe(
+      'الوحدة ١ جاهزة',
+    );
 
     // Quiet tools navigation links
     expect(screen.getByRole('link', { name: /المراجعة بالبطاقات/ })).toHaveAttribute('href', '/review');

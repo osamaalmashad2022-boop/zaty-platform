@@ -136,7 +136,20 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
 
     const mediaRoot = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
-    expect([...mediaRoot].sort()).toEqual(['ict', 'science']);
+    expect([...mediaRoot].sort()).toEqual(['ict', 'science', 'social']);
+
+    const socialU1Dir = path.resolve(process.cwd(), 'public/media/social/u1');
+    const socialU1Files = fs.readdirSync(socialU1Dir).filter((f) => f.endsWith('.jpg'));
+    expect(socialU1Files).toHaveLength(13);
+    for (const f of socialU1Files) {
+      const fd = fs.openSync(path.join(socialU1Dir, f), 'r');
+      const header = Buffer.alloc(3);
+      fs.readSync(fd, header, 0, 3, 0);
+      fs.closeSync(fd);
+      expect(header[0], `Invalid JPEG header in ${f}`).toBe(0xff);
+      expect(header[1], `Invalid JPEG header in ${f}`).toBe(0xd8);
+      expect(header[2], `Invalid JPEG header in ${f}`).toBe(0xff);
+    }
 
     const ictSpecs: Array<[string, number, number, number]> = [
       ['u1', 25, 5, 5],

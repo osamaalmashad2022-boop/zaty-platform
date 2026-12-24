@@ -11,6 +11,18 @@ import {
   ICT_U2_L4_RUBRIC_ACTIVITY,
   ICT_U2_L4_RUBRIC_TRAINING,
 } from './prep3-term1-ict/unit2/u2-lesson4';
+import {
+  SOC_U1_L1_RUBRIC_GREEN_BLUE,
+  SOC_U1_L1_RUBRIC_PANAMA_COASTS,
+} from './prep3-term1-social/u1-lesson1';
+import {
+  SOC_U1_L2_RUBRIC_EGYPT,
+  SOC_U1_L2_RUBRIC_MACHU,
+} from './prep3-term1-social/u1-lesson2';
+import {
+  SOC_U1_L3_RUBRIC_MABO_RIGHTS,
+  SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE,
+} from './prep3-term1-social/u1-lesson3';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -599,4 +611,10 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [ICT_U2_L3_RUBRIC_ACTIVITY.questionId]: ICT_U2_L3_RUBRIC_ACTIVITY,
   [ICT_U2_L4_RUBRIC_TRAINING.questionId]: ICT_U2_L4_RUBRIC_TRAINING,
   [ICT_U2_L4_RUBRIC_ACTIVITY.questionId]: ICT_U2_L4_RUBRIC_ACTIVITY,
+  [SOC_U1_L1_RUBRIC_GREEN_BLUE.questionId]: SOC_U1_L1_RUBRIC_GREEN_BLUE,
+  [SOC_U1_L1_RUBRIC_PANAMA_COASTS.questionId]: SOC_U1_L1_RUBRIC_PANAMA_COASTS,
+  [SOC_U1_L2_RUBRIC_MACHU.questionId]: SOC_U1_L2_RUBRIC_MACHU,
+  [SOC_U1_L2_RUBRIC_EGYPT.questionId]: SOC_U1_L2_RUBRIC_EGYPT,
+  [SOC_U1_L3_RUBRIC_MABO_RIGHTS.questionId]: SOC_U1_L3_RUBRIC_MABO_RIGHTS,
+  [SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE.questionId]: SOC_U1_L3_RUBRIC_MUSLIM_DOUBLE_EDGE,
 };

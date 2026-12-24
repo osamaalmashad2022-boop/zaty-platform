@@ -88,7 +88,11 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
       '/?course=prep3-term1-ict',
     );
     expect(screen.queryByText('المرحلة ٢')).not.toBeInTheDocument();
-    expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /الدراسات الاجتماعية/ })).toHaveAttribute(
+      'href',
+      '/?course=prep3-term1-social',
+    );
     expect(screen.getByRole('heading', { name: /التفاعلات الكيميائية وآثارها البيئية/ })).toBeInTheDocument();
 
     for (const lesson of getAllLessons('prep3-term1-science')) {
