@@ -266,6 +266,17 @@ import {
   MATH_U3_LESSON_7,
 } from './prep3-term1-math/u3-lesson7';
 import { UNIT3_MATH_PACK } from './prep3-term1-math/unit3';
+import {
+  ALL_MATH_U4_FLASHCARDS,
+  MATH_U4_L1_FLASHCARDS,
+} from './prep3-term1-math/u4-flashcards';
+import { UNIT4_MATH_EXAM_BANK } from './prep3-term1-math/u4-examBank';
+import {
+  MATH_U4_L1_RUBRIC_Q12,
+  MATH_U4_L1_RUBRIC_Q16,
+  MATH_U4_LESSON_1,
+} from './prep3-term1-math/u4-lesson1';
+import { UNIT4_MATH_PACK } from './prep3-term1-math/unit4';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
@@ -472,6 +483,13 @@ export {
   MATH_U3_LESSON_7,
   UNIT3_MATH_EXAM_BANK,
   UNIT3_MATH_PACK,
+  ALL_MATH_U4_FLASHCARDS,
+  MATH_U4_L1_FLASHCARDS,
+  MATH_U4_L1_RUBRIC_Q12,
+  MATH_U4_L1_RUBRIC_Q16,
+  MATH_U4_LESSON_1,
+  UNIT4_MATH_EXAM_BANK,
+  UNIT4_MATH_PACK,
   UNIT4_SOCIAL_EXAM_BANK,
   UNIT4_SOCIAL_PACK,
   UNIT1_ICT_EXAM_BANK,
