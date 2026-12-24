@@ -15,7 +15,12 @@ import {
   validateTrigTriangleData,
   validateWorkedExampleData,
 } from '@/content/validation';
-import { VALID_BLOCK_TYPES, isTrackedTile } from '@/lib/storage/progress';
+import {
+  NON_TRACKABLE_DISPLAY_BLOCK_TYPES,
+  TRACKABLE_BLOCK_TYPES,
+  VALID_BLOCK_TYPES,
+  isTrackedTile,
+} from '@/lib/storage/progress';
 import type {
   InteractiveDispersionLabData,
   InteractiveLineSlopeData,
@@ -86,6 +91,9 @@ describe('workedExample Tile Validation & Rendering', () => {
     expect(isValidWorkedExampleData(VALID_WORKED_EXAMPLE_DATA)).toBe(true);
     expect(validateLessonTile(tile)).toEqual([]);
     expect(VALID_BLOCK_TYPES.has('workedExample')).toBe(true);
+    expect(NON_TRACKABLE_DISPLAY_BLOCK_TYPES.has('workedExample')).toBe(true);
+    expect(TRACKABLE_BLOCK_TYPES.has('workedExample')).toBe(false);
+    expect(TRACKABLE_BLOCK_TYPES.has('heroHook')).toBe(true);
     expect(isTrackedTile(tile)).toBe(false);
   });
 
@@ -318,6 +326,14 @@ describe('mathSimCalculators', () => {
       const singleRoot = computeQuadraticMetrics(2, -3, 0);
       expect(singleRoot.extremumKind).toBe('min');
       expect(singleRoot.roots).toEqual([-3]);
+
+      // Small negative rhs (-5e-10) must NOT be treated as a repeated root
+      const tinyNegativeRhs = computeQuadraticMetrics(1e9, 0, 0.5);
+      expect(tinyNegativeRhs.roots).toEqual([]);
+
+      // Exact zero k still produces the repeated root at h
+      const exactZeroK = computeQuadraticMetrics(1e9, 2, 0);
+      expect(exactZeroK.roots).toEqual([2]);
     });
   });
 
@@ -499,6 +515,7 @@ describe('mathSimCalculators', () => {
       expect(single.iqr).toBe(0);
 
       const invalidCases = [
+        computeDispersionMetrics({ kind: 'raw', values: [1e308, 1e308] }),
         computeDispersionMetrics({ kind: 'grouped', groups: [] }),
         computeDispersionMetrics({
           kind: 'grouped',
@@ -720,6 +737,167 @@ describe('math interactiveSim validation contracts', () => {
         id: 'sim-d-bad',
         type: 'interactiveSim',
         data: { ...validDispersion, initialGrouped: [] },
+      }).length,
+    ).toBeGreaterThan(0);
+
+    // Effective defaults checked for quadratic bounds/initial values
+    expect(
+      validateQuadraticExplorerData({
+        mode: 'quadraticExplorer',
+        prompt: 'اختبار.',
+        minA: 4,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateQuadraticExplorerData({
+        mode: 'quadraticExplorer',
+        prompt: 'اختبار.',
+        minA: 4,
+        maxA: 6,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateQuadraticExplorerData({
+        mode: 'quadraticExplorer',
+        prompt: 'اختبار.',
+        minA: 4,
+        maxA: 6,
+        initialA: 5,
+      }),
+    ).toEqual([]);
+
+    // Feedback-only no-op targetChallenges rejected across all 4 sims
+    const noopChallenge = { prompt: 'هدف', successFeedback: 'ممتاز' };
+    expect(
+      validateQuadraticExplorerData({
+        mode: 'quadraticExplorer',
+        prompt: 'اختبار.',
+        targetChallenge: noopChallenge,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateTrigTriangleData({
+        mode: 'trigRightTriangle',
+        prompt: 'اختبار.',
+        initialAngleDeg: 30,
+        initialAdjacent: 5,
+        targetChallenge: noopChallenge,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateLineSlopeData({
+        mode: 'lineSlopeExplorer',
+        prompt: 'اختبار.',
+        initialM1: 1,
+        initialC1: 0,
+        initialM2: 1,
+        initialC2: 1,
+        targetChallenge: noopChallenge,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateDispersionLabData({
+        mode: 'dispersionLab',
+        prompt: 'اختبار.',
+        datasetMode: 'raw',
+        initialRaw: [1, 2, 3],
+        targetChallenge: noopChallenge,
+      }).length,
+    ).toBeGreaterThan(0);
+
+    // Reachability of expected values against effective bounds & tolerance
+    expect(
+      validateQuadraticExplorerData({
+        mode: 'quadraticExplorer',
+        prompt: 'اختبار.',
+        targetChallenge: {
+          prompt: 'اجعل a = 3',
+          expectedA: 3,
+          successFeedback: 'ممتاز',
+        },
+      }),
+    ).toEqual([]);
+    expect(
+      validateQuadraticExplorerData({
+        mode: 'quadraticExplorer',
+        prompt: 'اختبار.',
+        targetChallenge: {
+          prompt: 'اجعل a = 4',
+          expectedA: 4,
+          successFeedback: 'ممتاز',
+        },
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateLineSlopeData({
+        mode: 'lineSlopeExplorer',
+        prompt: 'اختبار.',
+        initialM1: 1,
+        initialC1: 0,
+        initialM2: 0,
+        initialC2: 0,
+        targetChallenge: {
+          prompt: 'اجعل m2 = 6',
+          expectedM2: 6,
+          successFeedback: 'ممتاز',
+        },
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateTrigTriangleData({
+        mode: 'trigRightTriangle',
+        prompt: 'اختبار.',
+        initialAngleDeg: 30,
+        initialAdjacent: 5,
+        targetChallenge: {
+          prompt: 'اضبط الزاوية على 0.5°',
+          expectedAngleDeg: 0.5,
+          tolerance: 0.02,
+          successFeedback: 'ممتاز',
+        },
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateTrigTriangleData({
+        mode: 'trigRightTriangle',
+        prompt: 'اختبار.',
+        initialAngleDeg: 30.5,
+        initialAdjacent: 2.5,
+        targetChallenge: {
+          prompt: 'اضبط الزاوية على 30.5°',
+          expectedAngleDeg: 30.5,
+          tolerance: 0.02,
+          successFeedback: 'ممتاز',
+        },
+      }),
+    ).toEqual([]);
+
+    // Non-active optional datasets in dispersionLab are validated too
+    expect(
+      validateDispersionLabData({
+        mode: 'dispersionLab',
+        prompt: 'اختبار.',
+        datasetMode: 'raw',
+        initialRaw: [1, 2, 3],
+        initialDiscrete: [null] as unknown as InteractiveDispersionLabData['initialDiscrete'],
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateDispersionLabData({
+        mode: 'dispersionLab',
+        prompt: 'اختبار.',
+        datasetMode: 'raw',
+        initialRaw: [1, 2, 3],
+        initialGrouped: [{ lower: 20, upper: 10, freq: 2 }],
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateDispersionLabData({
+        mode: 'dispersionLab',
+        prompt: 'اختبار.',
+        datasetMode: 'grouped',
+        initialGrouped: [{ lower: 10, upper: 20, freq: 2 }],
+        initialRaw: [Number.NaN],
       }).length,
     ).toBeGreaterThan(0);
   });
@@ -1051,5 +1229,184 @@ describe('MathSimTiles React/SVG components & dispatch wiring', () => {
     fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
     const statusBanner = screen.getByRole('status');
     expect(statusBanner.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('preserves slider min-offset stepping (minH=0.05, maxH=0.15, stepH=0.1 reaches 0.15)', () => {
+    render(
+      <QuadraticExplorerView
+        tileId="quad-offset"
+        data={{
+          mode: 'quadraticExplorer',
+          prompt: 'اختبر خطوة الإزاحة.',
+          minH: 0.05,
+          maxH: 0.15,
+          stepH: 0.1,
+          initialH: 0.05,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(0.05, 0)');
+    fireEvent.click(screen.getByRole('button', { name: 'زيادة الإزاحة الأفقية (h)' }));
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(0.15, 0)');
+    fireEvent.click(screen.getByRole('button', { name: 'تقليل الإزاحة الأفقية (h)' }));
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(0.05, 0)');
+    const sliderH = screen.getByRole('slider', { name: /الإزاحة الأفقية/ });
+    fireEvent.change(sliderH, { target: { value: '0.15' } });
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(0.15, 0)');
+  });
+
+  it('preserves small non-zero coefficients (0.001) in equation formatters', () => {
+    const { unmount } = render(
+      <QuadraticExplorerView
+        tileId="quad-tiny-a"
+        data={{
+          mode: 'quadraticExplorer',
+          prompt: 'معامل صغير جدًا.',
+          minA: 0.001,
+          maxA: 0.005,
+          stepA: 0.001,
+          initialA: 0.001,
+          initialH: 0,
+          initialK: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText('f(x) = 0.001x²')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <LineSlopeExplorerView
+        tileId="line-tiny-m"
+        data={{
+          mode: 'lineSlopeExplorer',
+          prompt: 'ميل صغير جدًا.',
+          minM: -0.005,
+          maxM: 0.005,
+          stepM: 0.001,
+          initialM1: 0.001,
+          initialC1: 0,
+          initialM2: -0.001,
+          initialC2: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText('L1: y = 0.001x')).toBeInTheDocument();
+    expect(screen.getByText('L2: y = -0.001x')).toBeInTheDocument();
+  });
+
+  it('renders degenerate quadratic line (a=0, h=5, k=0) across the full SVG viewport width', () => {
+    render(
+      <QuadraticExplorerView
+        tileId="quad-degen-span"
+        data={{
+          mode: 'quadraticExplorer',
+          prompt: 'حالة a=0.',
+          initialA: 0,
+          initialH: 5,
+          initialK: 0,
+        }}
+      />,
+    );
+    const svg = screen.getByRole('img', { name: /رسم بياني للدالة/ });
+    const line = svg.querySelector('[data-testid="quadratic-degenerate-line"]');
+    expect(line).not.toBeNull();
+    // Viewport plot rect runs from x=pad (26) to x=svgW-pad (294)
+    expect(Number(line?.getAttribute('x1'))).toBeCloseTo(26, 2);
+    expect(Number(line?.getAttribute('x2'))).toBeCloseTo(294, 2);
+  });
+
+  it('preserves fractional initialAngleDeg=30.5 and initialAdjacent=2.5 on mount, reset, and target challenge', () => {
+    const onAttempt = vi.fn();
+    render(
+      <TrigRightTriangleView
+        tileId="trig-frac"
+        onAttempt={onAttempt}
+        data={{
+          mode: 'trigRightTriangle',
+          prompt: 'قيم عشرية للزاوية والضلع.',
+          initialAngleDeg: 30.5,
+          initialAdjacent: 2.5,
+          targetChallenge: {
+            prompt: 'تحقق من الزاوية 30.5°.',
+            expectedAngleDeg: 30.5,
+            tolerance: 0.02,
+            successFeedback: 'ممتاز! 30.5° مطابقة بدقة.',
+          },
+        }}
+      />,
+    );
+
+    const angleSlider = screen.getByRole('slider', { name: /الزاوية/ }) as HTMLInputElement;
+    const adjSlider = screen.getByRole('slider', { name: /طول الضلع المجاور/ }) as HTMLInputElement;
+    expect(Number(angleSlider.value)).toBeCloseTo(30.5, 4);
+    expect(Number(adjSlider.value)).toBeCloseTo(2.5, 4);
+
+    // Passing challenge directly on initial fractional angle
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    expect(screen.getByText('ممتاز! 30.5° مطابقة بدقة.')).toBeInTheDocument();
+    expect(onAttempt).toHaveBeenCalledWith('trig-frac', 'interactiveSim', true, 1, undefined);
+
+    // Change then reset -> decimals preserved
+    fireEvent.click(screen.getByRole('button', { name: /60°/ }));
+    expect(Number(angleSlider.value)).toBe(60);
+    fireEvent.click(screen.getByRole('button', { name: /إعادة الضبط/ }));
+    expect(Number(angleSlider.value)).toBeCloseTo(30.5, 4);
+    expect(Number(adjSlider.value)).toBeCloseTo(2.5, 4);
+  });
+
+  it('scales both right-triangle legs with one shared pxPerUnit factor at 89°', () => {
+    render(
+      <TrigRightTriangleView
+        tileId="trig-89"
+        data={{
+          mode: 'trigRightTriangle',
+          prompt: 'دقة المثلث عند 89°.',
+          initialAngleDeg: 89,
+          initialAdjacent: 10,
+        }}
+      />,
+    );
+
+    const svg = screen.getByRole('img', { name: /مثلث قائم الزاوية/ });
+    const pts = (svg.querySelector('polygon')?.getAttribute('points') ?? '')
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(',').map(Number));
+    expect(pts).toHaveLength(3);
+    const [pA, pC, pB] = pts;
+    const adjPx = Math.abs(pC[0] - pA[0]);
+    const oppPx = Math.abs(pC[1] - pB[1]);
+    const expectedRatio = 1 / Math.tan((89 * Math.PI) / 180);
+    expect(adjPx / oppPx).toBeCloseTo(expectedRatio, 3);
+  });
+
+  it('renders perpendicular lines with slopes 1 and -1 at 90° on screen (dot product ≈ 0)', () => {
+    render(
+      <LineSlopeExplorerView
+        tileId="line-ortho"
+        data={{
+          mode: 'lineSlopeExplorer',
+          prompt: 'تعامد حقيقي.',
+          initialM1: 1,
+          initialC1: 0,
+          initialM2: -1,
+          initialC2: 0,
+        }}
+      />,
+    );
+
+    const svg = screen.getByRole('img', { name: /مستقيمان في المستوى الإحداثي/ });
+    const l1 = svg.querySelector('[data-testid="line-l1"]');
+    const l2 = svg.querySelector('[data-testid="line-l2"]');
+    expect(l1).not.toBeNull();
+    expect(l2).not.toBeNull();
+
+    const v1x = Number(l1!.getAttribute('x2')) - Number(l1!.getAttribute('x1'));
+    const v1y = Number(l1!.getAttribute('y2')) - Number(l1!.getAttribute('y1'));
+    const v2x = Number(l2!.getAttribute('x2')) - Number(l2!.getAttribute('x1'));
+    const v2y = Number(l2!.getAttribute('y2')) - Number(l2!.getAttribute('y1'));
+    const dot = v1x * v2x + v1y * v2y;
+    expect(dot).toBeCloseTo(0, 6);
   });
 });

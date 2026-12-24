@@ -75,9 +75,11 @@ export function computeQuadraticMetrics(
 
   const rhs = -safeK / a;
   let roots: number[] = [];
-  if (Math.abs(rhs) < QUADRATIC_EPS) {
+  if (rhs < 0) {
+    roots = [];
+  } else if (Math.abs(rhs) < QUADRATIC_EPS) {
     roots = [safeH];
-  } else if (rhs > 0) {
+  } else {
     const delta = Math.sqrt(rhs);
     roots = [cleanZero(safeH - delta), cleanZero(safeH + delta)];
   }
@@ -469,6 +471,16 @@ export function computeDispersionMetrics(input: DispersionInput): DispersionMetr
     q3 = computeWeightedMedian(activeBuckets, upperStart, n);
   }
   const iqr = q3 - q1;
+
+  if (
+    !Number.isFinite(mean) ||
+    !Number.isFinite(variance) ||
+    !Number.isFinite(stdDev) ||
+    !Number.isFinite(median) ||
+    !Number.isFinite(range)
+  ) {
+    return invalidDispersion('تجاوزت القيم المدخلة الحد العددي المسموح للحساب الدقيق.');
+  }
 
   return {
     valid: true,

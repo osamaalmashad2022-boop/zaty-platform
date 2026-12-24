@@ -76,9 +76,64 @@ function getStepPrecision(step: number): number {
   return dotIdx >= 0 ? Math.min(10, str.length - dotIdx - 1) : 0;
 }
 
-function normalizeToStepPrecision(value: number, step: number): number {
+function normalizeToStepPrecision(
+  value: number,
+  step: number,
+  min?: number,
+  max?: number,
+): number {
   if (!Number.isFinite(value)) return value;
-  return Number(value.toFixed(getStepPrecision(step)));
+  const precision =
+    min !== undefined && Number.isFinite(min)
+      ? Math.max(getStepPrecision(step), getStepPrecision(min))
+      : getStepPrecision(step);
+  let snapped = value;
+  if (
+    min !== undefined &&
+    Number.isFinite(min) &&
+    Number.isFinite(step) &&
+    step > 0
+  ) {
+    snapped = min + Math.round((value - min) / step) * step;
+  }
+  if (min !== undefined && Number.isFinite(min)) {
+    snapped = Math.max(min, snapped);
+  }
+  if (max !== undefined && Number.isFinite(max)) {
+    snapped = Math.min(max, snapped);
+  }
+  const rounded = Number(snapped.toFixed(precision));
+  if (min !== undefined && Number.isFinite(min) && rounded < min) return min;
+  if (max !== undefined && Number.isFinite(max) && rounded > max) return max;
+  return rounded === 0 ? 0 : rounded;
+}
+
+function pickFractionalStep(values: Array<number | undefined>): number {
+  let maxPrec = 0;
+  let allHalfOrInt = true;
+  for (const val of values) {
+    if (val === undefined || !Number.isFinite(val)) continue;
+    const prec = getStepPrecision(val);
+    if (prec > maxPrec) maxPrec = prec;
+    const scaled = Math.abs(val * 2);
+    if (Math.abs(scaled - Math.round(scaled)) > 1e-9) {
+      allHalfOrInt = false;
+    }
+  }
+  if (maxPrec === 0) return 1;
+  if (allHalfOrInt) return 0.5;
+  return Math.pow(10, -Math.min(maxPrec, 4));
+}
+
+function formatCoefficient(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  const cleaned = Math.abs(value) < 1e-12 ? 0 : value;
+  if (cleaned === 0) return '0';
+  const fixed = Number(cleaned.toFixed(6));
+  if (fixed !== 0) {
+    return fixed.toString();
+  }
+  return cleaned.toPrecision(3);
 }
 
 function formatNum(value: number | null | undefined, decimals = 2): string {
@@ -168,7 +223,7 @@ function MathSlider({
           style={{ direction: 'ltr', unicodeBidi: 'isolate' }}
           className="rounded-md border border-[#E2ECE9] bg-white px-2.5 py-0.5 font-mono text-sm font-bold text-[#006E5A] tabular-nums"
         >
-          {formatNum(value, getStepPrecision(step))}
+          {formatNum(value, Math.max(getStepPrecision(step), getStepPrecision(min)))}
           {unit}
         </span>
       </div>
@@ -178,7 +233,7 @@ function MathSlider({
           aria-label={`تقليل ${label}`}
           disabled={disabled || value <= min}
           onClick={() =>
-            onChange(normalizeToStepPrecision(Math.max(min, value - step), step))
+            onChange(normalizeToStepPrecision(value - step, step, min, max))
           }
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-lg font-bold text-[#163A3A] hover:border-[#006E5A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] disabled:opacity-40"
         >
@@ -194,7 +249,7 @@ function MathSlider({
           disabled={disabled}
           aria-label={label}
           onChange={(e) =>
-            onChange(normalizeToStepPrecision(Number(e.target.value), step))
+            onChange(normalizeToStepPrecision(Number(e.target.value), step, min, max))
           }
           className="h-3 flex-1 cursor-pointer accent-[#006E5A] disabled:cursor-not-allowed disabled:opacity-45"
         />
@@ -203,7 +258,7 @@ function MathSlider({
           aria-label={`زيادة ${label}`}
           disabled={disabled || value >= max}
           onClick={() =>
-            onChange(normalizeToStepPrecision(Math.min(max, value + step), step))
+            onChange(normalizeToStepPrecision(value + step, step, min, max))
           }
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#E2ECE9] bg-white text-lg font-bold text-[#163A3A] hover:border-[#006E5A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] disabled:opacity-40"
         >
@@ -255,16 +310,16 @@ function ResetButton({ onClick }: { onClick: () => void }) {
 }
 
 function formatQuadraticEquation(a: number, h: number, k: number): string {
-  const safeA = formatNum(a);
+  const safeA = formatCoefficient(a);
   if (Math.abs(a) < 1e-9) {
-    return `f(x) = ${formatNum(k)}`;
+    return `f(x) = ${formatCoefficient(k)}`;
   }
   const shiftPart =
     Math.abs(h) < 1e-12
       ? 'x²'
       : h > 0
-        ? `(x - ${formatNum(h)})²`
-        : `(x + ${formatNum(Math.abs(h))})²`;
+        ? `(x - ${formatCoefficient(h)})²`
+        : `(x + ${formatCoefficient(Math.abs(h))})²`;
   const aPart =
     Math.abs(a - 1) < 1e-12
       ? ''
@@ -275,8 +330,8 @@ function formatQuadraticEquation(a: number, h: number, k: number): string {
     Math.abs(k) < 1e-12
       ? ''
       : k > 0
-        ? ` + ${formatNum(k)}`
-        : ` - ${formatNum(Math.abs(k))}`;
+        ? ` + ${formatCoefficient(k)}`
+        : ` - ${formatCoefficient(Math.abs(k))}`;
   return `f(x) = ${aPart}${shiftPart}${kPart}`;
 }
 
@@ -577,15 +632,28 @@ export function QuadraticExplorerView({
               />
             )}
 
-            {curvePoints && (
-              <polyline
-                fill="none"
-                stroke={metrics.isDegenerate ? '#B91C3C' : '#006E5A'}
+            {metrics.isDegenerate ? (
+              <line
+                data-testid="quadratic-degenerate-line"
+                x1={toSvgX(-xSpan)}
+                y1={toSvgY(k)}
+                x2={toSvgX(xSpan)}
+                y2={toSvgY(k)}
+                stroke="#B91C3C"
                 strokeWidth="2.8"
                 strokeLinecap="round"
-                strokeLinejoin="round"
-                points={curvePoints}
               />
+            ) : (
+              curvePoints && (
+                <polyline
+                  fill="none"
+                  stroke="#006E5A"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={curvePoints}
+                />
+              )
             )}
 
             {!metrics.isDegenerate &&
@@ -673,9 +741,20 @@ export function TrigRightTriangleView({
   onAttempt,
   className = '',
 }: { data: InteractiveTrigTriangleData } & SimBaseProps) {
-  const maxAdj = Math.max(20, Math.ceil(data.initialAdjacent * 2));
-  const initAngle = Math.min(89, Math.max(1, Math.round(data.initialAngleDeg)));
-  const initAdj = Math.max(1, Math.round(data.initialAdjacent));
+  const initAngle = Number.isFinite(data.initialAngleDeg)
+    ? Math.min(89, Math.max(1, data.initialAngleDeg))
+    : 45;
+  const initAdj =
+    Number.isFinite(data.initialAdjacent) && data.initialAdjacent > 0
+      ? data.initialAdjacent
+      : 1;
+  const minAdj = initAdj < 1 ? initAdj : 1;
+  const maxAdj = Math.max(20, Math.ceil(initAdj * 2));
+  const angleStep = pickFractionalStep([
+    initAngle,
+    data.targetChallenge?.expectedAngleDeg,
+  ]);
+  const adjStep = pickFractionalStep([initAdj]);
   const signature = `${tileId}:${initAngle}:${initAdj}`;
 
   const [angleDeg, setAngleDeg] = useState(initAngle);
@@ -748,23 +827,23 @@ export function TrigRightTriangleView({
     );
   };
 
-  // Scale right triangle to fit comfortably inside SVG viewport while preserving exact proportions
+  // Scale right triangle to fit inside SVG viewport using one shared pxPerUnit factor
   const maxDrawW = 190;
   const maxDrawH = 135;
-  const scale = Math.min(
+  const pxPerUnit = Math.min(
     maxDrawW / metrics.adjacent,
     maxDrawH / Math.max(metrics.opposite, 0.001),
   );
-  const drawAdj = Math.max(24, metrics.adjacent * scale);
-  const drawOpp = Math.max(8, metrics.opposite * scale);
-  const xA = 56;
+  const drawAdj = metrics.adjacent * pxPerUnit;
+  const drawOpp = metrics.opposite * pxPerUnit;
+  const xA = 56 + (maxDrawW - drawAdj) / 2;
   const yA = 174;
   const xC = xA + drawAdj;
   const yC = yA;
   const xB = xC;
   const yB = yC - drawOpp;
-  const markerSize = Math.min(14, drawAdj * 0.25, drawOpp * 0.35);
-  const arcRadius = Math.min(28, drawAdj * 0.35);
+  const markerSize = Math.max(0, Math.min(14, drawAdj * 0.25, drawOpp * 0.35));
+  const arcRadius = Math.max(0, Math.min(28, drawAdj * 0.35, drawOpp * 0.35));
   const arcEndX = xA + arcRadius * metrics.cos;
   const arcEndY = yA - arcRadius * metrics.sin;
 
@@ -838,7 +917,7 @@ export function TrigRightTriangleView({
 
           {/* Filled triangle */}
           <polygon
-            points={`${xA.toFixed(1)},${yA.toFixed(1)} ${xC.toFixed(1)},${yC.toFixed(1)} ${xB.toFixed(1)},${yB.toFixed(1)}`}
+            points={`${xA.toFixed(2)},${yA.toFixed(2)} ${xC.toFixed(2)},${yC.toFixed(2)} ${xB.toFixed(2)},${yB.toFixed(2)}`}
             fill="#E5F1EE"
             stroke="none"
           />
@@ -899,8 +978,9 @@ export function TrigRightTriangleView({
             {formatNum(metrics.hypotenuse)}
           </text>
           <text
-            x={xA + arcRadius + 6}
+            x={drawAdj < 40 ? xA - 8 : xA + arcRadius + 6}
             y={yA - 6}
+            textAnchor={drawAdj < 40 ? 'end' : 'start'}
             fontSize="11"
             fontWeight="bold"
             fill="#006E5A"
@@ -1004,7 +1084,7 @@ export function TrigRightTriangleView({
           value={metrics.angleDeg}
           min={1}
           max={89}
-          step={1}
+          step={angleStep}
           unit="°"
           onChange={(val) => {
             setAngleDeg(val);
@@ -1015,9 +1095,9 @@ export function TrigRightTriangleView({
           id={`${tileId}-trig-adj`}
           label="طول الضلع المجاور"
           value={metrics.adjacent}
-          min={1}
+          min={minAdj}
           max={maxAdj}
-          step={1}
+          step={adjStep}
           onChange={(val) => {
             setAdjacent(val);
             markExplored();
@@ -1073,15 +1153,15 @@ function formatLineEquation(
   isVertical: boolean,
 ): string {
   if (isVertical) {
-    return `${name}: x = ${formatNum(c)}`;
+    return `${name}: x = ${formatCoefficient(c)}`;
   }
   const cPart =
     Math.abs(c) < 1e-12
       ? ''
       : c > 0
-        ? ` + ${formatNum(c)}`
-        : ` - ${formatNum(Math.abs(c))}`;
-  return `${name}: y = ${formatNum(m)}x${cPart}`;
+        ? ` + ${formatCoefficient(c)}`
+        : ` - ${formatCoefficient(Math.abs(c))}`;
+  return `${name}: y = ${formatCoefficient(m)}x${cPart}`;
 }
 
 /**
@@ -1183,15 +1263,20 @@ export function LineSlopeExplorerView({
     );
   };
 
-  // SVG coordinate plane
+  // SVG coordinate plane with equal coordinate-unit scale so slopes 1 and -1 render at 90°
   const svgW = 320;
   const svgH = 220;
   const pad = 26;
   const plotW = svgW - pad * 2;
   const plotH = svgH - pad * 2;
   const span = Math.max(8, Math.abs(c1) + 3, Math.abs(c2) + 3);
-  const toSvgX = (x: number) => pad + ((x + span) / (2 * span)) * plotW;
-  const toSvgY = (y: number) => pad + ((span - y) / (2 * span)) * plotH;
+  const unitSpan = 2 * span;
+  const pxPerUnit = Math.min(plotW / unitSpan, plotH / unitSpan);
+  const centerX = pad + plotW / 2;
+  const centerY = pad + plotH / 2;
+  const toSvgX = (x: number) => centerX + x * pxPerUnit;
+  const toSvgY = (y: number) => centerY - y * pxPerUnit;
+  const xVisibleHalf = plotW / (2 * pxPerUnit);
   const originX = toSvgX(0);
   const originY = toSvgY(0);
 
@@ -1205,10 +1290,10 @@ export function LineSlopeExplorerView({
       };
     }
     return {
-      x1: toSvgX(-span),
-      y1: toSvgY(m * -span + c),
-      x2: toSvgX(span),
-      y2: toSvgY(m * span + c),
+      x1: toSvgX(-xVisibleHalf),
+      y1: toSvgY(m * -xVisibleHalf + c),
+      x2: toSvgX(xVisibleHalf),
+      y2: toSvgY(m * xVisibleHalf + c),
     };
   };
 
@@ -1364,6 +1449,7 @@ export function LineSlopeExplorerView({
 
           <g clipPath={`url(#${clipId})`}>
             <line
+              data-testid="line-l1"
               x1={p1.x1}
               y1={p1.y1}
               x2={p1.x2}
@@ -1372,6 +1458,7 @@ export function LineSlopeExplorerView({
               strokeWidth="2.8"
             />
             <line
+              data-testid="line-l2"
               x1={p2.x1}
               y1={p2.y1}
               x2={p2.x2}

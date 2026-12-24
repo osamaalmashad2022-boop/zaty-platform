@@ -19,7 +19,7 @@ import {
   resolveBackupCourseId,
   sanitizeErrorKind,
   sanitizePlainObject,
-  VALID_BLOCK_TYPES,
+  TRACKABLE_BLOCK_TYPES,
 } from '@/lib/storage/progress';
 import type {
   BlockType,
@@ -319,7 +319,7 @@ function normalizeFrictionRecord(raw: unknown): {
   if (
     !isSafeCurriculumId(lessonId) ||
     !isSafeBlockId(blockId) ||
-    !VALID_BLOCK_TYPES.has(blockType as BlockType | 'quiz')
+    !TRACKABLE_BLOCK_TYPES.has(blockType as BlockType | 'quiz')
   ) {
     return null;
   }
@@ -1079,7 +1079,7 @@ function normalizeAnonymousFrictionItem(
   if (
     !isSafeCurriculumId(lessonId) ||
     !isSafeBlockId(blockId) ||
-    !VALID_BLOCK_TYPES.has(blockType as BlockType | 'quiz')
+    !TRACKABLE_BLOCK_TYPES.has(blockType as BlockType | 'quiz')
   ) {
     return null;
   }

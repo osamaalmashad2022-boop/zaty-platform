@@ -9,6 +9,9 @@ import {
   SCIENCE_PHASE1_COURSE_ID,
   ICT_TERM1_COURSE_ID,
   TERM2_COURSE_ID,
+  NON_TRACKABLE_DISPLAY_BLOCK_TYPES,
+  TRACKABLE_BLOCK_TYPES,
+  VALID_BLOCK_TYPES,
   canonicalCourseId,
   clearAllProgress,
   deriveCourseProgressSummary,
@@ -526,6 +529,86 @@ describe('storage/progress Phase 1 CoursePack progress, reflection, SL1: backup 
     expect(await db.learningEvents.count()).toBe(0);
     expect(await db.frictionEvents.count()).toBe(0);
     expect(await getReflectionResponse('sci-p3t1-u1-smoking-stance', db)).toBeNull();
+  });
+
+  it('rejects non-trackable display-only block types (workedExample, codeView) on backup import while keeping heroHook trackable', async () => {
+    expect(VALID_BLOCK_TYPES.has('workedExample')).toBe(true);
+    expect(VALID_BLOCK_TYPES.has('codeView')).toBe(true);
+    expect(NON_TRACKABLE_DISPLAY_BLOCK_TYPES.has('workedExample')).toBe(true);
+    expect(NON_TRACKABLE_DISPLAY_BLOCK_TYPES.has('codeView')).toBe(true);
+    expect(TRACKABLE_BLOCK_TYPES.has('workedExample')).toBe(false);
+    expect(TRACKABLE_BLOCK_TYPES.has('codeView')).toBe(false);
+    expect(TRACKABLE_BLOCK_TYPES.has('heroHook')).toBe(true);
+
+    const ts = Date.UTC(2026, 11, 6, 12, 0, 0);
+    const displayOnlyBackup = encodeBackup({
+      v: 1,
+      exportedAt: ts,
+      events: [
+        {
+          eventId: 'evt_we_reject',
+          courseId: 'prep3-term1-science',
+          type: 'activity_attempt',
+          lessonId: 'sci-p3t1-u1-l1',
+          payloadJson: '{"blockId":"we-1","blockType":"workedExample","isCorrect":true,"attemptNumber":1}',
+          cairoDate: '2026-12-06',
+          createdAt: ts,
+        },
+        {
+          eventId: 'evt_cv_reject',
+          courseId: 'prep3-term1-science',
+          type: 'activity_attempt',
+          lessonId: 'sci-p3t1-u1-l1',
+          payloadJson: '{"blockId":"cv-1","blockType":"codeView","isCorrect":true,"attemptNumber":1}',
+          cairoDate: '2026-12-06',
+          createdAt: ts + 1,
+        },
+        {
+          eventId: 'evt_hh_accept',
+          courseId: 'prep3-term1-science',
+          type: 'activity_attempt',
+          lessonId: 'sci-p3t1-u1-l1',
+          payloadJson: '{"blockId":"hh-1","blockType":"heroHook","isCorrect":true,"attemptNumber":1}',
+          cairoDate: '2026-12-06',
+          createdAt: ts + 2,
+        },
+      ],
+      frictionEvents: [
+        {
+          eventId: 'fe_we_reject',
+          courseId: 'prep3-term1-science',
+          lessonId: 'sci-p3t1-u1-l1',
+          blockId: 'we-1',
+          blockType: 'workedExample',
+          attemptCount: 1,
+          isCorrect: false,
+          cairoDate: '2026-12-06',
+          createdAt: ts + 3,
+        },
+        {
+          eventId: 'fe_hh_accept',
+          courseId: 'prep3-term1-science',
+          lessonId: 'sci-p3t1-u1-l1',
+          blockId: 'hh-1',
+          blockType: 'heroHook',
+          attemptCount: 1,
+          isCorrect: false,
+          cairoDate: '2026-12-06',
+          createdAt: ts + 4,
+        },
+      ],
+      reflections: {},
+    });
+
+    await clearAllProgress(db);
+    const res = await importProgressBackup(displayOnlyBackup, db);
+    expect(res.importedEvents).toBe(1);
+    expect(res.importedFriction).toBe(1);
+    expect(await db.learningEvents.where('eventId').equals('evt_we_reject').count()).toBe(0);
+    expect(await db.learningEvents.where('eventId').equals('evt_cv_reject').count()).toBe(0);
+    expect(await db.learningEvents.where('eventId').equals('evt_hh_accept').count()).toBe(1);
+    expect(await db.frictionEvents.where('eventId').equals('fe_we_reject').count()).toBe(0);
+    expect(await db.frictionEvents.where('eventId').equals('fe_hh_accept').count()).toBe(1);
   });
 
   it('preserves backend courseId resolution, unconditional dual-write, Cairo dates, and storage.persist()', async () => {

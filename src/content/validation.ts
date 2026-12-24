@@ -323,55 +323,102 @@ export function isValidWorkedExampleData(
   return validateWorkedExampleData(data).length === 0;
 }
 
-function validateOptionalRange(
+function validateRangeWithDefaults(
   errors: string[],
   context: string,
   label: string,
   min: unknown,
   max: unknown,
   step: unknown,
-  initials: Array<{ name: string; value: unknown; required?: boolean }>,
-): void {
-  if (min !== undefined && (typeof min !== 'number' || !Number.isFinite(min))) {
-    errors.push(`${context}: min${label} must be a finite number`);
+  defaults: { min: number; max: number; step: number },
+  initials: Array<{ name: string; value: unknown; required?: boolean; defaultValue?: number }>,
+): { min: number; max: number; step: number; validBounds: boolean } {
+  let effMin = defaults.min;
+  let effMax = defaults.max;
+  let effStep = defaults.step;
+  let minOk = true;
+  let maxOk = true;
+  let stepOk = true;
+
+  if (min !== undefined) {
+    if (typeof min !== 'number' || !Number.isFinite(min)) {
+      errors.push(`${context}: min${label} must be a finite number`);
+      minOk = false;
+    } else {
+      effMin = min;
+    }
   }
-  if (max !== undefined && (typeof max !== 'number' || !Number.isFinite(max))) {
-    errors.push(`${context}: max${label} must be a finite number`);
+  if (max !== undefined) {
+    if (typeof max !== 'number' || !Number.isFinite(max)) {
+      errors.push(`${context}: max${label} must be a finite number`);
+      maxOk = false;
+    } else {
+      effMax = max;
+    }
   }
-  if (step !== undefined && (typeof step !== 'number' || !Number.isFinite(step) || step <= 0)) {
-    errors.push(`${context}: step${label} must be a finite number > 0`);
+  if (step !== undefined) {
+    if (typeof step !== 'number' || !Number.isFinite(step) || step <= 0) {
+      errors.push(`${context}: step${label} must be a finite number > 0`);
+      stepOk = false;
+    } else {
+      effStep = step;
+    }
   }
-  const hasValidMin = typeof min === 'number' && Number.isFinite(min);
-  const hasValidMax = typeof max === 'number' && Number.isFinite(max);
-  if (hasValidMin && hasValidMax && min >= max) {
-    errors.push(`${context}: min${label} (${min}) must be strictly less than max${label} (${max})`);
+
+  const validBounds = minOk && maxOk && effMin < effMax;
+  if (minOk && maxOk && effMin >= effMax) {
+    errors.push(`${context}: min${label} (${effMin}) must be strictly less than max${label} (${effMax})`);
   }
 
   for (const item of initials) {
+    let valToCheck: number | undefined;
     if (item.value === undefined) {
       if (item.required) {
         errors.push(`${context}: ${item.name} must be a finite number`);
+        continue;
       }
-      continue;
-    }
-    if (typeof item.value !== 'number' || !Number.isFinite(item.value)) {
+      valToCheck = item.defaultValue;
+    } else if (typeof item.value !== 'number' || !Number.isFinite(item.value)) {
       errors.push(`${context}: ${item.name} must be a finite number`);
       continue;
+    } else {
+      valToCheck = item.value;
     }
-    if (hasValidMin && item.value < min) {
-      errors.push(`${context}: ${item.name} (${item.value}) must be >= min${label} (${min})`);
-    }
-    if (hasValidMax && item.value > max) {
-      errors.push(`${context}: ${item.name} (${item.value}) must be <= max${label} (${max})`);
+    if (valToCheck !== undefined && validBounds) {
+      if (valToCheck < effMin) {
+        errors.push(`${context}: ${item.name} (${valToCheck}) must be >= min${label} (${effMin})`);
+      }
+      if (valToCheck > effMax) {
+        errors.push(`${context}: ${item.name} (${valToCheck}) must be <= max${label} (${effMax})`);
+      }
     }
   }
+
+  return { min: effMin, max: effMax, step: effStep, validBounds: validBounds && stepOk };
+}
+
+function isRangeTargetReachable(
+  expected: number,
+  min: number,
+  max: number,
+  step: number,
+  tolerance: number,
+): boolean {
+  if (step <= 0 || max <= min) return false;
+  const maxIdx = Math.floor((max - min) / step + 1e-9);
+  if (maxIdx < 0) return false;
+  const rawIdx = (expected - min) / step;
+  const nearest = Math.min(maxIdx, Math.max(0, Math.round(rawIdx)));
+  const snapped = min + nearest * step;
+  return Math.abs(snapped - expected) <= tolerance + 1e-12;
 }
 
 function validateTargetChallengeBase(
   errors: string[],
   context: string,
   challenge: Record<string, unknown>,
-): void {
+  defaultTolerance: number,
+): number {
   if (typeof challenge.prompt !== 'string' || challenge.prompt.trim().length === 0) {
     errors.push(`${context}: targetChallenge.prompt must be a non-empty string`);
   }
@@ -381,14 +428,18 @@ function validateTargetChallengeBase(
   ) {
     errors.push(`${context}: targetChallenge.successFeedback must be a non-empty string`);
   }
-  if (
-    challenge.tolerance !== undefined &&
-    (typeof challenge.tolerance !== 'number' ||
+  if (challenge.tolerance !== undefined) {
+    if (
+      typeof challenge.tolerance !== 'number' ||
       !Number.isFinite(challenge.tolerance) ||
-      challenge.tolerance < 0)
-  ) {
-    errors.push(`${context}: targetChallenge.tolerance must be a finite number >= 0`);
+      challenge.tolerance < 0
+    ) {
+      errors.push(`${context}: targetChallenge.tolerance must be a finite number >= 0`);
+      return defaultTolerance;
+    }
+    return challenge.tolerance;
   }
+  return defaultTolerance;
 }
 
 /**
@@ -406,27 +457,68 @@ export function validateQuadraticExplorerData(
     errors.push(`${context}: prompt must be a non-empty string`);
   }
 
-  validateOptionalRange(errors, context, 'A', data.minA, data.maxA, data.stepA, [
-    { name: 'initialA', value: data.initialA },
-  ]);
-  validateOptionalRange(errors, context, 'H', data.minH, data.maxH, data.stepH, [
-    { name: 'initialH', value: data.initialH },
-  ]);
-  validateOptionalRange(errors, context, 'K', data.minK, data.maxK, data.stepK, [
-    { name: 'initialK', value: data.initialK },
-  ]);
+  const rangeA = validateRangeWithDefaults(
+    errors,
+    context,
+    'A',
+    data.minA,
+    data.maxA,
+    data.stepA,
+    { min: -3, max: 3, step: 0.5 },
+    [{ name: 'initialA', value: data.initialA, defaultValue: 1 }],
+  );
+  const rangeH = validateRangeWithDefaults(
+    errors,
+    context,
+    'H',
+    data.minH,
+    data.maxH,
+    data.stepH,
+    { min: -5, max: 5, step: 1 },
+    [{ name: 'initialH', value: data.initialH, defaultValue: 0 }],
+  );
+  const rangeK = validateRangeWithDefaults(
+    errors,
+    context,
+    'K',
+    data.minK,
+    data.maxK,
+    data.stepK,
+    { min: -5, max: 5, step: 1 },
+    [{ name: 'initialK', value: data.initialK, defaultValue: 0 }],
+  );
 
   if (data.targetChallenge !== undefined) {
     const ch = data.targetChallenge as unknown as Record<string, unknown>;
     if (!ch || typeof ch !== 'object') {
       errors.push(`${context}: targetChallenge must be an object`);
     } else {
-      validateTargetChallengeBase(errors, context, ch);
-      for (const field of ['expectedA', 'expectedH', 'expectedK'] as const) {
+      const tol = validateTargetChallengeBase(errors, context, ch, 0.05);
+      const targets = [
+        { field: 'expectedA', range: rangeA },
+        { field: 'expectedH', range: rangeH },
+        { field: 'expectedK', range: rangeK },
+      ] as const;
+      let hasExpected = false;
+      for (const { field, range } of targets) {
         const val = ch[field];
-        if (val !== undefined && (typeof val !== 'number' || !Number.isFinite(val))) {
+        if (val === undefined) continue;
+        hasExpected = true;
+        if (typeof val !== 'number' || !Number.isFinite(val)) {
           errors.push(`${context}: targetChallenge.${field} must be a finite number`);
+        } else if (
+          range.validBounds &&
+          !isRangeTargetReachable(val, range.min, range.max, range.step, tol)
+        ) {
+          errors.push(
+            `${context}: targetChallenge.${field} (${val}) is not reachable within [${range.min}, ${range.max}] step ${range.step} (tolerance ${tol})`,
+          );
         }
+      }
+      if (!hasExpected) {
+        errors.push(
+          `${context}: targetChallenge must specify at least one of expectedA, expectedH, or expectedK`,
+        );
       }
     }
   }
@@ -476,32 +568,66 @@ export function validateTrigTriangleData(
     if (!ch || typeof ch !== 'object') {
       errors.push(`${context}: targetChallenge must be an object`);
     } else {
-      validateTargetChallengeBase(errors, context, ch);
-      if (
-        ch.expectedAngleDeg !== undefined &&
-        (typeof ch.expectedAngleDeg !== 'number' ||
+      const tol = validateTargetChallengeBase(errors, context, ch, 0.02);
+      const minAngleDeg = 1;
+      const maxAngleDeg = 89;
+      const minSin = Math.sin((minAngleDeg * Math.PI) / 180);
+      const maxSin = Math.sin((maxAngleDeg * Math.PI) / 180);
+      const minTan = Math.tan((minAngleDeg * Math.PI) / 180);
+      const maxTan = Math.tan((maxAngleDeg * Math.PI) / 180);
+
+      let hasExpected = false;
+      if (ch.expectedAngleDeg !== undefined) {
+        hasExpected = true;
+        if (
+          typeof ch.expectedAngleDeg !== 'number' ||
           !Number.isFinite(ch.expectedAngleDeg) ||
           ch.expectedAngleDeg <= 0 ||
-          ch.expectedAngleDeg >= 90)
-      ) {
-        errors.push(`${context}: targetChallenge.expectedAngleDeg must be strictly in (0, 90)`);
+          ch.expectedAngleDeg >= 90
+        ) {
+          errors.push(`${context}: targetChallenge.expectedAngleDeg must be strictly in (0, 90)`);
+        } else if (
+          ch.expectedAngleDeg < minAngleDeg - tol ||
+          ch.expectedAngleDeg > maxAngleDeg + tol
+        ) {
+          errors.push(
+            `${context}: targetChallenge.expectedAngleDeg (${ch.expectedAngleDeg}) is not reachable within [${minAngleDeg}, ${maxAngleDeg}] (tolerance ${tol})`,
+          );
+        }
       }
-      if (
-        ch.expectedSin !== undefined &&
-        (typeof ch.expectedSin !== 'number' ||
+      if (ch.expectedSin !== undefined) {
+        hasExpected = true;
+        if (
+          typeof ch.expectedSin !== 'number' ||
           !Number.isFinite(ch.expectedSin) ||
           ch.expectedSin <= 0 ||
-          ch.expectedSin >= 1)
-      ) {
-        errors.push(`${context}: targetChallenge.expectedSin must be strictly in (0, 1)`);
+          ch.expectedSin >= 1
+        ) {
+          errors.push(`${context}: targetChallenge.expectedSin must be strictly in (0, 1)`);
+        } else if (ch.expectedSin < minSin - tol || ch.expectedSin > maxSin + tol) {
+          errors.push(
+            `${context}: targetChallenge.expectedSin (${ch.expectedSin}) is not reachable for angles in [${minAngleDeg}, ${maxAngleDeg}] (tolerance ${tol})`,
+          );
+        }
       }
-      if (
-        ch.expectedTan !== undefined &&
-        (typeof ch.expectedTan !== 'number' ||
+      if (ch.expectedTan !== undefined) {
+        hasExpected = true;
+        if (
+          typeof ch.expectedTan !== 'number' ||
           !Number.isFinite(ch.expectedTan) ||
-          ch.expectedTan <= 0)
-      ) {
-        errors.push(`${context}: targetChallenge.expectedTan must be a finite number > 0`);
+          ch.expectedTan <= 0
+        ) {
+          errors.push(`${context}: targetChallenge.expectedTan must be a finite number > 0`);
+        } else if (ch.expectedTan < minTan - tol || ch.expectedTan > maxTan + tol) {
+          errors.push(
+            `${context}: targetChallenge.expectedTan (${ch.expectedTan}) is not reachable for angles in [${minAngleDeg}, ${maxAngleDeg}] (tolerance ${tol})`,
+          );
+        }
+      }
+      if (!hasExpected) {
+        errors.push(
+          `${context}: targetChallenge must specify at least one of expectedAngleDeg, expectedSin, or expectedTan`,
+        );
       }
     }
   }
@@ -530,33 +656,68 @@ export function validateLineSlopeData(
     errors.push(`${context}: prompt must be a non-empty string`);
   }
 
-  validateOptionalRange(errors, context, 'M', data.minM, data.maxM, data.stepM, [
-    { name: 'initialM1', value: data.initialM1, required: true },
-    { name: 'initialM2', value: data.initialM2, required: true },
-  ]);
-  validateOptionalRange(errors, context, 'C', data.minC, data.maxC, data.stepC, [
-    { name: 'initialC1', value: data.initialC1, required: true },
-    { name: 'initialC2', value: data.initialC2, required: true },
-  ]);
+  const rangeM = validateRangeWithDefaults(
+    errors,
+    context,
+    'M',
+    data.minM,
+    data.maxM,
+    data.stepM,
+    { min: -5, max: 5, step: 0.5 },
+    [
+      { name: 'initialM1', value: data.initialM1, required: true },
+      { name: 'initialM2', value: data.initialM2, required: true },
+    ],
+  );
+  const rangeC = validateRangeWithDefaults(
+    errors,
+    context,
+    'C',
+    data.minC,
+    data.maxC,
+    data.stepC,
+    { min: -5, max: 5, step: 1 },
+    [
+      { name: 'initialC1', value: data.initialC1, required: true },
+      { name: 'initialC2', value: data.initialC2, required: true },
+    ],
+  );
 
   if (data.targetChallenge !== undefined) {
     const ch = data.targetChallenge as unknown as Record<string, unknown>;
     if (!ch || typeof ch !== 'object') {
       errors.push(`${context}: targetChallenge must be an object`);
     } else {
-      validateTargetChallengeBase(errors, context, ch);
-      if (
-        ch.relation !== undefined &&
-        ch.relation !== 'parallel' &&
-        ch.relation !== 'perpendicular'
-      ) {
-        errors.push(`${context}: targetChallenge.relation must be "parallel" or "perpendicular"`);
-      }
-      for (const field of ['expectedM2', 'expectedC2'] as const) {
-        const val = ch[field];
-        if (val !== undefined && (typeof val !== 'number' || !Number.isFinite(val))) {
-          errors.push(`${context}: targetChallenge.${field} must be a finite number`);
+      const tol = validateTargetChallengeBase(errors, context, ch, 0.01);
+      let hasExpected = false;
+      if (ch.relation !== undefined) {
+        hasExpected = true;
+        if (ch.relation !== 'parallel' && ch.relation !== 'perpendicular') {
+          errors.push(`${context}: targetChallenge.relation must be "parallel" or "perpendicular"`);
         }
+      }
+      for (const { field, range } of [
+        { field: 'expectedM2', range: rangeM },
+        { field: 'expectedC2', range: rangeC },
+      ] as const) {
+        const val = ch[field];
+        if (val === undefined) continue;
+        hasExpected = true;
+        if (typeof val !== 'number' || !Number.isFinite(val)) {
+          errors.push(`${context}: targetChallenge.${field} must be a finite number`);
+        } else if (
+          range.validBounds &&
+          !isRangeTargetReachable(val, range.min, range.max, range.step, tol)
+        ) {
+          errors.push(
+            `${context}: targetChallenge.${field} (${val}) is not reachable within [${range.min}, ${range.max}] step ${range.step} (tolerance ${tol})`,
+          );
+        }
+      }
+      if (!hasExpected) {
+        errors.push(
+          `${context}: targetChallenge must specify at least one of relation, expectedM2, or expectedC2`,
+        );
       }
     }
   }
@@ -571,7 +732,7 @@ export function isValidLineSlopeData(
 }
 
 /**
- * Validates an `interactiveSim` (`dispersionLab`) tile dataset mode and initial dataset.
+ * Validates an `interactiveSim` (`dispersionLab`) tile dataset mode and all supplied datasets.
  */
 export function validateDispersionLabData(
   data: InteractiveDispersionLabData | null | undefined,
@@ -585,21 +746,32 @@ export function validateDispersionLabData(
     errors.push(`${context}: prompt must be a non-empty string`);
   }
 
-  if (data.datasetMode === 'raw') {
+  const isValidMode =
+    data.datasetMode === 'raw' ||
+    data.datasetMode === 'discrete' ||
+    data.datasetMode === 'grouped';
+  if (!isValidMode) {
+    errors.push(`${context}: invalid datasetMode "${String(data.datasetMode)}"`);
+  }
+
+  if (data.datasetMode === 'raw' || data.initialRaw !== undefined) {
     if (!Array.isArray(data.initialRaw) || data.initialRaw.length === 0) {
-      errors.push(`${context}: raw mode requires a non-empty initialRaw array`);
+      errors.push(`${context}: initialRaw must be a non-empty array`);
     } else if (data.initialRaw.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
       errors.push(`${context}: initialRaw must contain only finite numbers`);
     }
-  } else if (data.datasetMode === 'discrete') {
+  }
+
+  if (data.datasetMode === 'discrete' || data.initialDiscrete !== undefined) {
     if (!Array.isArray(data.initialDiscrete) || data.initialDiscrete.length === 0) {
-      errors.push(`${context}: discrete mode requires a non-empty initialDiscrete array`);
+      errors.push(`${context}: initialDiscrete must be a non-empty array`);
     } else {
       let totalFreq = 0;
       for (let i = 0; i < data.initialDiscrete.length; i += 1) {
         const entry = data.initialDiscrete[i];
         if (
           !entry ||
+          typeof entry !== 'object' ||
           typeof entry.value !== 'number' ||
           !Number.isFinite(entry.value) ||
           typeof entry.freq !== 'number' ||
@@ -618,15 +790,18 @@ export function validateDispersionLabData(
         errors.push(`${context}: initialDiscrete total frequency must be > 0`);
       }
     }
-  } else if (data.datasetMode === 'grouped') {
+  }
+
+  if (data.datasetMode === 'grouped' || data.initialGrouped !== undefined) {
     if (!Array.isArray(data.initialGrouped) || data.initialGrouped.length === 0) {
-      errors.push(`${context}: grouped mode requires a non-empty initialGrouped array`);
+      errors.push(`${context}: initialGrouped must be a non-empty array`);
     } else {
       let totalFreq = 0;
       for (let i = 0; i < data.initialGrouped.length; i += 1) {
         const group = data.initialGrouped[i];
         if (
           !group ||
+          typeof group !== 'object' ||
           typeof group.lower !== 'number' ||
           !Number.isFinite(group.lower) ||
           typeof group.upper !== 'number' ||
@@ -652,8 +827,6 @@ export function validateDispersionLabData(
         errors.push(`${context}: initialGrouped total frequency must be > 0`);
       }
     }
-  } else {
-    errors.push(`${context}: invalid datasetMode "${String(data.datasetMode)}"`);
   }
 
   if (data.targetChallenge !== undefined) {
@@ -661,20 +834,28 @@ export function validateDispersionLabData(
     if (!ch || typeof ch !== 'object') {
       errors.push(`${context}: targetChallenge must be an object`);
     } else {
-      validateTargetChallengeBase(errors, context, ch);
-      if (
-        ch.expectedMean !== undefined &&
-        (typeof ch.expectedMean !== 'number' || !Number.isFinite(ch.expectedMean))
-      ) {
-        errors.push(`${context}: targetChallenge.expectedMean must be a finite number`);
+      validateTargetChallengeBase(errors, context, ch, 0.1);
+      let hasExpected = false;
+      if (ch.expectedMean !== undefined) {
+        hasExpected = true;
+        if (typeof ch.expectedMean !== 'number' || !Number.isFinite(ch.expectedMean)) {
+          errors.push(`${context}: targetChallenge.expectedMean must be a finite number`);
+        }
       }
-      if (
-        ch.expectedStdDev !== undefined &&
-        (typeof ch.expectedStdDev !== 'number' ||
+      if (ch.expectedStdDev !== undefined) {
+        hasExpected = true;
+        if (
+          typeof ch.expectedStdDev !== 'number' ||
           !Number.isFinite(ch.expectedStdDev) ||
-          ch.expectedStdDev < 0)
-      ) {
-        errors.push(`${context}: targetChallenge.expectedStdDev must be a finite number >= 0`);
+          ch.expectedStdDev < 0
+        ) {
+          errors.push(`${context}: targetChallenge.expectedStdDev must be a finite number >= 0`);
+        }
+      }
+      if (!hasExpected) {
+        errors.push(
+          `${context}: targetChallenge must specify at least one of expectedMean or expectedStdDev`,
+        );
       }
     }
   }

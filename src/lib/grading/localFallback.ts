@@ -99,6 +99,32 @@ export interface LocalEvaluationInput {
   modelAnswer?: string;
 }
 
+const MATH_TOKEN_LEFT_CHAR_RE = /[a-z0-9_^]/;
+const MATH_TOKEN_RIGHT_CHAR_RE = /[a-z0-9^]/;
+
+function includesMathFormulaToken(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  const checkLeft = MATH_TOKEN_LEFT_CHAR_RE.test(needle[0]);
+  const checkRight = MATH_TOKEN_RIGHT_CHAR_RE.test(needle[needle.length - 1]);
+
+  let fromIndex = 0;
+  while (fromIndex <= haystack.length - needle.length) {
+    const idx = haystack.indexOf(needle, fromIndex);
+    if (idx === -1) return false;
+    const prev = idx > 0 ? haystack[idx - 1] : '';
+    const nextIdx = idx + needle.length;
+    const next = nextIdx < haystack.length ? haystack[nextIdx] : '';
+    const leftOk = !checkLeft || !MATH_TOKEN_LEFT_CHAR_RE.test(prev);
+    const afterNext = nextIdx + 1 < haystack.length ? haystack[nextIdx + 1] : '';
+    const rightBlockedByDecimal = next === '.' && /[0-9]/.test(afterNext);
+    const rightOk =
+      !checkRight || (!MATH_TOKEN_RIGHT_CHAR_RE.test(next) && !rightBlockedByDecimal);
+    if (leftOk && rightOk) return true;
+    fromIndex = idx + 1;
+  }
+  return false;
+}
+
 export function evaluateShortAnswerLocally(
   input: LocalEvaluationInput,
 ): GradeResponse {
@@ -132,7 +158,11 @@ export function evaluateShortAnswerLocally(
   for (const token of formulaTokens) {
     const normToken = normalizeToken(token);
     if (!normToken) continue;
-    if (normalizedFormulaAnswer.includes(normToken)) {
+    const matched =
+      input.courseId === 'prep3-term1-math'
+        ? includesMathFormulaToken(normalizedFormulaAnswer, normToken)
+        : normalizedFormulaAnswer.includes(normToken);
+    if (matched) {
       matchedConcepts.push(token);
     } else {
       missingConcepts.push(token);

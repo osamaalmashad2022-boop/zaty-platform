@@ -860,6 +860,54 @@ describe('POST /api/grade & grading subsystem', () => {
     expect(mathSubscriptMismatch.status).toBe('incorrect');
     expect(mathSubscriptMismatch.score).toBe(0);
 
+    const mathExponentBoundaryMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'f(x)=x²⁰',
+      localFormulaTokens: ['f(x)=x^2'],
+    });
+    expect(mathExponentBoundaryMismatch.status).toBe('incorrect');
+    expect(mathExponentBoundaryMismatch.score).toBe(0);
+
+    const mathDigitBoundaryMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x=25',
+      localFormulaTokens: ['x=2'],
+    });
+    expect(mathDigitBoundaryMismatch.status).toBe('incorrect');
+    expect(mathDigitBoundaryMismatch.score).toBe(0);
+
+    const mathDecimalBoundaryMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x=2.5',
+      localFormulaTokens: ['x=2'],
+    });
+    expect(mathDecimalBoundaryMismatch.status).toBe('incorrect');
+    expect(mathDecimalBoundaryMismatch.score).toBe(0);
+
+    const mathArabicContextMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'الحل هو f(x)=x² عند الصفر',
+      localFormulaTokens: ['f(x)=x^2'],
+    });
+    expect(mathArabicContextMatch.status).toBe('correct');
+    expect(mathArabicContextMatch.score).toBe(1);
+
+    const mathSemicolonMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x^2=4;m1*m2=-1',
+      localFormulaTokens: ['x^2=4', 'm1*m2=-1'],
+    });
+    expect(mathSemicolonMatch.status).toBe('correct');
+    expect(mathSemicolonMatch.score).toBe(1);
+
+    const mathLaterValidMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'ليس f(x)=x²⁰ بل f(x)=x²',
+      localFormulaTokens: ['f(x)=x^2'],
+    });
+    expect(mathLaterValidMatch.status).toBe('correct');
+    expect(mathLaterValidMatch.score).toBe(1);
+
     const mathEdge = evaluateShortAnswerLocally({
       courseId: 'prep3-term1-math',
       answer: 'm₁×m₂ = −1 و x^2 - 4 = 0 و ٢^٣=٨',
