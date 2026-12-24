@@ -179,6 +179,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
       'prep3-term1-science',
       'prep3-term1-ict',
       'prep3-term1-social',
+      'prep3-term1-math',
     ]);
     expect(getCoursePackById('prep3-term1-science')?.id).toBe('prep3-term1-science');
     expect(getCoursePackById('prep3-term1-ict')?.id).toBe('prep3-term1-ict');

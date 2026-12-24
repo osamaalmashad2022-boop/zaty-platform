@@ -88,7 +88,18 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
       '/?course=prep3-term1-ict',
     );
     expect(screen.queryByText('المرحلة ٢')).not.toBeInTheDocument();
-    expect(screen.getAllByText('قريبًا').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /الرياضيات/ })).toHaveAttribute(
+      'href',
+      '/?course=prep3-term1-math',
+    );
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-math')).toMatchObject({
+      status: 'available',
+      badgeText: 'الوحدة ١',
+      unitsCount: 1,
+      lessonsCount: 2,
+      quizCount: 24,
+      packId: 'prep3-term1-math',
+    });
     expect(screen.getByRole('link', { name: /الدراسات الاجتماعية/ })).toHaveAttribute(
       'href',
       '/?course=prep3-term1-social',

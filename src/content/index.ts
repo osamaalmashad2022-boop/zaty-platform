@@ -164,6 +164,26 @@ import {
   SOC_U4_L2_RUBRIC_KAMIL,
 } from './prep3-term1-social/u4-lesson2';
 import { UNIT4_SOCIAL_PACK } from './prep3-term1-social/unit4';
+import {
+  ALL_MATH_U1_FLASHCARDS,
+  MATH_U1_L1_FLASHCARDS,
+  MATH_U1_L2_FLASHCARDS,
+} from './prep3-term1-math/u1-flashcards';
+import { UNIT1_MATH_EXAM_BANK } from './prep3-term1-math/u1-examBank';
+import {
+  MATH_U1_L1_RUBRIC_COMPARE,
+  MATH_U1_L1_RUBRIC_SIMPLIFY,
+  MATH_U1_LESSON_1,
+} from './prep3-term1-math/u1-lesson1';
+import {
+  MATH_U1_L2_RUBRIC_FLOWERBED,
+  MATH_U1_L2_RUBRIC_POLYGONS,
+  MATH_U1_LESSON_2,
+} from './prep3-term1-math/u1-lesson2';
+import {
+  MATH_PREP3_TERM1_PACK,
+  UNIT1_MATH_PACK,
+} from './prep3-term1-math/unit1';
 
 export {
   ACTIVE_COURSE_STORAGE_KEY,
@@ -304,6 +324,18 @@ export {
   SOC_U4_L2_RUBRIC_KAMIL,
   UNIT3_SOCIAL_EXAM_BANK,
   UNIT3_SOCIAL_PACK,
+  ALL_MATH_U1_FLASHCARDS,
+  MATH_PREP3_TERM1_PACK,
+  MATH_U1_L1_FLASHCARDS,
+  MATH_U1_L1_RUBRIC_COMPARE,
+  MATH_U1_L1_RUBRIC_SIMPLIFY,
+  MATH_U1_L2_FLASHCARDS,
+  MATH_U1_L2_RUBRIC_FLOWERBED,
+  MATH_U1_L2_RUBRIC_POLYGONS,
+  MATH_U1_LESSON_1,
+  MATH_U1_LESSON_2,
+  UNIT1_MATH_EXAM_BANK,
+  UNIT1_MATH_PACK,
   UNIT4_SOCIAL_EXAM_BANK,
   UNIT4_SOCIAL_PACK,
   UNIT1_ICT_EXAM_BANK,
@@ -323,6 +355,7 @@ const COURSE_PACK_REGISTRY: Record<string, CoursePack> = {
   'prep3-term1-science': assertValidCoursePack(SCIENCE_PREP3_TERM1_PACK),
   'prep3-term1-ict': assertValidCoursePack(ICT_PREP3_TERM1_PACK),
   'prep3-term1-social': assertValidCoursePack(SOCIAL_PREP3_TERM1_PACK),
+  'prep3-term1-math': assertValidCoursePack(MATH_PREP3_TERM1_PACK),
 };
 
 export function getAllCoursePacks(): CoursePack[] {
