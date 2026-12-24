@@ -35,6 +35,18 @@ import {
   SOC_U2_L3_RUBRIC_DEBT,
   SOC_U2_L3_RUBRIC_SUEZ,
 } from './prep3-term1-social/u2-lesson3';
+import {
+  SOC_U3_L1_RUBRIC_FORESTS,
+  SOC_U3_L1_RUBRIC_GRASSLANDS,
+} from './prep3-term1-social/u3-lesson1';
+import {
+  SOC_U3_L2_RUBRIC_FRESHWATER,
+  SOC_U3_L2_RUBRIC_MARINE,
+} from './prep3-term1-social/u3-lesson2';
+import {
+  SOC_U3_L3_RUBRIC_CAUSES_IMPACTS,
+  SOC_U3_L3_RUBRIC_INDIVIDUAL_ZERO,
+} from './prep3-term1-social/u3-lesson3';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -635,4 +647,10 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [SOC_U2_L2_RUBRIC_LONDON.questionId]: SOC_U2_L2_RUBRIC_LONDON,
   [SOC_U2_L3_RUBRIC_SUEZ.questionId]: SOC_U2_L3_RUBRIC_SUEZ,
   [SOC_U2_L3_RUBRIC_DEBT.questionId]: SOC_U2_L3_RUBRIC_DEBT,
+  [SOC_U3_L1_RUBRIC_FORESTS.questionId]: SOC_U3_L1_RUBRIC_FORESTS,
+  [SOC_U3_L1_RUBRIC_GRASSLANDS.questionId]: SOC_U3_L1_RUBRIC_GRASSLANDS,
+  [SOC_U3_L2_RUBRIC_FRESHWATER.questionId]: SOC_U3_L2_RUBRIC_FRESHWATER,
+  [SOC_U3_L2_RUBRIC_MARINE.questionId]: SOC_U3_L2_RUBRIC_MARINE,
+  [SOC_U3_L3_RUBRIC_CAUSES_IMPACTS.questionId]: SOC_U3_L3_RUBRIC_CAUSES_IMPACTS,
+  [SOC_U3_L3_RUBRIC_INDIVIDUAL_ZERO.questionId]: SOC_U3_L3_RUBRIC_INDIVIDUAL_ZERO,
 };

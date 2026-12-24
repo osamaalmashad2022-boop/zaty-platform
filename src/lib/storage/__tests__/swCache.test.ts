@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v9';
+const PAGES_CACHE = 'zaty-pages-v10';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 interface MockCacheStore {
@@ -259,6 +259,9 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         '/lesson/prep3-term1-social/soc-p3t1-u2-l1',
         '/lesson/prep3-term1-social/soc-p3t1-u2-l2',
         '/lesson/prep3-term1-social/soc-p3t1-u2-l3',
+        '/lesson/prep3-term1-social/soc-p3t1-u3-l1',
+        '/lesson/prep3-term1-social/soc-p3t1-u3-l2',
+        '/lesson/prep3-term1-social/soc-p3t1-u3-l3',
         '/manifest.webmanifest',
         '/icon.svg',
         '/vendor/skulpt/skulpt.min.js',
@@ -272,7 +275,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(cachedUrls.some((u) => /robot-(puzzle|path|shield)\.png/i.test(u))).toBe(false);
   });
 
-  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v9, and zaty-media-v4', async () => {
+  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v10, and zaty-media-v4', async () => {
     const harness = createSwHarness({
       initialCaches: {
         'ict-prep3-media-v1': { '/media/old.mp4': new Response('old') },
@@ -286,6 +289,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         'zaty-pages-v6': { '/lesson/prep3-term1-ict/ict-p3t1-u1-l5': new Response('v6-page') },
         'zaty-pages-v7': { '/lesson/prep3-term1-ict/ict-p3t1-u2-l4': new Response('v7-page') },
         'zaty-pages-v8': { '/lesson/prep3-term1-social/soc-p3t1-u1-l3': new Response('v8-page') },
+        'zaty-pages-v9': { '/lesson/prep3-term1-social/soc-p3t1-u2-l3': new Response('v9-page') },
         'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('v3-audio') },
         [SHELL_CACHE]: { '/': new Response('new-shell') },
         [PAGES_CACHE]: { '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('new-page') },
@@ -305,6 +309,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v6')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v7')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v8')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v9')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v3')).toBe(false);
     expect(harness.storeMap.has(SHELL_CACHE)).toBe(true);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);

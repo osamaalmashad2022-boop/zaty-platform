@@ -61,6 +61,7 @@ export const SOCIAL_U2_LESSON_3: LessonPack = {
     'يفسّر أسباب أزمة الديون ويتتبّع مظاهر التدخل الأجنبي ودور الحركة الوطنية عام ١٨٧٩م.',
   ],
   prevLessonId: 'soc-p3t1-u2-l2',
+  nextLessonId: 'soc-p3t1-u3-l1',
   mediaAssets: [
     'social/u2/cover-u2-l3.jpg',
     'social/u2/map-u2-l3-suez-canal.jpg',
