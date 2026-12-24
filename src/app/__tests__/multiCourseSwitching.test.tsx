@@ -137,10 +137,27 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
     });
     unmountRestored();
 
-    // Live ICT course restores on default catalog, while coming_soon course ('prep3-term1-math') falls back to Science
+    // Live ICT & Math courses restore on default catalog, while a coming_soon course falls back to Science
     expect(getStoredActiveCourseId()).toBe('prep3-term1-ict');
     window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-math');
-    expect(getStoredActiveCourseId()).toBe('prep3-term1-science');
+    expect(getStoredActiveCourseId()).toBe('prep3-term1-math');
+    const catalogWithComingSoon = [
+      ...COURSE_CATALOG,
+      {
+        ...COURSE_CATALOG[0]!,
+        id: 'prep3-term1-arabic-soon',
+        subjectId: 'arabic' as const,
+        subjectName: 'اللغة العربية',
+        status: 'coming_soon' as const,
+        badgeText: 'قريبًا',
+        unitsCount: 0,
+        lessonsCount: 0,
+        quizCount: 0,
+        packId: undefined,
+      },
+    ];
+    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-arabic-soon');
+    expect(getStoredActiveCourseId(catalogWithComingSoon)).toBe('prep3-term1-science');
   });
 
   it('resolves ReviewClient, ExamClient, ProgressClient, and MindsmithLessonPlayer for non-default course via ?course=', async () => {

@@ -97,6 +97,7 @@ export interface LocalEvaluationInput {
   answer: string;
   localKeywords?: string[];
   localFormulaTokens?: string[];
+  localRequiredFormulaTokens?: string[];
   modelAnswer?: string;
 }
 
@@ -147,9 +148,17 @@ export function evaluateShortAnswerLocally(
   const formulaTokens = (input.localFormulaTokens ?? [])
     .map((f) => f.trim())
     .filter(Boolean);
+  const requiredFormulaTokens = (input.localRequiredFormulaTokens ?? [])
+    .map((f) => f.trim())
+    .filter(Boolean);
 
   const matchedConcepts: string[] = [];
   const missingConcepts: string[] = [];
+  const requiredNormSet = new Set(
+    requiredFormulaTokens.map((t) => normalizeToken(t)).filter(Boolean),
+  );
+  const seenFormulaNorms = new Set<string>();
+  let missingRequired = false;
 
   for (const kw of keywords) {
     const normKw = normalizeArabicText(kw);
@@ -164,6 +173,7 @@ export function evaluateShortAnswerLocally(
   for (const token of formulaTokens) {
     const normToken = normalizeToken(token);
     if (!normToken) continue;
+    seenFormulaNorms.add(normToken);
     const matched =
       input.courseId === 'prep3-term1-math'
         ? includesMathFormulaToken(normalizedFormulaAnswer, normToken)
@@ -172,6 +182,25 @@ export function evaluateShortAnswerLocally(
       matchedConcepts.push(token);
     } else {
       missingConcepts.push(token);
+      if (requiredNormSet.has(normToken)) {
+        missingRequired = true;
+      }
+    }
+  }
+
+  for (const reqToken of requiredFormulaTokens) {
+    const normReq = normalizeToken(reqToken);
+    if (!normReq || seenFormulaNorms.has(normReq)) continue;
+    seenFormulaNorms.add(normReq);
+    const matched =
+      input.courseId === 'prep3-term1-math'
+        ? includesMathFormulaToken(normalizedFormulaAnswer, normReq)
+        : normalizedFormulaAnswer.includes(normReq);
+    if (matched) {
+      matchedConcepts.push(reqToken);
+    } else {
+      missingConcepts.push(reqToken);
+      missingRequired = true;
     }
   }
 
@@ -187,7 +216,7 @@ export function evaluateShortAnswerLocally(
   let score: 1 | 0.5 | 0;
   let feedback: string;
 
-  if (ratio >= 0.65) {
+  if (ratio >= 0.65 && !missingRequired) {
     status = 'correct';
     score = 1;
     feedback =
@@ -195,8 +224,9 @@ export function evaluateShortAnswerLocally(
   } else if (ratio >= 0.3) {
     status = 'partial';
     score = 0.5;
-    feedback =
-      'إجابة جزئية موفقة يا متعلم؛ ذكرت بعض الأفكار الصحيحة ويمكنك إكمال الباقي بمراجعة الإجابة النموذجية.';
+    feedback = missingRequired
+      ? 'إجابة جزئية موفقة يا متعلم؛ خطواتك صحيحة لكن تأكّد من الناتج النهائي المطلوب في الإجابة النموذجية.'
+      : 'إجابة جزئية موفقة يا متعلم؛ ذكرت بعض الأفكار الصحيحة ويمكنك إكمال الباقي بمراجعة الإجابة النموذجية.';
   } else {
     status = 'incorrect';
     score = 0;

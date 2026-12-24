@@ -55,6 +55,14 @@ import {
   SOC_U4_L2_RUBRIC_FARID,
   SOC_U4_L2_RUBRIC_KAMIL,
 } from './prep3-term1-social/u4-lesson2';
+import {
+  MATH_U1_L1_RUBRIC_COMPARE,
+  MATH_U1_L1_RUBRIC_SIMPLIFY,
+} from './prep3-term1-math/u1-lesson1';
+import {
+  MATH_U1_L2_RUBRIC_FLOWERBED,
+  MATH_U1_L2_RUBRIC_POLYGONS,
+} from './prep3-term1-math/u1-lesson2';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -665,4 +673,8 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [SOC_U4_L1_RUBRIC_OCCUPATION.questionId]: SOC_U4_L1_RUBRIC_OCCUPATION,
   [SOC_U4_L2_RUBRIC_KAMIL.questionId]: SOC_U4_L2_RUBRIC_KAMIL,
   [SOC_U4_L2_RUBRIC_FARID.questionId]: SOC_U4_L2_RUBRIC_FARID,
+  [MATH_U1_L1_RUBRIC_SIMPLIFY.questionId]: MATH_U1_L1_RUBRIC_SIMPLIFY,
+  [MATH_U1_L1_RUBRIC_COMPARE.questionId]: MATH_U1_L1_RUBRIC_COMPARE,
+  [MATH_U1_L2_RUBRIC_FLOWERBED.questionId]: MATH_U1_L2_RUBRIC_FLOWERBED,
+  [MATH_U1_L2_RUBRIC_POLYGONS.questionId]: MATH_U1_L2_RUBRIC_POLYGONS,
 };

@@ -136,7 +136,7 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
 
     const mediaRoot = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
-    expect([...mediaRoot].sort()).toEqual(['ict', 'science', 'social']);
+    expect([...mediaRoot].sort()).toEqual(['ict', 'math', 'science', 'social']);
 
     const socialUnitSpecs: Array<[string, number]> = [['u1', 13], ['u2', 7], ['u3', 16], ['u4', 7]];
     for (const [unitDirName, expectedCount] of socialUnitSpecs) {

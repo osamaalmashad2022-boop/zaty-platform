@@ -129,9 +129,9 @@ describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () 
       expect(size).toBeLessThan(25 * 1024 * 1024);
     }
 
-    // Only structured subject directories (ict, science, social) should live under public/media/
+    // Only structured subject directories (ict, math, science, social) should live under public/media/
     const mediaRootEntries = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
-    expect([...mediaRootEntries].sort()).toEqual(['ict', 'science', 'social']);
+    expect([...mediaRootEntries].sort()).toEqual(['ict', 'math', 'science', 'social']);
 
     // ICT Unit 1 contains all 45 production media files (< 25 MB each)
     const ictU1Dir = path.resolve(process.cwd(), 'public/media/ict/u1');

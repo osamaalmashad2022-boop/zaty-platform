@@ -234,6 +234,28 @@ describe('workedExample Tile Validation & Rendering', () => {
     expect(container.textContent ?? '').not.toMatch(BANNED_TERM_RE);
   });
 
+  it('renders bare LaTeX step formulas with KaTeX instead of raw markup', () => {
+    const bareFormulaData: WorkedExampleTileData = {
+      title: 'تبسيط كسر أسي',
+      problem: 'بسّط المقدار $\\frac{2^5}{2^2}$.',
+      steps: [
+        {
+          id: 'bare-1',
+          label: 'طبّق قاعدة القسمة',
+          formula: '\\frac{2^5}{2^2} = 2^{5-2} = 2^3 = 8',
+          justification: 'عند القسمة لنفس الأساس نطرح الأسّين.',
+        },
+      ],
+      finalAnswer: '$8$',
+    };
+
+    const { container } = render(<WorkedExampleTileView data={bareFormulaData} />);
+    const formulaBox = container.querySelector('[data-testid="worked-example-formula"]');
+    expect(formulaBox).not.toBeNull();
+    expect(formulaBox?.querySelector('.katex-display .katex-html')).not.toBeNull();
+    expect(formulaBox?.querySelector('.katex-html')?.textContent ?? '').not.toContain('\\frac');
+  });
+
   it('omits optional sections cleanly and dispatches through LessonTileRenderer', () => {
     const minimalTile: LessonTile = {
       id: 'we-min',

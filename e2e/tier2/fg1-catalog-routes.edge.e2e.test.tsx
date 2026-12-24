@@ -7,7 +7,7 @@ import { LibraryClient } from '@/app/_components/LibraryClient';
 import { ReviewClient } from '@/app/_components/ReviewClient';
 import LessonPage from '@/app/lesson/[courseId]/[lessonId]/page';
 import { SCIENCE_PREP3_TERM1_PACK, getCourseManifest, getCoursePackById, getLessonPack } from '@/content';
-import { ACTIVE_COURSE_STORAGE_KEY, getStoredActiveCourseId } from '@/content/catalog';
+import { ACTIVE_COURSE_STORAGE_KEY, COURSE_CATALOG, getStoredActiveCourseId } from '@/content/catalog';
 import { db } from '@/lib/storage/db';
 import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
 
@@ -56,8 +56,25 @@ describe('Tier 2 — FG1 Edge: Catalog Fallbacks, Route 404 Boundaries & Empty A
     expect(getCoursePackById('')).toBeUndefined();
 
     window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-math');
+    expect(getStoredActiveCourseId()).toBe('prep3-term1-math');
+    const comingSoonCatalog = [
+      ...COURSE_CATALOG,
+      {
+        ...COURSE_CATALOG[0]!,
+        id: 'prep3-term1-arabic-soon',
+        subjectId: 'arabic' as const,
+        subjectName: 'اللغة العربية',
+        status: 'coming_soon' as const,
+        badgeText: 'قريبًا',
+        unitsCount: 0,
+        lessonsCount: 0,
+        quizCount: 0,
+        packId: undefined,
+      },
+    ];
+    window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-arabic-soon');
     // coming_soon course cannot become active -> falls back to prep3-term1-science
-    expect(getStoredActiveCourseId()).toBe('prep3-term1-science');
+    expect(getStoredActiveCourseId(comingSoonCatalog)).toBe('prep3-term1-science');
     window.localStorage.setItem(ACTIVE_COURSE_STORAGE_KEY, 'prep3-term1-ict');
     expect(getStoredActiveCourseId()).toBe('prep3-term1-ict');
     expect(getCourseManifest('unknown-id').id).toBe('prep3-term1-science');

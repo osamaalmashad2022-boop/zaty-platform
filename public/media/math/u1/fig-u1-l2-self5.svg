@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 306" width="700" height="306" role="img" aria-labelledby="title-u1-l2-self5">
+  <title id="title-u1-l2-self5">مثلث متساوي الأضلاع طول ضلعه 8ˣ⁺¹ سم ومربع طول ضلعه 6 × 2ˣ⁺² سم</title>
+  <rect x="2" y="2" width="696" height="302" rx="18" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="1.5"/>
+  <rect x="18" y="18" width="320" height="270" rx="14" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="1.5"/>
+  <rect x="362" y="18" width="320" height="270" rx="14" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="1.5"/>
+  <text x="522.0" y="48.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16.5" font-weight="700" fill="#163A3A" text-anchor="middle" direction="rtl" unicode-bidi="isolate">مثلث متساوي الأضلاع</text>
+  <polygon points="522.0,72.2 605.0,216.0 439.0,216.0" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.8" stroke-linejoin="round"/>
+  <line x1="568.7" y1="141.1" x2="558.3" y2="147.1" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="522.0" y1="222.0" x2="522.0" y2="210.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="475.3" y1="141.1" x2="485.7" y2="147.1" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="522.0" cy="72.2" r="3.4" fill="#006E5A"/>
+  <circle cx="605.0" cy="216.0" r="3.4" fill="#006E5A"/>
+  <circle cx="439.0" cy="216.0" r="3.4" fill="#006E5A"/>
+  <text x="522.0" y="158.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate" opacity="0.85">متساوي</text>
+  <text x="522.0" y="178.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate" opacity="0.85">الأضلاع</text>
+  <rect x="469.0" y="237.0" width="106.0" height="34.0" rx="17.0" fill="#FFFFFF" stroke="#006E5A" stroke-width="1.4"/>
+  <text x="537.0" y="259.9" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="17.5" font-weight="700" fill="#163A3A" text-anchor="middle" direction="ltr" unicode-bidi="isolate">8<tspan dy="-6.5" font-size="70%">x+1</tspan></text>
+  <text x="495.0" y="259.9" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate">سم</text>
+  <text x="178.0" y="48.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16.5" font-weight="700" fill="#163A3A" text-anchor="middle" direction="rtl" unicode-bidi="isolate">مربع</text>
+  <rect x="106.0" y="72.0" width="144.0" height="144.0" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.8" stroke-linejoin="round"/>
+  <polygon points="106.0,216.0 123.0,216.0 123.0,199.0 106.0,199.0" fill="#B91C3C" fill-opacity="0.12" stroke="none"/>
+  <polyline points="123.0,216.0 123.0,199.0 106.0,199.0" fill="none" stroke="#B91C3C" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="174.5" y1="66.0" x2="174.5" y2="78.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="181.5" y1="66.0" x2="181.5" y2="78.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="256.0" y1="140.5" x2="244.0" y2="140.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="256.0" y1="147.5" x2="244.0" y2="147.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="181.5" y1="222.0" x2="181.5" y2="210.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="174.5" y1="222.0" x2="174.5" y2="210.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="100.0" y1="147.5" x2="112.0" y2="147.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="100.0" y1="140.5" x2="112.0" y2="140.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="106.0" cy="72.0" r="3.4" fill="#006E5A"/>
+  <circle cx="250.0" cy="72.0" r="3.4" fill="#006E5A"/>
+  <circle cx="250.0" cy="216.0" r="3.4" fill="#006E5A"/>
+  <circle cx="106.0" cy="216.0" r="3.4" fill="#006E5A"/>
+  <text x="178.0" y="150.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate" opacity="0.85">مربع</text>
+  <rect x="109.0" y="237.0" width="138.0" height="34.0" rx="17.0" fill="#FFFFFF" stroke="#006E5A" stroke-width="1.4"/>
+  <text x="194.0" y="259.8" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="17" font-weight="700" fill="#163A3A" text-anchor="middle" direction="ltr" unicode-bidi="isolate">6 × 2<tspan dy="-6.5" font-size="70%">x+2</tspan></text>
+  <text x="134.0" y="259.8" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="15" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate">سم</text>
+</svg>
