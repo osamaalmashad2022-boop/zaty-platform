@@ -511,10 +511,112 @@ export interface InteractiveGansArenaData {
   completionNote?: string;
 }
 
+export interface InteractiveQuadraticExplorerData {
+  mode: 'quadraticExplorer';
+  title?: string;
+  prompt: string;
+  initialA?: number;
+  initialH?: number;
+  initialK?: number;
+  minA?: number;
+  maxA?: number;
+  stepA?: number;
+  minH?: number;
+  maxH?: number;
+  stepH?: number;
+  minK?: number;
+  maxK?: number;
+  stepK?: number;
+  targetChallenge?: {
+    prompt: string;
+    expectedA?: number;
+    expectedH?: number;
+    expectedK?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
+export interface InteractiveTrigTriangleData {
+  mode: 'trigRightTriangle';
+  title?: string;
+  prompt: string;
+  initialAngleDeg: number;
+  initialAdjacent: number;
+  showSpecialPresets?: boolean;
+  targetChallenge?: {
+    prompt: string;
+    expectedAngleDeg?: number;
+    expectedSin?: number;
+    expectedTan?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
+export interface InteractiveLineSlopeData {
+  mode: 'lineSlopeExplorer';
+  title?: string;
+  prompt: string;
+  initialM1: number;
+  initialC1: number;
+  initialM2: number;
+  initialC2: number;
+  minM?: number;
+  maxM?: number;
+  stepM?: number;
+  minC?: number;
+  maxC?: number;
+  stepC?: number;
+  targetChallenge?: {
+    prompt: string;
+    relation?: 'parallel' | 'perpendicular';
+    expectedM2?: number;
+    expectedC2?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
+export interface DispersionDiscreteEntry {
+  value: number;
+  freq: number;
+}
+
+export interface DispersionGroupedEntry {
+  lower: number;
+  upper: number;
+  freq: number;
+}
+
+export type DispersionDatasetMode = 'raw' | 'discrete' | 'grouped';
+
+export interface InteractiveDispersionLabData {
+  mode: 'dispersionLab';
+  title?: string;
+  prompt: string;
+  datasetMode: DispersionDatasetMode;
+  initialRaw?: number[];
+  initialDiscrete?: DispersionDiscreteEntry[];
+  initialGrouped?: DispersionGroupedEntry[];
+  unitLabel?: string;
+  targetChallenge?: {
+    prompt: string;
+    expectedMean?: number;
+    expectedStdDev?: number;
+    tolerance?: number;
+    successFeedback: string;
+  };
+}
+
 export type InteractiveSimTileData =
   | InteractiveLinearModelData
   | InteractiveTrapDetectorData
-  | InteractiveGansArenaData;
+  | InteractiveGansArenaData
+  | InteractiveQuadraticExplorerData
+  | InteractiveTrigTriangleData
+  | InteractiveLineSlopeData
+  | InteractiveDispersionLabData;
 
 interface BaseLessonTile<TType extends string, TData> {
   id: string;

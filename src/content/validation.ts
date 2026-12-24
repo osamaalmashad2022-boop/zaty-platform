@@ -1,7 +1,11 @@
 import type {
   CoursePack,
+  InteractiveDispersionLabData,
   InteractiveGansArenaData,
+  InteractiveLineSlopeData,
+  InteractiveQuadraticExplorerData,
   InteractiveTrapDetectorData,
+  InteractiveTrigTriangleData,
   LessonSection,
   LessonTile,
   OrderFlowBuilderTileData,
@@ -306,6 +310,369 @@ export function isValidWorkedExampleData(
   return validateWorkedExampleData(data).length === 0;
 }
 
+function validateOptionalRange(
+  errors: string[],
+  context: string,
+  label: string,
+  min: unknown,
+  max: unknown,
+  step: unknown,
+  initials: Array<{ name: string; value: unknown; required?: boolean }>,
+): void {
+  if (min !== undefined && (typeof min !== 'number' || !Number.isFinite(min))) {
+    errors.push(`${context}: min${label} must be a finite number`);
+  }
+  if (max !== undefined && (typeof max !== 'number' || !Number.isFinite(max))) {
+    errors.push(`${context}: max${label} must be a finite number`);
+  }
+  if (step !== undefined && (typeof step !== 'number' || !Number.isFinite(step) || step <= 0)) {
+    errors.push(`${context}: step${label} must be a finite number > 0`);
+  }
+  const hasValidMin = typeof min === 'number' && Number.isFinite(min);
+  const hasValidMax = typeof max === 'number' && Number.isFinite(max);
+  if (hasValidMin && hasValidMax && min >= max) {
+    errors.push(`${context}: min${label} (${min}) must be strictly less than max${label} (${max})`);
+  }
+
+  for (const item of initials) {
+    if (item.value === undefined) {
+      if (item.required) {
+        errors.push(`${context}: ${item.name} must be a finite number`);
+      }
+      continue;
+    }
+    if (typeof item.value !== 'number' || !Number.isFinite(item.value)) {
+      errors.push(`${context}: ${item.name} must be a finite number`);
+      continue;
+    }
+    if (hasValidMin && item.value < min) {
+      errors.push(`${context}: ${item.name} (${item.value}) must be >= min${label} (${min})`);
+    }
+    if (hasValidMax && item.value > max) {
+      errors.push(`${context}: ${item.name} (${item.value}) must be <= max${label} (${max})`);
+    }
+  }
+}
+
+function validateTargetChallengeBase(
+  errors: string[],
+  context: string,
+  challenge: Record<string, unknown>,
+): void {
+  if (typeof challenge.prompt !== 'string' || challenge.prompt.trim().length === 0) {
+    errors.push(`${context}: targetChallenge.prompt must be a non-empty string`);
+  }
+  if (
+    typeof challenge.successFeedback !== 'string' ||
+    challenge.successFeedback.trim().length === 0
+  ) {
+    errors.push(`${context}: targetChallenge.successFeedback must be a non-empty string`);
+  }
+  if (
+    challenge.tolerance !== undefined &&
+    (typeof challenge.tolerance !== 'number' ||
+      !Number.isFinite(challenge.tolerance) ||
+      challenge.tolerance < 0)
+  ) {
+    errors.push(`${context}: targetChallenge.tolerance must be a finite number >= 0`);
+  }
+}
+
+/**
+ * Validates an `interactiveSim` (`quadraticExplorer`) tile configuration and bounds.
+ */
+export function validateQuadraticExplorerData(
+  data: InteractiveQuadraticExplorerData | null | undefined,
+  context = 'interactiveSim(quadraticExplorer)',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  if (typeof data.prompt !== 'string' || data.prompt.trim().length === 0) {
+    errors.push(`${context}: prompt must be a non-empty string`);
+  }
+
+  validateOptionalRange(errors, context, 'A', data.minA, data.maxA, data.stepA, [
+    { name: 'initialA', value: data.initialA },
+  ]);
+  validateOptionalRange(errors, context, 'H', data.minH, data.maxH, data.stepH, [
+    { name: 'initialH', value: data.initialH },
+  ]);
+  validateOptionalRange(errors, context, 'K', data.minK, data.maxK, data.stepK, [
+    { name: 'initialK', value: data.initialK },
+  ]);
+
+  if (data.targetChallenge !== undefined) {
+    const ch = data.targetChallenge as unknown as Record<string, unknown>;
+    if (!ch || typeof ch !== 'object') {
+      errors.push(`${context}: targetChallenge must be an object`);
+    } else {
+      validateTargetChallengeBase(errors, context, ch);
+      for (const field of ['expectedA', 'expectedH', 'expectedK'] as const) {
+        const val = ch[field];
+        if (val !== undefined && (typeof val !== 'number' || !Number.isFinite(val))) {
+          errors.push(`${context}: targetChallenge.${field} must be a finite number`);
+        }
+      }
+    }
+  }
+
+  return errors;
+}
+
+export function isValidQuadraticExplorerData(
+  data: InteractiveQuadraticExplorerData | null | undefined,
+): boolean {
+  return validateQuadraticExplorerData(data).length === 0;
+}
+
+/**
+ * Validates an `interactiveSim` (`trigRightTriangle`) tile configuration and acute angle bounds.
+ */
+export function validateTrigTriangleData(
+  data: InteractiveTrigTriangleData | null | undefined,
+  context = 'interactiveSim(trigRightTriangle)',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  if (typeof data.prompt !== 'string' || data.prompt.trim().length === 0) {
+    errors.push(`${context}: prompt must be a non-empty string`);
+  }
+
+  if (
+    typeof data.initialAngleDeg !== 'number' ||
+    !Number.isFinite(data.initialAngleDeg) ||
+    data.initialAngleDeg <= 0 ||
+    data.initialAngleDeg >= 90
+  ) {
+    errors.push(`${context}: initialAngleDeg must be a finite acute angle strictly in (0, 90)`);
+  }
+  if (
+    typeof data.initialAdjacent !== 'number' ||
+    !Number.isFinite(data.initialAdjacent) ||
+    data.initialAdjacent <= 0
+  ) {
+    errors.push(`${context}: initialAdjacent must be a finite number > 0`);
+  }
+
+  if (data.targetChallenge !== undefined) {
+    const ch = data.targetChallenge as unknown as Record<string, unknown>;
+    if (!ch || typeof ch !== 'object') {
+      errors.push(`${context}: targetChallenge must be an object`);
+    } else {
+      validateTargetChallengeBase(errors, context, ch);
+      if (
+        ch.expectedAngleDeg !== undefined &&
+        (typeof ch.expectedAngleDeg !== 'number' ||
+          !Number.isFinite(ch.expectedAngleDeg) ||
+          ch.expectedAngleDeg <= 0 ||
+          ch.expectedAngleDeg >= 90)
+      ) {
+        errors.push(`${context}: targetChallenge.expectedAngleDeg must be strictly in (0, 90)`);
+      }
+      if (
+        ch.expectedSin !== undefined &&
+        (typeof ch.expectedSin !== 'number' ||
+          !Number.isFinite(ch.expectedSin) ||
+          ch.expectedSin <= 0 ||
+          ch.expectedSin >= 1)
+      ) {
+        errors.push(`${context}: targetChallenge.expectedSin must be strictly in (0, 1)`);
+      }
+      if (
+        ch.expectedTan !== undefined &&
+        (typeof ch.expectedTan !== 'number' ||
+          !Number.isFinite(ch.expectedTan) ||
+          ch.expectedTan <= 0)
+      ) {
+        errors.push(`${context}: targetChallenge.expectedTan must be a finite number > 0`);
+      }
+    }
+  }
+
+  return errors;
+}
+
+export function isValidTrigTriangleData(
+  data: InteractiveTrigTriangleData | null | undefined,
+): boolean {
+  return validateTrigTriangleData(data).length === 0;
+}
+
+/**
+ * Validates an `interactiveSim` (`lineSlopeExplorer`) tile configuration and slider ranges.
+ */
+export function validateLineSlopeData(
+  data: InteractiveLineSlopeData | null | undefined,
+  context = 'interactiveSim(lineSlopeExplorer)',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  if (typeof data.prompt !== 'string' || data.prompt.trim().length === 0) {
+    errors.push(`${context}: prompt must be a non-empty string`);
+  }
+
+  validateOptionalRange(errors, context, 'M', data.minM, data.maxM, data.stepM, [
+    { name: 'initialM1', value: data.initialM1, required: true },
+    { name: 'initialM2', value: data.initialM2, required: true },
+  ]);
+  validateOptionalRange(errors, context, 'C', data.minC, data.maxC, data.stepC, [
+    { name: 'initialC1', value: data.initialC1, required: true },
+    { name: 'initialC2', value: data.initialC2, required: true },
+  ]);
+
+  if (data.targetChallenge !== undefined) {
+    const ch = data.targetChallenge as unknown as Record<string, unknown>;
+    if (!ch || typeof ch !== 'object') {
+      errors.push(`${context}: targetChallenge must be an object`);
+    } else {
+      validateTargetChallengeBase(errors, context, ch);
+      if (
+        ch.relation !== undefined &&
+        ch.relation !== 'parallel' &&
+        ch.relation !== 'perpendicular'
+      ) {
+        errors.push(`${context}: targetChallenge.relation must be "parallel" or "perpendicular"`);
+      }
+      for (const field of ['expectedM2', 'expectedC2'] as const) {
+        const val = ch[field];
+        if (val !== undefined && (typeof val !== 'number' || !Number.isFinite(val))) {
+          errors.push(`${context}: targetChallenge.${field} must be a finite number`);
+        }
+      }
+    }
+  }
+
+  return errors;
+}
+
+export function isValidLineSlopeData(
+  data: InteractiveLineSlopeData | null | undefined,
+): boolean {
+  return validateLineSlopeData(data).length === 0;
+}
+
+/**
+ * Validates an `interactiveSim` (`dispersionLab`) tile dataset mode and initial dataset.
+ */
+export function validateDispersionLabData(
+  data: InteractiveDispersionLabData | null | undefined,
+  context = 'interactiveSim(dispersionLab)',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  if (typeof data.prompt !== 'string' || data.prompt.trim().length === 0) {
+    errors.push(`${context}: prompt must be a non-empty string`);
+  }
+
+  if (data.datasetMode === 'raw') {
+    if (!Array.isArray(data.initialRaw) || data.initialRaw.length === 0) {
+      errors.push(`${context}: raw mode requires a non-empty initialRaw array`);
+    } else if (data.initialRaw.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
+      errors.push(`${context}: initialRaw must contain only finite numbers`);
+    }
+  } else if (data.datasetMode === 'discrete') {
+    if (!Array.isArray(data.initialDiscrete) || data.initialDiscrete.length === 0) {
+      errors.push(`${context}: discrete mode requires a non-empty initialDiscrete array`);
+    } else {
+      let totalFreq = 0;
+      for (let i = 0; i < data.initialDiscrete.length; i += 1) {
+        const entry = data.initialDiscrete[i];
+        if (
+          !entry ||
+          typeof entry.value !== 'number' ||
+          !Number.isFinite(entry.value) ||
+          typeof entry.freq !== 'number' ||
+          !Number.isFinite(entry.freq) ||
+          entry.freq < 0
+        ) {
+          errors.push(
+            `${context}: initialDiscrete[${i}] requires a finite value and finite freq >= 0`,
+          );
+        } else {
+          totalFreq += entry.freq;
+        }
+      }
+      if (totalFreq <= 0) {
+        errors.push(`${context}: initialDiscrete total frequency must be > 0`);
+      }
+    }
+  } else if (data.datasetMode === 'grouped') {
+    if (!Array.isArray(data.initialGrouped) || data.initialGrouped.length === 0) {
+      errors.push(`${context}: grouped mode requires a non-empty initialGrouped array`);
+    } else {
+      let totalFreq = 0;
+      for (let i = 0; i < data.initialGrouped.length; i += 1) {
+        const group = data.initialGrouped[i];
+        if (
+          !group ||
+          typeof group.lower !== 'number' ||
+          !Number.isFinite(group.lower) ||
+          typeof group.upper !== 'number' ||
+          !Number.isFinite(group.upper) ||
+          typeof group.freq !== 'number' ||
+          !Number.isFinite(group.freq) ||
+          group.freq < 0
+        ) {
+          errors.push(
+            `${context}: initialGrouped[${i}] requires finite lower, upper, and freq >= 0`,
+          );
+        } else {
+          if (group.upper <= group.lower) {
+            errors.push(
+              `${context}: initialGrouped[${i}] upper (${group.upper}) must be > lower (${group.lower})`,
+            );
+          }
+          totalFreq += group.freq;
+        }
+      }
+      if (totalFreq <= 0) {
+        errors.push(`${context}: initialGrouped total frequency must be > 0`);
+      }
+    }
+  } else {
+    errors.push(`${context}: invalid datasetMode "${String(data.datasetMode)}"`);
+  }
+
+  if (data.targetChallenge !== undefined) {
+    const ch = data.targetChallenge as unknown as Record<string, unknown>;
+    if (!ch || typeof ch !== 'object') {
+      errors.push(`${context}: targetChallenge must be an object`);
+    } else {
+      validateTargetChallengeBase(errors, context, ch);
+      if (
+        ch.expectedMean !== undefined &&
+        (typeof ch.expectedMean !== 'number' || !Number.isFinite(ch.expectedMean))
+      ) {
+        errors.push(`${context}: targetChallenge.expectedMean must be a finite number`);
+      }
+      if (
+        ch.expectedStdDev !== undefined &&
+        (typeof ch.expectedStdDev !== 'number' ||
+          !Number.isFinite(ch.expectedStdDev) ||
+          ch.expectedStdDev < 0)
+      ) {
+        errors.push(`${context}: targetChallenge.expectedStdDev must be a finite number >= 0`);
+      }
+    }
+  }
+
+  return errors;
+}
+
+export function isValidDispersionLabData(
+  data: InteractiveDispersionLabData | null | undefined,
+): boolean {
+  return validateDispersionLabData(data).length === 0;
+}
+
 /**
  * Validates authored LessonTile structural invariants prior to rendering or progress tracking.
  */
@@ -352,6 +719,18 @@ export function validateLessonTile(tile: LessonTile, contextPrefix = ''): string
     }
     if (tile.data.mode === 'gansArena') {
       return validateGansArenaData(tile.data, `${ctx} (gansArena)`);
+    }
+    if (tile.data.mode === 'quadraticExplorer') {
+      return validateQuadraticExplorerData(tile.data, `${ctx} (quadraticExplorer)`);
+    }
+    if (tile.data.mode === 'trigRightTriangle') {
+      return validateTrigTriangleData(tile.data, `${ctx} (trigRightTriangle)`);
+    }
+    if (tile.data.mode === 'lineSlopeExplorer') {
+      return validateLineSlopeData(tile.data, `${ctx} (lineSlopeExplorer)`);
+    }
+    if (tile.data.mode === 'dispersionLab') {
+      return validateDispersionLabData(tile.data, `${ctx} (dispersionLab)`);
     }
   }
 
