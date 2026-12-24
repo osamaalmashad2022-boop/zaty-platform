@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-label="تدريبا تشابه المضلعات س٦ وس١٠">
+  <title>تدريبا تشابه المضلعات س٦ وس١٠</title>
+  <desc>س٦ شبه منحرف ABCD ~ EBHG وس١٠ ABCD ~ EBGF</desc>
+  <rect width="760" height="300" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="195" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E5A">س٦ (ص ٥٢): <tspan direction="ltr" unicode-bidi="isolate">ABCD ~ EBHG</tspan></text>
+  <text x="565" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#006E5A">س١٠ (ص ٥٣): <tspan direction="ltr" unicode-bidi="isolate">ABCD ~ EBGF</tspan></text>
+  <line x1="380" y1="22" x2="380" y2="278" stroke="#E2ECE9" stroke-width="2" stroke-dasharray="6,5"/>
+  <polygon points="105,82 265,82 265,222 65,222" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.5"/>
+  <polygon points="175,132 265,132 265,222 148,222" fill="#FFFFFF" stroke="#B91C3C" stroke-width="2.5"/>
+  <polyline points="252,222 252,209 265,209" fill="none" stroke="#163A3A" stroke-width="2"/>
+  <text x="92" y="80" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">D</text>
+  <text x="275" y="80" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">C</text>
+  <text x="275" y="232" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">B</text>
+  <text x="52" y="234" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">A</text>
+  <text x="162" y="128" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">G</text>
+  <text x="275" y="136" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">H</text>
+  <text x="148" y="240" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">E</text>
+  <text x="185" y="73" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">6</text>
+  <text x="220" y="125" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">4</text>
+  <text x="108" y="214" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#163A3A">x</text>
+  <text x="206" y="214" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">5</text>
+  <text x="195" y="274" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">المطلوب: قيمة <tspan direction="ltr" unicode-bidi="isolate">x</tspan> (<tspan direction="ltr" unicode-bidi="isolate">DC ∥ GH</tspan>)</text>
+  <polygon points="520,84 620,84 695,222 440,222" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.5"/>
+  <polygon points="484,146 575,146 618,222 440,222" fill="#FFFFFF" stroke="#B91C3C" stroke-width="2.5"/>
+  <text x="507" y="80" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">A</text>
+  <text x="628" y="80" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">D</text>
+  <text x="705" y="230" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">C</text>
+  <text x="427" y="230" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">B</text>
+  <text x="467" y="144" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">E</text>
+  <text x="585" y="144" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">F</text>
+  <text x="618" y="241" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">G</text>
+  <text x="570" y="75" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">6</text>
+  <text x="676" y="150" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">7.5</text>
+  <text x="486" y="114" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">9</text>
+  <text x="444" y="186" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">6</text>
+  <text x="530" y="168" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">y</text>
+  <text x="584" y="192" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">x</text>
+  <text x="565" y="274" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">المطلوب: <tspan direction="ltr" unicode-bidi="isolate">x</tspan> و<tspan direction="ltr" unicode-bidi="isolate">y</tspan> (<tspan direction="ltr" unicode-bidi="isolate">AB = 15</tspan>)</text>
+</svg>
