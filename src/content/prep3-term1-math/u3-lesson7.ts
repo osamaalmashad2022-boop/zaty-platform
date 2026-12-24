@@ -55,6 +55,7 @@ export const MATH_U3_LESSON_7: LessonPack = {
     'نمذجة مشكلات حياتية (مثل متجر الأقصر وحركة السيارة وباقة الإنترنت).',
   ],
   prevLessonId: 'math-p3t1-u3-l6',
+  nextLessonId: 'math-p3t1-u4-l1',
   mediaAssets: [
     'math/u3/cover-u3-l7.jpg',
     'math/u3/fig-u3-l7-forms.svg',
