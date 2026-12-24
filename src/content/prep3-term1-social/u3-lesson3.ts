@@ -67,6 +67,9 @@ export const SOCIAL_U3_LESSON_3: LessonPack = {
     'social/u3/fig-u3-l3-cop27.jpg',
     'social/u3/map-u3-l3-carbon-emissions.jpg',
     'social/u3/map-u3-exam-australia.jpg',
+    'social/u3/infographic-u3-l3.png',
+    'social/u3/summary-u3-l3.mp3',
+    'social/u3/summary-u3-l3.vtt',
   ],
   flashcards: SOC_U3_L3_FLASHCARDS,
   sections: [
@@ -353,6 +356,33 @@ export const SOCIAL_U3_LESSON_3: LessonPack = {
               { id: 'b-gl', title: 'الجهود الدولية', badge: '١٩٩٢–٢٠٢٢', tone: 'emerald', summary: 'اتفاقية ١٩٩٢، التحالف الشمسي، وCOP27.', points: ['شرم الشيخ COP27: الخسائر والأضرار والميثان والعاصمة الإدارية.'] },
               { id: 'b-in', title: 'القطاعات ودور الفرد', badge: 'IPCC ٢٠١٩', tone: 'teal', summary: '٥٩ مليار طن: الطاقة ٣٣٪ والمباني ٦٪.', points: ['ترشيد الطاقة، النقل المستدام، التدوير، التشجير، ونشر الوعي.'] },
             ],
+          },
+        },
+        {
+          id: 'soc-t-u3-l3-s7-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'social/u3/infographic-u3-l3.png',
+            alt: 'إنفوجرافيك شامل للدرس الثالث من الوحدة الثالثة: التغير المناخي وتأثيره والجهود الدولية',
+            caption: 'إنفوجرافيك الدرس ٣.٣: ٥٩ مليار طن انبعاثات، نسب الغازات الدفيئة (٦٤/١٩/٨/٦/٣٪)، النزوح المحتمل ١٤٠ مليونًا، اتفاقية ١٩٩٢م، COP27 وصندوق الخسائر والأضرار، ودور الفرد.',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'soc-t-u3-l3-s7-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'الملخص الصوتي للدرس ٣.٣: الغازات الدفيئة ومؤتمر شرم الشيخ COP27',
+            src: 'social/u3/summary-u3-l3.mp3',
+            vttSrc: 'social/u3/summary-u3-l3.vtt',
+            durationSec: 353,
+            transcript:
+              'زاد النشاط البشري سُمك «بطانية» الغازات الدفيئة: ثاني أكسيد الكربون ٦٤٪ والميثان ١٩٪ (معًا ٨٣٪)، والكلوروفلوروكربون ٨٪، وأكسيد النيتروز ٦٪، و٣٪ أخرى.\n' +
+              'وفق تقرير IPCC لعام ٢٠١٩م بلغت الانبعاثات ٥٩ مليار طن، منها ٣٣٪ لتوليد الطاقة، مع خطر نزوح ١٤٠ مليون شخص بحلول ٢٠٥٠م بسبب ارتفاع سطح البحر.\n' +
+              'تطورت الجهود الدولية من اتفاقية الأمم المتحدة ١٩٩٢م والتحالف الدولي للطاقة الشمسية إلى مؤتمر COP27 بشرم الشيخ (٢٠٢٢م) الذي أقرّ صندوق الخسائر والأضرار.\n' +
+              'يتكامل دور الفرد (العرض والطلب وترشيد الاستهلاك) مع سياسات الحكومات لتحقيق صفر انبعاثات في ٢٠٥٠م.',
           },
         },
         {
