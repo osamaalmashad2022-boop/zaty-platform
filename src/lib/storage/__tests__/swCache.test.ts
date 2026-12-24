@@ -880,8 +880,8 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             headers: { 'Content-Type': 'text/html' },
           }),
         },
-        'zaty-pages-v12': {
-          '/lesson/future-rollback': new Response('future-v12', {
+        'zaty-pages-v13': {
+          '/lesson/future-rollback': new Response('future-v13', {
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
