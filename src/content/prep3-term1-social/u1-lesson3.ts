@@ -62,6 +62,7 @@ export const SOCIAL_U1_LESSON_3: LessonPack = {
     'يحلّل آثار تجارة الرقيق والكشوف على السكان الأصليين.',
   ],
   prevLessonId: 'soc-p3t1-u1-l2',
+  nextLessonId: 'soc-p3t1-u2-l1',
   mediaAssets: [
     'social/u1/cover-u1-l3.jpg',
     'social/u1/map-u1-l3-explorations.jpg',
