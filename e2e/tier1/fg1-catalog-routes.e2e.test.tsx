@@ -94,10 +94,10 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     );
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-math')).toMatchObject({
       status: 'available',
-      badgeText: 'الوحدتان ١–٢',
-      unitsCount: 2,
-      lessonsCount: 7,
-      quizCount: 56,
+      badgeText: 'الوحدات ١–٣',
+      unitsCount: 3,
+      lessonsCount: 10,
+      quizCount: 74,
       packId: 'prep3-term1-math',
     });
     expect(screen.getByRole('link', { name: /الدراسات الاجتماعية/ })).toHaveAttribute(
