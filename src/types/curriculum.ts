@@ -326,6 +326,22 @@ export interface CodeViewTileData {
   runnable?: boolean;
 }
 
+export interface WorkedExampleStep {
+  id: string;
+  label: string;          // e.g. 'الخطوة ١: طبّق قانون قوة القوة'
+  formula?: string;       // KaTeX-ready string e.g. '$(2^3)^4 = 2^{3 \\times 4} = 2^{12}$'
+  justification: string;  // Arabic reasoning supporting the step
+}
+
+export interface WorkedExampleTileData {
+  title?: string;
+  problem: string;        // FormulaText-enabled statement
+  given?: string[];
+  steps: [WorkedExampleStep, ...WorkedExampleStep[]];
+  finalAnswer: string;
+  checkNote?: string;
+}
+
 export type FlowchartShape = 'oval' | 'parallelogram' | 'rectangle' | 'diamond';
 
 export interface OrderFlowItem {
@@ -528,6 +544,12 @@ export type CodeViewTile = Omit<
 > & {
   trackProgress?: never;
 };
+export type WorkedExampleTile = Omit<
+  BaseLessonTile<'workedExample', WorkedExampleTileData>,
+  'trackProgress'
+> & {
+  trackProgress?: never;
+};
 export type OrderFlowBuilderTile = BaseLessonTile<'orderFlowBuilder', OrderFlowBuilderTileData>;
 export type CodeLabTile = BaseLessonTile<'codeLab', CodeLabTileData>;
 export type PredictOutputTile = BaseLessonTile<'predictOutput', PredictOutputTileData>;
@@ -551,6 +573,7 @@ export type LessonTile =
   | ShortAnswerTile
   | ReflectionRecallTile
   | CodeViewTile
+  | WorkedExampleTile
   | OrderFlowBuilderTile
   | CodeLabTile
   | PredictOutputTile

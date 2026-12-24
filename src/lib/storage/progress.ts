@@ -71,6 +71,7 @@ export const VALID_BLOCK_TYPES: ReadonlySet<BlockType | 'quiz'> = new Set([
   'listBlock',
   'imageBlock',
   'codeView',
+  'workedExample',
   'processStepper',
   'tableBlock',
   'accordionBlock',
@@ -553,7 +554,7 @@ export function deriveWeakSpots(frictionEvents: FrictionEvent[]): FrictionSummar
 }
 
 export function isTrackedTile(tile: LessonTile): boolean {
-  if (tile.type === 'codeView') return false;
+  if (tile.type === 'codeView' || tile.type === 'workedExample') return false;
   if (!isValidLessonTile(tile)) return false;
   if (tile.trackProgress === false) return false;
   if (tile.trackProgress === true) return true;

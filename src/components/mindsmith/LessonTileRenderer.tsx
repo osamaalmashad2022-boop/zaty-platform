@@ -32,6 +32,7 @@ import {
   InteractiveSimTileView,
   OrderFlowBuilderTileView,
 } from './FlowAndSimTiles';
+import { WorkedExampleTileView } from './WorkedExampleTileView';
 
 export interface LessonTileRendererProps {
   tile: LessonTile;
@@ -108,6 +109,8 @@ export function LessonTileRenderer({
       return <ReflectionRecallTileView data={tile.data} />;
     case 'codeView':
       return <CodeViewTileView tileId={tile.id} data={tile.data} />;
+    case 'workedExample':
+      return <WorkedExampleTileView data={tile.data} />;
     case 'predictOutput':
       return (
         <PredictOutputTileView

@@ -7,6 +7,7 @@ import type {
   OrderFlowBuilderTileData,
   SpotBugCodeTileData,
   SpotBugTileData,
+  WorkedExampleTileData,
 } from '@/types/curriculum';
 
 /**
@@ -248,6 +249,64 @@ export function isValidGansArenaData(
 }
 
 /**
+ * Validates a display-only `workedExample` tile's problem, numbered steps, and final answer.
+ */
+export function validateWorkedExampleData(
+  data: WorkedExampleTileData | null | undefined,
+  context = 'workedExample',
+): string[] {
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') {
+    return [`${context}: missing tile data`];
+  }
+  if (typeof data.problem !== 'string' || data.problem.trim().length === 0) {
+    errors.push(`${context}: problem must be a non-empty string`);
+  }
+  if (typeof data.finalAnswer !== 'string' || data.finalAnswer.trim().length === 0) {
+    errors.push(`${context}: finalAnswer must be a non-empty string`);
+  }
+
+  const steps = data.steps as unknown;
+  if (!Array.isArray(steps) || steps.length === 0) {
+    errors.push(`${context}: steps must contain at least one step`);
+    return errors;
+  }
+
+  const stepIds = new Set<string>();
+  for (let i = 0; i < steps.length; i += 1) {
+    const step = steps[i] as Record<string, unknown> | null | undefined;
+    if (!step || typeof step !== 'object') {
+      errors.push(`${context}: step ${i + 1} must be an object`);
+      continue;
+    }
+    if (typeof step.id !== 'string' || step.id.trim().length === 0) {
+      errors.push(`${context}: step ${i + 1} must have a non-empty id`);
+    } else if (stepIds.has(step.id)) {
+      errors.push(`${context}: duplicate step id "${step.id}"`);
+    } else {
+      stepIds.add(step.id);
+    }
+    if (typeof step.label !== 'string' || step.label.trim().length === 0) {
+      errors.push(`${context}: step "${String(step.id)}" requires a non-empty label`);
+    }
+    if (typeof step.justification !== 'string' || step.justification.trim().length === 0) {
+      errors.push(`${context}: step "${String(step.id)}" requires a non-empty justification`);
+    }
+    if (step.formula !== undefined && typeof step.formula !== 'string') {
+      errors.push(`${context}: step "${String(step.id)}" formula must be a string`);
+    }
+  }
+
+  return errors;
+}
+
+export function isValidWorkedExampleData(
+  data: WorkedExampleTileData | null | undefined,
+): boolean {
+  return validateWorkedExampleData(data).length === 0;
+}
+
+/**
  * Validates authored LessonTile structural invariants prior to rendering or progress tracking.
  */
 export function validateLessonTile(tile: LessonTile, contextPrefix = ''): string[] {
@@ -262,6 +321,18 @@ export function validateLessonTile(tile: LessonTile, contextPrefix = ''): string
       return [`${ctx} (codeView): display-only codeView tiles cannot override trackProgress`];
     }
     return [];
+  }
+
+  if (tile.type === 'workedExample') {
+    const errors: string[] = [];
+    const rawTile = tile as { trackProgress?: unknown };
+    if (rawTile.trackProgress !== undefined) {
+      errors.push(
+        `${ctx} (workedExample): display-only workedExample tiles cannot override trackProgress`,
+      );
+    }
+    errors.push(...validateWorkedExampleData(tile.data, `${ctx} (workedExample)`));
+    return errors;
   }
 
   if (tile.type === 'orderFlowBuilder') {
