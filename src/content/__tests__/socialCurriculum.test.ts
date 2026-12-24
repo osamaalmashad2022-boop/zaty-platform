@@ -207,6 +207,13 @@ describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 &
           if (t.type === 'imageTile') {
             expect(declared).toContain(t.data.src);
           }
+          if (t.type === 'mcqQuestion' && t.data.options.length === 2) {
+            const texts = t.data.options.map((o) => o.text.trim());
+            const isTrueFalse = texts.some((txt) => /^صواب|^خطأ/.test(txt));
+            if (isTrueFalse) {
+              expect(new Set(texts)).toEqual(new Set(['صواب', 'خطأ']));
+            }
+          }
         }
       }
     }
