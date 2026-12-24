@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 290" width="360" height="290" role="img" aria-labelledby="title-u1-l1-square-eval4">
+  <title id="title-u1-l1-square-eval4">مربع طول ضلعه 3a²x³ سم مع علامات تساوي الأضلاع وزاوية قائمة</title>
+  <defs>
+    <marker id="arr-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#3B5A58"/></marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 9 1.5 L 1.5 5 L 9 8.5 z" fill="#3B5A58"/></marker>
+  </defs>
+  <rect x="2" y="2" width="356" height="286" rx="18" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="1.5"/>
+  <rect x="104.0" y="46.0" width="152" height="152" fill="#E5F1EE" stroke="#006E5A" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="104.0,198.0 122.0,198.0 122.0,180.0 104.0,180.0" fill="#B91C3C" fill-opacity="0.12" stroke="none"/>
+  <polyline points="122.0,198.0 122.0,180.0 104.0,180.0" fill="none" stroke="#B91C3C" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="180.0" y1="40.0" x2="180.0" y2="52.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="262.0" y1="122.0" x2="250.0" y2="122.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="180.0" y1="204.0" x2="180.0" y2="192.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="98.0" y1="122.0" x2="110.0" y2="122.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="104.0" cy="46.0" r="3.6" fill="#006E5A"/>
+  <circle cx="256.0" cy="46.0" r="3.6" fill="#006E5A"/>
+  <circle cx="256.0" cy="198.0" r="3.6" fill="#006E5A"/>
+  <circle cx="104.0" cy="198.0" r="3.6" fill="#006E5A"/>
+  <text x="180.0" y="128.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="17" font-weight="700" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate" opacity="0.8">مربع</text>
+  <line x1="104.0" y1="212.0" x2="104.0" y2="226.0" stroke="#3B5A58" stroke-width="1.2" stroke-opacity="0.55"/>
+  <line x1="256.0" y1="212.0" x2="256.0" y2="226.0" stroke="#3B5A58" stroke-width="1.2" stroke-opacity="0.55"/>
+  <line x1="108.0" y1="220.0" x2="252.0" y2="220.0" stroke="#3B5A58" stroke-width="1.4" marker-start="url(#arr-s)" marker-end="url(#arr-e)"/>
+  <rect x="122.0" y="229.0" width="116.0" height="34.0" rx="17.0" fill="#FFFFFF" stroke="#006E5A" stroke-width="1.4"/>
+  <text x="195.0" y="251.9" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="17.5" font-weight="700" fill="#163A3A" text-anchor="middle" direction="ltr" unicode-bidi="isolate">3a<tspan dy="-6" font-size="70%">2</tspan><tspan dy="6">x</tspan><tspan dy="-6" font-size="70%">3</tspan></text>
+  <text x="146.0" y="251.9" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate">سم</text>
+</svg>

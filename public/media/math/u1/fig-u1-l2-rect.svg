@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 286" width="500" height="286" role="img" aria-labelledby="title-u1-l2-rect">
+  <title id="title-u1-l2-rect">مستطيل عرضه 3ˣ سم وطوله 7 سم ومساحته 63 سم²</title>
+  <defs>
+    <marker id="arr-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#3B5A58"/></marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 9 1.5 L 1.5 5 L 9 8.5 z" fill="#3B5A58"/></marker>
+  </defs>
+  <rect x="2" y="2" width="496" height="282" rx="18" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="1.5"/>
+  <rect x="152.0" y="52.0" width="276.0" height="148.0" fill="#E5F1EE" stroke="#006E5A" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="152.0,200.0 170.0,200.0 170.0,182.0 152.0,182.0" fill="#B91C3C" fill-opacity="0.12" stroke="none"/>
+  <polyline points="170.0,200.0 170.0,182.0 152.0,182.0" fill="none" stroke="#B91C3C" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="290.0" y1="46.0" x2="290.0" y2="58.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="290.0" y1="206.0" x2="290.0" y2="194.0" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="146.0" y1="129.5" x2="158.0" y2="129.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="146.0" y1="122.5" x2="158.0" y2="122.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="434.0" y1="122.5" x2="422.0" y2="122.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="434.0" y1="129.5" x2="422.0" y2="129.5" stroke="#009179" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="152.0" cy="52.0" r="3.5" fill="#006E5A"/>
+  <circle cx="428.0" cy="52.0" r="3.5" fill="#006E5A"/>
+  <circle cx="428.0" cy="200.0" r="3.5" fill="#006E5A"/>
+  <circle cx="152.0" cy="200.0" r="3.5" fill="#006E5A"/>
+  <rect x="202.0" y="104.0" width="176" height="44" rx="22" fill="#FFFFFF" stroke="#006E5A" stroke-width="1.6"/>
+  <text x="330.0" y="132.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="17" font-weight="700" fill="#163A3A" text-anchor="middle" direction="rtl" unicode-bidi="isolate">المساحة =</text>
+  <text x="276.0" y="132.5" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="19" font-weight="700" fill="#B91C3C" text-anchor="middle" direction="ltr" unicode-bidi="isolate">63</text>
+  <text x="240.0" y="132.0" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate">سم<tspan dy="-6.5" font-size="70%">2</tspan></text>
+  <line x1="152.0" y1="212.0" x2="152.0" y2="228.0" stroke="#3B5A58" stroke-opacity="0.55" stroke-width="1.2"/>
+  <line x1="428.0" y1="212.0" x2="428.0" y2="228.0" stroke="#3B5A58" stroke-opacity="0.55" stroke-width="1.2"/>
+  <line x1="156.0" y1="221.0" x2="424.0" y2="221.0" stroke="#3B5A58" stroke-width="1.4" marker-start="url(#arr-s)" marker-end="url(#arr-e)"/>
+  <rect x="249.0" y="228.0" width="82.0" height="34.0" rx="17.0" fill="#FFFFFF" stroke="#006E5A" stroke-width="1.4"/>
+  <text x="304.0" y="251.1" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A" text-anchor="middle" direction="ltr" unicode-bidi="isolate">3<tspan dy="-6.5" font-size="70%">x</tspan></text>
+  <text x="272.0" y="251.1" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate">سم</text>
+  <line x1="140.0" y1="52.0" x2="114.0" y2="52.0" stroke="#3B5A58" stroke-opacity="0.55" stroke-width="1.2"/>
+  <line x1="140.0" y1="200.0" x2="114.0" y2="200.0" stroke="#3B5A58" stroke-opacity="0.55" stroke-width="1.2"/>
+  <line x1="122.0" y1="56.0" x2="122.0" y2="196.0" stroke="#3B5A58" stroke-width="1.4" marker-start="url(#arr-s)" marker-end="url(#arr-e)"/>
+  <rect x="37.0" y="109.0" width="74.0" height="34.0" rx="17.0" fill="#FFFFFF" stroke="#006E5A" stroke-width="1.4"/>
+  <text x="88.0" y="132.1" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A" text-anchor="middle" direction="ltr" unicode-bidi="isolate">7</text>
+  <text x="61.0" y="132.1" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16" font-weight="600" fill="#3B5A58" text-anchor="middle" direction="rtl" unicode-bidi="isolate">سم</text>
+</svg>
