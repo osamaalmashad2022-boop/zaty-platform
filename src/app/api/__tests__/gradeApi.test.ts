@@ -908,6 +908,40 @@ describe('POST /api/grade & grading subsystem', () => {
     expect(mathLaterValidMatch.status).toBe('correct');
     expect(mathLaterValidMatch.score).toBe(1);
 
+    const mathArabicDecimalSeparatorMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'x=2٫5',
+      localFormulaTokens: ['x=2'],
+    });
+    expect(mathArabicDecimalSeparatorMismatch.status).toBe('incorrect');
+    expect(mathArabicDecimalSeparatorMismatch.score).toBe(0);
+
+    const mathUnaryMinusAfterDigitMismatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'a=1-2',
+      localFormulaTokens: ['-2'],
+    });
+    expect(mathUnaryMinusAfterDigitMismatch.status).toBe('incorrect');
+    expect(mathUnaryMinusAfterDigitMismatch.score).toBe(0);
+
+    const mathUnaryMinusStandaloneMatch = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'a=-2 و (-3)',
+      localFormulaTokens: ['-2', '-3'],
+    });
+    expect(mathUnaryMinusStandaloneMatch.status).toBe('correct');
+    expect(mathUnaryMinusStandaloneMatch.score).toBe(1);
+
+    for (const attached of ['x=2/3', 'x=2-3', 'x=2+1', 'x=2*3', 'x=2(x+1)']) {
+      const res = evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-math',
+        answer: attached,
+        localFormulaTokens: ['x=2'],
+      });
+      expect(res.status, `Expected ${attached} not to match x=2`).toBe('incorrect');
+      expect(res.score).toBe(0);
+    }
+
     const mathEdge = evaluateShortAnswerLocally({
       courseId: 'prep3-term1-math',
       answer: 'm₁×m₂ = −1 و x^2 - 4 = 0 و ٢^٣=٨',

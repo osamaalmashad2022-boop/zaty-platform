@@ -84,6 +84,7 @@ export function normalizeMathToken(raw: string): string {
     (run) => `^${Array.from(run, (ch) => SUPERSCRIPT_MAP[ch] ?? ch).join('')}`,
   );
   return mapSubscriptsAndDigits(withExponents)
+    .replace(/\u066b/g, '.')
     .replace(/−/g, '-')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
@@ -100,11 +101,13 @@ export interface LocalEvaluationInput {
 }
 
 const MATH_TOKEN_LEFT_CHAR_RE = /[a-z0-9_^]/;
-const MATH_TOKEN_RIGHT_CHAR_RE = /[a-z0-9^]/;
+const MATH_TOKEN_UNARY_MINUS_LEFT_BLOCK_RE = /[a-z0-9_)\]]/;
+const MATH_TOKEN_RIGHT_CHAR_RE = /[a-z0-9^/*+\-(]/;
 
 function includesMathFormulaToken(haystack: string, needle: string): boolean {
   if (!needle) return false;
-  const checkLeft = MATH_TOKEN_LEFT_CHAR_RE.test(needle[0]);
+  const startsWithMinus = needle[0] === '-';
+  const checkLeft = startsWithMinus || MATH_TOKEN_LEFT_CHAR_RE.test(needle[0]);
   const checkRight = MATH_TOKEN_RIGHT_CHAR_RE.test(needle[needle.length - 1]);
 
   let fromIndex = 0;
@@ -114,7 +117,10 @@ function includesMathFormulaToken(haystack: string, needle: string): boolean {
     const prev = idx > 0 ? haystack[idx - 1] : '';
     const nextIdx = idx + needle.length;
     const next = nextIdx < haystack.length ? haystack[nextIdx] : '';
-    const leftOk = !checkLeft || !MATH_TOKEN_LEFT_CHAR_RE.test(prev);
+    const leftBlocked = startsWithMinus
+      ? MATH_TOKEN_UNARY_MINUS_LEFT_BLOCK_RE.test(prev)
+      : MATH_TOKEN_LEFT_CHAR_RE.test(prev);
+    const leftOk = !checkLeft || !leftBlocked;
     const afterNext = nextIdx + 1 < haystack.length ? haystack[nextIdx + 1] : '';
     const rightBlockedByDecimal = next === '.' && /[0-9]/.test(afterNext);
     const rightOk =

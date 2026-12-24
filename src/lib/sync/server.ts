@@ -191,17 +191,29 @@ function sanitizeLearningPayloadJson(
     return null;
   }
   const sanitized = sanitizePlainObject(parsed as Record<string, unknown>);
-  if (type === 'activity_attempt' && Object.hasOwn(sanitized, 'errorKind')) {
-    if (sanitized.errorKind === null || sanitized.errorKind === undefined) {
-      delete sanitized.errorKind;
-    } else if (typeof sanitized.errorKind !== 'string') {
-      return null;
-    } else {
-      const cleaned = sanitizeErrorKind(sanitized.errorKind);
-      if (cleaned) {
-        sanitized.errorKind = cleaned;
-      } else {
+  if (type === 'activity_attempt') {
+    if (Object.hasOwn(sanitized, 'blockType')) {
+      if (sanitized.blockType === null || sanitized.blockType === undefined) {
+        delete sanitized.blockType;
+      } else if (
+        typeof sanitized.blockType !== 'string' ||
+        !TRACKABLE_BLOCK_TYPES.has(sanitized.blockType as BlockType | 'quiz')
+      ) {
+        return null;
+      }
+    }
+    if (Object.hasOwn(sanitized, 'errorKind')) {
+      if (sanitized.errorKind === null || sanitized.errorKind === undefined) {
         delete sanitized.errorKind;
+      } else if (typeof sanitized.errorKind !== 'string') {
+        return null;
+      } else {
+        const cleaned = sanitizeErrorKind(sanitized.errorKind);
+        if (cleaned) {
+          sanitized.errorKind = cleaned;
+        } else {
+          delete sanitized.errorKind;
+        }
       }
     }
   }

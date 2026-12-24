@@ -1,3 +1,7 @@
+import {
+  getDecimalPrecision,
+  pickFractionalStep,
+} from '@/components/mindsmith/mathSimCalculators';
 import type {
   CoursePack,
   InteractiveDispersionLabData,
@@ -571,27 +575,46 @@ export function validateTrigTriangleData(
       const tol = validateTargetChallengeBase(errors, context, ch, 0.02);
       const minAngleDeg = 1;
       const maxAngleDeg = 89;
-      const minSin = Math.sin((minAngleDeg * Math.PI) / 180);
-      const maxSin = Math.sin((maxAngleDeg * Math.PI) / 180);
-      const minTan = Math.tan((minAngleDeg * Math.PI) / 180);
-      const maxTan = Math.tan((maxAngleDeg * Math.PI) / 180);
+      const effectiveInitAngle = Number.isFinite(data.initialAngleDeg)
+        ? Math.min(maxAngleDeg, Math.max(minAngleDeg, data.initialAngleDeg))
+        : 45;
+      const validExpectedAngle =
+        typeof ch.expectedAngleDeg === 'number' &&
+        Number.isFinite(ch.expectedAngleDeg) &&
+        ch.expectedAngleDeg > 0 &&
+        ch.expectedAngleDeg < 90
+          ? ch.expectedAngleDeg
+          : undefined;
+      const angleStep = pickFractionalStep([effectiveInitAngle, validExpectedAngle]);
+      const stepPrecision = getDecimalPrecision(angleStep);
+      const isAngleGridValueReachable = (
+        targetValue: number,
+        targetDegContinuous: number,
+        evalAtDeg: (deg: number) => number,
+      ): boolean => {
+        const candidates: number[] = [minAngleDeg, maxAngleDeg];
+        if (Number.isFinite(targetDegContinuous) && angleStep > 0) {
+          const rawK = (targetDegContinuous - minAngleDeg) / angleStep;
+          const kLow = Math.max(0, Math.floor(rawK));
+          const kHigh = Math.max(0, Math.ceil(rawK));
+          for (const k of [kLow, kHigh]) {
+            const rawDeg = Math.min(maxAngleDeg, Math.max(minAngleDeg, minAngleDeg + k * angleStep));
+            candidates.push(Number(rawDeg.toFixed(stepPrecision)));
+          }
+        }
+        return candidates.some((deg) => Math.abs(evalAtDeg(deg) - targetValue) <= tol + 1e-12);
+      };
 
       let hasExpected = false;
       if (ch.expectedAngleDeg !== undefined) {
         hasExpected = true;
-        if (
-          typeof ch.expectedAngleDeg !== 'number' ||
-          !Number.isFinite(ch.expectedAngleDeg) ||
-          ch.expectedAngleDeg <= 0 ||
-          ch.expectedAngleDeg >= 90
-        ) {
+        if (validExpectedAngle === undefined) {
           errors.push(`${context}: targetChallenge.expectedAngleDeg must be strictly in (0, 90)`);
         } else if (
-          ch.expectedAngleDeg < minAngleDeg - tol ||
-          ch.expectedAngleDeg > maxAngleDeg + tol
+          !isAngleGridValueReachable(validExpectedAngle, validExpectedAngle, (deg) => deg)
         ) {
           errors.push(
-            `${context}: targetChallenge.expectedAngleDeg (${ch.expectedAngleDeg}) is not reachable within [${minAngleDeg}, ${maxAngleDeg}] (tolerance ${tol})`,
+            `${context}: targetChallenge.expectedAngleDeg (${validExpectedAngle}) is not reachable on slider grid [${minAngleDeg}, ${maxAngleDeg}] step ${angleStep} (tolerance ${tol})`,
           );
         }
       }
@@ -604,9 +627,15 @@ export function validateTrigTriangleData(
           ch.expectedSin >= 1
         ) {
           errors.push(`${context}: targetChallenge.expectedSin must be strictly in (0, 1)`);
-        } else if (ch.expectedSin < minSin - tol || ch.expectedSin > maxSin + tol) {
+        } else if (
+          !isAngleGridValueReachable(
+            ch.expectedSin,
+            (Math.asin(ch.expectedSin) * 180) / Math.PI,
+            (deg) => Math.sin((deg * Math.PI) / 180),
+          )
+        ) {
           errors.push(
-            `${context}: targetChallenge.expectedSin (${ch.expectedSin}) is not reachable for angles in [${minAngleDeg}, ${maxAngleDeg}] (tolerance ${tol})`,
+            `${context}: targetChallenge.expectedSin (${ch.expectedSin}) is not reachable on slider grid [${minAngleDeg}, ${maxAngleDeg}] step ${angleStep} (tolerance ${tol})`,
           );
         }
       }
@@ -618,9 +647,15 @@ export function validateTrigTriangleData(
           ch.expectedTan <= 0
         ) {
           errors.push(`${context}: targetChallenge.expectedTan must be a finite number > 0`);
-        } else if (ch.expectedTan < minTan - tol || ch.expectedTan > maxTan + tol) {
+        } else if (
+          !isAngleGridValueReachable(
+            ch.expectedTan,
+            (Math.atan(ch.expectedTan) * 180) / Math.PI,
+            (deg) => Math.tan((deg * Math.PI) / 180),
+          )
+        ) {
           errors.push(
-            `${context}: targetChallenge.expectedTan (${ch.expectedTan}) is not reachable for angles in [${minAngleDeg}, ${maxAngleDeg}] (tolerance ${tol})`,
+            `${context}: targetChallenge.expectedTan (${ch.expectedTan}) is not reachable on slider grid [${minAngleDeg}, ${maxAngleDeg}] step ${angleStep} (tolerance ${tol})`,
           );
         }
       }

@@ -516,6 +516,7 @@ describe('mathSimCalculators', () => {
 
       const invalidCases = [
         computeDispersionMetrics({ kind: 'raw', values: [1e308, 1e308] }),
+        computeDispersionMetrics({ kind: 'raw', values: [-1e308, 1e308] }),
         computeDispersionMetrics({ kind: 'grouped', groups: [] }),
         computeDispersionMetrics({
           kind: 'grouped',
@@ -857,6 +858,63 @@ describe('math interactiveSim validation contracts', () => {
         },
       }).length,
     ).toBeGreaterThan(0);
+    // Discrete angle grid reachability for expectedSin / expectedTan & >1e-4 precision
+    expect(
+      validateTrigTriangleData({
+        mode: 'trigRightTriangle',
+        prompt: 'اختبار شبكة الجيب.',
+        initialAngleDeg: 30,
+        initialAdjacent: 5,
+        targetChallenge: {
+          prompt: 'اجعل جا(θ) = 0.52 بدقة عالية',
+          expectedSin: 0.52,
+          tolerance: 0.001,
+          successFeedback: 'ممتاز',
+        },
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateTrigTriangleData({
+        mode: 'trigRightTriangle',
+        prompt: 'اختبار شبكة الظل.',
+        initialAngleDeg: 45,
+        initialAdjacent: 5,
+        targetChallenge: {
+          prompt: 'اجعل ظا(θ) = 1.02 بدقة عالية',
+          expectedTan: 1.02,
+          tolerance: 0.001,
+          successFeedback: 'ممتاز',
+        },
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateTrigTriangleData({
+        mode: 'trigRightTriangle',
+        prompt: 'اختبار دقة 5 منازل عشرية.',
+        initialAngleDeg: 30,
+        initialAdjacent: 5,
+        targetChallenge: {
+          prompt: 'اضبط الزاوية على 30.12345°',
+          expectedAngleDeg: 30.12345,
+          tolerance: 0.000001,
+          successFeedback: 'ممتاز',
+        },
+      }),
+    ).toEqual([]);
+    expect(
+      validateTrigTriangleData({
+        mode: 'trigRightTriangle',
+        prompt: 'اختبار exact sin(30°) مع سماحية 0.',
+        initialAngleDeg: 30,
+        initialAdjacent: 5,
+        targetChallenge: {
+          prompt: 'اجعل جا(θ) = 0.5',
+          expectedSin: 0.5,
+          tolerance: 0,
+          successFeedback: 'ممتاز',
+        },
+      }),
+    ).toEqual([]);
     expect(
       validateTrigTriangleData({
         mode: 'trigRightTriangle',

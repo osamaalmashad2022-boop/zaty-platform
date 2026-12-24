@@ -33,6 +33,8 @@ import {
   computeDispersionMetrics,
   computeQuadraticMetrics,
   computeTrigMetrics,
+  getDecimalPrecision,
+  pickFractionalStep,
   type DispersionInput,
   type LinePairRelation,
 } from './mathSimCalculators';
@@ -61,19 +63,6 @@ function normalizeAsciiDigits(input: string): string {
     .replace(/[٠-٩]/g, (ch) => ARABIC_DIGIT_MAP[ch] ?? ch)
     .replace(/−/g, '-')
     .replace(/،/g, ',');
-}
-
-function getDecimalPrecision(value: number): number {
-  if (!Number.isFinite(value) || value === 0) return 0;
-  const str = Math.abs(value).toString().toLowerCase();
-  if (str.includes('e-')) {
-    const [mantissa, expPart] = str.split('e-');
-    const exp = Number.parseInt(expPart ?? '0', 10);
-    const fracLen = mantissa?.split('.')[1]?.length ?? 0;
-    return Math.min(10, Math.max(0, exp + fracLen));
-  }
-  const dotIdx = str.indexOf('.');
-  return dotIdx >= 0 ? Math.min(10, str.length - dotIdx - 1) : 0;
 }
 
 function getStepPrecision(step: number): number {
@@ -111,23 +100,6 @@ function normalizeToStepPrecision(
   if (min !== undefined && Number.isFinite(min) && rounded < min) return min;
   if (max !== undefined && Number.isFinite(max) && rounded > max) return max;
   return rounded === 0 ? 0 : rounded;
-}
-
-function pickFractionalStep(values: Array<number | undefined>): number {
-  let maxPrec = 0;
-  let allHalfOrInt = true;
-  for (const val of values) {
-    if (val === undefined || !Number.isFinite(val)) continue;
-    const prec = getDecimalPrecision(val);
-    if (prec > maxPrec) maxPrec = prec;
-    const scaled = Math.abs(val * 2);
-    if (Math.abs(scaled - Math.round(scaled)) > 1e-9) {
-      allHalfOrInt = false;
-    }
-  }
-  if (maxPrec === 0) return 1;
-  if (allHalfOrInt) return 0.5;
-  return Math.pow(10, -Math.min(maxPrec, 4));
 }
 
 function formatCoefficient(value: number): string {

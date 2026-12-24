@@ -12,6 +12,36 @@ function cleanZero(value: number): number {
   return Math.abs(value) < 1e-12 ? 0 : value;
 }
 
+export function getDecimalPrecision(value: number): number {
+  if (!Number.isFinite(value) || value === 0) return 0;
+  const str = Math.abs(value).toString().toLowerCase();
+  if (str.includes('e-')) {
+    const [mantissa, expPart] = str.split('e-');
+    const exp = Number.parseInt(expPart ?? '0', 10);
+    const fracLen = mantissa?.split('.')[1]?.length ?? 0;
+    return Math.min(10, Math.max(0, exp + fracLen));
+  }
+  const dotIdx = str.indexOf('.');
+  return dotIdx >= 0 ? Math.min(10, str.length - dotIdx - 1) : 0;
+}
+
+export function pickFractionalStep(values: Array<number | undefined>): number {
+  let maxPrec = 0;
+  let allHalfOrInt = true;
+  for (const val of values) {
+    if (val === undefined || !Number.isFinite(val)) continue;
+    const prec = getDecimalPrecision(val);
+    if (prec > maxPrec) maxPrec = prec;
+    const scaled = Math.abs(val * 2);
+    if (Math.abs(scaled - Math.round(scaled)) > 1e-9) {
+      allHalfOrInt = false;
+    }
+  }
+  if (maxPrec === 0) return 1;
+  if (allHalfOrInt) return 0.5;
+  return Math.pow(10, -Math.min(maxPrec, 10));
+}
+
 export interface QuadraticSamplePoint {
   x: number;
   y: number;
@@ -477,7 +507,10 @@ export function computeDispersionMetrics(input: DispersionInput): DispersionMetr
     !Number.isFinite(variance) ||
     !Number.isFinite(stdDev) ||
     !Number.isFinite(median) ||
-    !Number.isFinite(range)
+    !Number.isFinite(range) ||
+    !Number.isFinite(q1) ||
+    !Number.isFinite(q3) ||
+    !Number.isFinite(iqr)
   ) {
     return invalidDispersion('تجاوزت القيم المدخلة الحد العددي المسموح للحساب الدقيق.');
   }

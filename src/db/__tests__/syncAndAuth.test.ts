@@ -2161,6 +2161,50 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     const syncRes = await syncUserProgress(
       userId,
       {
+        learningEvents: [
+          {
+            eventId: 'evt-we-rejected',
+            courseId: 'prep3-term1-science',
+            type: 'activity_attempt',
+            lessonId: 'sci-p3t1-u1-l1',
+            payloadJson: JSON.stringify({
+              blockId: 'we-1',
+              blockType: 'workedExample',
+              isCorrect: false,
+              attemptNumber: 1,
+            }),
+            cairoDate: '2026-12-06',
+            createdAt: baseTs,
+          },
+          {
+            eventId: 'evt-cv-rejected',
+            courseId: 'prep3-term1-science',
+            type: 'activity_attempt',
+            lessonId: 'sci-p3t1-u1-l1',
+            payloadJson: JSON.stringify({
+              blockId: 'cv-1',
+              blockType: 'codeView',
+              isCorrect: false,
+              attemptNumber: 1,
+            }),
+            cairoDate: '2026-12-06',
+            createdAt: baseTs + 1,
+          },
+          {
+            eventId: 'evt-hh-accepted',
+            courseId: 'prep3-term1-science',
+            type: 'activity_attempt',
+            lessonId: 'sci-p3t1-u1-l1',
+            payloadJson: JSON.stringify({
+              blockId: 'hh-1',
+              blockType: 'heroHook',
+              isCorrect: false,
+              attemptNumber: 1,
+            }),
+            cairoDate: '2026-12-06',
+            createdAt: baseTs + 2,
+          },
+        ],
         frictionEvents: [
           {
             eventId: 'sync-we-rejected',
@@ -2201,6 +2245,8 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     );
     expect(syncRes.ok).toBe(true);
     if (syncRes.ok) {
+      expect(syncRes.rejectedLearningIds).toEqual(['evt-we-rejected', 'evt-cv-rejected']);
+      expect(syncRes.learningEvents.map((e) => e.eventId)).toContain('evt-hh-accepted');
       expect(syncRes.rejectedFrictionIds).toEqual(['sync-we-rejected', 'sync-cv-rejected']);
       expect(syncRes.frictionEvents.map((f) => f.eventId)).toContain('sync-hh-accepted');
     }
