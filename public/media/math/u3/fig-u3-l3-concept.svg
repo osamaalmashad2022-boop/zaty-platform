@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-label="مفهوم التمدد: التكبير والتصغير">
+  <title>مفهوم التمدد: التكبير والتصغير</title>
+  <desc>مقارنة التكبير k أكبر من 1 والتصغير k بين 0 و 1 وفخ المسافة الكلية</desc>
+  <rect width="760" height="270" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="380" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">التمدد بمركز <tspan direction="ltr" unicode-bidi="isolate">C</tspan> ومعامل <tspan direction="ltr" unicode-bidi="isolate">k = CP′ / CP</tspan></text>
+  <rect x="24" y="54" width="346" height="128" rx="12" fill="#FFFFFF" stroke="#006E5A" stroke-width="2"/>
+  <text x="197" y="79" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#006E5A">تكبير (<tspan direction="ltr" unicode-bidi="isolate">k &gt; 1</tspan>): <tspan direction="ltr" unicode-bidi="isolate">P ∈ CP′&#x200E;</tspan></text>
+  <line x1="60" y1="138" x2="335" y2="105" stroke="#006E5A" stroke-width="2.5"/>
+  <circle cx="60" cy="138" r="5" fill="#163A3A"/>
+  <circle cx="152" cy="127" r="5" fill="#009179"/>
+  <circle cx="310" cy="108" r="5" fill="#B91C3C"/>
+  <text x="60" y="160" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#163A3A">C</text>
+  <text x="152" y="149" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#009179">P</text>
+  <text x="310" y="131" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">P′</text>
+  <rect x="390" y="54" width="346" height="128" rx="12" fill="#FFFFFF" stroke="#009179" stroke-width="2"/>
+  <text x="563" y="79" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#009179">تصغير (<tspan direction="ltr" unicode-bidi="isolate">0 &lt; k &lt; 1</tspan>): <tspan direction="ltr" unicode-bidi="isolate">P′ ∈ CP</tspan></text>
+  <line x1="426" y1="138" x2="700" y2="105" stroke="#009179" stroke-width="2.5"/>
+  <circle cx="426" cy="138" r="5" fill="#163A3A"/>
+  <circle cx="525" cy="126" r="5" fill="#B91C3C"/>
+  <circle cx="678" cy="108" r="5" fill="#006E5A"/>
+  <text x="426" y="160" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#163A3A">C</text>
+  <text x="525" y="149" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C3C">P′</text>
+  <text x="678" y="131" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">P</text>
+  <rect x="64" y="198" width="632" height="54" rx="10" fill="#FFF1F2" stroke="#B91C3C" stroke-width="2"/>
+  <text x="380" y="220" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">انتبه للفخ (س١ ص ٦٥): نحسب البُعد من المركز <tspan direction="ltr" unicode-bidi="isolate">C</tspan> لا المسافة بين النقطة وصورتها!</text>
+  <text x="380" y="241" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#163A3A">CP = 1 ,  PP′ = 3   ⇒   CP′ = 1 + 3 = 4   ⇒   k = 4/1 = 4</text>
+</svg>

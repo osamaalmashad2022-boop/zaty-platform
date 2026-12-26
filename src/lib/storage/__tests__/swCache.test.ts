@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v13';
+const PAGES_CACHE = 'zaty-pages-v14';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 interface MockCacheStore {
@@ -886,8 +886,8 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             headers: { 'Content-Type': 'text/html' },
           }),
         },
-        'zaty-pages-v14': {
-          '/lesson/future-rollback': new Response('future-v14', {
+        'zaty-pages-v15': {
+          '/lesson/future-rollback': new Response('future-v15', {
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
@@ -909,7 +909,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v10')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v11')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v12')).toBe(false);
-    expect(harness.storeMap.has('zaty-pages-v14')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v15')).toBe(false);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
 
     // Offline RSC fetch hits migrated v10 response (taking precedence over v9) instead of 503
@@ -945,6 +945,48 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(pagesStore.entries.has('https://zaty.example/_next/static/chunks/app.js')).toBe(false);
     expect(pagesStore.entries.has('https://other.example/lesson/evil')).toBe(false);
     expect(pagesStore.entries.has('https://zaty.example/lesson/future-rollback')).toBe(false);
+  });
+
+  it('skips stale pre-update math-p3t1-u2-l5 entries during v13->v14 migration so refreshed SHELL_CACHE wins offline', async () => {
+    const updatedRoute = '/lesson/prep3-term1-math/math-p3t1-u2-l5';
+    const harness = createSwHarness({
+      onLine: false,
+      initialCaches: {
+        [SHELL_CACHE]: {
+          [updatedRoute]: new Response('refreshed-u2-l5-shell', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+        'zaty-pages-v13': {
+          [updatedRoute]: new Response('stale-u2-l5-v13', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+          [`${updatedRoute}?_rsc=u2`]: new Response('stale-u2-l5-rsc', {
+            status: 200,
+            headers: { 'Content-Type': 'text/x-component' },
+          }),
+          '/lesson/prep3-term1-math/math-p3t1-u2-l4': new Response('unaffected-u2-l4', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
+      },
+    });
+
+    await harness.dispatchActivate();
+
+    const pagesStore = harness.storeMap.get(PAGES_CACHE)!;
+    expect(pagesStore.entries.has(`https://zaty.example${updatedRoute}`)).toBe(false);
+    expect(pagesStore.entries.has(`https://zaty.example${updatedRoute}?_rsc=u2`)).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/prep3-term1-math/math-p3t1-u2-l4')).toBe(true);
+
+    const offlineNav = await harness.dispatchFetch(`https://zaty.example${updatedRoute}`, {
+      mode: 'navigate',
+    });
+    expect(offlineNav.response?.status).toBe(200);
+    expect(await offlineNav.response?.text()).toBe('refreshed-u2-l5-shell');
   });
 
   it('caps migrated pages cache entries at 160 while keeping the newest entries', async () => {

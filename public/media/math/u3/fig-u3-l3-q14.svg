@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 310" role="img" aria-label="سؤال ١٤ التمدد والزوايا والأضلاع">
+  <title>سؤال ١٤ التمدد والزوايا والأضلاع</title>
+  <desc>المثلث PSR صورة المثلث ADB بتمدد مركزه C ومعامله 1/3</desc>
+  <rect width="720" height="310" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="360" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">تفكير إبداعي (ص ٦٧ س١٤): <tspan direction="ltr" unicode-bidi="isolate">△PSR</tspan> صورة <tspan direction="ltr" unicode-bidi="isolate">△ADB</tspan> بمركز <tspan direction="ltr" unicode-bidi="isolate">C</tspan></text>
+  <line x1="80" y1="180" x2="260" y2="255" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <line x1="80" y1="180" x2="160" y2="65" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <line x1="80" y1="180" x2="470" y2="180" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <polygon points="260,255 160,65 470,180" fill="#E5F1EE" fill-opacity="0.7" stroke="#006E5A" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="140,205 107,142 210,180" fill="#FFF1F2" stroke="#B91C3C" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="80" cy="180" r="5" fill="#163A3A"/>
+  <text x="64" y="185" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">C</text>
+  <text x="135" y="226" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">P</text>
+  <text x="90" y="138" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">R</text>
+  <text x="218" y="198" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#B91C3C">S</text>
+  <text x="266" y="274" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">A</text>
+  <text x="155" y="54" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">B</text>
+  <text x="480" y="185" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">D</text>
+  <rect x="88" y="191" width="46" height="17" rx="4" fill="#F6FAF9" opacity="0.9"/><text x="111" y="204" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#B91C3C">CP = 2</text>
+  <text x="180" y="246" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#006E5A">CA = 6</text>
+  <text x="166" y="148" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#B91C3C">x + 2</text>
+  <text x="330" y="114" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">2x + 8</text>
+  <text x="64" y="122" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" font-weight="700" fill="#B91C3C">(y+16)°</text>
+  <text x="228" y="68" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#006E5A">(3y-36)°</text>
+  <rect x="502" y="72" width="194" height="190" rx="12" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="599" y="100" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#006E5A">معادلتا الحل</text>
+  <text x="599" y="130" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#163A3A">k = 2/6 = 1/3</text>
+  <line x1="520" y1="146" x2="678" y2="146" stroke="#E2ECE9" stroke-width="1.5"/>
+  <text x="599" y="172" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" fill="#3B5A58">(x+2)/(2x+8) = 1/3</text>
+  <text x="599" y="194" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#B91C3C">⇒ x = 2</text>
+  <text x="599" y="224" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" fill="#3B5A58">y + 16 = 3y - 36</text>
+  <text x="599" y="246" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#B91C3C">⇒ y = 26°</text>
+</svg>

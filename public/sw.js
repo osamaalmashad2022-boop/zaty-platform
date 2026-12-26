@@ -7,13 +7,23 @@
 //    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v13';
+const PAGES_CACHE = 'zaty-pages-v14';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 const MAX_MEDIA_CACHE_ENTRIES = 240;
 const MAX_MEDIA_CACHE_BYTES = 450 * 1024 * 1024;
 const MAX_PAGES_CACHE_ENTRIES = 160;
 const PAGES_CACHE_PREFIX_RE = /^zaty-pages-v(\d+)$/;
+const MIN_MIGRATABLE_PAGES_CACHE_VERSION = {
+  '/lesson/prep3-term1-math/math-p3t1-u2-l5': 14,
+};
+
+function isRouteStaleForSourceCacheVersion(pathname, sourceVersion) {
+  const minVersion = Object.hasOwn(MIN_MIGRATABLE_PAGES_CACHE_VERSION, pathname)
+    ? MIN_MIGRATABLE_PAGES_CACHE_VERSION[pathname]
+    : 0;
+  return sourceVersion < minVersion;
+}
 
 const PRECACHE_URLS = [
   '/',
@@ -57,6 +67,9 @@ const PRECACHE_URLS = [
   '/lesson/prep3-term1-math/math-p3t1-u2-l3',
   '/lesson/prep3-term1-math/math-p3t1-u2-l4',
   '/lesson/prep3-term1-math/math-p3t1-u2-l5',
+  '/lesson/prep3-term1-math/math-p3t1-u3-l1',
+  '/lesson/prep3-term1-math/math-p3t1-u3-l2',
+  '/lesson/prep3-term1-math/math-p3t1-u3-l3',
   '/manifest.webmanifest',
   '/icon.svg',
   '/vendor/skulpt/skulpt.min.js',
@@ -384,7 +397,7 @@ async function migratePreviousPagesCache(allKeys) {
     }
   }
 
-  for (const { name } of priorCaches) {
+  for (const { name, version } of priorCaches) {
     if (entryCount >= MAX_PAGES_CACHE_ENTRIES) break;
     try {
       const oldCache = await caches.open(name);
@@ -414,7 +427,8 @@ async function migratePreviousPagesCache(allKeys) {
             parsed.origin !== self.location.origin ||
             parsed.pathname === '/api' ||
             parsed.pathname.startsWith('/api/') ||
-            isStaticAsset(parsed.pathname)
+            isStaticAsset(parsed.pathname) ||
+            isRouteStaleForSourceCacheVersion(parsed.pathname, version)
           ) {
             continue;
           }
@@ -1007,7 +1021,8 @@ async function matchPagesCacheWithFallback(
     .filter((item) => item.version !== null && item.version < currentVersion)
     .sort((a, b) => b.version - a.version);
 
-  for (const { name } of priorCaches) {
+  for (const { name, version } of priorCaches) {
+    if (isRouteStaleForSourceCacheVersion(pathname, version)) continue;
     try {
       const oldCache = await caches.open(name);
       if (typeof oldCache.match !== 'function') continue;

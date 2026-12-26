@@ -61,6 +61,7 @@ export const MATH_U2_LESSON_5: LessonPack = {
     'تعيين مجال ناتج كل عملية خاصة مجال المقلوب ومجال القسمة.',
   ],
   prevLessonId: 'math-p3t1-u2-l4',
+  nextLessonId: 'math-p3t1-u3-l1',
   mediaAssets: ['math/u2/cover-u2-l5.jpg'],
   flashcards: MATH_U2_L5_FLASHCARDS,
   sections: [

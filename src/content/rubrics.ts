@@ -83,6 +83,18 @@ import {
   MATH_U2_L5_RUBRIC_Q15,
   MATH_U2_L5_RUBRIC_Q16,
 } from './prep3-term1-math/u2-lesson5';
+import {
+  MATH_U3_L1_RUBRIC_Q10,
+  MATH_U3_L1_RUBRIC_Q12,
+} from './prep3-term1-math/u3-lesson1';
+import {
+  MATH_U3_L2_RUBRIC_Q11,
+  MATH_U3_L2_RUBRIC_Q15,
+} from './prep3-term1-math/u3-lesson2';
+import {
+  MATH_U3_L3_RUBRIC_Q12,
+  MATH_U3_L3_RUBRIC_Q14,
+} from './prep3-term1-math/u3-lesson3';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -707,4 +719,10 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [MATH_U2_L4_RUBRIC_Q11.questionId]: MATH_U2_L4_RUBRIC_Q11,
   [MATH_U2_L5_RUBRIC_Q15.questionId]: MATH_U2_L5_RUBRIC_Q15,
   [MATH_U2_L5_RUBRIC_Q16.questionId]: MATH_U2_L5_RUBRIC_Q16,
+  [MATH_U3_L1_RUBRIC_Q10.questionId]: MATH_U3_L1_RUBRIC_Q10,
+  [MATH_U3_L1_RUBRIC_Q12.questionId]: MATH_U3_L1_RUBRIC_Q12,
+  [MATH_U3_L2_RUBRIC_Q11.questionId]: MATH_U3_L2_RUBRIC_Q11,
+  [MATH_U3_L2_RUBRIC_Q15.questionId]: MATH_U3_L2_RUBRIC_Q15,
+  [MATH_U3_L3_RUBRIC_Q12.questionId]: MATH_U3_L3_RUBRIC_Q12,
+  [MATH_U3_L3_RUBRIC_Q14.questionId]: MATH_U3_L3_RUBRIC_Q14,
 };
