@@ -66,6 +66,9 @@ export const MATH_U3_LESSON_3: LessonPack = {
     'math/u3/fig-u3-l3-concept.svg',
     'math/u3/fig-u3-l3-coord-ex3.svg',
     'math/u3/fig-u3-l3-q14.svg',
+    'math/u3/infographic-u3-l3.png',
+    'math/u3/summary-u3-l3.mp3',
+    'math/u3/summary-u3-l3.vtt',
   ],
   flashcards: MATH_U3_L3_FLASHCARDS,
   sections: [
@@ -312,6 +315,32 @@ export const MATH_U3_LESSON_3: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u3-l3-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u3/infographic-u3-l3.png',
+            alt: 'إنفوجرافيك دليل المتعلم في التمدد الهندسي والإحداثيات وثبات الزوايا وتغير المساحة',
+            caption: 'خريطة بصرية لقاعدة (kx, ky) وأثر مربع المعامل k^2 وتوحيد الوحدات قبل حساب k',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u3-l3-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: التمدد الإحداثي وفخاخ المركز والمساحة (٥:٤٢ د)',
+            src: 'math/u3/summary-u3-l3.mp3',
+            vttSrc: 'math/u3/summary-u3-l3.vtt',
+            durationSec: 342,
+            transcript:
+              'مجسّم الأرنب ($20$ سم) على بُعد $24$ سم من المصباح و$36$ سم من الحائط يكشف أهم قاعدة: القياس يبدأ من مركز التمدد ($24 + 36 = 60$ سم) فينتج $k = \\frac{60}{24} = 2.5$ وطول الظل $50$ سم.\n' +
+              'المبدأ نفسه يصحّح فخ ص ٦٥: إذا كان $CP = 1$ و$PP\' = 3$ فإن البعد الكلي عن المركز هو $CP\' = 1 + 3 = 4$ لا $3$. أما المساحات فتتغير بمربع المعامل $k^2$؛ فالتصغير بمعامل $\\frac{1}{3}$ يعطي $\\frac{1}{9}$ المساحة الأصلية.\n' +
+              'كذلك لا تتأثر الزوايا بالتمدد، لذا نساوي $(y + 16) = (3y - 36)$ مباشرة لنحصل على $y = 26^\\circ$ دون الضرب في $\\frac{1}{3}$. ومع المجهر نوحّد الوحدات أولًا ($3.75\\text{ سم} = 37.5\\text{ مم} \\implies k = 15$)، وللتمدد العكسي نضرب في مقلوب المعامل.',
+          },
+        },
         {
           id: 'math-t-u3-l3-s5-fc',
           type: 'flashcards',

@@ -59,6 +59,9 @@ export const MATH_U3_LESSON_7: LessonPack = {
   mediaAssets: [
     'math/u3/cover-u3-l7.jpg',
     'math/u3/fig-u3-l7-forms.svg',
+    'math/u3/infographic-u3-l7.png',
+    'math/u3/summary-u3-l7.mp3',
+    'math/u3/summary-u3-l7.vtt',
   ],
   flashcards: MATH_U3_L7_FLASHCARDS,
   sections: [
@@ -288,6 +291,32 @@ export const MATH_U3_LESSON_7: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u3-l7-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u3/infographic-u3-l7.png',
+            alt: 'إنفوجرافيك شامل لمعادلة الخط المستقيم وصورها الثلاث ومساحة المثلث مع المحاور',
+            caption: 'خريطة بصرية للنمذجة الحياتية وفخ -a/b في الصورة القياسية والقيمة المطلقة لمقاطع المساحة',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u3-l7-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: معادلة الخط المستقيم وفخ الإشارة القياسية (٦:٠٩ د)',
+            src: 'math/u3/summary-u3-l7.mp3',
+            vttSrc: 'math/u3/summary-u3-l7.vtt',
+            durationSec: 369,
+            transcript:
+              'تصف المعادلة الخطية قصصًا حقيقية: محل هدايا بالأقصر يبدأ بـ $800$ ألف جنيه ويزيد $40$ ألفًا سنويًا ($y = 40x + 800$)، وخزان وقود $40$ لترًا يستهلك لترًا كل $15$ كم ($y = 40 - \\frac{x}{15}$)، وسيارة سرعتها $40$ وبُعدها الابتدائي $80$ ($y = 40t + 80$).\n' +
+              'أشهر فخ يظهر في الصورة القياسية مثل $3x - 4y = 7$: يتسرع البعض ليقول الميل $-\\frac{3}{4}$ متجاهلًا السالب الملتصق بـ $y$! بالقانون الصحيح $m = \\frac{-a}{b} = \\frac{-3}{-4} = +\\frac{3}{4}$.\n' +
+              'ولحساب مساحة المثلث المحصور بين $5x - 6y - 30 = 0$ والمحاور دون رسم: نوجد المقطعين ($x = 6$ و$y = -5$) ثم نضع القيمة المطلقة لأن الطول لا يكون سالبًا: $\\frac{1}{2} \\times |6| \\times |-5| = 15$ وحدة مربعة. وبمثلث مساحته $12$ ورأسه على $y=8$ وقاعدته على $y=2$ يكون الارتفاع $6$ والقاعدة $4$.',
+          },
+        },
         {
           id: 'math-t-u3-l7-s5-fc',
           type: 'flashcards',

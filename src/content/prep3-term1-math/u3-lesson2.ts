@@ -65,6 +65,9 @@ export const MATH_U3_LESSON_2: LessonPack = {
     'math/u3/fig-u3-l2-cases.svg',
     'math/u3/fig-u3-l2-euclid.svg',
     'math/u3/fig-u3-l2-applications.svg',
+    'math/u3/infographic-u3-l2.png',
+    'math/u3/summary-u3-l2.mp3',
+    'math/u3/summary-u3-l2.vtt',
   ],
   flashcards: MATH_U3_L2_FLASHCARDS,
   sections: [
@@ -302,6 +305,32 @@ export const MATH_U3_LESSON_2: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u3-l2-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u3/infographic-u3-l2.png',
+            alt: 'إنفوجرافيك شامل لتشابه المثلثات وحالات AA وSAS وSSS ونظرية إقليدس',
+            caption: 'خريطة بصرية لتطبيقات الظل والمرآة وحالات تشابه المثلثات وفخ س١١ متوازي الأضلاع',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u3-l2-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: تشابه المثلثات وإقليدس وفخاخ القياس (٧:٠٥ د)',
+            src: 'math/u3/summary-u3-l2.mp3',
+            vttSrc: 'math/u3/summary-u3-l2.vtt',
+            durationSec: 425,
+            transcript:
+              'استخدام الظل والمرآة يحوّل الهندسة لأداة قياس عملاقة: عصا بطول $2$ م وظل $1.2$ م تكشف ارتفاع نخلة ظلها $3.6$ م ليكون $6$ أمتار، ومرآة على بُعد $12$ م أمام شخص طوله $1.9$ م على بُعد $2$ م تحسب ارتفاع تمثال رمسيس الثاني بدقة $11.4$ م.\n' +
+              'للمثلثات حالات تشابه مرنة: تكفي زاويتان متطابقتان (AA)، أو ثلاثة أضلاع متناسبة (SSS)، أو ضلعان متناسبان مع زاوية محصورة بينهما (SAS) تشبه القفل الذي يمنع تحرك المثلث كمفصلة الباب.\n' +
+              'وفي مثلث إقليدس القائم يخلق العمود الساقط من القائمة على الوتر $3$ مثلثات متشابهة ($BC^2 = DC \\times AC$). وأهم الفخاخ: في متوازي الأضلاع (س١١ ص ٦١) نأخذ الجزء المتبقي $AF = 10$ لا الضلع الكلي $15$ فتصبح النسبة $10 \\div 5 = 2$ والمحيط $36$ لا $54$؛ وعند تقسيم الوتر نجمع الجزأين قبل الضرب.',
+          },
+        },
         {
           id: 'math-t-u3-l2-s5-fc',
           type: 'flashcards',

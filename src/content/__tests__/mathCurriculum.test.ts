@@ -150,28 +150,49 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     // Unit 3a visually verified checks
     expect(u3l1).toContain('y=2.4');
     expect(u3l1).toContain('195');
+    expect(u3l1).toContain('math/u3/infographic-u3-l1.png');
+    expect(u3l1).toContain('math/u3/summary-u3-l1.mp3');
+    expect(u3l1).toContain('math/u3/summary-u3-l1.vtt');
     expect(u3l2).toContain('h=11.4');
     expect(u3l2).toContain('3.6');
     expect(u3l2).toContain('90');
+    expect(u3l2).toContain('math/u3/infographic-u3-l2.png');
+    expect(u3l2).toContain('math/u3/summary-u3-l2.mp3');
+    expect(u3l2).toContain('math/u3/summary-u3-l2.vtt');
     expect(u3l3).toContain('k=15');
     expect(u3l3).toContain('y=26');
     expect(u3l3).toContain('50');
+    expect(u3l3).toContain('math/u3/infographic-u3-l3.png');
+    expect(u3l3).toContain('math/u3/summary-u3-l3.mp3');
+    expect(u3l3).toContain('math/u3/summary-u3-l3.vtt');
 
     // Unit 3b visually verified checks & sims
     expect(u3l4).toContain('trigRightTriangle');
     expect(u3l4).toContain('5/13');
     expect(u3l4).toContain('4/3');
+    expect(u3l4).toContain('math/u3/infographic-u3-l4.png');
+    expect(u3l4).toContain('math/u3/summary-u3-l4.mp3');
+    expect(u3l4).toContain('math/u3/summary-u3-l4.vtt');
     expect(u3l5).toContain('trigRightTriangle');
     expect(u3l5).toContain('277.2');
     expect(u3l5).toContain('z=60');
+    expect(u3l5).toContain('math/u3/infographic-u3-l5.png');
+    expect(u3l5).toContain('math/u3/summary-u3-l5.mp3');
+    expect(u3l5).toContain('math/u3/summary-u3-l5.vtt');
     expect(u3l6).toContain('lineSlopeExplorer');
     expect(u3l6).toContain('(0,6)');
     expect(u3l6).toContain('-7/6');
+    expect(u3l6).toContain('math/u3/infographic-u3-l6.png');
+    expect(u3l6).toContain('math/u3/summary-u3-l6.mp3');
+    expect(u3l6).toContain('math/u3/summary-u3-l6.vtt');
     expect(u3l7).toContain('lineSlopeExplorer');
     expect(u3l7).toContain('40t+80');
     expect(u3l7).toContain('360');
     expect(u3l7).toContain('(-4,2)');
     expect(u3l7).toContain('BE = 6');
+    expect(u3l7).toContain('math/u3/infographic-u3-l7.png');
+    expect(u3l7).toContain('math/u3/summary-u3-l7.mp3');
+    expect(u3l7).toContain('math/u3/summary-u3-l7.vtt');
 
     // Unit 4 visually verified checks & dispersion sims
     expect(u4l1).toContain('dispersionLab');
@@ -198,7 +219,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     }
   });
 
-  it('maintains 1:1 parity for 77 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
+  it('maintains 1:1 parity for 98 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
     const declared = getCourseMediaAssets('prep3-term1-math');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u1')).map((f) => `math/u1/${f}`),
@@ -207,7 +228,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u4')).map((f) => `math/u4/${f}`),
     ];
 
-    expect(declared).toHaveLength(77);
+    expect(declared).toHaveLength(98);
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {

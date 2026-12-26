@@ -64,6 +64,9 @@ export const MATH_U3_LESSON_1: LessonPack = {
     'math/u3/fig-u3-l1-similarity.svg',
     'math/u3/fig-u3-l1-perimeter-ex4.svg',
     'math/u3/fig-u3-l1-eval-q6-q10.svg',
+    'math/u3/infographic-u3-l1.png',
+    'math/u3/summary-u3-l1.mp3',
+    'math/u3/summary-u3-l1.vtt',
   ],
   flashcards: MATH_U3_L1_FLASHCARDS,
   sections: [
@@ -310,6 +313,32 @@ export const MATH_U3_LESSON_1: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u3-l1-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u3/infographic-u3-l1.png',
+            alt: 'إنفوجرافيك دليل المتعلم لتشابه المضلعات ونسب الأضلاع والمحيطات وفخاخ الامتحان',
+            caption: 'خريطة بصرية لشرطَي التشابه وترتيب الرؤوس وفخ س١٠ (ص ٥٣) وتطابق شاشات العرض',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u3-l1-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: فخاخ تشابه المضلعات ومعامل التشابه (٤:٤٥ د)',
+            src: 'math/u3/summary-u3-l1.mp3',
+            vttSrc: 'math/u3/summary-u3-l1.vtt',
+            durationSec: 285,
+            transcript:
+              'تصغير نموذج لتمثال الملك تحتمس الثالث ($195 \\times 58$ سم) إلى عرض $5$ سم يتطلب ارتفاعًا يساوي تقريبًا $16.81$ سم للحفاظ على النسب دون تشويه؛ تمامًا مثل تصغير مستطيل $10 \\times 4$ إلى عرض $3$ سم ليصبح طوله $7.5$ سم.\n' +
+              'لكن المستطيل يخدعنا لأن زواياه قائمة أصلًا؛ في أي مضلع آخر لا يتشابه الشكلان إلا بتحقق شرطين معًا: تساوي الزوايا المتناظرة وتناسب الأضلاع المتناظرة، ومع تساوي عدد الأضلاع أولًا (فالمربع لا يشابه الخماسي المنتظم رغم انتظام كليهما).\n' +
+              'كذلك فإن كتابة $ABCD \\sim EFGH$ تلزم أن يناظر $A$ الرأس $E$ بالترتيب الدقيق. وفي س١٠ (ص ٥٣) يحذّر النقاش من مقارنة الجزء المقطوع $9$ بضلع كامل؛ يجب جمع الجزأين ($9 + 6 = 15$) أولًا فتصبح النسبة $15 \\div 6 = 2.5$، وهي نفس نسبة المحيطين ($80 \\div 32 = 2.5$) وشاشات العرض ($45/25 = 36/20 = 1.8$).',
+          },
+        },
         {
           id: 'math-t-u3-l1-s5-fc',
           type: 'flashcards',

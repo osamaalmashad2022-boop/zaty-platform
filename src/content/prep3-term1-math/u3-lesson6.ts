@@ -60,6 +60,9 @@ export const MATH_U3_LESSON_6: LessonPack = {
     'math/u3/cover-u3-l6.jpg',
     'math/u3/fig-u3-l6-slopes.svg',
     'math/u3/fig-u3-l6-garden-q22.svg',
+    'math/u3/infographic-u3-l6.png',
+    'math/u3/summary-u3-l6.mp3',
+    'math/u3/summary-u3-l6.vtt',
   ],
   flashcards: MATH_U3_L6_FLASHCARDS,
   sections: [
@@ -287,6 +290,32 @@ export const MATH_U3_LESSON_6: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u3-l6-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u3/infographic-u3-l6.png',
+            alt: 'إنفوجرافيك شامل لميل الخط المستقيم والتوازي والتعامد وفخاخ الإشارات',
+            caption: 'خريطة بصرية لحالات الميل الأربع وشرطَي التوازي والتعامد وسر قلب الكسر وعكس الإشارة',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u3-l6-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: الميل والتوازي والتعامد وفخ الإشارات (٥:٢٣ د)',
+            src: 'math/u3/summary-u3-l6.mp3',
+            vttSrc: 'math/u3/summary-u3-l6.vtt',
+            durationSec: 323,
+            transcript:
+              'تحلّق طائرة عبر $(100\\sqrt{3}, 201)$ و$(300\\sqrt{3}, 401)$ بميل $\\frac{200}{200\\sqrt{3}} = \\frac{1}{\\sqrt{3}}$ أي بزاوية $30^\\circ$! للميل أربع حالات: موجب (زاوية حادة)، سالب (منفرجة)، صفر (أفقي)، وغير معرف (رأسي موازٍ لمحور $y$ لأن المقام صفر).\n' +
+              'في التوازي يتساوى الميلان ($m_1 = m_2$) كما في $\\frac{k}{6} = -\\frac{5}{3} \\implies k = -10$. أما فخ التعامد القاتل (س٨ ص ٨٤) فإذا كان ميل قطر المعين $\\frac{3}{4}$ فإن قلب الكسر وحده ($\\frac{4}{3}$) خطأ لأن حاصل الضرب يكون $+1$!\n' +
+              'القاعدة الصارمة للتعامد ($m_1 \\cdot m_2 = -1$): اقلب الكسر واعكس الإشارة ليصبح $-\\frac{4}{3}$ (وميل $-2$ يتحول إلى $+\\frac{1}{2}$). وفي س٢١ ص ٨٥ احذر ترتيب الطرح مع $(4, 0)$ و$A(0, a)$: $\\frac{a-0}{0-4} = -\\frac{3}{2} \\implies a = 6$ فتكون $A(0, 6)$.',
+          },
+        },
         {
           id: 'math-t-u3-l6-s5-fc',
           type: 'flashcards',
