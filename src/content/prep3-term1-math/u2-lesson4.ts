@@ -62,7 +62,13 @@ export const MATH_U2_LESSON_4: LessonPack = {
   ],
   prevLessonId: 'math-p3t1-u2-l3',
   nextLessonId: 'math-p3t1-u2-l5',
-  mediaAssets: ['math/u2/cover-u2-l4.jpg', 'math/u2/fig-u2-l4-q11-box.svg'],
+  mediaAssets: [
+    'math/u2/cover-u2-l4.jpg',
+    'math/u2/fig-u2-l4-q11-box.svg',
+    'math/u2/infographic-u2-l4.png',
+    'math/u2/summary-u2-l4.mp3',
+    'math/u2/summary-u2-l4.vtt',
+  ],
   flashcards: MATH_U2_L4_FLASHCARDS,
   sections: [
     {
@@ -286,6 +292,33 @@ export const MATH_U2_LESSON_4: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u2-l4-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u2/infographic-u2-l4.png',
+            alt: 'إنفوجرافيك الدليل البصري للمجال المشترك وتساوي الدوال الكسرية الجبرية',
+            caption: 'خريطة بصرية لقانون المجال المشترك وشرطَي تساوي دالتين والفرق بين التساوي المطلق والمشروط',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u2-l4-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: لماذا لا يكفي الاختزال لتساوي دالتين؟ (٤:٤٤ د)',
+            src: 'math/u2/summary-u2-l4.mp3',
+            vttSrc: 'math/u2/summary-u2-l4.vtt',
+            durationSec: 284,
+            transcript:
+              'الدالتان $\\frac{x^2 - 4}{x - 2}$ و$x + 2$ لا تتساويان عند $x = 2$ رغم تطابق صورتهما بعد الاختزال لأن الأولى غير معرّفة هناك؛ فالتساوي يتطلب تطابق القاعدة المبسطة وتطابق المجال معًا.\n' +
+              'عند تعيين المجال المشترك لدالتين، نستبعد اتحاد أصفار مقاماتهما ($\\mathbb{R} - \\text{اتحاد أصفار المقامات}$) لنتفادى كل قيم الانهيار، وإذا كان المجال المشترك لـ $\\frac{x}{x - k}$ و$\\frac{-2}{x + 3}$ هو $\\mathbb{R} - \\{-3\\}$ فإن $k = -3$.\n' +
+              'وفي قصة إيمان ودعاء، تتبسط الدالتان معًا إلى $\\frac{x - 1}{x - 5}$، لكن الأولى مجالها $\\mathbb{R} - \\{-1, 5\\}$ والثانية $\\mathbb{R} - \\{0, 5\\}$، فهما متساويتان على المجال المشترك فقط ولا تتساويان مطلقًا.\n' +
+              'وفي مسألة المساحة الجانبية لمتوازي المستطيلات، نضرب مجموع مساحتَي الوجهين في $2$ لتصبح $4x(x - 2)$ بمجال جبري $\\mathbb{R} - \\{0, 2\\}$ ومجال هندسي أقوى يفرض $x > 3$.',
+          },
+        },
         {
           id: 'math-t-u2-l4-s5-fc',
           type: 'flashcards',

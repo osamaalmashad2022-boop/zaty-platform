@@ -62,7 +62,12 @@ export const MATH_U2_LESSON_5: LessonPack = {
   ],
   prevLessonId: 'math-p3t1-u2-l4',
   nextLessonId: 'math-p3t1-u3-l1',
-  mediaAssets: ['math/u2/cover-u2-l5.jpg'],
+  mediaAssets: [
+    'math/u2/cover-u2-l5.jpg',
+    'math/u2/infographic-u2-l5.png',
+    'math/u2/summary-u2-l5.mp3',
+    'math/u2/summary-u2-l5.vtt',
+  ],
   flashcards: MATH_U2_L5_FLASHCARDS,
   sections: [
     {
@@ -305,6 +310,33 @@ export const MATH_U2_LESSON_5: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u2-l5-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u2/infographic-u2-l5.png',
+            alt: 'إنفوجرافيك ملخص قواعد وفخاخ العمليات على الكسور الجبرية النسبية',
+            caption: 'خريطة بصرية لمجالات الجمع والطرح والضرب والقسمة والمعكوسين الجمعي والضربي وفخ الإشارات',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u2-l5-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: حقل ألغام القسمة والمعكوسات وفخ الإشارة (٦:٤٦ د)',
+            src: 'math/u2/summary-u2-l5.mp3',
+            vttSrc: 'math/u2/summary-u2-l5.vtt',
+            durationSec: 406,
+            transcript:
+              'العمليات على الكسور الجبرية تشبه العقود القانونية: تجاهل شرط المجال يجعل المجموع غير معرّف كما وقع سامح. في الجمع والطرح والضرب نستثني اتحاد أصفار مقامَي الكسرين فقط.\n' +
+              'المعكوس الجمعي يغيّر إشارة البسط أو المقام فقط فيبقي المجال ثابتًا، بينما المعكوس الضربي (المقلوب) يقلب البسط إلى مقام لذا يستبعد أصفار البسط والمقام معًا.\n' +
+              'أما القسمة فتُقلب الكسر الثاني إلى ضرب، لذلك نستثني أصفار مقام الأول ومقام الثاني وبسط الثاني، بينما يبقى بسط الكسر الأول بلا استبعاد.\n' +
+              'أبرز فخَّي الإشارة: أن $\\frac{2 - x}{x - 2} = -1$ لا $+1$ بعد سحب $-1$ عاملًا مشتركًا، وأن $(-b)$ في $x^2 + ax - b = x^2 - 3x - 28$ تعني $b = +28$ لا $-28$ فيكون $a + b = 25$.',
+          },
+        },
         {
           id: 'math-t-u2-l5-s5-fc',
           type: 'flashcards',

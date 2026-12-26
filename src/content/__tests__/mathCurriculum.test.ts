@@ -123,12 +123,28 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     expect(u2l1).toContain('(2, 4)');
     expect(u2l1).toContain('C(0, 3)');
     expect(u2l1).toContain('19.6');
+    expect(u2l1).toContain('math/u2/infographic-u2-l1.png');
+    expect(u2l1).toContain('math/u2/summary-u2-l1.mp3');
+    expect(u2l1).toContain('math/u2/summary-u2-l1.vtt');
     expect(u2l2).toContain('\\\\{-1, 5\\\\}');
     expect(u2l2).toContain('-2, -1, 1');
+    expect(u2l2).toContain('math/u2/infographic-u2-l2.png');
+    expect(u2l2).toContain('math/u2/summary-u2-l2.mp3');
+    expect(u2l2).toContain('math/u2/summary-u2-l2.vtt');
     expect(u2l3).toContain('k(x) = \\\\frac{4x(x+2)}{x+2} = 4x');
+    expect(u2l3).toContain('math/u2/infographic-u2-l3.png');
+    expect(u2l3).toContain('math/u2/summary-u2-l3.mp3');
+    expect(u2l3).toContain('math/u2/summary-u2-l3.vtt');
     expect(u2l4).toContain('\\\\mathbb{R} - \\\\{1, 2, 3\\\\}');
     expect(u2l4).toContain('4x(x - 2)');
+    expect(u2l4).toContain('math/u2/infographic-u2-l4.png');
+    expect(u2l4).toContain('math/u2/summary-u2-l4.mp3');
+    expect(u2l4).toContain('math/u2/summary-u2-l4.vtt');
     expect(u2l5).toContain('a+b=25');
+    expect(u2l5).toContain('math/u2/infographic-u2-l5.png');
+    expect(u2l5).toContain('math/u2/summary-u2-l5.mp3');
+    expect(u2l5).toContain('math/u2/summary-u2-l5.vtt');
+    expect(u2l1 + u2l2 + u2l3 + u2l4 + u2l5).not.toContain('المرحلة الثانية');
     expect(exam).toContain('الشكل (ب)');
 
     // Unit 3a visually verified checks
@@ -182,7 +198,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     }
   });
 
-  it('maintains 1:1 parity for 62 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
+  it('maintains 1:1 parity for 77 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
     const declared = getCourseMediaAssets('prep3-term1-math');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u1')).map((f) => `math/u1/${f}`),
@@ -191,7 +207,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u4')).map((f) => `math/u4/${f}`),
     ];
 
-    expect(declared).toHaveLength(62);
+    expect(declared).toHaveLength(77);
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {

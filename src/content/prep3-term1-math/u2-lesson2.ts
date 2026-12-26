@@ -68,6 +68,9 @@ export const MATH_U2_LESSON_2: LessonPack = {
     'math/u2/fig-u2-l2-ex2-graphs.svg',
     'math/u2/fig-u2-l2-se2-graphs.svg',
     'math/u2/fig-u2-l2-q3-graph.svg',
+    'math/u2/infographic-u2-l2.png',
+    'math/u2/summary-u2-l2.mp3',
+    'math/u2/summary-u2-l2.vtt',
   ],
   flashcards: MATH_U2_L2_FLASHCARDS,
   sections: [
@@ -374,6 +377,33 @@ export const MATH_U2_LESSON_2: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u2-l2-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u2/infographic-u2-l2.png',
+            alt: 'إنفوجرافيك دليل أصفار الدوال الحقيقية كثيرات الحدود وفخاخ التحليل',
+            caption: 'خريطة بصرية لمفهوم الأصفار والحالتين الخاصتين (الثابتة والصفرية) وفخ العامل المشترك ومجموع المربعين',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u2-l2-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: فخاخ الأصفار الحقيقية والزمن المرفوض (٥:١١ د)',
+            src: 'math/u2/summary-u2-l2.mp3',
+            vttSrc: 'math/u2/summary-u2-l2.vtt',
+            durationSec: 311,
+            transcript:
+              'أصفار الدالة هي الإحداثيات السينية لنقاط تقاطع المنحنى مع محور $x$؛ لذا يجب عدم خلطها بتقاطع محور $y$. وتظهر حالتان خاصتان متناقضتان: الدالة الثابتة غير الصفرية لا تلمس محور $x$ فأصفارها $\\emptyset$، بينما الدالة الصفرية منطبقة عليه فأصفارها $\\mathbb{R}$ كلها.\n' +
+              'الفخ الأول هو «الرجل الخفي» عند القسمة على $x$ بدل إخراجها عاملًا مشتركًا في معادلات مثل $5x^3 - 20x = 0$: إهمال العامل $x$ يُضيع الصفر $x = 0$ من مجموعة الأصفار $\\{0, 2, -2\\}$.\n' +
+              'الفخ الثاني هو مجموع المربعين مثل $x^2 + 25 = 0$: لأن مربع أي عدد حقيقي غير سالب، يستحيل وجود حلول حقيقية وتكون الأصفار $\\emptyset$ لا $\\{\\pm 5\\}$.\n' +
+              'وأخيرًا في التطبيقات الحياتية كبقاء البنسلين ($t = 6$ ساعات لا $-6$) وتلاشي مشاهدات الحملة السياحية ($t = 11$ يومًا لا $-5$)، تتقدم الرياضيات بالحلين جبريًا بينما يرفض الواقع الزمن السالب.',
+          },
+        },
         {
           id: 'math-t-u2-l2-s5-fc',
           type: 'flashcards',
