@@ -8,6 +8,7 @@ import {
   UNIT1_MATH_EXAM_BANK,
   UNIT2_MATH_EXAM_BANK,
   UNIT3_MATH_EXAM_BANK,
+  UNIT4_MATH_EXAM_BANK,
   getAllLessons,
   getCourseMediaAssets,
   getCoursePackById,
@@ -24,25 +25,27 @@ import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 const BANNED_TERM_RE =
   /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628|\u062a\u0644\u0645\u064a\u0630/;
 
-describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M1–M3b)', () => {
-  it('registers prep3-term1-math in catalog with Units 1–3 counts, valid schema, and lesson links', () => {
+describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', () => {
+  it('registers prep3-term1-math in catalog with full 4-unit counts, valid schema, and lesson links', () => {
     const manifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-math');
     expect(manifest).toMatchObject({
       id: 'prep3-term1-math',
       subjectId: 'math',
       status: 'available',
-      badgeText: 'الوحدات ١–٣',
-      unitsCount: 3,
-      lessonsCount: 14,
+      badgeText: 'المنهج كامل',
+      unitsCount: 4,
+      lessonsCount: 15,
       quizCount:
         UNIT1_MATH_EXAM_BANK.length +
         UNIT2_MATH_EXAM_BANK.length +
-        UNIT3_MATH_EXAM_BANK.length,
+        UNIT3_MATH_EXAM_BANK.length +
+        UNIT4_MATH_EXAM_BANK.length,
       packId: 'prep3-term1-math',
     });
     expect(UNIT1_MATH_EXAM_BANK).toHaveLength(24);
     expect(UNIT2_MATH_EXAM_BANK).toHaveLength(32);
     expect(UNIT3_MATH_EXAM_BANK).toHaveLength(38);
+    expect(UNIT4_MATH_EXAM_BANK).toHaveLength(20);
     expect(getCoursePackById('prep3-term1-math')?.id).toBe('prep3-term1-math');
     expect(validateCoursePack(MATH_PREP3_TERM1_PACK)).toEqual([]);
 
@@ -62,13 +65,15 @@ describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M
       'math-p3t1-u3-l5',
       'math-p3t1-u3-l6',
       'math-p3t1-u3-l7',
+      'math-p3t1-u4-l1',
     ]);
     expect(getPreviousLessonPack('prep3-term1-math', 'math-p3t1-u1-l1')).toBeUndefined();
     expect(getNextLessonPack('prep3-term1-math', 'math-p3t1-u1-l2')?.id).toBe('math-p3t1-u2-l1');
     expect(getNextLessonPack('prep3-term1-math', 'math-p3t1-u2-l5')?.id).toBe('math-p3t1-u3-l1');
     expect(getNextLessonPack('prep3-term1-math', 'math-p3t1-u3-l3')?.id).toBe('math-p3t1-u3-l4');
     expect(getNextLessonPack('prep3-term1-math', 'math-p3t1-u3-l6')?.id).toBe('math-p3t1-u3-l7');
-    expect(getNextLessonPack('prep3-term1-math', 'math-p3t1-u3-l7')).toBeUndefined();
+    expect(getNextLessonPack('prep3-term1-math', 'math-p3t1-u3-l7')?.id).toBe('math-p3t1-u4-l1');
+    expect(getNextLessonPack('prep3-term1-math', 'math-p3t1-u4-l1')).toBeUndefined();
   });
 
   it('preserves visually verified PDF facts, worked-example fading stages, sims, and AGENTS.md invariants', () => {
@@ -87,12 +92,14 @@ describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M
     const u3l5 = JSON.stringify(getLessonPack('prep3-term1-math', 'math-p3t1-u3-l5')!);
     const u3l6 = JSON.stringify(getLessonPack('prep3-term1-math', 'math-p3t1-u3-l6')!);
     const u3l7 = JSON.stringify(getLessonPack('prep3-term1-math', 'math-p3t1-u3-l7')!);
+    const u4l1 = JSON.stringify(getLessonPack('prep3-term1-math', 'math-p3t1-u4-l1')!);
     const exam = JSON.stringify([
       ...UNIT1_MATH_EXAM_BANK,
       ...UNIT2_MATH_EXAM_BANK,
       ...UNIT3_MATH_EXAM_BANK,
+      ...UNIT4_MATH_EXAM_BANK,
     ]);
-    const allJson = l1 + l2 + u2l1 + u2l2 + u2l3 + u2l4 + u2l5 + u3l1 + u3l2 + u3l3 + u3l4 + u3l5 + u3l6 + u3l7 + exam;
+    const allJson = l1 + l2 + u2l1 + u2l2 + u2l3 + u2l4 + u2l5 + u3l1 + u3l2 + u3l3 + u3l4 + u3l5 + u3l6 + u3l7 + u4l1 + exam;
 
     // Unit 1 visually verified checks
     expect(l1).toContain('4b^3');
@@ -143,6 +150,15 @@ describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M
     expect(u3l7).toContain('(-4,2)');
     expect(u3l7).toContain('BE = 6');
 
+    // Unit 4 visually verified checks & dispersion sims
+    expect(u4l1).toContain('dispersionLab');
+    expect(u4l1).toContain('78.6');
+    expect(u4l1).toContain('13.53');
+    expect(u4l1).toContain('1.55');
+    expect(u4l1).toContain('1.73');
+    expect(u4l1).toContain('11.66');
+    expect(exam).toContain('AB = 8');
+
     // Terminology & hygiene invariants
     expect(allJson).not.toMatch(BANNED_TERM_RE);
     expect(allJson).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
@@ -159,15 +175,16 @@ describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M
     }
   });
 
-  it('maintains 1:1 parity for 51 media files, 98 flashcards, 94 balanced MCQs, 28 rubrics, and safe formula tokens', () => {
+  it('maintains 1:1 parity for 56 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
     const declared = getCourseMediaAssets('prep3-term1-math');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u1')).map((f) => `math/u1/${f}`),
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u2')).map((f) => `math/u2/${f}`),
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u3')).map((f) => `math/u3/${f}`),
+      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u4')).map((f) => `math/u4/${f}`),
     ];
 
-    expect(declared).toHaveLength(51);
+    expect(declared).toHaveLength(56);
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {
@@ -185,7 +202,7 @@ describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M
     }
 
     const flashcards = getFlashcardsForCourse('prep3-term1-math');
-    expect(flashcards).toHaveLength(98);
+    expect(flashcards).toHaveLength(106);
     for (const card of flashcards) {
       expect(JSON.stringify(card)).not.toMatch(BANNED_TERM_RE);
     }
@@ -194,6 +211,7 @@ describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M
       UNIT1_MATH_EXAM_BANK,
       UNIT2_MATH_EXAM_BANK,
       UNIT3_MATH_EXAM_BANK,
+      UNIT4_MATH_EXAM_BANK,
     ]) {
       const mcqs = unitBank.filter((q) => q.kind === 'mcq');
       const posCounts: Record<string, number> = {};
@@ -215,12 +233,12 @@ describe('Math (prep3-term1-math) Units 1–3 — Numbers, Algebra & Geometry (M
     }
 
     const examBank = getExamBankForCourse('prep3-term1-math');
-    expect(examBank).toHaveLength(94);
+    expect(examBank).toHaveLength(114);
 
     const mathRubrics = Object.values(COURSE_RUBRICS).filter(
       (r) => r.courseId === 'prep3-term1-math',
     );
-    expect(mathRubrics).toHaveLength(28);
+    expect(mathRubrics).toHaveLength(30);
     const rubricIds = new Set(mathRubrics.map((r) => r.questionId));
     expect(JSON.stringify(mathRubrics)).not.toMatch(BANNED_TERM_RE);
 

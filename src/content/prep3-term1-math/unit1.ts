@@ -4,6 +4,7 @@ import { MATH_U1_LESSON_1 } from './u1-lesson1';
 import { MATH_U1_LESSON_2 } from './u1-lesson2';
 import { UNIT2_MATH_PACK } from './unit2';
 import { UNIT3_MATH_PACK } from './unit3';
+import { UNIT4_MATH_PACK } from './unit4';
 
 const ALL_UNIT1_MATH_MEDIA_ASSETS: string[] = Array.from(
   new Set([
@@ -30,12 +31,13 @@ export const MATH_PREP3_TERM1_PACK: CoursePack = {
   title: 'الرياضيات — ٣ إعدادي (الترم الأول ٢٠٢٦/٢٠٢٧م)',
   grade: 'الصف الثالث الإعدادي',
   term: 'الفصل الدراسي الأول',
-  units: [UNIT1_MATH_PACK, UNIT2_MATH_PACK, UNIT3_MATH_PACK],
+  units: [UNIT1_MATH_PACK, UNIT2_MATH_PACK, UNIT3_MATH_PACK, UNIT4_MATH_PACK],
   mediaAssets: Array.from(
     new Set([
       ...ALL_UNIT1_MATH_MEDIA_ASSETS,
       ...(UNIT2_MATH_PACK.mediaAssets ?? []),
       ...(UNIT3_MATH_PACK.mediaAssets ?? []),
+      ...(UNIT4_MATH_PACK.mediaAssets ?? []),
     ]),
   ),
 };

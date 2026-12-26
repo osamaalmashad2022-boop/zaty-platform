@@ -111,6 +111,10 @@ import {
   MATH_U3_L7_RUBRIC_Q19,
   MATH_U3_L7_RUBRIC_Q20,
 } from './prep3-term1-math/u3-lesson7';
+import {
+  MATH_U4_L1_RUBRIC_Q12,
+  MATH_U4_L1_RUBRIC_Q16,
+} from './prep3-term1-math/u4-lesson1';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -749,4 +753,6 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [MATH_U3_L6_RUBRIC_Q22.questionId]: MATH_U3_L6_RUBRIC_Q22,
   [MATH_U3_L7_RUBRIC_Q19.questionId]: MATH_U3_L7_RUBRIC_Q19,
   [MATH_U3_L7_RUBRIC_Q20.questionId]: MATH_U3_L7_RUBRIC_Q20,
+  [MATH_U4_L1_RUBRIC_Q12.questionId]: MATH_U4_L1_RUBRIC_Q12,
+  [MATH_U4_L1_RUBRIC_Q16.questionId]: MATH_U4_L1_RUBRIC_Q16,
 };

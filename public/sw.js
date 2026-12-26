@@ -7,7 +7,7 @@
 //    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v15';
+const PAGES_CACHE = 'zaty-pages-v16';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 const MAX_MEDIA_CACHE_ENTRIES = 240;
@@ -17,6 +17,7 @@ const PAGES_CACHE_PREFIX_RE = /^zaty-pages-v(\d+)$/;
 const MIN_MIGRATABLE_PAGES_CACHE_VERSION = {
   '/lesson/prep3-term1-math/math-p3t1-u2-l5': 14,
   '/lesson/prep3-term1-math/math-p3t1-u3-l3': 15,
+  '/lesson/prep3-term1-math/math-p3t1-u3-l7': 16,
 };
 
 function isRouteStaleForSourceCacheVersion(pathname, sourceVersion) {
@@ -75,6 +76,7 @@ const PRECACHE_URLS = [
   '/lesson/prep3-term1-math/math-p3t1-u3-l5',
   '/lesson/prep3-term1-math/math-p3t1-u3-l6',
   '/lesson/prep3-term1-math/math-p3t1-u3-l7',
+  '/lesson/prep3-term1-math/math-p3t1-u4-l1',
   '/manifest.webmanifest',
   '/icon.svg',
   '/vendor/skulpt/skulpt.min.js',

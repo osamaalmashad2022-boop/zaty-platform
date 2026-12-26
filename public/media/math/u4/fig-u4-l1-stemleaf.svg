@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" role="img" aria-label="مخطط الساق والأوراق للتقييم النهائي س٩">
+  <title>مخطط الساق والأوراق للتقييم النهائي س٩</title>
+  <desc>القيم من 3.1 إلى 6.7 والربيع الأول 3.3 والوسيط 4.7 والربيع الثالث 5.3 والمدى الربيعي 2</desc>
+  <rect width="720" height="260" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="360" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">التقييم النهائي س٩ (ص ١٠٧): مخطط الساق والأوراق</text>
+  <!-- Table -->
+  <rect x="44" y="58" width="286" height="162" rx="10" fill="#FFFFFF" stroke="#006E5A" stroke-width="2"/>
+  <rect x="44" y="58" width="286" height="36" rx="10" fill="#006E5A"/>
+  <line x1="126" y1="58" x2="126" y2="220" stroke="#006E5A" stroke-width="2"/>
+  <text x="85" y="82" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">الساق</text>
+  <text x="228" y="82" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">الأوراق</text>
+  <text x="85" y="118" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">3</text>
+  <text x="228" y="118" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">1   2   3</text>
+  <text x="85" y="148" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">4</text>
+  <text x="228" y="148" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">5   5   7   8</text>
+  <text x="85" y="178" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">5</text>
+  <text x="228" y="178" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">1   3   4</text>
+  <text x="85" y="208" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">6</text>
+  <text x="228" y="208" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="700" fill="#163A3A">7</text>
+  <text x="187" y="242" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" font-weight="700" fill="#006E5A">المفتاح: <tspan direction="ltr" unicode-bidi="isolate">3 | 1</tspan> تعني <tspan direction="ltr" unicode-bidi="isolate">3.1</tspan></text>
+  <!-- Quartiles card -->
+  <rect x="366" y="58" width="310" height="174" rx="12" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="521" y="88" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#006E5A">حساب الربيعات (عدد القيم = <tspan direction="ltr" unicode-bidi="isolate">11</tspan>)</text>
+  <text x="521" y="122" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#163A3A">Q₁ = 3.3 ,   Q₂ = 4.7 ,   Q₃ = 5.3</text>
+  <line x1="392" y1="142" x2="650" y2="142" stroke="#E2ECE9" stroke-width="1.5"/>
+  <text x="521" y="176" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="700" fill="#B91C3C">IQR = Q₃ - Q₁ = 5.3 - 3.3 = 2</text>
+  <text x="521" y="208" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12.5" fill="#3B5A58">المدى الكلي: <tspan direction="ltr" unicode-bidi="isolate">R = 6.7 - 3.1 = 3.6</tspan></text>
+</svg>
