@@ -60,6 +60,9 @@ export const MATH_U3_LESSON_5: LessonPack = {
     'math/u3/cover-u3-l5.jpg',
     'math/u3/ctx-u3-l5-tower.jpg',
     'math/u3/fig-u3-l5-special.svg',
+    'math/u3/infographic-u3-l5.png',
+    'math/u3/summary-u3-l5.mp3',
+    'math/u3/summary-u3-l5.vtt',
   ],
   flashcards: MATH_U3_L5_FLASHCARDS,
   sections: [
@@ -280,6 +283,32 @@ export const MATH_U3_LESSON_5: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u3-l5-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u3/infographic-u3-l5.png',
+            alt: 'إنفوجرافيك دليل المتعلم للنسب المثلثية للزوايا الخاصة 30 و45 و60 واستخدام الآلة الحاسبة',
+            caption: 'مرجع بصري لمثلثَي ٣٠-٦٠ و٤٥ المتساوي الساقين والدوال العكسية والدرجات والدقائق والثواني',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u3-l5-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: الزوايا الخاصة وبرج القاهرة والسداسي (٥:٢٠ د)',
+            src: 'math/u3/summary-u3-l5.mp3',
+            vttSrc: 'math/u3/summary-u3-l5.vtt',
+            durationSec: 320,
+            transcript:
+              'من ظل مسلة ارتفاعها $40$ م بزاوية $45^\\circ$ يساوي $40$ م (لأن $\\tan 45^\\circ = 1$) إلى المتطابقة $\\sin^2 30^\\circ + \\cos^2 30^\\circ = 1$، تحكم الزوايا الخاصة ($30^\\circ, 45^\\circ, 60^\\circ$) العلاقات بدقة.\n' +
+              'لكن الحذر واجب من ثلاثة فخاخ: أولًا في $\\sin(\\theta - 10^\\circ) = \\frac{1}{\\sqrt{2}}$ لا تتوقف عند $45^\\circ$ بل أضف $10^\\circ$ لتصبح $\\theta = 55^\\circ$.\n' +
+              'ثانيًا في مسألة برج القاهرة (ارتفاع $180$ م، زاوية $33^\\circ$): الضرب في $\\tan 33^\\circ$ يعطي $116.9$ م وهذا مستحيل لأن الزاوية أقل من $45^\\circ$؛ بالقسمة نحصل على المسافة الحقيقية $\\approx 277.2$ م. ثالثًا في السداسي المنتظم (س١٤ ص ٧٩) غياب القطر الثالث $AC$ يعني أن $z = 60^\\circ$ لا $30^\\circ$، وبالتعويض $2\\sin 30^\\circ + 4\\sin 30^\\circ - 6\\cos 60^\\circ = 0$.',
+          },
+        },
         {
           id: 'math-t-u3-l5-s5-fc',
           type: 'flashcards',

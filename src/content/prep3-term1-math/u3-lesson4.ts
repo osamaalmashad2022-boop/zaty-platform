@@ -60,6 +60,9 @@ export const MATH_U3_LESSON_4: LessonPack = {
     'math/u3/cover-u3-l4.jpg',
     'math/u3/fig-u3-l4-ratios.svg',
     'math/u3/fig-u3-l4-radar-q17.svg',
+    'math/u3/infographic-u3-l4.png',
+    'math/u3/summary-u3-l4.mp3',
+    'math/u3/summary-u3-l4.vtt',
   ],
   flashcards: MATH_U3_L4_FLASHCARDS,
   sections: [
@@ -293,6 +296,32 @@ export const MATH_U3_LESSON_4: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u3-l4-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u3/infographic-u3-l4.png',
+            alt: 'إنفوجرافيك النسب المثلثية للزاوية الحادة وثلاثيات فيثاغورس وتطبيق الرادار',
+            caption: 'خريطة بصرية لقواعد جا وجتا وظا والزاويتين المتتامتين وإنزال العمود في المثلث غير القائم',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u3-l4-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: النسب المثلثية للزاوية الحادة وفخ سارة (٦:٠١ د)',
+            src: 'math/u3/summary-u3-l4.mp3',
+            vttSrc: 'math/u3/summary-u3-l4.vtt',
+            durationSec: 361,
+            transcript:
+              'لماذا يرتفع خيط الطائرة الورقية بمقدار $6$ م بينما ارتفاعها عن الأرض $7$ م؟ لأن المتر الإضافي هو ارتفاع يد الممسك بالخيط عن الأرض! وتعتمد النسب المثلثية على ثبات النسبة مع ثبات الزوايا رغم تغير حجم المثلث، مستفيدةً من ثلاثيات فيثاغورس $(3,4,5)$ و$(5,12,13)$.\n' +
+              'لأي زاويتين متتامتين ($A + B = 90^\\circ$) يتساوى جيب الأولى وجيب تمام الثانية ($\\sin A = \\cos B = \\frac{12}{13}$). وفي تطبيق الرادار لطائرة إحداثياتها $(12, 5)$ يكون الوتر $13$ فنجد $\\sin = \\frac{5}{13}$ و$\\cos = \\frac{12}{13}$.\n' +
+              'انتبه لفخ سارة حين عكست $\\tan = \\frac{\\text{المجاور}}{\\text{المقابل}}$ فأخرجت $2.5$ سم بدل الحل الصحيح $10$ سم؛ وتذكر أن $\\sin$ و$\\cos$ لأي زاوية حادة أصغر دائمًا من $1$. وفي مثلث حاد غير قائم ضلعاه $12$ و$16$، نسقط عمودًا $h$ فتتلاشى $h$ عند قسمة النسبتين ويبقى $\\frac{\\sin C}{\\sin B} = \\frac{16}{12} = \\frac{4}{3}$.',
+          },
+        },
         {
           id: 'math-t-u3-l4-s5-fc',
           type: 'flashcards',
