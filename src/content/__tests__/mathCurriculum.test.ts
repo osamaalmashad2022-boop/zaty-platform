@@ -110,6 +110,13 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     expect(l2).toContain('192');
     expect(l2).toContain('674');
     expect(l2).toContain('x = -2');
+    expect(l1).toContain('math/u1/infographic-u1-l1.png');
+    expect(l1).toContain('math/u1/summary-u1-l1.mp3');
+    expect(l1).toContain('math/u1/summary-u1-l1.vtt');
+    expect(l2).toContain('math/u1/infographic-u1-l2.png');
+    expect(l2).toContain('math/u1/summary-u1-l2.mp3');
+    expect(l2).toContain('math/u1/summary-u1-l2.vtt');
+    expect(l1 + l2).not.toContain('ضمن المرحلة الثانية');
 
     // Unit 2 visually verified checks
     expect(u2l1).toContain('quadraticExplorer');
@@ -175,7 +182,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     }
   });
 
-  it('maintains 1:1 parity for 56 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
+  it('maintains 1:1 parity for 62 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
     const declared = getCourseMediaAssets('prep3-term1-math');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u1')).map((f) => `math/u1/${f}`),
@@ -184,7 +191,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u4')).map((f) => `math/u4/${f}`),
     ];
 
-    expect(declared).toHaveLength(56);
+    expect(declared).toHaveLength(62);
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {
@@ -251,6 +258,12 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
           expect(isSafeBlockId(t.id)).toBe(true);
           if (t.type === 'imageTile') {
             expect(declared).toContain(t.data.src);
+          }
+          if (t.type === 'mediaPlayer') {
+            expect(declared).toContain(t.data.src);
+            if (t.data.vttSrc) {
+              expect(declared).toContain(t.data.vttSrc);
+            }
           }
           if (t.type === 'shortAnswer') {
             if (t.data.questionId) {
