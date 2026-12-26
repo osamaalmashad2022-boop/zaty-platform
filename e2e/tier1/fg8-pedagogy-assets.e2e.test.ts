@@ -23,6 +23,74 @@ function parseVttSeconds(ts: string): number {
   return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
+function assertVttFilesClean(
+  vttRelPaths: string[],
+  options: { strictBomAndText?: boolean; forbidFrac?: boolean } = {},
+): void {
+  for (const rel of vttRelPaths) {
+    const raw = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8');
+    if (options.strictBomAndText) {
+      expect(raw.charCodeAt(0)).not.toBe(0xfeff);
+      expect(BANNED_TERM_RE.test(raw), `Banned term in ${rel}`).toBe(false);
+      expect(raw, `Unrendered TeX delimiter in ${rel}`).not.toContain('$');
+    }
+    if (options.forbidFrac) {
+      expect(raw, `Raw \\frac command in ${rel}`).not.toContain('\\frac');
+    }
+    const content = raw.trimStart();
+    expect(content.startsWith('WEBVTT')).toBe(true);
+    let prevEnd = -1;
+    let cueCount = 0;
+    for (const line of content.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.includes('-->')) continue;
+      const m = /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(trimmed);
+      expect(m, `Malformed VTT cue in ${rel}: ${line}`).not.toBeNull();
+      const start = parseVttSeconds(m![1]!);
+      const end = parseVttSeconds(m![2]!);
+      expect(end).toBeGreaterThan(start);
+      expect(start).toBeGreaterThanOrEqual(prevEnd);
+      expect(end - start).toBeLessThanOrEqual(15);
+      prevEnd = end;
+      cueCount += 1;
+    }
+    expect(cueCount).toBeGreaterThan(0);
+  }
+}
+
+function assertCourseAssetsAndVtt(params: {
+  courseId: string;
+  subjectDir: string;
+  unitDirs: string[];
+  expectedTotalAssets: number;
+  expectedVttCount: number;
+  strictBomAndText?: boolean;
+  forbidFrac?: boolean;
+}): void {
+  const declared = getCourseMediaAssets(params.courseId);
+  expect(declared).toHaveLength(params.expectedTotalAssets);
+  const onDisk = params.unitDirs.flatMap((u) =>
+    fs
+      .readdirSync(path.resolve(process.cwd(), 'public/media', params.subjectDir, u))
+      .map((f) => `${params.subjectDir}/${u}/${f}`),
+  );
+  expect(new Set(onDisk)).toEqual(new Set(declared));
+
+  for (const rel of declared) {
+    const full = path.resolve(process.cwd(), 'public/media', rel);
+    const stat = fs.statSync(full);
+    expect(stat.size).toBeGreaterThan(0);
+    expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+  }
+
+  const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
+  expect(vtts).toHaveLength(params.expectedVttCount);
+  assertVttFilesClean(vtts, {
+    strictBomAndText: params.strictBomAndText,
+    forbidFrac: params.forbidFrac,
+  });
+}
+
 describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Media & VTT', () => {
   it('T1.8.1: Catalog counts match Science Units 1–4 exports (10 lessons, 60 exam items, >=70 flashcards) with zero authoring leaks', () => {
     const sciManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')!;
@@ -110,15 +178,17 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     expect(u2l3Str).toContain('عزم الازدواج');
   });
 
-  it('T1.8.4: All exam items have >=25-char explanations & feedbacks, <=64-char ASCII IDs, and 100% COURSE_RUBRICS parity', () => {
-    const examBank = getExamBankForCourse('prep3-term1-science');
-    for (const q of examBank) {
-      expect(isSafeBlockId(q.id)).toBe(true);
-      expect(q.id.length).toBeLessThanOrEqual(64);
-      expect(q.explanation.trim().length).toBeGreaterThanOrEqual(25);
-      if (q.kind === 'mcq') {
-        for (const o of q.options) {
-          expect(o.feedback.trim().length).toBeGreaterThanOrEqual(25);
+  it('T1.8.4: All exam items across all courses have >=25-char explanations & feedbacks, <=64-char ASCII IDs, and 100% COURSE_RUBRICS parity', () => {
+    for (const pack of getAllCoursePacks()) {
+      const examBank = getExamBankForCourse(pack.id);
+      for (const q of examBank) {
+        expect(isSafeBlockId(q.id)).toBe(true);
+        expect(q.id.length).toBeLessThanOrEqual(64);
+        expect(q.explanation.trim().length).toBeGreaterThanOrEqual(25);
+        if (q.kind === 'mcq') {
+          for (const o of q.options) {
+            expect(o.feedback.trim().length).toBeGreaterThanOrEqual(25);
+          }
         }
       }
     }
@@ -141,85 +211,47 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
   });
 
   it('T1.8.5: All 88 Science media files (25 u1 + 27 u2 + 18 u3 + 18 u4) exist under public/media/science/ (<25 MB) and all 20 VTT cues are monotonic & <=15s', () => {
-    const declared = getCourseMediaAssets('prep3-term1-science');
-    expect(declared).toHaveLength(88);
-    const onDisk = [
-      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u1')).map((f) => `science/u1/${f}`),
-      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u2')).map((f) => `science/u2/${f}`),
-      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u3')).map((f) => `science/u3/${f}`),
-      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/science/u4')).map((f) => `science/u4/${f}`),
-    ];
-    expect(new Set(onDisk)).toEqual(new Set(declared));
-
-    for (const rel of declared) {
-      const full = path.resolve(process.cwd(), 'public/media', rel);
-      const stat = fs.statSync(full);
-      expect(stat.size).toBeGreaterThan(0);
-      expect(stat.size).toBeLessThan(25 * 1024 * 1024);
-    }
-
-    const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
-    expect(vtts).toHaveLength(20);
-    for (const rel of vtts) {
-      const content = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8').trimStart();
-      expect(content.startsWith('WEBVTT')).toBe(true);
-      let prevStart = -1;
-      for (const line of content.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed.includes('-->')) continue;
-        const m = /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(trimmed);
-        expect(m, `Malformed VTT cue in ${rel}: ${line}`).not.toBeNull();
-        const start = parseVttSeconds(m![1]!);
-        const end = parseVttSeconds(m![2]!);
-        expect(end).toBeGreaterThan(start);
-        expect(start).toBeGreaterThanOrEqual(prevStart);
-        expect(end - start).toBeLessThanOrEqual(15);
-        prevStart = start;
-      }
-    }
+    assertCourseAssetsAndVtt({
+      courseId: 'prep3-term1-science',
+      subjectDir: 'science',
+      unitDirs: ['u1', 'u2', 'u3', 'u4'],
+      expectedTotalAssets: 88,
+      expectedVttCount: 20,
+      strictBomAndText: true,
+    });
   });
 
   it('T1.8.6: All 81 ICT media files (45 u1 + 36 u2) exist under public/media/ict/u1..u2/ (<25 MB) and all 18 VTT cues are monotonic & <=15s with zero banned terms', () => {
-    const declared = getCourseMediaAssets('prep3-term1-ict');
-    expect(declared).toHaveLength(81);
-    const onDisk = [
-      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/ict/u1')).map((f) => `ict/u1/${f}`),
-      ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/ict/u2')).map((f) => `ict/u2/${f}`),
-    ];
-    expect(new Set(onDisk)).toEqual(new Set(declared));
+    assertCourseAssetsAndVtt({
+      courseId: 'prep3-term1-ict',
+      subjectDir: 'ict',
+      unitDirs: ['u1', 'u2'],
+      expectedTotalAssets: 81,
+      expectedVttCount: 18,
+      strictBomAndText: true,
+    });
+  });
 
-    for (const rel of declared) {
-      const full = path.resolve(process.cwd(), 'public/media', rel);
-      const stat = fs.statSync(full);
-      expect(stat.size).toBeGreaterThan(0);
-      expect(stat.size).toBeLessThan(25 * 1024 * 1024);
-    }
+  it('T1.8.7: All 101 Math media files (19 u1 + 29 u2 + 45 u3 + 8 u4) exist under public/media/math/u1..u4/ (<25 MB) and all 15 VTT cues are monotonic & <=15s cleanly', () => {
+    assertCourseAssetsAndVtt({
+      courseId: 'prep3-term1-math',
+      subjectDir: 'math',
+      unitDirs: ['u1', 'u2', 'u3', 'u4'],
+      expectedTotalAssets: 101,
+      expectedVttCount: 15,
+      strictBomAndText: true,
+      forbidFrac: true,
+    });
+  });
 
-    const vtts = onDisk.filter((f) => f.endsWith('.vtt'));
-    expect(vtts).toHaveLength(18);
-    for (const rel of vtts) {
-      const raw = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8');
-      expect(raw.charCodeAt(0)).not.toBe(0xfeff);
-      expect(BANNED_TERM_RE.test(raw), `Banned term in ${rel}`).toBe(false);
-      expect(raw, `Unrendered TeX delimiter in ${rel}`).not.toContain('$');
-      const content = raw.trimStart();
-      expect(content.startsWith('WEBVTT')).toBe(true);
-      let prevEnd = -1;
-      let cueCount = 0;
-      for (const line of content.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed.includes('-->')) continue;
-        const m = /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(trimmed);
-        expect(m, `Malformed VTT cue in ${rel}: ${line}`).not.toBeNull();
-        const start = parseVttSeconds(m![1]!);
-        const end = parseVttSeconds(m![2]!);
-        expect(end).toBeGreaterThan(start);
-        expect(start).toBeGreaterThanOrEqual(prevEnd);
-        expect(end - start).toBeLessThanOrEqual(15);
-        prevEnd = end;
-        cueCount += 1;
-      }
-      expect(cueCount).toBeGreaterThan(0);
-    }
+  it('T1.8.8: All 76 Social Studies media files (22 u1 + 16 u2 + 25 u3 + 13 u4) exist under public/media/social/u1..u4/ (<25 MB) and all 11 VTT cues are monotonic & <=15s cleanly', () => {
+    assertCourseAssetsAndVtt({
+      courseId: 'prep3-term1-social',
+      subjectDir: 'social',
+      unitDirs: ['u1', 'u2', 'u3', 'u4'],
+      expectedTotalAssets: 76,
+      expectedVttCount: 11,
+      strictBomAndText: true,
+    });
   });
 });
