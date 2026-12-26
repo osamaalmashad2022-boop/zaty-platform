@@ -59,6 +59,7 @@ export const MATH_U3_LESSON_3: LessonPack = {
     'حل مسائل التكامل مع العلوم (المجهر) والظلال والمساحات.',
   ],
   prevLessonId: 'math-p3t1-u3-l2',
+  nextLessonId: 'math-p3t1-u3-l4',
   mediaAssets: [
     'math/u3/cover-u3-l3.jpg',
     'math/u3/ctx-u3-l3-flea.jpg',

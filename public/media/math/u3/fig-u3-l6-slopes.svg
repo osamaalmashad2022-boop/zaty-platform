@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-label="أنواع ميل المستقيم والتوازي والتعامد">
+  <title>أنواع ميل المستقيم والتوازي والتعامد</title>
+  <desc>ميل موجب وسالب وصفر وغير معرّف وشرطا التوازي والتعامد</desc>
+  <rect width="760" height="270" rx="16" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="380" y="34" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="700" fill="#163A3A">أنواع ميل الخط المستقيم (<tspan direction="ltr" unicode-bidi="isolate">m = tan θ</tspan>)</text>
+  <!-- 4 cards -->
+  <rect x="24" y="54" width="166" height="140" rx="10" fill="#FFFFFF" stroke="#006E5A" stroke-width="2"/>
+  <line x1="48" y1="128" x2="166" y2="128" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="88" y1="70" x2="88" y2="146" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="60" y1="142" x2="152" y2="76" stroke="#006E5A" stroke-width="3"/>
+  <text x="107" y="166" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#006E5A">ميل موجب (<tspan direction="ltr" unicode-bidi="isolate">m &gt; 0</tspan>)</text>
+  <text x="107" y="185" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" fill="#3B5A58">0° &lt; θ &lt; 90°</text>
+
+  <rect x="206" y="54" width="166" height="140" rx="10" fill="#FFFFFF" stroke="#B91C3C" stroke-width="2"/>
+  <line x1="230" y1="128" x2="348" y2="128" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="270" y1="70" x2="270" y2="146" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="242" y1="76" x2="338" y2="142" stroke="#B91C3C" stroke-width="3"/>
+  <text x="289" y="166" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#B91C3C">ميل سالب (<tspan direction="ltr" unicode-bidi="isolate">m &lt; 0</tspan>)</text>
+  <text x="289" y="185" text-anchor="middle" direction="ltr" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" fill="#3B5A58">90° &lt; θ &lt; 180°</text>
+
+  <rect x="388" y="54" width="166" height="140" rx="10" fill="#FFFFFF" stroke="#009179" stroke-width="2"/>
+  <line x1="412" y1="128" x2="530" y2="128" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="452" y1="70" x2="452" y2="146" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="422" y1="100" x2="520" y2="100" stroke="#009179" stroke-width="3"/>
+  <text x="471" y="166" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#009179">ميل صفر (<tspan direction="ltr" unicode-bidi="isolate">m = 0</tspan>)</text>
+  <text x="471" y="185" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" fill="#3B5A58">أفقي (<tspan direction="ltr" unicode-bidi="isolate">θ = 0°</tspan>)</text>
+
+  <rect x="570" y="54" width="166" height="140" rx="10" fill="#FFFFFF" stroke="#163A3A" stroke-width="2"/>
+  <line x1="594" y1="128" x2="712" y2="128" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="634" y1="70" x2="634" y2="146" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="678" y1="72" x2="678" y2="144" stroke="#163A3A" stroke-width="3"/>
+  <text x="653" y="166" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#163A3A">غير معرّف</text>
+  <text x="653" y="185" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="12" fill="#3B5A58">رأسي (<tspan direction="ltr" unicode-bidi="isolate">θ = 90°</tspan>)</text>
+
+  <!-- Summary pills -->
+  <rect x="44" y="210" width="320" height="44" rx="10" fill="#E5F1EE" stroke="#006E5A" stroke-width="2"/>
+  <text x="204" y="238" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#006E5A">التوازي: <tspan direction="ltr" unicode-bidi="isolate">l₁ ∥ l₂ ⇔ m₁ = m₂</tspan></text>
+  <rect x="396" y="210" width="320" height="44" rx="10" fill="#FFF1F2" stroke="#B91C3C" stroke-width="2"/>
+  <text x="556" y="238" text-anchor="middle" direction="rtl" font-family="system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#B91C3C">التعامد: <tspan direction="ltr" unicode-bidi="isolate">l₁ ⊥ l₂ ⇔ m₁ × m₂ = -1</tspan></text>
+</svg>
