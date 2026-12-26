@@ -63,7 +63,13 @@ export const MATH_U2_LESSON_3: LessonPack = {
   ],
   prevLessonId: 'math-p3t1-u2-l2',
   nextLessonId: 'math-p3t1-u2-l4',
-  mediaAssets: ['math/u2/cover-u2-l3.jpg', 'math/u2/fig-u2-l3-q15-beds.svg'],
+  mediaAssets: [
+    'math/u2/cover-u2-l3.jpg',
+    'math/u2/fig-u2-l3-q15-beds.svg',
+    'math/u2/infographic-u2-l3.png',
+    'math/u2/summary-u2-l3.mp3',
+    'math/u2/summary-u2-l3.vtt',
+  ],
   flashcards: MATH_U2_L3_FLASHCARDS,
   sections: [
     {
@@ -305,6 +311,33 @@ export const MATH_U2_LESSON_3: LessonPack = {
       title: 'خريطة المراجعة والبطاقات التعليمية',
       kind: 'reviewMap',
       tiles: [
+        {
+          id: 'math-t-u2-l3-s5-infographic',
+          type: 'imageTile',
+          data: {
+            src: 'math/u2/infographic-u2-l3.png',
+            alt: 'إنفوجرافيك الدليل البصري لدوال الكسور الجبرية النسبية والمجال والأصفار',
+            caption: 'خريطة بصرية لقاعدة تعيين المجال قبل الاختزال وأصفار الكسر الجبري والتطبيقات الهندسية',
+            zoomable: true,
+            kind: 'infographic',
+          },
+        },
+        {
+          id: 'math-t-u2-l3-s5-audio',
+          type: 'mediaPlayer',
+          data: {
+            kind: 'audio',
+            title: 'ملخص صوتي ذكي: القاعدة الذهبية للمجال وفخ الصندوقين (٧:١٨ د)',
+            src: 'math/u2/summary-u2-l3.mp3',
+            vttSrc: 'math/u2/summary-u2-l3.vtt',
+            durationSec: 438,
+            transcript:
+              'كما تحكم معادلات السرعة والأوزان المرور الآمن على طريق الجلالة، يحكم المقام الأصلي المجال الآمن للدالة الكسرية؛ لذا يُحظر شطب القوس المشترك قبل استخراج أصفار المقام.\n' +
+              'في مسألة أمل ومجدي، تسرّع مجدي فاختزل $(x + 3)$ أولًا وكتب $\\mathbb{R} - \\{4\\}$، بينما حددت أمل المجال الصحيح $\\mathbb{R} - \\{-3, 4\\}$ قبل أي اختصار. وإذا لم يكن للمقام أصفار حقيقية مثل $x^2 + 4$، يصبح المجال $\\mathbb{R}$ كلها.\n' +
+              'أما أصفار الدالة الكسرية فتساوي أصفار البسط فرق أصفار المقام: في $\\frac{x^2 - 2x}{x^2 + 2x}$، يدخل الصفر في البسط والمقام معًا لذا يُستبعد الصفر وتبقى الأصفار $\\{2\\}$ فقط.\n' +
+              'وفي التطبيقات العملية: ينتج من حوضَي الزهور المتساويَي المساحة $k(x) = 4x$، بينما في نسبة حجم الصندوقين بعد الاختصار يعطي الحل $x = 3$ لكنه مستبعد من المجال الأصلي، لذلك يستحيل أن تساوي النسبة $\\frac{1}{2}$.',
+          },
+        },
         {
           id: 'math-t-u2-l3-s5-fc',
           type: 'flashcards',
