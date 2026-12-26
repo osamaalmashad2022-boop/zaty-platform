@@ -201,6 +201,9 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     expect(u4l1).toContain('1.55');
     expect(u4l1).toContain('1.73');
     expect(u4l1).toContain('11.66');
+    expect(u4l1).toContain('math/u4/infographic-u4-l1.png');
+    expect(u4l1).toContain('math/u4/summary-u4-l1.mp3');
+    expect(u4l1).toContain('math/u4/summary-u4-l1.vtt');
     expect(exam).toContain('AB = 8');
 
     // Terminology & hygiene invariants
@@ -219,7 +222,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     }
   });
 
-  it('maintains 1:1 parity for 98 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
+  it('maintains 1:1 parity for 101 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
     const declared = getCourseMediaAssets('prep3-term1-math');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u1')).map((f) => `math/u1/${f}`),
@@ -228,7 +231,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u4')).map((f) => `math/u4/${f}`),
     ];
 
-    expect(declared).toHaveLength(98);
+    expect(declared).toHaveLength(101);
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {
