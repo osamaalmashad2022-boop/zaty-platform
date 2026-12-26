@@ -181,7 +181,7 @@ export const UNIT3_MATH_EXAM_BANK: ExamQuestion[] = [
       { id: 'c', text: '$16$', isCorrect: false, feedback: 'ليست النسبة $\\frac{1}{4}$؛ راجع $AB = 6 + 9 = 15$ و$AC = 5 + 13 = 18$.' },
       { id: 'd', text: '$24$', isCorrect: false, feedback: 'تأكد من نسبة التشابه الصحيحة ($\\frac{5}{15} = \\frac{1}{3}$).' },
     ],
-    explanation: 'المثلثان $\\triangle ADE \\sim \\triangle ACB$ بحالة $SAS$ بنسبة $\\frac{1}{3}$ (مع انعكاس ترتيب الضلعين!)، إذن $x = 3 \\times 4 = 12$.',
+    explanation: 'المثلثان $\\triangle ADE \\sim \\triangle ABC$ بحالة $SAS$ بنسبة $\\frac{1}{3}$ (مع انعكاس ترتيب الضلعين!)، إذن $x = 3 \\times 4 = 12$.',
   },
   // Lesson 3-3: Dilation (6 MCQs)
   {
@@ -205,7 +205,7 @@ export const UNIT3_MATH_EXAM_BANK: ExamQuestion[] = [
     lessonId: 'math-p3t1-u3-l3',
     sectionId: 'math-p3t1-u3-l3-s2',
     sourceTag: 'ص ٦٥ س٣',
-    question: 'إذا كان المضلع $EBGF$ صورة $ABCD$ بتمدد مركزه $B$ حيث $BA = 12, AE = 4, CD = 9, FG = x$، فما قيمتا $x$ و$k$؟',
+    question: 'إذا كان المضلع $EBGF$ صورة $ABCD$ بتمدد مركزه $B$ حيث تقع $E$ بين $B$ و$A$ وكان $BA = 12, AE = 4, CD = 9, FG = x$، فما قيمتا $x$ و$k$؟',
     options: [
       { id: 'a', text: '$x = 3,\\; k = \\frac{1}{3}$', isCorrect: false, feedback: 'انتبه: $AE = 4$، إذن البُعد عن المركز $B$ هو $BE = 12 - 4 = 8$ لا $4$.' },
       { id: 'b', text: '$x = 6,\\; k = \\frac{2}{3}$', isCorrect: true, feedback: 'ممتاز! $k = \\frac{BE}{BA} = \\frac{8}{12} = \\frac{2}{3}$، إذن $x = \\frac{2}{3} \\times 9 = 6$.' },
