@@ -110,78 +110,92 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
   });
 
-  it('T2.8.5: PNG/MP4/MP3 assets across public/media/science/u1..u4/ and ict/u1..u2/ have valid headers and clean media root', () => {
+  it('T2.8.5: PNG/JPG/SVG/MP4/MP3 assets across science, ict, social, and math have valid headers and clean media root', () => {
     const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    const mp4Specs: Array<[string, number, number]> = [
-      ['u1', 13, 3],
-      ['u2', 15, 3],
-      ['u3', 10, 2],
-      ['u4', 10, 2],
-    ];
-    for (const [unitDir, expectedPngs, expectedMp4s] of mp4Specs) {
-      const dir = path.resolve(process.cwd(), 'public/media/science', unitDir);
-      const pngs = fs.readdirSync(dir).filter((f) => f.endsWith('.png'));
-      expect(pngs).toHaveLength(expectedPngs);
-      for (const png of pngs) {
-        const head = fs.readFileSync(path.join(dir, png)).subarray(0, 8);
-        expect(head.equals(pngMagic), `Invalid PNG header on ${unitDir}/${png}`).toBe(true);
-      }
+    const bannedRe = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
 
-      const mp4s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4'));
-      expect(mp4s).toHaveLength(expectedMp4s);
-      for (const mp4 of mp4s) {
-        const head = fs.readFileSync(path.join(dir, mp4)).subarray(0, 12);
-        expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ${unitDir}/${mp4}`).toBe('ftyp');
+    const assertUnitMediaHeaders = (
+      subjectDir: string,
+      specs: Array<{ unit: string; jpg?: number; png?: number; svg?: number; mp4?: number; mp3?: number }>,
+    ) => {
+      for (const spec of specs) {
+        const dir = path.resolve(process.cwd(), 'public/media', subjectDir, spec.unit);
+        const entries = fs.readdirSync(dir);
+
+        if (spec.png !== undefined) {
+          const pngs = entries.filter((f) => f.endsWith('.png'));
+          expect(pngs).toHaveLength(spec.png);
+          for (const f of pngs) {
+            const head = fs.readFileSync(path.join(dir, f)).subarray(0, 8);
+            expect(head.equals(pngMagic), `Invalid PNG header on ${subjectDir}/${spec.unit}/${f}`).toBe(true);
+          }
+        }
+        if (spec.jpg !== undefined) {
+          const jpgs = entries.filter((f) => f.endsWith('.jpg'));
+          expect(jpgs).toHaveLength(spec.jpg);
+          for (const f of jpgs) {
+            const head = fs.readFileSync(path.join(dir, f)).subarray(0, 3);
+            expect(head[0], `Invalid JPEG header in ${subjectDir}/${spec.unit}/${f}`).toBe(0xff);
+            expect(head[1], `Invalid JPEG header in ${subjectDir}/${spec.unit}/${f}`).toBe(0xd8);
+            expect(head[2], `Invalid JPEG header in ${subjectDir}/${spec.unit}/${f}`).toBe(0xff);
+          }
+        }
+        if (spec.mp4 !== undefined) {
+          const mp4s = entries.filter((f) => f.endsWith('.mp4'));
+          expect(mp4s).toHaveLength(spec.mp4);
+          for (const f of mp4s) {
+            const head = fs.readFileSync(path.join(dir, f)).subarray(0, 12);
+            expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ${subjectDir}/${spec.unit}/${f}`).toBe('ftyp');
+          }
+        }
+        if (spec.mp3 !== undefined) {
+          const mp3s = entries.filter((f) => f.endsWith('.mp3'));
+          expect(mp3s).toHaveLength(spec.mp3);
+          for (const f of mp3s) {
+            const head = fs.readFileSync(path.join(dir, f)).subarray(0, 3);
+            const isId3 = head.toString('ascii') === 'ID3';
+            const isMpegSync = head[0] === 0xff && (head[1]! & 0xe0) === 0xe0;
+            expect(isId3 || isMpegSync, `Invalid MP3 header on ${subjectDir}/${spec.unit}/${f}`).toBe(true);
+          }
+        }
+        if (spec.svg !== undefined) {
+          const svgs = entries.filter((f) => f.endsWith('.svg'));
+          expect(svgs).toHaveLength(spec.svg);
+          for (const f of svgs) {
+            const svg = fs.readFileSync(path.join(dir, f), 'utf8');
+            expect(svg, `Missing role="img" on ${subjectDir}/${spec.unit}/${f}`).toContain('role="img"');
+            expect(svg, `Missing <title> on ${subjectDir}/${spec.unit}/${f}`).toContain('<title');
+            expect(svg, `Unsafe SVG script/handler on ${subjectDir}/${spec.unit}/${f}`).not.toMatch(/<script\b|\bon[a-z]+\s*=/i);
+            expect(svg, `Banned term on ${subjectDir}/${spec.unit}/${f}`).not.toMatch(bannedRe);
+          }
+        }
       }
-    }
+    };
 
     const mediaRoot = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
     expect([...mediaRoot].sort()).toEqual(['ict', 'math', 'science', 'social']);
 
-    const socialUnitSpecs: Array<[string, number]> = [['u1', 13], ['u2', 7], ['u3', 16], ['u4', 7]];
-    for (const [unitDirName, expectedCount] of socialUnitSpecs) {
-      const socialDir = path.resolve(process.cwd(), 'public/media/social', unitDirName);
-      const socialFiles = fs.readdirSync(socialDir).filter((f) => f.endsWith('.jpg'));
-      expect(socialFiles).toHaveLength(expectedCount);
-      for (const f of socialFiles) {
-        const fd = fs.openSync(path.join(socialDir, f), 'r');
-        const header = Buffer.alloc(3);
-        fs.readSync(fd, header, 0, 3, 0);
-        fs.closeSync(fd);
-        expect(header[0], `Invalid JPEG header in ${unitDirName}/${f}`).toBe(0xff);
-        expect(header[1], `Invalid JPEG header in ${unitDirName}/${f}`).toBe(0xd8);
-        expect(header[2], `Invalid JPEG header in ${unitDirName}/${f}`).toBe(0xff);
-      }
-    }
-
-    const ictSpecs: Array<[string, number, number, number]> = [
-      ['u1', 25, 5, 5],
-      ['u2', 20, 4, 4],
-    ];
-    for (const [unitDir, expectedPngs, expectedMp4s, expectedMp3s] of ictSpecs) {
-      const dir = path.resolve(process.cwd(), 'public/media/ict', unitDir);
-      const ictPngs = fs.readdirSync(dir).filter((f) => f.endsWith('.png'));
-      expect(ictPngs).toHaveLength(expectedPngs);
-      for (const png of ictPngs) {
-        const head = fs.readFileSync(path.join(dir, png)).subarray(0, 8);
-        expect(head.equals(pngMagic), `Invalid PNG header on ict/${unitDir}/${png}`).toBe(true);
-      }
-
-      const ictMp4s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4'));
-      expect(ictMp4s).toHaveLength(expectedMp4s);
-      for (const mp4 of ictMp4s) {
-        const head = fs.readFileSync(path.join(dir, mp4)).subarray(0, 12);
-        expect(head.subarray(4, 8).toString('ascii'), `Invalid MP4 ftyp header on ict/${unitDir}/${mp4}`).toBe('ftyp');
-      }
-
-      const ictMp3s = fs.readdirSync(dir).filter((f) => f.endsWith('.mp3'));
-      expect(ictMp3s).toHaveLength(expectedMp3s);
-      for (const mp3 of ictMp3s) {
-        const head = fs.readFileSync(path.join(dir, mp3)).subarray(0, 3);
-        const isId3 = head.toString('ascii') === 'ID3';
-        const isMpegSync = head[0] === 0xff && (head[1]! & 0xe0) === 0xe0;
-        expect(isId3 || isMpegSync, `Invalid MP3 header on ict/${unitDir}/${mp3}`).toBe(true);
-      }
-    }
+    assertUnitMediaHeaders('science', [
+      { unit: 'u1', png: 13, mp4: 3 },
+      { unit: 'u2', png: 15, mp4: 3 },
+      { unit: 'u3', png: 10, mp4: 2 },
+      { unit: 'u4', png: 10, mp4: 2 },
+    ]);
+    assertUnitMediaHeaders('social', [
+      { unit: 'u1', jpg: 13, png: 3, mp3: 3 },
+      { unit: 'u2', jpg: 7, png: 3, mp3: 3 },
+      { unit: 'u3', jpg: 16, png: 3, mp3: 3 },
+      { unit: 'u4', jpg: 7, png: 2, mp3: 2 },
+    ]);
+    assertUnitMediaHeaders('ict', [
+      { unit: 'u1', png: 25, mp4: 5, mp3: 5 },
+      { unit: 'u2', png: 20, mp4: 4, mp3: 4 },
+    ]);
+    assertUnitMediaHeaders('math', [
+      { unit: 'u1', jpg: 3, svg: 10, png: 2, mp3: 2 },
+      { unit: 'u2', jpg: 5, svg: 9, png: 5, mp3: 5 },
+      { unit: 'u3', jpg: 9, svg: 15, png: 7, mp3: 7 },
+      { unit: 'u4', jpg: 2, svg: 3, png: 1, mp3: 1 },
+    ]);
   });
 });

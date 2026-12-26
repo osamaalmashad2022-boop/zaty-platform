@@ -15,6 +15,7 @@ import {
 } from '@/components/mindsmith/InteractiveTiles';
 import { ZatyEmblem } from '@/components/brand/ZatyEmblem';
 import { getCoursePackById, getExamBankForCourse, getLessonPack } from '@/content';
+import { db } from '@/lib/storage/db';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
 
@@ -166,5 +167,88 @@ describe('Tier 1 — FG7: Mindsmith Player, Interactive Tiles, RTL/KaTeX & A11y'
     const gradIds = Array.from(container.querySelectorAll('linearGradient')).map((g) => g.id);
     expect(gradIds.length).toBe(6);
     expect(new Set(gradIds).size).toBe(6);
+  });
+
+  it('T1.7.6: Math MindsmithLessonPlayer runs all 4 interactive sims, workedExample KaTeX, audio transcript dialog, and Dexie attempts', async () => {
+    const mathPack = getCoursePackById('prep3-term1-math')!;
+    const BANNED_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+
+    // 1. Unit 2 L1: workedExample KaTeX + quadraticExplorer challenge -> Dexie activity_attempt
+    const u2l1 = getLessonPack('prep3-term1-math', 'math-p3t1-u2-l1')!;
+    const p1 = render(<MindsmithLessonPlayer coursePack={mathPack} lesson={u2l1} />);
+    const nav1 = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    fireEvent.click(nav1.querySelectorAll('button')[1]!);
+    await waitFor(() => expect(screen.getByText(`القسم 2 من ${u2l1.sections.length}`)).toBeInTheDocument());
+    expect(p1.container.querySelectorAll('.formula-ltr .katex').length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByRole('slider', { name: /معامل الفتحة/ }), { target: { value: '-2' } });
+    fireEvent.change(screen.getByRole('slider', { name: /الإزاحة الأفقية/ }), { target: { value: '-1' } });
+    fireEvent.change(screen.getByRole('slider', { name: /الإزاحة الرأسية/ }), { target: { value: '5' } });
+    expect(screen.getByTestId('quadratic-vertex')).toHaveTextContent('(-1, 5)');
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    expect(await screen.findByText(/ممتاز!/)).toBeInTheDocument();
+    await waitFor(async () => {
+      const events = await db.learningEvents.where('type').equals('activity_attempt').toArray();
+      expect(
+        events.some((e) => {
+          const payload = JSON.parse(e.payloadJson) as { blockId?: string; isCorrect?: boolean };
+          return (
+            e.courseId === 'prep3-term1-math' &&
+            payload.blockId === 'math-t-u2-l1-s2-sim' &&
+            payload.isCorrect === true
+          );
+        }),
+      ).toBe(true);
+    });
+    expect(document.body.textContent).not.toMatch(BANNED_RE);
+    p1.unmount();
+
+    // 2. Unit 3 L4: trigRightTriangle preset 30° -> sin = 1/2 & challenge pass
+    const u3l4 = getLessonPack('prep3-term1-math', 'math-p3t1-u3-l4')!;
+    const p2 = render(<MindsmithLessonPlayer coursePack={mathPack} lesson={u3l4} />);
+    const nav2 = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    fireEvent.click(nav2.querySelectorAll('button')[1]!);
+    await waitFor(() => expect(screen.getByText(`القسم 2 من ${u3l4.sections.length}`)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /30°/ }));
+    expect(screen.getByTestId('trig-sin-exact')).toHaveTextContent('1/2');
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    expect(await screen.findByText(/رائع يا متعلم!/)).toBeInTheDocument();
+    p2.unmount();
+
+    // 3. Unit 3 L6: lineSlopeExplorer m2 = -2 perpendicular check
+    const u3l6 = getLessonPack('prep3-term1-math', 'math-p3t1-u3-l6')!;
+    const p3 = render(<MindsmithLessonPlayer coursePack={mathPack} lesson={u3l6} />);
+    const nav3 = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    fireEvent.click(nav3.querySelectorAll('button')[1]!);
+    await waitFor(() => expect(screen.getByText(`القسم 2 من ${u3l6.sections.length}`)).toBeInTheDocument());
+    fireEvent.change(screen.getByRole('slider', { name: /ميل المستقيم الثاني/ }), { target: { value: '-2' } });
+    expect(screen.getByTestId('line-relation-badge')).toHaveTextContent('متعامدان');
+    fireEvent.click(screen.getByRole('button', { name: /تحقق/ }));
+    expect(await screen.findByText(/ممتاز يا متعلم!/)).toBeInTheDocument();
+    p3.unmount();
+
+    // 4. Unit 4 L1: dispersionLab (raw + grouped) & final reviewMap infographic + audio transcript dialog
+    const u4l1 = getLessonPack('prep3-term1-math', 'math-p3t1-u4-l1')!;
+    const p4 = render(<MindsmithLessonPlayer coursePack={mathPack} lesson={u4l1} />);
+    const nav4 = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    const btns4 = nav4.querySelectorAll('button');
+    fireEvent.click(btns4[1]!);
+    await waitFor(() => expect(screen.getByText(`القسم 2 من ${u4l1.sections.length}`)).toBeInTheDocument());
+    const means = screen.getAllByTestId('dispersion-mean');
+    expect(means[0]).toHaveTextContent('15');
+    expect(means[1]).toHaveTextContent('78.6');
+    fireEvent.click(screen.getAllByRole('button', { name: /تحقق/ })[0]!);
+    expect(await screen.findByText(/رائع يا متعلم!/)).toBeInTheDocument();
+
+    fireEvent.click(btns4[btns4.length - 1]!);
+    await waitFor(() => expect(screen.getByText(`القسم ${u4l1.sections.length} من ${u4l1.sections.length}`)).toBeInTheDocument());
+    expect(p4.container.querySelector('img[src="/media/math/u4/infographic-u4-l1.png"]')).not.toBeNull();
+    expect(p4.container.querySelector('audio[src="/media/math/u4/summary-u4-l1.mp3"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /النص المكتوب/ }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toContain('خداع المتوسطات');
+    expect(document.body.textContent ?? '').not.toMatch(/NaN|Infinity/);
+    expect(document.body.textContent ?? '').not.toMatch(BANNED_RE);
+    p4.unmount();
   });
 });

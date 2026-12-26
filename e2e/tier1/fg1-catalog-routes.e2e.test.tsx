@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '@/app/page';
 import LessonPage from '@/app/lesson/[courseId]/[lessonId]/page';
@@ -10,6 +10,7 @@ import ProgressPage from '@/app/progress/page';
 import {
   COURSE_CATALOG,
   getAllLessons,
+  getCourseMediaAssets,
   getExamBankForCourse,
   getFlashcardsForCourse,
 } from '@/content';
@@ -41,6 +42,189 @@ vi.mock('next/navigation', async () => {
 vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
 }));
+
+const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+const EXCLUDED_UI_RE = /XP|تسجيل الدخول|إنشاء حساب|كود التفعيل|سلسلة الأيام/;
+
+function getSpacedBodyText(): string {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const parts: string[] = [];
+  let current = walker.nextNode();
+  while (current) {
+    if (current.textContent) parts.push(current.textContent);
+    current = walker.nextNode();
+  }
+  return parts.join(' ');
+}
+
+interface CourseRouteE2eSpec {
+  courseId: 'prep3-term1-math' | 'prep3-term1-social';
+  mediaPrefix: 'math' | 'social';
+  expectedLessonCount: number;
+  expectedExamCount: number;
+  expectedFlashcardCount: number;
+  expectedMediaCount: number;
+  unitHeadings: string[];
+  requireKatexOnLessons?: boolean;
+  forbidDollarSign?: boolean;
+}
+
+async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<void> {
+  const lessons = getAllLessons(spec.courseId);
+  expect(lessons).toHaveLength(spec.expectedLessonCount);
+  expect(getCourseMediaAssets(spec.courseId)).toHaveLength(spec.expectedMediaCount);
+
+  mockPathname = '/';
+  mockSearchParams = new URLSearchParams(`course=${spec.courseId}`);
+  const homeRendered = render(<HomePage />);
+  await waitFor(() => {
+    expect(screen.getByRole('link', { name: /ابدأ الدرس الأول/ })).toHaveAttribute(
+      'href',
+      `/lesson/${spec.courseId}/${lessons[0]!.id}`,
+    );
+  });
+  for (const unitTitle of spec.unitHeadings) {
+    expect(
+      screen.getByRole('heading', { level: 2, name: new RegExp(unitTitle) }),
+    ).toBeInTheDocument();
+  }
+  for (const lesson of lessons) {
+    const lessonHref = `/lesson/${spec.courseId}/${lesson.id}`;
+    const lessonLinks = Array.from(
+      homeRendered.container.querySelectorAll(`a[href="${lessonHref}"]`),
+    );
+    expect(
+      lessonLinks.some((a) => a.textContent?.includes(lesson.title)),
+      `Missing card link for ${lessonHref} (${lesson.title})`,
+    ).toBe(true);
+  }
+  expect(homeRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
+  expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  homeRendered.unmount();
+
+  mockSearchParams = new URLSearchParams();
+  for (const lesson of lessons) {
+    mockPathname = `/lesson/${spec.courseId}/${lesson.id}`;
+    const el = await LessonPage({
+      params: Promise.resolve({
+        courseId: spec.courseId,
+        lessonId: lesson.id,
+      }),
+    });
+    const lessonRendered = render(el);
+    await waitFor(() => {
+      expect(screen.getByText(`القسم 1 من ${lesson.sections.length}`)).toBeInTheDocument();
+    });
+    expect(
+      screen.getAllByRole('link', { name: /العودة للمكتبة|المكتبة/ })[0],
+    ).toHaveAttribute('href', `/?course=${spec.courseId}`);
+    expect(lessonRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
+
+    // Jump to core instruction section when KaTeX is required, then to final reviewMap section
+    const nav = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    const sectionBtns = nav.querySelectorAll('button');
+    expect(sectionBtns).toHaveLength(lesson.sections.length);
+    if (spec.requireKatexOnLessons && sectionBtns.length > 1) {
+      fireEvent.click(sectionBtns[1]!);
+      await waitFor(() => {
+        expect(
+          screen.getByText(`القسم 2 من ${lesson.sections.length}`),
+        ).toBeInTheDocument();
+      });
+      expect(
+        lessonRendered.container.querySelectorAll('.katex').length,
+        `Missing rendered KaTeX in ${lesson.id} section 2`,
+      ).toBeGreaterThan(0);
+    }
+
+    fireEvent.click(sectionBtns[sectionBtns.length - 1]!);
+    await waitFor(() => {
+      expect(
+        screen.getByText(`القسم ${lesson.sections.length} من ${lesson.sections.length}`),
+      ).toBeInTheDocument();
+    });
+    const infographicImg = lessonRendered.container.querySelector(
+      `img[src^="/media/${spec.mediaPrefix}/"][src$=".png"]`,
+    );
+    expect(infographicImg, `Missing infographic image in ${lesson.id}`).not.toBeNull();
+    const audioEl = lessonRendered.container.querySelector(
+      `audio[src^="/media/${spec.mediaPrefix}/"][src$=".mp3"]`,
+    );
+    expect(audioEl, `Missing audio summary in ${lesson.id}`).not.toBeNull();
+    const trackEl = lessonRendered.container.querySelector(
+      `track[src^="/media/${spec.mediaPrefix}/"][src$=".vtt"]`,
+    );
+    expect(trackEl, `Missing VTT track in ${lesson.id}`).not.toBeNull();
+
+    const spacedText = getSpacedBodyText();
+    if (spec.forbidDollarSign) {
+      expect(spacedText).not.toContain('$');
+    }
+    expect(spacedText).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
+    expect(spacedText).not.toMatch(BANNED_TERM_RE);
+    expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+    lessonRendered.unmount();
+  }
+
+  const examBank = getExamBankForCourse(spec.courseId);
+  expect(examBank).toHaveLength(spec.expectedExamCount);
+  mockPathname = '/exam';
+  mockSearchParams = new URLSearchParams(`course=${spec.courseId}`);
+  const examRendered = render(<ExamPage />);
+  await waitFor(() => {
+    expect(
+      screen.getByRole('heading', { level: 1, name: /الاختبار الشامل للمنهج/ }),
+    ).toBeInTheDocument();
+  });
+  expect(
+    screen.getByText(new RegExp(`${spec.expectedExamCount} سؤالًا موضوعيًا`)),
+  ).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  examRendered.unmount();
+
+  const flashcards = getFlashcardsForCourse(spec.courseId);
+  expect(flashcards).toHaveLength(spec.expectedFlashcardCount);
+  mockPathname = '/review';
+  mockSearchParams = new URLSearchParams(`course=${spec.courseId}`);
+  const reviewRendered = render(<ReviewPage />);
+  await waitFor(() => {
+    expect(
+      screen.getByRole('heading', { level: 1, name: /المراجعة بالبطاقات/ }),
+    ).toBeInTheDocument();
+  });
+  expect(
+    screen.getByRole('button', { name: `الكل (${spec.expectedFlashcardCount})` }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^الوحدة ١ \(/ })).toBeInTheDocument();
+  const escapedFirstLessonTitle = lessons[0]!.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  expect(
+    screen.getByRole('button', { name: new RegExp(`و1 · د1: ${escapedFirstLessonTitle}`) }),
+  ).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  reviewRendered.unmount();
+
+  mockPathname = '/progress';
+  mockSearchParams = new URLSearchParams(`course=${spec.courseId}`);
+  const progressRendered = render(<ProgressPage />);
+  await waitFor(() => {
+    expect(
+      screen.getByRole('heading', { level: 1, name: /حفظ التقدم والأوفلاين/ }),
+    ).toBeInTheDocument();
+  });
+  expect(
+    screen.getByText(new RegExp(`\\(${spec.expectedMediaCount} ملفًا\\)`)),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: /تنزيل وسائط الكورس للمذاكرة بدون نت/ }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /تنزيل وسائط الوحدة ١/ })).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  progressRendered.unmount();
+}
 
 describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Routes & Mindsmith Shell', () => {
   let dbCtx: TempDbContext;
@@ -279,4 +463,40 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
     reviewRendered.unmount();
   });
+
+  it('T1.1.5: Math Units 1–4 (15 lessons with NotebookLM infographic & audio/VTT), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-math', async () => {
+    await verifyCourseRoutesEndToEnd({
+      courseId: 'prep3-term1-math',
+      mediaPrefix: 'math',
+      expectedLessonCount: 15,
+      expectedExamCount: 114,
+      expectedFlashcardCount: 106,
+      expectedMediaCount: 101,
+      unitHeadings: [
+        'الأعداد والعمليات عليها',
+        'الجبر',
+        'الهندسة',
+        'الإحصاء',
+      ],
+      requireKatexOnLessons: true,
+    });
+  }, 30000);
+
+  it('T1.1.6: Social Studies Units 1–4 (11 lessons with NotebookLM infographic & audio/VTT), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-social', async () => {
+    await verifyCourseRoutesEndToEnd({
+      courseId: 'prep3-term1-social',
+      mediaPrefix: 'social',
+      expectedLessonCount: 11,
+      expectedExamCount: 120,
+      expectedFlashcardCount: 114,
+      expectedMediaCount: 76,
+      unitHeadings: [
+        'الملامح الطبيعية والحضارية لقارات العالم الجديد',
+        'مصر في عصر «محمد علي» وخلفائه',
+        'النُّظُم البيئية والتغير المناخي',
+        'الحركة الوطنية في مواجهة الاحتلال البريطاني',
+      ],
+      forbidDollarSign: true,
+    });
+  }, 30000);
 });

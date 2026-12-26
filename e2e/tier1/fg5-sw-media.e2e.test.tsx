@@ -81,6 +81,20 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
         shellKeys.some((u) => u.endsWith(`/lesson/prep3-term1-ict/ict-p3t1-u2-l${i}`)),
       ).toBe(true);
     }
+    for (const [unitNum, count] of [[1, 3], [2, 3], [3, 3], [4, 2]] as const) {
+      for (let i = 1; i <= count; i += 1) {
+        expect(
+          shellKeys.some((u) => u.endsWith(`/lesson/prep3-term1-social/soc-p3t1-u${unitNum}-l${i}`)),
+        ).toBe(true);
+      }
+    }
+    for (const [unitNum, count] of [[1, 2], [2, 5], [3, 7], [4, 1]] as const) {
+      for (let i = 1; i <= count; i += 1) {
+        expect(
+          shellKeys.some((u) => u.endsWith(`/lesson/prep3-term1-math/math-p3t1-u${unitNum}-l${i}`)),
+        ).toBe(true);
+      }
+    }
     expect(shellKeys.some((u) => /\.mp3$/i.test(u))).toBe(false);
   });
 
