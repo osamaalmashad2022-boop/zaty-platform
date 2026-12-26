@@ -17,6 +17,7 @@ const PAGES_CACHE_PREFIX_RE = /^zaty-pages-v(\d+)$/;
 const MIN_MIGRATABLE_PAGES_CACHE_VERSION = {
   '/lesson/prep3-term1-math/math-p3t1-u2-l5': 14,
   '/lesson/prep3-term1-math/math-p3t1-u3-l3': 15,
+  '/lesson/prep3-term1-math/math-p3t1-u3-l7': 16,
 };
 
 function isRouteStaleForSourceCacheVersion(pathname, sourceVersion) {
