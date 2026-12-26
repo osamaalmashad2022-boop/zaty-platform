@@ -1010,6 +1010,65 @@ describe('POST /api/grade & grading subsystem', () => {
     });
     expect(circleIncomplete.status).toBe('partial');
     expect(circleIncomplete.score).toBe(0.5);
+
+    // Required rule & rejection safeguards + pipe alternatives
+    const wrongRuleU2L3 = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'k=5x، k=8، x=1',
+      localFormulaTokens: ['k=4x', 'k=8', 'x=1'],
+      localRequiredFormulaTokens: ['k=4x', 'k=8', 'x=1'],
+    });
+    expect(wrongRuleU2L3.status).toBe('partial');
+    expect(wrongRuleU2L3.score).toBe(0.5);
+
+    const wrongAcceptanceU2L3 = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: '(x+1)/(x+5)، x=3، نعم يمكن',
+      localKeywords: ['لا يمكن|غير ممكن|خارج المجال'],
+      localRequiredKeywords: ['لا يمكن|غير ممكن|خارج المجال'],
+      localFormulaTokens: ['(x+1)/(x+5)', 'x=3'],
+      localRequiredFormulaTokens: ['(x+1)/(x+5)', 'x=3'],
+    });
+    expect(wrongAcceptanceU2L3.status).toBe('partial');
+    expect(wrongAcceptanceU2L3.score).toBe(0.5);
+
+    const validRejectionU2L3 = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: '(x+1)/(x+5) لأن x=3 خارج المجال',
+      localKeywords: ['لا يمكن|غير ممكن|خارج المجال'],
+      localRequiredKeywords: ['لا يمكن|غير ممكن|خارج المجال'],
+      localFormulaTokens: ['(x+1)/(x+5)', 'x=3'],
+      localRequiredFormulaTokens: ['(x+1)/(x+5)', 'x=3'],
+    });
+    expect(validRejectionU2L3.status).toBe('correct');
+    expect(validRejectionU2L3.score).toBe(1);
+
+    const missingGxU2L4 = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'f=(x-1)/(4x-8), g=0, R-{0,2}',
+      localFormulaTokens: ['(x-1)/(4x-8)', '(x-3)/(4x-8)', 'R-{0,2}'],
+      localRequiredFormulaTokens: ['(x-1)/(4x-8)', '(x-3)/(4x-8)', 'R-{0,2}'],
+    });
+    expect(missingGxU2L4.status).toBe('partial');
+    expect(missingGxU2L4.score).toBe(0.5);
+
+    const wrongSignBU2L5 = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'a=-3، b=-28، a+b=25',
+      localFormulaTokens: ['a=-3', 'b=28', 'a+b=25'],
+      localRequiredFormulaTokens: ['a=-3', 'b=28', 'a+b=25'],
+    });
+    expect(wrongSignBU2L5.status).toBe('partial');
+    expect(wrongSignBU2L5.score).toBe(0.5);
+
+    const equivalentSlopeU3L7 = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: 'C(-4,2), y=1.5x+8',
+      localFormulaTokens: ['(-4,2)', 'y=(3/2)x+8|y=1.5x+8|y=1.50x+8'],
+      localRequiredFormulaTokens: ['(-4,2)', 'y=(3/2)x+8|y=1.5x+8|y=1.50x+8'],
+    });
+    expect(equivalentSlopeU3L7.status).toBe('correct');
+    expect(equivalentSlopeU3L7.score).toBe(1);
   });
 
   it('builds subject-aware system prompts for math, social, ict, science, and fallback courseIds', async () => {

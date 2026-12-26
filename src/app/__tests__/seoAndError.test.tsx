@@ -150,7 +150,7 @@ describe('Phase 1 SEO, Manifest, Sitemap, Layout, Error Boundaries & CSS Invaria
         lessonId: lesson.id,
       })),
     );
-    expect(allLessons).toHaveLength(32);
+    expect(allLessons).toHaveLength(37);
     expect(entries).toHaveLength(4 + allLessons.length);
     expect(urls).toContain(SITE_URL);
     expect(urls).toContain(`${SITE_URL}/review`);

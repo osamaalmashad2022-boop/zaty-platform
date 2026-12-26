@@ -744,6 +744,7 @@ export function ShortAnswerTileView({
       courseId,
       answer: trimmed,
       localKeywords: data.localKeywords,
+      localRequiredKeywords: data.localRequiredKeywords,
       localFormulaTokens: data.localFormulaTokens,
       localRequiredFormulaTokens: data.localRequiredFormulaTokens,
       modelAnswer: data.modelAnswer,

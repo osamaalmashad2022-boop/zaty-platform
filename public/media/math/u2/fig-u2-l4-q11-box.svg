@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 316" width="420" height="316" role="img" aria-labelledby="t-u2-l4-q11">
+  <title id="t-u2-l4-q11">صندوق متوازي مستطيلات بوجهين A و B وأبعاده x-1 و x-3 والارتفاع x</title>
+  <rect x="1" y="1" width="418" height="314" rx="14" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="210" y="28" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163A3A">س١١ (ص ٣٧): صندوق متوازي مستطيلات</text>
+  <polygon points="100,125 255,125 255,265 100,265" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.6"/>
+  <polygon points="100,125 162,75 317,75 255,125" fill="#FFFFFF" stroke="#006E5A" stroke-width="2.4"/>
+  <polygon points="255,125 317,75 317,215 255,265" fill="#E2ECE9" stroke="#006E5A" stroke-width="2.6"/>
+  <text x="177" y="203" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="22" font-weight="bold" fill="#163A3A">A</text>
+  <text x="286" y="176" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="22" font-weight="bold" fill="#163A3A">B</text>
+  <text x="177" y="292" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="bold" fill="#B91C3C" direction="ltr" unicode-bidi="isolate">x − 1</text>
+  <text x="304" y="256" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="bold" fill="#B91C3C" direction="ltr" unicode-bidi="isolate">x − 3</text>
+  <text x="336" y="148" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="16" font-weight="bold" fill="#B91C3C" direction="ltr" unicode-bidi="isolate">x</text>
+</svg>

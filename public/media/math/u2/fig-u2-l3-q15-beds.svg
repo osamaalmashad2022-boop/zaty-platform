@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 314" width="620" height="314" role="img" aria-labelledby="t-u2-l3-q15">
+  <title id="t-u2-l3-q15">حوضا زهور مستطيلان متساويا المساحة: الأول بعرض 2x وطول 2x+4، والثاني بعرض x+2 وارتفاع k</title>
+  <rect x="1" y="1" width="618" height="312" rx="14" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="310" y="28" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163A3A">س١٥ (ص ٣٢): حوضا زهور متساويا المساحة</text>
+  <rect x="65" y="135" width="235" height="90" rx="8" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.5"/>
+  <rect x="75" y="145" width="215" height="70" rx="4" fill="#FFFFFF" stroke="#009179" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <circle cx="95" cy="168" r="9" fill="#009179" opacity="0.72"/>
+  <circle cx="130" cy="190" r="9" fill="#B91C3C" opacity="0.72"/>
+  <circle cx="165" cy="168" r="9" fill="#D97706" opacity="0.72"/>
+  <circle cx="200" cy="190" r="9" fill="#009179" opacity="0.72"/>
+  <circle cx="235" cy="168" r="9" fill="#B91C3C" opacity="0.72"/>
+  <circle cx="270" cy="190" r="9" fill="#D97706" opacity="0.72"/>
+  <text x="182" y="120" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#163A3A" direction="ltr" unicode-bidi="isolate">(2x + 4) م</text>
+  <text x="35" y="185" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#B91C3C" direction="ltr" unicode-bidi="isolate">2x م</text>
+  <text x="342" y="186" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="22" font-weight="bold" fill="#006E5A">=</text>
+  <text x="342" y="206" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="10" fill="#3B5A58">نفس المساحة</text>
+  <rect x="385" y="75" width="140" height="190" rx="8" fill="#E5F1EE" stroke="#006E5A" stroke-width="2.5"/>
+  <rect x="395" y="85" width="120" height="170" rx="4" fill="#FFFFFF" stroke="#009179" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <circle cx="422" cy="115" r="10" fill="#B91C3C" opacity="0.72"/>
+  <circle cx="488" cy="115" r="10" fill="#D97706" opacity="0.72"/>
+  <circle cx="422" cy="160" r="10" fill="#009179" opacity="0.72"/>
+  <circle cx="488" cy="160" r="10" fill="#B91C3C" opacity="0.72"/>
+  <circle cx="422" cy="205" r="10" fill="#D97706" opacity="0.72"/>
+  <circle cx="488" cy="205" r="10" fill="#009179" opacity="0.72"/>
+  <text x="455" y="288" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#163A3A" direction="ltr" unicode-bidi="isolate">(x + 2) م</text>
+  <text x="556" y="175" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#B91C3C" direction="ltr" unicode-bidi="isolate">k م</text>
+</svg>

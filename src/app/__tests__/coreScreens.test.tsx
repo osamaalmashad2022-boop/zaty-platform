@@ -134,7 +134,7 @@ describe('Phase 1 & Unit 2 Mindsmith UI: LibraryClient & MindsmithLessonPlayer',
       '/?course=prep3-term1-math',
     );
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-math')?.badgeText).toBe(
-      'الوحدة ١',
+      'الوحدتان ١–٢',
     );
     expect(screen.getAllByText('الدراسات الاجتماعية').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('link', { name: /الدراسات الاجتماعية/ })).toHaveAttribute(

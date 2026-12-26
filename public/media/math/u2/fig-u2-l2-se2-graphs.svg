@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 590 308" width="590" height="308" role="img" aria-labelledby="t-u2-l2-se2">
+  <title id="t-u2-l2-se2">منحنيان من تقييم ذاتي ٢ ص ٢٤ لإيجاد الأصفار الحقيقية من محور x</title>
+  <rect x="1" y="1" width="588" height="306" rx="14" fill="#F6FAF9" stroke="#E2ECE9" stroke-width="2"/>
+  <text x="295" y="28" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163A3A" direction="rtl">تقييم ذاتي ② (ص ٢٤): أوجد الأصفار الحقيقية من الرسم</text>
+  <defs><clipPath id="se2-1"><rect x="315" y="58" width="240" height="210" rx="4"/></clipPath></defs>
+  <rect x="315" y="58" width="240" height="210" rx="4" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="1"/>
+  <line x1="315.0" y1="58" x2="315.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="347.0" y1="58" x2="347.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="379.0" y1="58" x2="379.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="411.0" y1="58" x2="411.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="443.0" y1="58" x2="443.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="475.0" y1="58" x2="475.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="507.0" y1="58" x2="507.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="539.0" y1="58" x2="539.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="256.3" x2="555" y2="256.3" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="233.0" x2="555" y2="233.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="209.7" x2="555" y2="209.7" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="186.3" x2="555" y2="186.3" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="163.0" x2="555" y2="163.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="139.7" x2="555" y2="139.7" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="116.3" x2="555" y2="116.3" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="93.0" x2="555" y2="93.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="69.7" x2="555" y2="69.7" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="315" y1="139.7" x2="555" y2="139.7" stroke="#163A3A" stroke-width="1.6"/>
+  <polygon points="556,139.7 549,136.2 549,143.2" fill="#163A3A"/>
+  <text x="560" y="143.7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="bold" fill="#163A3A" direction="ltr" unicode-bidi="isolate">x</text>
+  <line x1="347.0" y1="268" x2="347.0" y2="58" stroke="#163A3A" stroke-width="1.6"/>
+  <polygon points="347.0,57 343.5,64 350.5,64" fill="#163A3A"/>
+  <text x="347.0" y="52" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="bold" fill="#163A3A" direction="ltr" unicode-bidi="isolate">y</text>
+  <text x="379.0" y="151.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">1</text>
+  <text x="411.0" y="151.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">2</text>
+  <text x="443.0" y="151.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">3</text>
+  <text x="475.0" y="151.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">4</text>
+  <text x="507.0" y="151.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">5</text>
+  <text x="539.0" y="151.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">6</text>
+  <text x="342.0" y="236.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">-4</text>
+  <text x="342.0" y="189.3" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">-2</text>
+  <text x="342.0" y="119.3" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">1</text>
+  <text x="342.0" y="96.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">2</text>
+  <g clip-path="url(#se2-1)">
+    <polyline fill="none" stroke="#B91C3C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="331.0,235.9 334.2,227.9 337.4,220.0 340.6,212.5 343.8,205.1 347.0,198.0 350.2,191.1 353.4,184.5 356.6,178.1 359.8,171.9 363.0,165.9 366.2,160.2 369.4,154.7 372.6,149.5 375.8,144.4 379.0,139.7 382.2,135.1 385.4,130.8 388.6,126.7 391.8,122.9 395.0,119.2 398.2,115.9 401.4,112.7 404.6,109.8 407.8,107.1 411.0,104.7 414.2,102.4 417.4,100.5 420.6,98.7 423.8,97.2 427.0,95.9 430.2,94.9 433.4,94.1 436.6,93.5 439.8,93.1 443.0,93.0 446.2,93.1 449.4,93.5 452.6,94.1 455.8,94.9 459.0,95.9 462.2,97.2 465.4,98.7 468.6,100.5 471.8,102.5 475.0,104.7 478.2,107.1 481.4,109.8 484.6,112.7 487.8,115.9 491.0,119.2 494.2,122.9 497.4,126.7 500.6,130.8 503.8,135.1 507.0,139.7 510.2,144.4 513.4,149.5 516.6,154.7 519.8,160.2 523.0,165.9 526.2,171.9 529.4,178.1 532.6,184.5 535.8,191.1 539.0,198.0 542.2,205.1 545.4,212.5 548.6,220.0 551.8,227.9 555.0,235.9"/>
+  </g>
+  <circle cx="379.0" cy="139.7" r="4" fill="#006E5A" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="507.0" cy="139.7" r="4" fill="#006E5A" stroke="#FFFFFF" stroke-width="1.5"/>
+  <text x="435.0" y="290" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#006E5A" direction="rtl">① تقاطع محور <tspan direction="ltr" unicode-bidi="isolate" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">x</tspan> عند نقطتين</text>
+  <defs><clipPath id="se2-2"><rect x="35" y="58" width="240" height="210" rx="4"/></clipPath></defs>
+  <rect x="35" y="58" width="240" height="210" rx="4" fill="#FFFFFF" stroke="#E2ECE9" stroke-width="1"/>
+  <line x1="35.0" y1="58" x2="35.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="65.0" y1="58" x2="65.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="95.0" y1="58" x2="95.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="125.0" y1="58" x2="125.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="155.0" y1="58" x2="155.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="185.0" y1="58" x2="185.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="215.0" y1="58" x2="215.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="245.0" y1="58" x2="245.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="275.0" y1="58" x2="275.0" y2="268" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="268.0" x2="275" y2="268.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="240.0" x2="275" y2="240.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="212.0" x2="275" y2="212.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="184.0" x2="275" y2="184.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="156.0" x2="275" y2="156.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="128.0" x2="275" y2="128.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="100.0" x2="275" y2="100.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="72.0" x2="275" y2="72.0" stroke="#E2ECE9" stroke-width="0.9"/>
+  <line x1="35" y1="212.0" x2="275" y2="212.0" stroke="#163A3A" stroke-width="1.6"/>
+  <polygon points="276,212.0 269,208.5 269,215.5" fill="#163A3A"/>
+  <text x="280" y="216.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="bold" fill="#163A3A" direction="ltr" unicode-bidi="isolate">x</text>
+  <line x1="95.0" y1="268" x2="95.0" y2="58" stroke="#163A3A" stroke-width="1.6"/>
+  <polygon points="95.0,57 91.5,64 98.5,64" fill="#163A3A"/>
+  <text x="95.0" y="52" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="bold" fill="#163A3A" direction="ltr" unicode-bidi="isolate">y</text>
+  <text x="65.0" y="224.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">-1</text>
+  <text x="125.0" y="224.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">1</text>
+  <text x="155.0" y="224.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">2</text>
+  <text x="185.0" y="224.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">3</text>
+  <text x="215.0" y="224.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">4</text>
+  <text x="245.0" y="224.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">5</text>
+  <text x="90.0" y="187.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">1</text>
+  <text x="90.0" y="159.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">2</text>
+  <text x="90.0" y="131.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">3</text>
+  <text x="90.0" y="103.0" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9" fill="#3B5A58" direction="ltr" unicode-bidi="isolate">4</text>
+  <g clip-path="url(#se2-2)">
+    <polyline fill="none" stroke="#B91C3C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="59.0,277.1 61.4,248.8 63.8,223.5 66.2,201.2 68.6,181.6 71.0,164.5 73.4,149.9 75.8,137.4 78.2,127.1 80.6,118.6 83.0,111.9 85.4,106.8 87.8,103.3 90.2,101.0 92.6,100.0 95.0,100.0 97.4,101.0 99.8,102.9 102.2,105.5 104.6,108.7 107.0,112.5 109.4,116.7 111.8,121.2 114.2,126.0 116.6,130.9 119.0,136.0 121.4,141.0 123.8,146.1 126.2,151.0 128.6,155.7 131.0,160.2 133.4,164.4 135.8,168.3 138.2,171.8 140.6,175.0 143.0,177.7 145.4,179.9 147.8,181.7 150.2,183.0 152.6,183.7 155.0,184.0 157.4,183.7 159.8,183.0 162.2,181.7 164.6,179.9 167.0,177.7 169.4,175.0 171.8,171.8 174.2,168.3 176.6,164.4 179.0,160.2 181.4,155.7 183.8,151.0 186.2,146.1 188.6,141.0 191.0,136.0 193.4,130.9 195.8,126.0 198.2,121.2 200.6,116.7 203.0,112.5 205.4,108.7 207.8,105.5 210.2,102.9 212.6,101.0 215.0,100.0 217.4,100.0 219.8,101.0 222.2,103.3 224.6,106.8 227.0,111.9 229.4,118.6 231.8,127.1 234.2,137.4 236.6,149.9 239.0,164.5 241.4,181.6 243.8,201.2 246.2,223.5 248.6,248.8 251.0,277.1"/>
+  </g>
+  <circle cx="65.0" cy="212.0" r="4" fill="#006E5A" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="245.0" cy="212.0" r="4" fill="#006E5A" stroke="#FFFFFF" stroke-width="1.5"/>
+  <text x="155.0" y="290" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#006E5A" direction="rtl">② تقاطع محور <tspan direction="ltr" unicode-bidi="isolate" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">x</tspan> عند نقطتين</text>
+</svg>
