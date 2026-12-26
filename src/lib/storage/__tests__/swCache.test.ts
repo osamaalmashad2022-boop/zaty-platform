@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v19';
+const PAGES_CACHE = 'zaty-pages-v20';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 interface MockCacheStore {
@@ -291,7 +291,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(cachedUrls.some((u) => /robot-(puzzle|path|shield)\.png/i.test(u))).toBe(false);
   });
 
-  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v19, and zaty-media-v4', async () => {
+  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v20, and zaty-media-v4', async () => {
     const harness = createSwHarness({
       initialCaches: {
         'ict-prep3-media-v1': { '/media/old.mp4': new Response('old') },
@@ -315,6 +315,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         'zaty-pages-v16': { '/lesson/prep3-term1-math/math-p3t1-u1-l2': new Response('v16-page') },
         'zaty-pages-v17': { '/lesson/prep3-term1-math/math-p3t1-u2-l1': new Response('v17-page') },
         'zaty-pages-v18': { '/lesson/prep3-term1-math/math-p3t1-u3-l1': new Response('v18-page') },
+        'zaty-pages-v19': { '/lesson/prep3-term1-math/math-p3t1-u4-l1': new Response('v19-page') },
         'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('v3-audio') },
         [SHELL_CACHE]: { '/': new Response('new-shell') },
         [PAGES_CACHE]: { '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('new-page') },
@@ -344,6 +345,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v16')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v17')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v18')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v19')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v3')).toBe(false);
     expect(harness.storeMap.has(SHELL_CACHE)).toBe(true);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
@@ -899,8 +901,8 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             headers: { 'Content-Type': 'text/html' },
           }),
         },
-        'zaty-pages-v20': {
-          '/lesson/future-rollback': new Response('future-v20', {
+        'zaty-pages-v21': {
+          '/lesson/future-rollback': new Response('future-v21', {
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
@@ -925,7 +927,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v13')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v14')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v15')).toBe(false);
-    expect(harness.storeMap.has('zaty-pages-v20')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v21')).toBe(false);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
 
     // Offline RSC fetch hits migrated v10 response (taking precedence over v9) instead of 503
@@ -963,7 +965,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(pagesStore.entries.has('https://zaty.example/lesson/future-rollback')).toBe(false);
   });
 
-  it('skips stale pre-update lesson entries during v13/v14/v15/v16/v17/v18 migration so refreshed SHELL_CACHE wins offline', async () => {
+  it('skips stale pre-update lesson entries during v13..v19 migration so refreshed SHELL_CACHE wins offline', async () => {
     const updatedU1Start = '/lesson/prep3-term1-math/math-p3t1-u1-l1';
     const updatedU1End = '/lesson/prep3-term1-math/math-p3t1-u1-l2';
     const updatedU2L1 = '/lesson/prep3-term1-math/math-p3t1-u2-l1';
@@ -978,6 +980,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     const updatedU3L5 = '/lesson/prep3-term1-math/math-p3t1-u3-l5';
     const updatedU3L6 = '/lesson/prep3-term1-math/math-p3t1-u3-l6';
     const updatedU3End = '/lesson/prep3-term1-math/math-p3t1-u3-l7';
+    const updatedU4 = '/lesson/prep3-term1-math/math-p3t1-u4-l1';
     const harness = createSwHarness({
       onLine: false,
       initialCaches: {
@@ -1038,6 +1041,10 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
+          [updatedU4]: new Response('refreshed-u4-l1-shell', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
         },
         'zaty-pages-v13': {
           [updatedU2]: new Response('stale-u2-l5-v13', {
@@ -1048,7 +1055,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             status: 200,
             headers: { 'Content-Type': 'text/x-component' },
           }),
-          '/lesson/prep3-term1-math/math-p3t1-u4-l1': new Response('unaffected-u4-l1', {
+          '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('unaffected-sci-u1-l1', {
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
@@ -1127,6 +1134,12 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             headers: { 'Content-Type': 'text/html' },
           }),
         },
+        'zaty-pages-v19': {
+          [updatedU4]: new Response('stale-u4-l1-v19', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        },
       },
     });
 
@@ -1148,7 +1161,8 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(pagesStore.entries.has(`https://zaty.example${updatedU3L5}`)).toBe(false);
     expect(pagesStore.entries.has(`https://zaty.example${updatedU3L6}`)).toBe(false);
     expect(pagesStore.entries.has(`https://zaty.example${updatedU3End}`)).toBe(false);
-    expect(pagesStore.entries.has('https://zaty.example/lesson/prep3-term1-math/math-p3t1-u4-l1')).toBe(true);
+    expect(pagesStore.entries.has(`https://zaty.example${updatedU4}`)).toBe(false);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/prep3-term1-science/sci-p3t1-u1-l1')).toBe(true);
 
     const offlineNavU1Start = await harness.dispatchFetch(`https://zaty.example${updatedU1Start}`, {
       mode: 'navigate',
@@ -1182,6 +1196,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
       [updatedU3L5, 'refreshed-u3-l5-shell'],
       [updatedU3L6, 'refreshed-u3-l6-shell'],
       [updatedU3End, 'refreshed-u3-l7-shell'],
+      [updatedU4, 'refreshed-u4-l1-shell'],
     ] as const) {
       const res = await harness.dispatchFetch(`https://zaty.example${route}`, { mode: 'navigate' });
       expect(res.response?.status).toBe(200);
