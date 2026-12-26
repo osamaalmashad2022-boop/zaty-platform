@@ -1069,6 +1069,15 @@ describe('POST /api/grade & grading subsystem', () => {
     });
     expect(equivalentSlopeU3L7.status).toBe('correct');
     expect(equivalentSlopeU3L7.score).toBe(1);
+
+    const simplifiedRatioU3L4 = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-math',
+      answer: '4/3',
+      localFormulaTokens: ['4/3|16/12'],
+      localRequiredFormulaTokens: ['4/3|16/12'],
+    });
+    expect(simplifiedRatioU3L4.status).toBe('correct');
+    expect(simplifiedRatioU3L4.score).toBe(1);
   });
 
   it('builds subject-aware system prompts for math, social, ict, science, and fallback courseIds', async () => {

@@ -211,7 +211,7 @@ export const MATH_U3_LESSON_5: LessonPack = {
           id: 'math-q-u3-l5-q14',
           type: 'shortAnswer',
           data: {
-            prompt: 'س١٤ (ص ٧٩): في السداسي المنتظم $ABCDEF$ مع القطرين $AE, AD$، اكتب قياسات $x, y, z$ وناتج $2\\sin x + 4\\sin y - 6\\cos z$.',
+            prompt: 'س١٤ (ص ٧٩): في السداسي المنتظم $ABCDEF$ مع القطرين $AE, AD$ (حيث $x = m(\\angle FAE)$، $y = m(\\angle EAD)$، $z = m(\\angle DAB)$)، اكتب قياسات $x, y, z$ وناتج $2\\sin x + 4\\sin y - 6\\cos z$.',
             placeholder: 'مثال: x=30 و y=30 و z=60 إذن الناتج =0',
             hint: 'انتبه: القطر $AC$ غير مرسوم، إذن $z = \\angle DAB = 60^\\circ$.',
             quickChips: ['x=30', 'y=30', 'z=60', '=0'],

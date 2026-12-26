@@ -212,8 +212,8 @@ export const MATH_U3_LESSON_7: LessonPack = {
             quickChips: ['(-4,2)', 'y=(3/2)x+8'],
             questionId: 'math-q-u3-l7-q20',
             modelAnswer: '$C(-4, 2)$ ومعادلة $AC$ هي $y = \\frac{3}{2}x + 8$.',
-            localFormulaTokens: ['(-4,2)', 'y=(3/2)x+8'],
-            localRequiredFormulaTokens: ['(-4,2)', 'y=(3/2)x+8'],
+            localFormulaTokens: ['(-4,2)', 'y=(3/2)x+8|y=1.5x+8|y=3/2x+8|y=1.50x+8'],
+            localRequiredFormulaTokens: ['(-4,2)', 'y=(3/2)x+8|y=1.5x+8|y=3/2x+8|y=1.50x+8'],
           },
         },
         {
