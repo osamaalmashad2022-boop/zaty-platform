@@ -187,7 +187,7 @@ export const MATH_U2_LESSON_5: LessonPack = {
             questionId: 'math-q-u2-l5-q15',
             modelAnswer: '$x^2+ax-b=(x-7)(x+4)=x^2-3x-28 \\implies a=-3, b=28 \\implies a+b=25$.',
             localFormulaTokens: ['a=-3', 'b=28', 'a+b=25'],
-            localRequiredFormulaTokens: ['a+b=25'],
+            localRequiredFormulaTokens: ['a=-3', 'b=28', 'a+b=25'],
           },
         },
         {

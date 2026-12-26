@@ -96,6 +96,7 @@ export interface LocalEvaluationInput {
   courseId?: string;
   answer: string;
   localKeywords?: string[];
+  localRequiredKeywords?: string[];
   localFormulaTokens?: string[];
   localRequiredFormulaTokens?: string[];
   modelAnswer?: string;
@@ -132,77 +133,88 @@ function includesMathFormulaToken(haystack: string, needle: string): boolean {
   return false;
 }
 
+function parseTokenAlternatives(
+  rawSpec: string,
+  normalizeFn: (val: string) => string,
+): { display: string; norms: string[] } | null {
+  const rawAlts = rawSpec
+    .split('|')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (rawAlts.length === 0) return null;
+  const norms = Array.from(
+    new Set(rawAlts.map((alt) => normalizeFn(alt)).filter(Boolean)),
+  );
+  if (norms.length === 0) return null;
+  return { display: rawAlts[0], norms };
+}
+
 export function evaluateShortAnswerLocally(
   input: LocalEvaluationInput,
 ): GradeResponse {
-  const normalizeToken =
-    input.courseId === 'prep3-term1-math'
-      ? normalizeMathToken
-      : normalizeChemicalToken;
+  const isMathCourse = input.courseId === 'prep3-term1-math';
+  const normalizeToken = isMathCourse
+    ? normalizeMathToken
+    : normalizeChemicalToken;
   const normalizedAnswer = normalizeArabicText(input.answer);
   const normalizedFormulaAnswer = normalizeToken(input.answer);
 
-  const keywords = (input.localKeywords ?? [])
-    .map((k) => k.trim())
-    .filter(Boolean);
-  const formulaTokens = (input.localFormulaTokens ?? [])
-    .map((f) => f.trim())
-    .filter(Boolean);
-  const requiredFormulaTokens = (input.localRequiredFormulaTokens ?? [])
-    .map((f) => f.trim())
-    .filter(Boolean);
+  const keywordSpecs = (input.localKeywords ?? [])
+    .map((k) => parseTokenAlternatives(k, normalizeArabicText))
+    .filter((spec): spec is NonNullable<typeof spec> => spec !== null);
+  const requiredKeywordSpecs = (input.localRequiredKeywords ?? [])
+    .map((k) => parseTokenAlternatives(k, normalizeArabicText))
+    .filter((spec): spec is NonNullable<typeof spec> => spec !== null);
+  const formulaSpecs = (input.localFormulaTokens ?? [])
+    .map((f) => parseTokenAlternatives(f, normalizeToken))
+    .filter((spec): spec is NonNullable<typeof spec> => spec !== null);
+  const requiredFormulaSpecs = (input.localRequiredFormulaTokens ?? [])
+    .map((f) => parseTokenAlternatives(f, normalizeToken))
+    .filter((spec): spec is NonNullable<typeof spec> => spec !== null);
 
   const matchedConcepts: string[] = [];
   const missingConcepts: string[] = [];
-  const requiredNormSet = new Set(
-    requiredFormulaTokens.map((t) => normalizeToken(t)).filter(Boolean),
-  );
-  const seenFormulaNorms = new Set<string>();
   let missingRequired = false;
 
-  for (const kw of keywords) {
-    const normKw = normalizeArabicText(kw);
-    if (!normKw) continue;
-    if (normalizedAnswer.includes(normKw)) {
-      matchedConcepts.push(kw);
-    } else {
-      missingConcepts.push(kw);
-    }
-  }
+  const evaluateSpecs = (
+    primarySpecs: Array<{ display: string; norms: string[] }>,
+    requiredSpecs: Array<{ display: string; norms: string[] }>,
+    matcher: (norms: string[]) => boolean,
+  ) => {
+    const requiredKeys = new Set(
+      requiredSpecs.map((spec) => spec.norms.join('|')),
+    );
+    const seenKeys = new Set<string>();
+    const entries = [
+      ...primarySpecs.map((spec) => ({ spec, forceRequired: false })),
+      ...requiredSpecs.map((spec) => ({ spec, forceRequired: true })),
+    ];
 
-  for (const token of formulaTokens) {
-    const normToken = normalizeToken(token);
-    if (!normToken) continue;
-    seenFormulaNorms.add(normToken);
-    const matched =
-      input.courseId === 'prep3-term1-math'
-        ? includesMathFormulaToken(normalizedFormulaAnswer, normToken)
-        : normalizedFormulaAnswer.includes(normToken);
-    if (matched) {
-      matchedConcepts.push(token);
-    } else {
-      missingConcepts.push(token);
-      if (requiredNormSet.has(normToken)) {
-        missingRequired = true;
+    for (const { spec, forceRequired } of entries) {
+      const key = spec.norms.join('|');
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      if (matcher(spec.norms)) {
+        matchedConcepts.push(spec.display);
+      } else {
+        missingConcepts.push(spec.display);
+        if (forceRequired || requiredKeys.has(key)) {
+          missingRequired = true;
+        }
       }
     }
-  }
+  };
 
-  for (const reqToken of requiredFormulaTokens) {
-    const normReq = normalizeToken(reqToken);
-    if (!normReq || seenFormulaNorms.has(normReq)) continue;
-    seenFormulaNorms.add(normReq);
-    const matched =
-      input.courseId === 'prep3-term1-math'
-        ? includesMathFormulaToken(normalizedFormulaAnswer, normReq)
-        : normalizedFormulaAnswer.includes(normReq);
-    if (matched) {
-      matchedConcepts.push(reqToken);
-    } else {
-      missingConcepts.push(reqToken);
-      missingRequired = true;
-    }
-  }
+  evaluateSpecs(keywordSpecs, requiredKeywordSpecs, (norms) =>
+    norms.some((normKw) => normalizedAnswer.includes(normKw)),
+  );
+  evaluateSpecs(formulaSpecs, requiredFormulaSpecs, (norms) =>
+    norms.some((normToken) =>
+      isMathCourse
+        ? includesMathFormulaToken(normalizedFormulaAnswer, normToken)
+        : normalizedFormulaAnswer.includes(normToken),
+    ),
+  );
 
   const totalTargets = matchedConcepts.length + missingConcepts.length;
   const ratio =

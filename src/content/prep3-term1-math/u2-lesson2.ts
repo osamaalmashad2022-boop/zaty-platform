@@ -122,7 +122,7 @@ export const MATH_U2_LESSON_2: LessonPack = {
             steps: [
               { id: 'u2l2-e1-s1', label: 'الخطوة ١: فرق مربعين', formula: 'x^2 - 25 = 0 \\implies x^2 = 25 \\implies x = \\pm 5', justification: 'مجموعة الأصفار $= \\{-5, 5\\}$.' },
               { id: 'u2l2-e1-s2', label: 'الخطوة ٢: عامل مشترك ثم ثلاثي', formula: 'x(x + 5)(x - 3) = 0 \\implies x \\in \\{0, -5, 3\\}', justification: 'إخراج $x$ أولًا يكشف الصفر $0$ مع $-5$ و$3$.' },
-              { id: 'u2l2-e1-s3', label: 'الخطوة ٣: مجموع مربعين', formula: '3x^2 + 12 = 0 \\implies x^2 = -4 \\notin \\mathbb{R}', justification: 'لا يوجد عدد حقيقي مربعه سالب، إذن مجموعة الأصفار $= \\emptyset$.' },
+              { id: 'u2l2-e1-s3', label: 'الخطوة ٣: مجموع مربعين', formula: '3x^2 + 12 = 0 \\implies x^2 = -4 \\implies \\sqrt{-4} \\notin \\mathbb{R}', justification: 'لا يوجد عدد حقيقي مربعه سالب، إذن مجموعة الأصفار $= \\emptyset$.' },
               { id: 'u2l2-e1-s4', label: 'الخطوة ٤: جذر تكعيبي', formula: '27x^3 = -125 \\implies x = \\sqrt[3]{\\frac{-125}{27}} = -\\frac{5}{3}', justification: 'للأعداد السالبة جذر تكعيبي حقيقي وحيد.' },
             ],
             finalAnswer: '(١) $\\{-5, 5\\}$ · (٢) $\\{0, -5, 3\\}$ · (٣) $\\emptyset$ · (٤) $\\{-\\frac{5}{3}\\}$.',

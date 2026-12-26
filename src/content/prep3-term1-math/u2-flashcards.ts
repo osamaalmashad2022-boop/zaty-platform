@@ -182,7 +182,7 @@ export const MATH_U2_L2_FLASHCARDS: FlashcardItem[] = [
     termEn: 'Sum of squares has no real zeros',
     definition:
       'المقدار $ax^2 + c$ عندما يكون $a, c$ موجبَين (مثل $x^2 + 25 = 0$) ليس له جذور حقيقية ومجموعة أصفاره $\\emptyset$.',
-    example: '$3x^2 + 12 = 0 \\implies x^2 = -4 \\notin \\mathbb{R}$ إذن مجموعة الأصفار $\\emptyset$.',
+    example: '$3x^2 + 12 = 0 \\implies x^2 = -4$ (وليس لها حل حقيقي لأن المربع الحقيقي لا يكون سالبًا) إذن مجموعة الأصفار $\\emptyset$.',
   },
   {
     id: 'math-fc-u2-l2-08',

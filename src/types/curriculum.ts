@@ -303,6 +303,7 @@ export interface ShortAnswerTileData {
   questionId?: string;
   modelAnswer?: string;
   localKeywords?: string[];
+  localRequiredKeywords?: string[];
   localFormulaTokens?: string[];
   localRequiredFormulaTokens?: string[];
 }

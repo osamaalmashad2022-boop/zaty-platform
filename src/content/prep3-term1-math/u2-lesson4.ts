@@ -211,7 +211,8 @@ export const MATH_U2_LESSON_4: LessonPack = {
             quickChips: ['(x-1)/(4x-8)', '(x-3)/(4x-8)', 'R-{0,2}'],
             questionId: 'math-q-u2-l4-q11',
             modelAnswer: '$f(x) = \\frac{x-1}{4x-8}$ و$g(x) = \\frac{x-3}{4x-8}$ والمجال المشترك الجبري $\\mathbb{R} - \\{0, 2\\}$ (وهندسيًا $x > 3$).',
-            localFormulaTokens: ['(x-1)/(4x-8)', 'R-{0,2}'],
+            localFormulaTokens: ['(x-1)/(4x-8)', '(x-3)/(4x-8)', 'R-{0,2}'],
+            localRequiredFormulaTokens: ['(x-1)/(4x-8)', '(x-3)/(4x-8)', 'R-{0,2}'],
           },
         },
         {

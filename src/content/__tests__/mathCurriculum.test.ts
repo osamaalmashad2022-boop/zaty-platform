@@ -182,8 +182,13 @@ describe('Math (prep3-term1-math) Units 1–2 — Numbers & Algebra (M1 + M2)', 
             if (t.data.questionId) {
               expect(rubricIds.has(t.data.questionId)).toBe(true);
             }
-            for (const tok of t.data.localFormulaTokens ?? []) {
-              expect(normalizeMathToken(tok).length).toBeGreaterThanOrEqual(2);
+            for (const tok of [
+              ...(t.data.localFormulaTokens ?? []),
+              ...(t.data.localRequiredFormulaTokens ?? []),
+            ]) {
+              for (const alt of tok.split('|')) {
+                expect(normalizeMathToken(alt.trim()).length).toBeGreaterThanOrEqual(2);
+              }
             }
           }
         }

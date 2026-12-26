@@ -200,7 +200,7 @@ export const MATH_U2_LESSON_3: LessonPack = {
             questionId: 'math-q-u2-l3-q15',
             modelAnswer: '$k(x) = \\frac{4x(x+2)}{x+2} = 4x$؛ وعند $x=2$ فإن $k=8\\text{ م}$، وعند $k=4$ فإن $x=1\\text{ م}$.',
             localFormulaTokens: ['k=4x', 'k=8', 'x=1'],
-            localRequiredFormulaTokens: ['k=8', 'x=1'],
+            localRequiredFormulaTokens: ['k=4x', 'k=8', 'x=1'],
           },
         },
         {
@@ -213,7 +213,10 @@ export const MATH_U2_LESSON_3: LessonPack = {
             quickChips: ['(x+1)/(x+5)', 'x=3', 'لا يمكن'],
             questionId: 'math-q-u2-l3-q17',
             modelAnswer: 'النسبة $\\frac{x+1}{x+5}$ بمجال $\\mathbb{R} - \\{-5, 0, 3\\}$. وعند مساواتها بـ $\\frac{1}{2}$ ينتج $x = 3 \\notin D$، إذن لا يمكن.',
+            localKeywords: ['لا يمكن|لايمكن|غير ممكن|خارج المجال|مرفوض|مستبعد'],
+            localRequiredKeywords: ['لا يمكن|لايمكن|غير ممكن|خارج المجال|مرفوض|مستبعد'],
             localFormulaTokens: ['(x+1)/(x+5)', 'x=3'],
+            localRequiredFormulaTokens: ['(x+1)/(x+5)', 'x=3'],
           },
         },
         {
