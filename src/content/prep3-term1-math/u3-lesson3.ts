@@ -321,7 +321,7 @@ export const MATH_U3_LESSON_3: LessonPack = {
           data: {
             src: 'math/u3/infographic-u3-l3.png',
             alt: 'إنفوجرافيك دليل المتعلم في التمدد الهندسي والإحداثيات وثبات الزوايا وتغير المساحة',
-            caption: 'خريطة بصرية لقاعدة (kx, ky) وأثر مربع المعامل k^2 وتوحيد الوحدات قبل حساب k',
+            caption: 'خريطة بصرية لقاعدة $(kx, ky)$ وأثر مربع المعامل $k^2$ وتوحيد الوحدات قبل حساب $k$',
             zoomable: true,
             kind: 'infographic',
           },
