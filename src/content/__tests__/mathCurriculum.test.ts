@@ -116,6 +116,8 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     expect(l2).toContain('math/u1/infographic-u1-l2.png');
     expect(l2).toContain('math/u1/summary-u1-l2.mp3');
     expect(l2).toContain('math/u1/summary-u1-l2.vtt');
+    expect(l2).toContain('math/u1/video-u1.mp4');
+    expect(l2).toContain('math/u1/video-u1.vtt');
     expect(l1 + l2).not.toContain('ضمن المرحلة الثانية');
 
     // Unit 2 visually verified checks
@@ -144,6 +146,8 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     expect(u2l5).toContain('math/u2/infographic-u2-l5.png');
     expect(u2l5).toContain('math/u2/summary-u2-l5.mp3');
     expect(u2l5).toContain('math/u2/summary-u2-l5.vtt');
+    expect(u2l5).toContain('math/u2/video-u2.mp4');
+    expect(u2l5).toContain('math/u2/video-u2.vtt');
     expect(u2l1 + u2l2 + u2l3 + u2l4 + u2l5).not.toContain('المرحلة الثانية');
     expect(exam).toContain('الشكل (ب)');
 
@@ -193,6 +197,8 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     expect(u3l7).toContain('math/u3/infographic-u3-l7.png');
     expect(u3l7).toContain('math/u3/summary-u3-l7.mp3');
     expect(u3l7).toContain('math/u3/summary-u3-l7.vtt');
+    expect(u3l7).toContain('math/u3/video-u3.mp4');
+    expect(u3l7).toContain('math/u3/video-u3.vtt');
 
     // Unit 4 visually verified checks & dispersion sims
     expect(u4l1).toContain('dispersionLab');
@@ -204,6 +210,8 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     expect(u4l1).toContain('math/u4/infographic-u4-l1.png');
     expect(u4l1).toContain('math/u4/summary-u4-l1.mp3');
     expect(u4l1).toContain('math/u4/summary-u4-l1.vtt');
+    expect(u4l1).toContain('math/u4/video-u4.mp4');
+    expect(u4l1).toContain('math/u4/video-u4.vtt');
     expect(exam).toContain('AB = 8');
 
     // Terminology & hygiene invariants
@@ -222,7 +230,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
     }
   });
 
-  it('maintains 1:1 parity for 101 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
+  it('maintains 1:1 parity for 109 media files, 106 flashcards, 114 balanced MCQs, 30 rubrics, and safe formula tokens', () => {
     const declared = getCourseMediaAssets('prep3-term1-math');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u1')).map((f) => `math/u1/${f}`),
@@ -231,7 +239,7 @@ describe('Math (prep3-term1-math) Full Curriculum — Units 1–4 (M1–M4)', ()
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/math/u4')).map((f) => `math/u4/${f}`),
     ];
 
-    expect(declared).toHaveLength(101);
+    expect(declared).toHaveLength(109);
     expect(new Set(onDisk)).toEqual(new Set(declared));
 
     for (const rel of declared) {

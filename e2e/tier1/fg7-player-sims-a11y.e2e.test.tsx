@@ -244,7 +244,9 @@ describe('Tier 1 — FG7: Mindsmith Player, Interactive Tiles, RTL/KaTeX & A11y'
     await waitFor(() => expect(screen.getByText(`القسم ${u4l1.sections.length} من ${u4l1.sections.length}`)).toBeInTheDocument());
     expect(p4.container.querySelector('img[src="/media/math/u4/infographic-u4-l1.png"]')).not.toBeNull();
     expect(p4.container.querySelector('audio[src="/media/math/u4/summary-u4-l1.mp3"]')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /النص المكتوب/ }));
+    expect(p4.container.querySelector('video[src="/media/math/u4/video-u4.mp4"]')).not.toBeNull();
+    expect(p4.container.querySelector('track[src="/media/math/u4/video-u4.vtt"]')).not.toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: /النص المكتوب/ })[0]!);
     const dialog = screen.getByRole('dialog');
     expect(dialog.textContent).toContain('خداع المتوسطات');
     expect(document.body.textContent ?? '').not.toMatch(/NaN|Infinity/);
