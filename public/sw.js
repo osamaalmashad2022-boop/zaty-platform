@@ -7,7 +7,7 @@
 //    bounded-memory ReadableStream slicing (with Blob/ArrayBuffer fallback) for Safari iOS & Chrome seeking.
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v21';
+const PAGES_CACHE = 'zaty-pages-v22';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 const MAX_MEDIA_CACHE_ENTRIES = 240;
@@ -16,20 +16,20 @@ const MAX_PAGES_CACHE_ENTRIES = 160;
 const PAGES_CACHE_PREFIX_RE = /^zaty-pages-v(\d+)$/;
 const MIN_MIGRATABLE_PAGES_CACHE_VERSION = {
   '/lesson/prep3-term1-math/math-p3t1-u1-l1': 17,
-  '/lesson/prep3-term1-math/math-p3t1-u1-l2': 17,
+  '/lesson/prep3-term1-math/math-p3t1-u1-l2': 22,
   '/lesson/prep3-term1-math/math-p3t1-u2-l1': 18,
   '/lesson/prep3-term1-math/math-p3t1-u2-l2': 18,
   '/lesson/prep3-term1-math/math-p3t1-u2-l3': 18,
   '/lesson/prep3-term1-math/math-p3t1-u2-l4': 18,
-  '/lesson/prep3-term1-math/math-p3t1-u2-l5': 18,
+  '/lesson/prep3-term1-math/math-p3t1-u2-l5': 22,
   '/lesson/prep3-term1-math/math-p3t1-u3-l1': 19,
   '/lesson/prep3-term1-math/math-p3t1-u3-l2': 19,
   '/lesson/prep3-term1-math/math-p3t1-u3-l3': 21,
   '/lesson/prep3-term1-math/math-p3t1-u3-l4': 19,
   '/lesson/prep3-term1-math/math-p3t1-u3-l5': 19,
   '/lesson/prep3-term1-math/math-p3t1-u3-l6': 19,
-  '/lesson/prep3-term1-math/math-p3t1-u3-l7': 21,
-  '/lesson/prep3-term1-math/math-p3t1-u4-l1': 20,
+  '/lesson/prep3-term1-math/math-p3t1-u3-l7': 22,
+  '/lesson/prep3-term1-math/math-p3t1-u4-l1': 22,
 };
 
 function isRouteStaleForSourceCacheVersion(pathname, sourceVersion) {

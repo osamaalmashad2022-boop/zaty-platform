@@ -232,13 +232,13 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     });
   });
 
-  it('T1.8.7: All 101 Math media files (19 u1 + 29 u2 + 45 u3 + 8 u4) exist under public/media/math/u1..u4/ (<25 MB) and all 15 VTT cues are monotonic & <=15s cleanly', () => {
+  it('T1.8.7: All 109 Math media files (21 u1 + 31 u2 + 47 u3 + 10 u4) exist under public/media/math/u1..u4/ (<25 MB) and all 19 VTT cues are monotonic & <=15s cleanly', () => {
     assertCourseAssetsAndVtt({
       courseId: 'prep3-term1-math',
       subjectDir: 'math',
       unitDirs: ['u1', 'u2', 'u3', 'u4'],
-      expectedTotalAssets: 101,
-      expectedVttCount: 15,
+      expectedTotalAssets: 109,
+      expectedVttCount: 19,
       strictBomAndText: true,
       forbidFrac: true,
     });

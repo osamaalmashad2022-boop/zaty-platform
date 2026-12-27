@@ -464,14 +464,14 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     reviewRendered.unmount();
   });
 
-  it('T1.1.5: Math Units 1–4 (15 lessons with NotebookLM infographic & audio/VTT), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-math', async () => {
+  it('T1.1.5: Math Units 1–4 (15 lessons with NotebookLM infographic, audio/VTT & 4 unit explainer videos), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-math', async () => {
     await verifyCourseRoutesEndToEnd({
       courseId: 'prep3-term1-math',
       mediaPrefix: 'math',
       expectedLessonCount: 15,
       expectedExamCount: 114,
       expectedFlashcardCount: 106,
-      expectedMediaCount: 101,
+      expectedMediaCount: 109,
       unitHeadings: [
         'الأعداد والعمليات عليها',
         'الجبر',
