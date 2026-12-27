@@ -244,13 +244,13 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     });
   });
 
-  it('T1.8.8: All 76 Social Studies media files (22 u1 + 16 u2 + 25 u3 + 13 u4) exist under public/media/social/u1..u4/ (<25 MB) and all 11 VTT cues are monotonic & <=15s cleanly', () => {
+  it('T1.8.8: All 84 Social Studies media files (24 u1 + 18 u2 + 27 u3 + 15 u4) exist under public/media/social/u1..u4/ (<25 MB) and all 15 VTT cues are monotonic & <=15s cleanly', () => {
     assertCourseAssetsAndVtt({
       courseId: 'prep3-term1-social',
       subjectDir: 'social',
       unitDirs: ['u1', 'u2', 'u3', 'u4'],
-      expectedTotalAssets: 76,
-      expectedVttCount: 11,
+      expectedTotalAssets: 84,
+      expectedVttCount: 15,
       strictBomAndText: true,
     });
   });
