@@ -482,14 +482,14 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     });
   }, 30000);
 
-  it('T1.1.6: Social Studies Units 1–4 (11 lessons with NotebookLM infographic & audio/VTT), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-social', async () => {
+  it('T1.1.6: Social Studies Units 1–4 (11 lessons with NotebookLM infographic, audio/VTT & 4 unit explainer videos), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-social', async () => {
     await verifyCourseRoutesEndToEnd({
       courseId: 'prep3-term1-social',
       mediaPrefix: 'social',
       expectedLessonCount: 11,
       expectedExamCount: 120,
       expectedFlashcardCount: 114,
-      expectedMediaCount: 76,
+      expectedMediaCount: 84,
       unitHeadings: [
         'الملامح الطبيعية والحضارية لقارات العالم الجديد',
         'مصر في عصر «محمد علي» وخلفائه',

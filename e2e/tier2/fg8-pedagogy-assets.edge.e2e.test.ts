@@ -182,10 +182,10 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
       { unit: 'u4', png: 10, mp4: 2 },
     ]);
     assertUnitMediaHeaders('social', [
-      { unit: 'u1', jpg: 13, png: 3, mp3: 3 },
-      { unit: 'u2', jpg: 7, png: 3, mp3: 3 },
-      { unit: 'u3', jpg: 16, png: 3, mp3: 3 },
-      { unit: 'u4', jpg: 7, png: 2, mp3: 2 },
+      { unit: 'u1', jpg: 13, png: 3, mp3: 3, mp4: 1 },
+      { unit: 'u2', jpg: 7, png: 3, mp3: 3, mp4: 1 },
+      { unit: 'u3', jpg: 16, png: 3, mp3: 3, mp4: 1 },
+      { unit: 'u4', jpg: 7, png: 2, mp3: 2, mp4: 1 },
     ]);
     assertUnitMediaHeaders('ict', [
       { unit: 'u1', png: 25, mp4: 5, mp3: 5 },

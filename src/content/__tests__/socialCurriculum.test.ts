@@ -138,12 +138,21 @@ describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 &
     expect(u4l2).toContain('١٩١٩م');
     expect(u4l2).toContain('فوكلاند');
 
+    expect(l3).toContain('social/u1/video-u1.mp4');
+    expect(l3).toContain('social/u1/video-u1.vtt');
+    expect(u2l3).toContain('social/u2/video-u2.mp4');
+    expect(u2l3).toContain('social/u2/video-u2.vtt');
+    expect(u3l3).toContain('social/u3/video-u3.mp4');
+    expect(u3l3).toContain('social/u3/video-u3.vtt');
+    expect(u4l2).toContain('social/u4/video-u4.mp4');
+    expect(u4l2).toContain('social/u4/video-u4.vtt');
+
     expect(allJson).not.toMatch(BANNED_TERM_RE);
     expect(allJson).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
     expect(allJson).not.toContain('$');
   });
 
-  it('maintains 1:1 parity for 76 media assets, 114 flashcards, 120 balanced exam items, and 22 rubrics', () => {
+  it('maintains 1:1 parity for 84 media assets, 114 flashcards, 120 balanced exam items, and 22 rubrics', () => {
     const declared = getCourseMediaAssets('prep3-term1-social');
     const onDisk = [
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u1')).map((f) => `social/u1/${f}`),
@@ -151,7 +160,7 @@ describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 &
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u3')).map((f) => `social/u3/${f}`),
       ...fs.readdirSync(path.resolve(process.cwd(), 'public/media/social/u4')).map((f) => `social/u4/${f}`),
     ];
-    expect(declared).toHaveLength(76);
+    expect(declared).toHaveLength(84);
     expect(new Set(onDisk)).toEqual(new Set(declared));
     for (const rel of declared) {
       const stat = fs.statSync(path.resolve(process.cwd(), 'public/media', rel));
@@ -206,6 +215,12 @@ describe('Social Studies (prep3-term1-social) Complete Curriculum (Units 1–4 &
           expect(isSafeBlockId(t.id)).toBe(true);
           if (t.type === 'imageTile') {
             expect(declared).toContain(t.data.src);
+          }
+          if (t.type === 'mediaPlayer') {
+            expect(declared).toContain(t.data.src);
+            if (t.data.vttSrc) {
+              expect(declared).toContain(t.data.vttSrc);
+            }
           }
           if (t.type === 'mcqQuestion' && t.data.options.length === 2) {
             const texts = t.data.options.map((o) => o.text.trim());
