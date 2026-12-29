@@ -43,8 +43,27 @@ vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
 }));
 
-const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+const DIACRITICS_TATWEEL_RE = /[\u064B-\u065F\u0670\u0640]/g;
+const BANNED_PROCLITIC_SRC =
+  '(?:[\u0648\u0641]?(?:[\u0628\u0643\u0644]\u0627\u0644|\u0644\u0644|\u0627\u0644|[\u0628\u0643\u0644])?)';
+const BANNED_PRON_SRC =
+  '(?:\u0647\u0645\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645\u0627|\u0643\u0645|\u0643\u0646|\u0646\u0627|\u0647\u0627|\u0647|\u0643|\u064a)';
+const BANNED_TA_PRON_SRC = `\u062a${BANNED_PRON_SRC}`;
+const BANNED_END_SRC = `(?:\u062a\u0627\u0646|\u062a\u064a\u0646|\u0627\u062a|\u0627\u0646|\u064a\u0646|\u0648\u0646|\u0648|\u0629|\u0627)?${BANNED_PRON_SRC}?`;
+const BANNED_TERM_RE = new RegExp(
+  `(?:^|[^\u0621-\u064A])${BANNED_PROCLITIC_SRC}(?:\u0637\u0627\u0644\u0628(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u0637\u0644\u0627\u0628${BANNED_PRON_SRC}?|\u062a\u0644\u0645\u064a\u0630(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u062a\u0644\u0627\u0645\u064a\u0630${BANNED_PRON_SRC}?|\u062a\u0644\u0627\u0645\u0630(?:\u0629|${BANNED_TA_PRON_SRC}))(?:$|[^\u0621-\u064A])`,
+);
+const BANNED_TERM_EXEMPT_PATRONYMIC_RE =
+  /\u0639\u0644\u064a\s+\u0628\u0646\s+(?:\u0623|\u0627)\u0628\u064a\s+\u0637\u0627\u0644\u0628/g;
 const EXCLUDED_UI_RE = /XP|تسجيل الدخول|إنشاء حساب|كود التفعيل|سلسلة الأيام/;
+
+function normalizeForBannedTermCheck(text: string): string {
+  return text.replace(DIACRITICS_TATWEEL_RE, '').replace(BANNED_TERM_EXEMPT_PATRONYMIC_RE, '');
+}
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 function getSpacedBodyText(): string {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -58,8 +77,11 @@ function getSpacedBodyText(): string {
 }
 
 interface CourseRouteE2eSpec {
-  courseId: 'prep3-term1-math' | 'prep3-term1-social';
-  mediaPrefix: 'math' | 'social';
+  courseId:
+    | 'prep3-term1-math'
+    | 'prep3-term1-social'
+    | 'prep3-term1-arabic';
+  mediaPrefix: 'math' | 'social' | 'arabic';
   expectedLessonCount: number;
   expectedExamCount: number;
   expectedFlashcardCount: number;
@@ -67,9 +89,15 @@ interface CourseRouteE2eSpec {
   unitHeadings: string[];
   requireKatexOnLessons?: boolean;
   forbidDollarSign?: boolean;
+  requireMediaOnEveryLesson?: boolean;
+  expectedCaptionLang?: 'ar' | 'en';
+  expectedInfographicCount?: number;
+  expectedAudioCount?: number;
+  expectedVideoCount?: number;
 }
 
 async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<void> {
+  const requireMediaOnEveryLesson = spec.requireMediaOnEveryLesson ?? true;
   const lessons = getAllLessons(spec.courseId);
   expect(lessons).toHaveLength(spec.expectedLessonCount);
   expect(getCourseMediaAssets(spec.courseId)).toHaveLength(spec.expectedMediaCount);
@@ -85,7 +113,7 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
   });
   for (const unitTitle of spec.unitHeadings) {
     expect(
-      screen.getByRole('heading', { level: 2, name: new RegExp(unitTitle) }),
+      screen.getByRole('heading', { level: 2, name: new RegExp(escapeRegex(unitTitle)) }),
     ).toBeInTheDocument();
   }
   for (const lesson of lessons) {
@@ -98,10 +126,20 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
       `Missing card link for ${lessonHref} (${lesson.title})`,
     ).toBe(true);
   }
+  if (!requireMediaOnEveryLesson) {
+    const coverImgs = homeRendered.container.querySelectorAll(
+      `img[src^="/media/${spec.mediaPrefix}/"]`,
+    );
+    expect(coverImgs.length).toBe(lessons.length);
+  }
   expect(homeRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
   expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
   homeRendered.unmount();
+
+  let seenInfographics = 0;
+  let seenAudioPlayers = 0;
+  let seenVideoPlayers = 0;
 
   mockSearchParams = new URLSearchParams();
   for (const lesson of lessons) {
@@ -112,6 +150,16 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
         lessonId: lesson.id,
       }),
     });
+    const assertMountedSectionClean = () => {
+      const spacedText = getSpacedBodyText();
+      if (spec.forbidDollarSign) {
+        expect(spacedText).not.toContain('$');
+      }
+      expect(spacedText).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
+      expect(normalizeForBannedTermCheck(spacedText)).not.toMatch(BANNED_TERM_RE);
+      expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+    };
+
     const lessonRendered = render(el);
     await waitFor(() => {
       expect(screen.getByText(`القسم 1 من ${lesson.sections.length}`)).toBeInTheDocument();
@@ -120,6 +168,7 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
       screen.getAllByRole('link', { name: /العودة للمكتبة|المكتبة/ })[0],
     ).toHaveAttribute('href', `/?course=${spec.courseId}`);
     expect(lessonRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
+    assertMountedSectionClean();
 
     // Jump to core instruction section when KaTeX is required, then to final reviewMap section
     const nav = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
@@ -136,35 +185,91 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
         lessonRendered.container.querySelectorAll('.katex').length,
         `Missing rendered KaTeX in ${lesson.id} section 2`,
       ).toBeGreaterThan(0);
+      assertMountedSectionClean();
     }
 
-    fireEvent.click(sectionBtns[sectionBtns.length - 1]!);
-    await waitFor(() => {
-      expect(
-        screen.getByText(`القسم ${lesson.sections.length} من ${lesson.sections.length}`),
-      ).toBeInTheDocument();
-    });
-    const infographicImg = lessonRendered.container.querySelector(
-      `img[src^="/media/${spec.mediaPrefix}/"][src$=".png"]`,
-    );
-    expect(infographicImg, `Missing infographic image in ${lesson.id}`).not.toBeNull();
-    const audioEl = lessonRendered.container.querySelector(
-      `audio[src^="/media/${spec.mediaPrefix}/"][src$=".mp3"]`,
-    );
-    expect(audioEl, `Missing audio summary in ${lesson.id}`).not.toBeNull();
-    const trackEl = lessonRendered.container.querySelector(
-      `track[src^="/media/${spec.mediaPrefix}/"][src$=".vtt"]`,
-    );
-    expect(trackEl, `Missing VTT track in ${lesson.id}`).not.toBeNull();
-
-    const spacedText = getSpacedBodyText();
-    if (spec.forbidDollarSign) {
-      expect(spacedText).not.toContain('$');
+    if (requireMediaOnEveryLesson) {
+      fireEvent.click(sectionBtns[sectionBtns.length - 1]!);
+      await waitFor(() => {
+        expect(
+          screen.getByText(`القسم ${lesson.sections.length} من ${lesson.sections.length}`),
+        ).toBeInTheDocument();
+      });
+      const infographicImg = lessonRendered.container.querySelector(
+        `img[src^="/media/${spec.mediaPrefix}/"][src$=".png"]`,
+      );
+      expect(infographicImg, `Missing infographic image in ${lesson.id}`).not.toBeNull();
+      const audioEl = lessonRendered.container.querySelector(
+        `audio[src^="/media/${spec.mediaPrefix}/"][src$=".mp3"]`,
+      );
+      expect(audioEl, `Missing audio summary in ${lesson.id}`).not.toBeNull();
+      const trackEl = lessonRendered.container.querySelector(
+        `track[src^="/media/${spec.mediaPrefix}/"][src$=".vtt"]`,
+      );
+      expect(trackEl, `Missing VTT track in ${lesson.id}`).not.toBeNull();
+      assertMountedSectionClean();
+    } else {
+      for (let si = 0; si < lesson.sections.length; si += 1) {
+        const sec = lesson.sections[si]!;
+        const hasMediaOrImg = sec.tiles.some(
+          (t) => t.type === 'imageTile' || t.type === 'mediaPlayer',
+        );
+        if (!hasMediaOrImg) continue;
+        if (si > 0) {
+          fireEvent.click(sectionBtns[si]!);
+          await waitFor(() => {
+            expect(
+              screen.getByText(`القسم ${si + 1} من ${lesson.sections.length}`),
+            ).toBeInTheDocument();
+          });
+        }
+        for (const tile of sec.tiles) {
+          if (tile.type === 'imageTile') {
+            const imgEl = lessonRendered.container.querySelector(
+              `img[src="/media/${tile.data.src}"]`,
+            );
+            expect(imgEl, `Missing infographic ${tile.data.src} in ${lesson.id}`).not.toBeNull();
+            seenInfographics += 1;
+          } else if (tile.type === 'mediaPlayer') {
+            if (tile.data.kind === 'audio') {
+              const audioEl = lessonRendered.container.querySelector(
+                `audio[src="/media/${tile.data.src}"]`,
+              );
+              expect(audioEl, `Missing audio ${tile.data.src} in ${lesson.id}`).not.toBeNull();
+              seenAudioPlayers += 1;
+            } else {
+              const videoEl = lessonRendered.container.querySelector(
+                `video[src="/media/${tile.data.src}"]`,
+              );
+              expect(videoEl, `Missing video ${tile.data.src} in ${lesson.id}`).not.toBeNull();
+              seenVideoPlayers += 1;
+            }
+            if (tile.data.vttSrc) {
+              const trackEl = lessonRendered.container.querySelector(
+                `track[src="/media/${tile.data.vttSrc}"]`,
+              );
+              expect(trackEl, `Missing track ${tile.data.vttSrc} in ${lesson.id}`).not.toBeNull();
+              if (spec.expectedCaptionLang) {
+                expect(trackEl).toHaveAttribute('srclang', spec.expectedCaptionLang);
+              }
+            }
+          }
+        }
+        assertMountedSectionClean();
+      }
     }
-    expect(spacedText).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
-    expect(spacedText).not.toMatch(BANNED_TERM_RE);
-    expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
+
     lessonRendered.unmount();
+  }
+
+  if (spec.expectedInfographicCount !== undefined) {
+    expect(seenInfographics).toBe(spec.expectedInfographicCount);
+  }
+  if (spec.expectedAudioCount !== undefined) {
+    expect(seenAudioPlayers).toBe(spec.expectedAudioCount);
+  }
+  if (spec.expectedVideoCount !== undefined) {
+    expect(seenVideoPlayers).toBe(spec.expectedVideoCount);
   }
 
   const examBank = getExamBankForCourse(spec.courseId);
@@ -181,7 +286,7 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
     screen.getByText(new RegExp(`${spec.expectedExamCount} سؤالًا موضوعيًا`)),
   ).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
   examRendered.unmount();
 
   const flashcards = getFlashcardsForCourse(spec.courseId);
@@ -198,12 +303,14 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
     screen.getByRole('button', { name: `الكل (${spec.expectedFlashcardCount})` }),
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^الوحدة ١ \(/ })).toBeInTheDocument();
-  const escapedFirstLessonTitle = lessons[0]!.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedFirstLessonTitle = escapeRegex(lessons[0]!.title);
   expect(
-    screen.getByRole('button', { name: new RegExp(`و1 · د1: ${escapedFirstLessonTitle}`) }),
+    screen.getByRole('button', {
+      name: new RegExp(`و1 · د${lessons[0]!.order}: ${escapedFirstLessonTitle}`),
+    }),
   ).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
   reviewRendered.unmount();
 
   mockPathname = '/progress';
@@ -222,7 +329,7 @@ async function verifyCourseRoutesEndToEnd(spec: CourseRouteE2eSpec): Promise<voi
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /تنزيل وسائط الوحدة ١/ })).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-  expect(getSpacedBodyText()).not.toMatch(BANNED_TERM_RE);
+  expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
   progressRendered.unmount();
 }
 
@@ -255,6 +362,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     });
 
     // Dynamic course manifest checks
+    expect(COURSE_CATALOG).toHaveLength(5);
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')?.status).toBe('available');
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')).toMatchObject({
       status: 'available',
@@ -288,6 +396,26 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
       'href',
       '/?course=prep3-term1-social',
     );
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-social')).toMatchObject({
+      status: 'available',
+      badgeText: 'المنهج كامل',
+      unitsCount: 4,
+      lessonsCount: 11,
+      quizCount: 120,
+      packId: 'prep3-term1-social',
+    });
+    expect(screen.getByRole('link', { name: /اللغة العربية/ })).toHaveAttribute(
+      'href',
+      '/?course=prep3-term1-arabic',
+    );
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-arabic')).toMatchObject({
+      status: 'available',
+      badgeText: 'المنهج كامل',
+      unitsCount: 3,
+      lessonsCount: 12,
+      quizCount: 90,
+      packId: 'prep3-term1-arabic',
+    });
     expect(screen.getByRole('heading', { name: /التفاعلات الكيميائية وآثارها البيئية/ })).toBeInTheDocument();
 
     for (const lesson of getAllLessons('prep3-term1-science')) {
@@ -360,19 +488,6 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
   });
 
   it('T1.1.4: ICT Units 1–2 lessons (9 lessons), HomePage, ExamPage, and ReviewPage render cleanly via ?course=prep3-term1-ict with zero broken images or banned/XP UI', async () => {
-    const BANNED_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
-    const EXCLUDED_UI_RE = /XP|تسجيل الدخول|إنشاء حساب|كود التفعيل|سلسلة الأيام/;
-    const getSpacedBodyText = () => {
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const parts: string[] = [];
-      let current = walker.nextNode();
-      while (current) {
-        if (current.textContent) parts.push(current.textContent);
-        current = walker.nextNode();
-      }
-      return parts.join(' ');
-    };
-
     mockPathname = '/';
     mockSearchParams = new URLSearchParams('course=prep3-term1-ict');
     const homeRendered = render(<HomePage />);
@@ -393,13 +508,13 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     const ictLessons = getAllLessons('prep3-term1-ict');
     expect(ictLessons).toHaveLength(9);
     for (const lesson of ictLessons) {
-      const escapedTitle = lesson.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escapedTitle = escapeRegex(lesson.title);
       expect(
         screen.getByRole('link', { name: new RegExp(escapedTitle) }),
       ).toHaveAttribute('href', `/lesson/prep3-term1-ict/${lesson.id}`);
     }
     expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-    expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+    expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
     homeRendered.unmount();
 
     mockSearchParams = new URLSearchParams();
@@ -420,7 +535,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
       ).toHaveAttribute('href', '/?course=prep3-term1-ict');
       expect(lessonRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
       expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-      expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+      expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
       lessonRendered.unmount();
     }
 
@@ -442,7 +557,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     ).toBeInTheDocument();
     expect(examRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
     expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-    expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+    expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
     examRendered.unmount();
 
     const expectedFlashcardCount = getFlashcardsForCourse('prep3-term1-ict').length;
@@ -460,7 +575,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     expect(screen.getByText('التفكير الحاسوبي')).toBeInTheDocument();
     expect(reviewRendered.container.querySelectorAll('img[src=""]').length).toBe(0);
     expect(document.body.textContent).not.toMatch(EXCLUDED_UI_RE);
-    expect(getSpacedBodyText()).not.toMatch(BANNED_RE);
+    expect(normalizeForBannedTermCheck(getSpacedBodyText())).not.toMatch(BANNED_TERM_RE);
     reviewRendered.unmount();
   });
 
@@ -497,6 +612,28 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
         'الحركة الوطنية في مواجهة الاحتلال البريطاني',
       ],
       forbidDollarSign: true,
+    });
+  }, 30000);
+
+  it('T1.1.7: Arabic Units 1–3 (12 lessons with covers, L1/L4 audio+VTT, L2/L3 infographics & L4 explainer videos), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-arabic', async () => {
+    await verifyCourseRoutesEndToEnd({
+      courseId: 'prep3-term1-arabic',
+      mediaPrefix: 'arabic',
+      expectedLessonCount: 12,
+      expectedExamCount: 90,
+      expectedFlashcardCount: 98,
+      expectedMediaCount: 42,
+      unitHeadings: [
+        'قِيَمٌ تَحْمِي شَبَابَنَا',
+        'نَحْوَ تَفْكِيرٍ سَلِيمٍ',
+        'أَنَا وَالْمُسْتَقْبَلُ',
+      ],
+      forbidDollarSign: true,
+      requireMediaOnEveryLesson: false,
+      expectedCaptionLang: 'ar',
+      expectedInfographicCount: 6,
+      expectedAudioCount: 9,
+      expectedVideoCount: 3,
     });
   }, 30000);
 });

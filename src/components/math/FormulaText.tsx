@@ -2,6 +2,7 @@
 
 import React from 'react';
 import katex from 'katex';
+import { getTextAlignClass, resolveTextDir, type TextDirection } from '@/lib/bidi';
 
 export type InlineToken =
   | { kind: 'text'; value: string }
@@ -183,12 +184,19 @@ function renderInlineTokens(tokens: InlineToken[], keyPrefix: string): React.Rea
 export interface InlineFormulaTextProps {
   text: string;
   className?: string;
+  dir?: TextDirection;
 }
 
-export function InlineFormulaText({ text, className = '' }: InlineFormulaTextProps) {
-  const tokens = tokenizeFormulaText(text ?? '');
+export function InlineFormulaText({ text, className = '', dir }: InlineFormulaTextProps) {
+  const safeText = text ?? '';
+  const tokens = tokenizeFormulaText(safeText);
+  const resolvedDir = dir ? resolveTextDir(dir, safeText) : undefined;
   return (
-    <span className={className}>
+    <span
+      dir={resolvedDir}
+      style={resolvedDir ? { direction: resolvedDir, unicodeBidi: 'isolate' } : undefined}
+      className={className}
+    >
       {renderInlineTokens(tokens, 'inline')}
     </span>
   );
@@ -197,20 +205,32 @@ export function InlineFormulaText({ text, className = '' }: InlineFormulaTextPro
 export interface FormulaTextProps {
   text: string;
   className?: string;
+  dir?: TextDirection;
 }
 
 /**
  * Offline KaTeX & RTL-isolated FormulaText renderer.
  * Supports $$...$$, $...$, **bold**, `code`, bullet lists (- / •), and paragraph breaks.
  */
-export function FormulaText({ text, className = '' }: FormulaTextProps) {
+export function FormulaText({ text, className = '', dir }: FormulaTextProps) {
   if (!text) return null;
+
+  const isAuto = dir === 'auto';
+  const explicitBlockDir = dir && dir !== 'auto' ? dir : undefined;
 
   // Split into blocks by double newline while preserving single newlines inside blocks
   const blocks = text.split(/\n{2,}/);
 
   return (
-    <div className={`space-y-3 ${className}`}>
+    <div
+      dir={explicitBlockDir}
+      style={
+        explicitBlockDir
+          ? { direction: explicitBlockDir, unicodeBidi: 'isolate' }
+          : undefined
+      }
+      className={`space-y-3 ${explicitBlockDir ? getTextAlignClass(explicitBlockDir) : ''} ${className}`}
+    >
       {blocks.map((block, blockIdx) => {
         const lines = block.split('\n').map((l) => l.trimEnd());
         const nonEmptyLines = lines.filter((l) => l.trim().length > 0);
@@ -223,10 +243,20 @@ export function FormulaText({ text, className = '' }: FormulaTextProps) {
 
         const flushBullets = (suffix: number) => {
           if (bulletBuffer.length === 0) return;
+          const bulletText = bulletBuffer.join(' ');
+          const listDir = isAuto ? resolveTextDir('auto', bulletText) : explicitBlockDir;
           elements.push(
             <ul
               key={`ul-${blockIdx}-${suffix}`}
-              className="space-y-1.5 pr-5 list-disc marker:text-[#009179]"
+              dir={listDir}
+              style={
+                listDir
+                  ? { direction: listDir, unicodeBidi: 'isolate' }
+                  : undefined
+              }
+              className={`space-y-1.5 list-disc marker:text-[#009179] ${
+                listDir === 'ltr' ? 'pl-5 text-left' : listDir === 'rtl' ? 'pr-5 text-right' : 'pr-5'
+              }`}
             >
               {bulletBuffer.map((item, itemIdx) => (
                 <li key={`li-${blockIdx}-${suffix}-${itemIdx}`} className="leading-[1.75]">
@@ -241,8 +271,20 @@ export function FormulaText({ text, className = '' }: FormulaTextProps) {
         const flushPara = (suffix: number) => {
           if (paraBuffer.length === 0) return;
           const joined = paraBuffer.join('\n');
+          const paraDir = isAuto ? resolveTextDir('auto', joined) : undefined;
           elements.push(
-            <p key={`p-${blockIdx}-${suffix}`} className="leading-[1.75] whitespace-pre-line">
+            <p
+              key={`p-${blockIdx}-${suffix}`}
+              dir={paraDir}
+              style={
+                paraDir
+                  ? { direction: paraDir, unicodeBidi: 'isolate' }
+                  : undefined
+              }
+              className={`leading-[1.75] whitespace-pre-line ${
+                paraDir ? getTextAlignClass(paraDir) : ''
+              }`}
+            >
               {renderInlineTokens(tokenizeFormulaText(joined), `p-${blockIdx}-${suffix}`)}
             </p>,
           );

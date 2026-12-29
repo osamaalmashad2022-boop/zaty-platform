@@ -13,6 +13,15 @@ const ARABIC_ORDINALS: Record<number, string> = {
   6: 'السادسة',
 };
 
+const ARABIC_UNIT_PLURAL_LABELS: Record<number, string> = {
+  1: 'الوحدة الأولى',
+  2: 'الوحدتان الأولى والثانية',
+  3: 'الوحدات الثلاث',
+  4: 'الوحدات الأربع',
+  5: 'الوحدات الخمس',
+  6: 'الوحدات الست',
+};
+
 /**
  * Converts ASCII digits 0-9 to Arabic-Indic digits deterministically across all locales.
  */
@@ -25,6 +34,21 @@ export function toArabicDigits(value: number | string): string {
  */
 export function getArabicUnitOrdinal(unitNumber: number): string {
   return ARABIC_ORDINALS[unitNumber] ?? `رقم ${toArabicDigits(unitNumber)}`;
+}
+
+/**
+ * Returns the exact Arabic plural phrase for a course's unit count (1..6, with dynamic fallback).
+ */
+export function getArabicUnitsCountPhrase(
+  count: number,
+  caseForm: 'nominative' | 'genitive' = 'nominative',
+): string {
+  if (count === 2) {
+    return caseForm === 'genitive'
+      ? 'الوحدتين الأولى والثانية'
+      : 'الوحدتان الأولى والثانية';
+  }
+  return ARABIC_UNIT_PLURAL_LABELS[count] ?? `الوحدات (${toArabicDigits(count)})`;
 }
 
 /**

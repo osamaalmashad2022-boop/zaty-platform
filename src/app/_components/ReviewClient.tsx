@@ -11,6 +11,7 @@ import {
   RotateCw,
 } from 'lucide-react';
 import { InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTextDir } from '@/lib/bidi';
 import { MindsmithLibrarySidebar } from '@/components/mindsmith/MindsmithLibrarySidebar';
 import {
   getCourseProgressSummary,
@@ -422,34 +423,59 @@ function ReviewClientContent({
                   }`}
                 >
                   {/* Front */}
-                  <div className="absolute inset-0 backface-hidden bg-white rounded-[12px] border-2 border-[#009179]/35 shadow-sm p-6 sm:p-8 flex flex-col items-center justify-center gap-3 text-center">
-                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
-                      اضغط لقلب البطاقة
-                    </span>
-                    <h2 className="text-xl sm:text-2xl font-bold text-[#163A3A]">
-                      <InlineFormulaText text={currentCard.termAr} />
-                    </h2>
-                    <p
-                      dir="ltr"
-                      style={{ direction: 'ltr', unicodeBidi: 'isolate' }}
-                      className="text-sm font-mono text-[#3B5A58]"
-                    >
-                      {currentCard.termEn}
-                    </p>
-                  </div>
+                  {(() => {
+                    const termArDir = resolveTextDir('auto', currentCard.termAr);
+                    const termEnDir = resolveTextDir('auto', currentCard.termEn);
+                    return (
+                      <div className="absolute inset-0 backface-hidden bg-white rounded-[12px] border-2 border-[#009179]/35 shadow-sm p-6 sm:p-8 flex flex-col items-center justify-center gap-3 text-center">
+                        <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
+                          اضغط لقلب البطاقة
+                        </span>
+                        <h2
+                          dir={termArDir}
+                          style={{ direction: termArDir, unicodeBidi: 'isolate' }}
+                          className="text-xl sm:text-2xl font-bold text-[#163A3A]"
+                        >
+                          <InlineFormulaText text={currentCard.termAr} />
+                        </h2>
+                        <p
+                          dir={termEnDir}
+                          style={{ direction: termEnDir, unicodeBidi: 'isolate' }}
+                          className="text-sm font-mono text-[#3B5A58]"
+                        >
+                          {currentCard.termEn}
+                        </p>
+                      </div>
+                    );
+                  })()}
 
                   {/* Back */}
-                  <div className="absolute inset-0 backface-hidden rotate-y-180 bg-white rounded-[12px] border-2 border-[#006E5A] shadow-sm p-6 sm:p-8 flex flex-col justify-center gap-4 text-right overflow-y-auto">
-                    <div className="text-[16px] sm:text-[17px] text-[#163A3A] leading-relaxed">
-                      <InlineFormulaText text={currentCard.definition} />
-                    </div>
-                    {currentCard.example && (
-                      <div className="rounded-lg bg-[#F6FAF9] border border-[#E2ECE9] p-3.5 text-sm text-[#3B5A58]">
-                        <span className="font-bold text-[#006E5A]">مثال / معادلة: </span>
-                        <InlineFormulaText text={currentCard.example} />
+                  {(() => {
+                    const defDir = resolveTextDir('auto', currentCard.definition);
+                    const exampleDir = resolveTextDir('auto', currentCard.example);
+                    return (
+                      <div
+                        className={`absolute inset-0 backface-hidden rotate-y-180 bg-white rounded-[12px] border-2 border-[#006E5A] shadow-sm p-6 sm:p-8 flex flex-col justify-center gap-4 overflow-y-auto ${getTextAlignClass(defDir)}`}
+                      >
+                        <div
+                          dir={defDir}
+                          style={{ direction: defDir, unicodeBidi: 'isolate' }}
+                          className={`text-[16px] sm:text-[17px] text-[#163A3A] leading-relaxed ${getTextAlignClass(defDir)}`}
+                        >
+                          <InlineFormulaText text={currentCard.definition} />
+                        </div>
+                        {currentCard.example && (
+                          <div
+                            dir="rtl"
+                            className="rounded-lg bg-[#F6FAF9] border border-[#E2ECE9] p-3.5 text-sm text-[#3B5A58] text-right"
+                          >
+                            <span className="font-bold text-[#006E5A]">مثال / معادلة: </span>
+                            <InlineFormulaText text={currentCard.example} dir={exampleDir} />
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
+                    );
+                  })()}
                 </div>
               </button>
             </div>

@@ -1,5 +1,15 @@
 import { COURSE_RUBRICS } from '@/content/rubrics';
-import type { QuestionRubric } from '@/types/curriculum';
+import type { GradingPolicy, QuestionRubric } from '@/types/curriculum';
+
+export function isStrictDeterministicGradingPolicy(
+  policy?: GradingPolicy,
+): policy is 'strictSpelling' | 'strictHarakat' {
+  return policy === 'strictSpelling' || policy === 'strictHarakat';
+}
+
+export function isStrictDeterministicRubric(rubric: QuestionRubric): boolean {
+  return isStrictDeterministicGradingPolicy(rubric.gradingPolicy);
+}
 
 export const UNGRADED_REFLECTION_IDS: ReadonlySet<string> = new Set([
   'sci-p3t1-u1-smoking-stance',

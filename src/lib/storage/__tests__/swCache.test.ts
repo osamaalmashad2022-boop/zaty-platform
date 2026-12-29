@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const SHELL_CACHE = 'zaty-shell-v5';
-const PAGES_CACHE = 'zaty-pages-v23';
+const PAGES_CACHE = 'zaty-pages-v24';
 const MEDIA_CACHE = 'zaty-media-v4';
 
 interface MockCacheStore {
@@ -278,6 +278,18 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         '/lesson/prep3-term1-math/math-p3t1-u2-l3',
         '/lesson/prep3-term1-math/math-p3t1-u2-l4',
         '/lesson/prep3-term1-math/math-p3t1-u2-l5',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u1-l1',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u1-l2',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u1-l3',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u1-l4',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u2-l1',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u2-l2',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u2-l3',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u2-l4',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u3-l1',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u3-l2',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u3-l3',
+        '/lesson/prep3-term1-arabic/ar-p3t1-u3-l4',
         '/manifest.webmanifest',
         '/icon.svg',
         '/vendor/skulpt/skulpt.min.js',
@@ -286,12 +298,16 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
       ]),
     );
 
+    // Stay strictly below MAX_PAGES_CACHE_ENTRIES (260) and deduplicate PRECACHE_URLS
+    expect(cachedUrls.length).toBeLessThan(260);
+    expect(new Set(cachedUrls).size).toBe(cachedUrls.length);
+
     // Must never auto-precache heavy .mp3/.mp4 or removed legacy robot PNGs
     expect(cachedUrls.some((u) => /\.(mp3|mp4|webm)$/i.test(u))).toBe(false);
     expect(cachedUrls.some((u) => /robot-(puzzle|path|shield)\.png/i.test(u))).toBe(false);
   });
 
-  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v23, and zaty-media-v4', async () => {
+  it('cleans up legacy caches on activate while keeping zaty-shell-v5, zaty-pages-v24, and zaty-media-v4', async () => {
     const harness = createSwHarness({
       initialCaches: {
         'ict-prep3-media-v1': { '/media/old.mp4': new Response('old') },
@@ -319,6 +335,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         'zaty-pages-v20': { '/lesson/prep3-term1-math/math-p3t1-u3-l3': new Response('v20-page') },
         'zaty-pages-v21': { '/lesson/prep3-term1-math/math-p3t1-u4-l1': new Response('v21-page') },
         'zaty-pages-v22': { '/lesson/prep3-term1-social/soc-p3t1-u4-l2': new Response('v22-page') },
+        'zaty-pages-v23': { '/lesson/prep3-term1-social/soc-p3t1-u4-l2': new Response('v23-page') },
         'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('v3-audio') },
         [SHELL_CACHE]: { '/': new Response('new-shell') },
         [PAGES_CACHE]: { '/lesson/prep3-term1-science/sci-p3t1-u1-l1': new Response('new-page') },
@@ -352,6 +369,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v20')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v21')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v22')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v23')).toBe(false);
     expect(harness.storeMap.has('zaty-media-v3')).toBe(false);
     expect(harness.storeMap.has(SHELL_CACHE)).toBe(true);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
@@ -573,7 +591,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(await offlineRes.response?.text()).toBe('CDN_PNG_OK');
   });
 
-  it('enforces bounded LRU entry count (240) and byte cap (450 MiB) eviction', async () => {
+  it('enforces bounded LRU entry count (500) and byte cap (900 MiB) eviction', async () => {
     const entryHarness = createSwHarness({
       fetchImpl: async (input) => {
         const reqUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -584,7 +602,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
       },
     });
 
-    for (let i = 1; i <= 240; i += 1) {
+    for (let i = 1; i <= 500; i += 1) {
       await entryHarness.dispatchFetch(`https://zaty.example/media/science/u1/a${i}.mp3`);
     }
 
@@ -593,22 +611,22 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     const hitA1 = await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a1.mp3');
     expect(hitA1.response?.status).toBe(200);
 
-    // Fetch a241 online -> evicts a2 (not a1)
+    // Fetch a501 online -> evicts a2 (not a1)
     entryHarness.navigatorObj.onLine = true;
-    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a241.mp3');
+    await entryHarness.dispatchFetch('https://zaty.example/media/science/u1/a501.mp3');
 
     const store = entryHarness.storeMap.get(MEDIA_CACHE)!;
-    expect(store.entries.size).toBe(240);
+    expect(store.entries.size).toBe(500);
     expect(store.entries.has('/media/science/u1/a1.mp3')).toBe(true);
     expect(store.entries.has('/media/science/u1/a2.mp3')).toBe(false);
-    expect(store.entries.has('/media/science/u1/a241.mp3')).toBe(true);
+    expect(store.entries.has('/media/science/u1/a501.mp3')).toBe(true);
 
-    const hundredSeventyMb = String(170 * 1024 * 1024);
+    const threeFiftyMb = String(350 * 1024 * 1024);
     const byteHarness = createSwHarness({
       fetchImpl: async () =>
         new Response('stub', {
           status: 200,
-          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': hundredSeventyMb },
+          headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': threeFiftyMb },
         }),
     });
 
@@ -716,12 +734,12 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     });
 
     // Verify evictedCount is reported when byte cap is exceeded
-    const twoHundredMb = String(200 * 1024 * 1024);
+    const fourHundredMb = String(400 * 1024 * 1024);
     const evictHarness = createSwHarness({
       fetchImpl: async () =>
         new Response('big', {
           status: 200,
-          headers: { 'Content-Type': 'video/mp4', 'Content-Length': twoHundredMb },
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': fourHundredMb },
         }),
     });
     await evictHarness.dispatchMessage({
@@ -755,7 +773,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
         activeFetches -= 1;
         return new Response('big', {
           status: 200,
-          headers: { 'Content-Type': 'video/mp4', 'Content-Length': twoHundredMb },
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': fourHundredMb },
         });
       },
     });
@@ -907,8 +925,8 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
             headers: { 'Content-Type': 'text/html' },
           }),
         },
-        'zaty-pages-v24': {
-          '/lesson/future-rollback': new Response('future-v24', {
+        'zaty-pages-v25': {
+          '/lesson/future-rollback': new Response('future-v25', {
             status: 200,
             headers: { 'Content-Type': 'text/html' },
           }),
@@ -933,7 +951,7 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     expect(harness.storeMap.has('zaty-pages-v13')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v14')).toBe(false);
     expect(harness.storeMap.has('zaty-pages-v15')).toBe(false);
-    expect(harness.storeMap.has('zaty-pages-v24')).toBe(false);
+    expect(harness.storeMap.has('zaty-pages-v25')).toBe(false);
     expect(harness.storeMap.has(PAGES_CACHE)).toBe(true);
 
     // Offline RSC fetch hits migrated v10 response (taking precedence over v9) instead of 503
@@ -1260,9 +1278,9 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
     }
   });
 
-  it('caps migrated pages cache entries at 160 while keeping the newest entries', async () => {
+  it('caps migrated pages cache entries at 260 while keeping the newest entries', async () => {
     const oldEntries: Record<string, Response> = {};
-    for (let i = 1; i <= 180; i += 1) {
+    for (let i = 1; i <= 280; i += 1) {
       oldEntries[`/lesson/cap/item-${i}`] = new Response(`html-${i}`, {
         status: 200,
         headers: { 'Content-Type': 'text/html' },
@@ -1278,8 +1296,8 @@ describe('public/sw.js Phase 1 PWA Shell, Cache-on-demand Media & Range 206', ()
 
     const pagesStore = harness.storeMap.get(PAGES_CACHE)!;
     expect(harness.storeMap.has('zaty-pages-v10')).toBe(false);
-    expect(pagesStore.entries.size).toBe(160);
-    expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-180')).toBe(true);
+    expect(pagesStore.entries.size).toBe(260);
+    expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-280')).toBe(true);
     expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-21')).toBe(true);
     expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-20')).toBe(false);
     expect(pagesStore.entries.has('https://zaty.example/lesson/cap/item-1')).toBe(false);

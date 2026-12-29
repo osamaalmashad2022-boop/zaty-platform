@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { FormulaText, InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTextDir, resolveTileDir } from '@/lib/bidi';
 import { evaluateShortAnswerLocally } from '@/lib/grading/localFallback';
 import type { GradeResponse } from '@/lib/grading/types';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
@@ -66,6 +67,11 @@ export function SortingBucketsTileView({
   const allCorrect =
     allAssigned &&
     shuffledItems.every((it) => assignments[it.id] === it.bucketId);
+  const contentDir = resolveTileDir(
+    data.dir,
+    [data.prompt, ...data.items.map((it) => it.text)].join(' '),
+  );
+  const contentAlign = getTextAlignClass(contentDir);
 
   const assignToBucket = (itemId: string, bucketId: string) => {
     setChecked(false);
@@ -93,12 +99,18 @@ export function SortingBucketsTileView({
   };
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir="rtl"
+      className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4"
+    >
       <div className="space-y-1">
         <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
           نشاط تصنيف تفاعلي
         </span>
-        <h3 className="text-lg font-bold text-[#163A3A] pt-1">
+        <h3
+          dir={contentDir}
+          className={`text-lg font-bold text-[#163A3A] pt-1 ${contentAlign}`}
+        >
           <InlineFormulaText text={data.prompt} />
         </h3>
         <p className="text-xs sm:text-sm text-[#3B5A58]">
@@ -114,12 +126,13 @@ export function SortingBucketsTileView({
             <button
               key={bucket.id}
               type="button"
+              dir={contentDir}
               onClick={() => {
                 if (selectedItemId) {
                   assignToBucket(selectedItemId, bucket.id);
                 }
               }}
-              className={`text-right rounded-lg border p-3.5 transition-colors ${
+              className={`rounded-lg border p-3.5 transition-colors ${contentAlign} ${
                 selectedItemId
                   ? 'border-[#009179] bg-[#E5F1EE]/50 hover:bg-[#E5F1EE]'
                   : 'border-[#E2ECE9] bg-[#F6FAF9]'
@@ -166,10 +179,11 @@ export function SortingBucketsTileView({
             >
               <button
                 type="button"
+                dir={contentDir}
                 onClick={() =>
                   setSelectedItemId((prev) => (prev === item.id ? null : item.id))
                 }
-                className="text-right font-semibold text-[#163A3A] text-sm sm:text-base"
+                className={`font-semibold text-[#163A3A] text-sm sm:text-base ${contentAlign}`}
               >
                 <InlineFormulaText text={item.text} />
               </button>
@@ -181,6 +195,7 @@ export function SortingBucketsTileView({
                     <button
                       key={`${item.id}-${bucket.id}`}
                       type="button"
+                      dir={contentDir}
                       onClick={() => assignToBucket(item.id, bucket.id)}
                       aria-pressed={chosen}
                       className={`min-h-[40px] px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
@@ -280,6 +295,11 @@ export function MatchingPairsTileView({
   const allPaired = data.pairs.every((p) => Boolean(matches[p.id]));
   const allCorrect =
     allPaired && data.pairs.every((p) => matches[p.id] === p.id);
+  const contentDir = resolveTileDir(
+    data.dir,
+    [data.prompt, ...data.pairs.map((p) => `${p.left} ${p.right}`)].join(' '),
+  );
+  const contentAlign = getTextAlignClass(contentDir);
 
   const handleRightClick = (rightId: string) => {
     setChecked(false);
@@ -326,12 +346,18 @@ export function MatchingPairsTileView({
   };
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir="rtl"
+      className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4"
+    >
       <div className="space-y-1">
         <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
           نشاط مطابقة تفاعلي
         </span>
-        <h3 className="text-lg font-bold text-[#163A3A] pt-1">
+        <h3
+          dir={contentDir}
+          className={`text-lg font-bold text-[#163A3A] pt-1 ${contentAlign}`}
+        >
           <InlineFormulaText text={data.prompt} />
         </h3>
         <p className="text-xs sm:text-sm text-[#3B5A58]">
@@ -355,8 +381,9 @@ export function MatchingPairsTileView({
               <button
                 key={pair.id}
                 type="button"
+                dir={contentDir}
                 onClick={() => setActiveLeftId(pair.id)}
-                className={`w-full min-h-[52px] text-right rounded-lg border p-3.5 transition-colors space-y-1.5 ${
+                className={`w-full min-h-[52px] rounded-lg border p-3.5 transition-colors space-y-1.5 ${contentAlign} ${
                   isCorrect
                     ? 'bg-[#E5F1EE]/70 border-[#009179]'
                     : isWrong
@@ -368,13 +395,16 @@ export function MatchingPairsTileView({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-sm sm:text-base text-[#163A3A]">
-                    <span className="text-xs text-[#006E5A] ml-1.5">{idx + 1}.</span>
+                    <span className={`text-xs text-[#006E5A] ${contentDir === 'ltr' ? 'mr-1.5' : 'ml-1.5'}`}>
+                      {idx + 1}.
+                    </span>
                     <InlineFormulaText text={pair.left} />
                   </span>
                 </div>
                 {matchedRightText && (
                   <p className="text-xs text-[#006E5A] font-semibold bg-white rounded px-2 py-1 border border-[#E2ECE9]">
-                    ← <InlineFormulaText text={matchedRightText} />
+                    {contentDir === 'ltr' ? '→ ' : '← '}
+                    <InlineFormulaText text={matchedRightText} />
                   </p>
                 )}
               </button>
@@ -396,8 +426,9 @@ export function MatchingPairsTileView({
               <button
                 key={choice.id}
                 type="button"
+                dir={contentDir}
                 onClick={() => handleRightClick(choice.id)}
-                className={`w-full min-h-[52px] text-right rounded-lg border p-3.5 flex items-center justify-between gap-3 transition-colors ${
+                className={`w-full min-h-[52px] rounded-lg border p-3.5 flex items-center justify-between gap-3 transition-colors ${contentAlign} ${
                   ownerIdx
                     ? 'bg-[#E5F1EE] border-[#009179] text-[#163A3A]'
                     : 'bg-white border-[#E2ECE9] text-[#3B5A58] hover:bg-[#F6FAF9]'
@@ -506,6 +537,11 @@ export function McqQuestionTileView({
   const isAllCorrect =
     selectedIds.length === correctOptionIds.length &&
     selectedIds.every((id) => correctOptionIds.includes(id));
+  const contentDir = resolveTileDir(
+    data.dir,
+    [data.question, ...data.options.map((o) => o.text)].join(' '),
+  );
+  const contentAlign = getTextAlignClass(contentDir);
 
   const handleSubmit = () => {
     if (selectedIds.length === 0) return;
@@ -527,7 +563,10 @@ export function McqQuestionTileView({
   };
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir="rtl"
+      className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4"
+    >
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
@@ -541,7 +580,10 @@ export function McqQuestionTileView({
           const parts = data.question.split(/```(?:[a-zA-Z0-9_+-]+)?\n([\s\S]*?)```/g);
           if (parts.length === 1) {
             return (
-              <h3 className="text-lg font-bold text-[#163A3A] pt-1 leading-snug">
+              <h3
+                dir={contentDir}
+                className={`text-lg font-bold text-[#163A3A] pt-1 leading-snug ${contentAlign}`}
+              >
                 <InlineFormulaText text={data.question} />
               </h3>
             );
@@ -566,14 +608,16 @@ export function McqQuestionTileView({
                 return idx === 0 ? (
                   <h3
                     key={`q-txt-${idx}`}
-                    className="text-lg font-bold text-[#163A3A] leading-snug"
+                    dir={contentDir}
+                    className={`text-lg font-bold text-[#163A3A] leading-snug ${contentAlign}`}
                   >
                     <InlineFormulaText text={trimmed} />
                   </h3>
                 ) : (
                   <p
                     key={`q-txt-${idx}`}
-                    className="text-base font-semibold text-[#163A3A] leading-snug"
+                    dir={contentDir}
+                    className={`text-base font-semibold text-[#163A3A] leading-snug ${contentAlign}`}
                   >
                     <InlineFormulaText text={trimmed} />
                   </p>
@@ -596,8 +640,9 @@ export function McqQuestionTileView({
                 type="button"
                 role={isMultiple ? 'checkbox' : 'radio'}
                 aria-checked={isSelected}
+                dir={contentDir}
                 onClick={() => toggleOption(opt.id)}
-                className={`w-full min-h-[48px] text-right rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
+                className={`w-full min-h-[48px] rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-colors ${contentAlign} ${
                   showCorrect
                     ? 'bg-[#E5F1EE] border-[#009179] text-[#163A3A]'
                     : showWrong
@@ -620,7 +665,8 @@ export function McqQuestionTileView({
 
               {submitted && isSelected && opt.feedback && (
                 <p
-                  className={`text-sm px-3 py-2 rounded-md ${
+                  dir="rtl"
+                  className={`text-sm px-3 py-2 rounded-md text-right ${
                     opt.isCorrect
                       ? 'bg-[#E5F1EE]/60 text-[#163A3A]'
                       : 'bg-[#FBEAEC]/70 text-[#B91C3C]'
@@ -634,7 +680,7 @@ export function McqQuestionTileView({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 pt-1">
+      <div dir="rtl" className="flex flex-wrap items-center gap-3 pt-1">
         <button
           type="button"
           disabled={selectedIds.length === 0}
@@ -659,7 +705,8 @@ export function McqQuestionTileView({
       {submitted && data.explanation && (
         <div
           role="status"
-          className="rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] p-4 text-sm sm:text-[15px] text-[#3B5A58]"
+          dir="rtl"
+          className="rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] p-4 text-sm sm:text-[15px] text-[#3B5A58] text-right"
         >
           <span className="font-bold text-[#163A3A]">التفسير العلمي: </span>
           <InlineFormulaText text={data.explanation} />
@@ -687,6 +734,9 @@ export function ShortAnswerTileView({
   onAttempt?: TileAttemptHandler;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const dirtyRef = useRef(false);
+  const editVersionRef = useRef(0);
+  const mountedRef = useRef(true);
   const [answer, setAnswer] = useState('');
   const [showHint, setShowHint] = useState(false);
   const [savedReflection, setSavedReflection] = useState(false);
@@ -698,10 +748,25 @@ export function ShortAnswerTileView({
   const [modelRevealed, setModelRevealed] = useState(false);
 
   useEffect(() => {
-    if (!data.ungraded || !data.reflectionKey) return;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    dirtyRef.current = false;
+    editVersionRef.current += 1;
+    const loadVersion = editVersionRef.current;
+    if (!data.reflectionKey) return;
     let active = true;
     void getReflectionResponse(data.reflectionKey).then((stored) => {
-      if (active && stored) {
+      if (
+        active &&
+        stored &&
+        !dirtyRef.current &&
+        editVersionRef.current === loadVersion
+      ) {
         setAnswer(stored);
         setSavedReflection(true);
       }
@@ -709,34 +774,61 @@ export function ShortAnswerTileView({
     return () => {
       active = false;
     };
-  }, [data.ungraded, data.reflectionKey]);
+  }, [data.reflectionKey]);
 
   const insertChipAtCursor = (chip: string) => {
+    dirtyRef.current = true;
+    editVersionRef.current += 1;
     const el = textareaRef.current;
     if (!el) {
       setAnswer((prev) => `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}${chip}`);
+      setSavedReflection(false);
       return;
     }
     const start = el.selectionStart ?? answer.length;
     const end = el.selectionEnd ?? answer.length;
-    const nextVal = answer.slice(0, start) + chip + answer.slice(end);
+    const before = answer.slice(0, start);
+    const after = answer.slice(end);
+    const needsLeadingSpace =
+      before.length > 0 && !/\s$/.test(before) && !/^\s/.test(chip);
+    const needsTrailingSpace =
+      after.length > 0 && !/^\s/.test(after) && !/\s$/.test(chip);
+    const inserted = `${needsLeadingSpace ? ' ' : ''}${chip}${needsTrailingSpace ? ' ' : ''}`;
+    const nextVal = before + inserted + after;
     setAnswer(nextVal);
     setSavedReflection(false);
 
     if (typeof window !== 'undefined') {
       window.requestAnimationFrame(() => {
         el.focus();
-        const cursorPos = start + chip.length;
+        const cursorPos = start + inserted.length;
         el.setSelectionRange(cursorPos, cursorPos);
       });
     }
   };
 
-  const handleSaveReflection = async () => {
-    const trimmed = answer.trim();
-    if (!trimmed || !data.reflectionKey) return;
-    await saveReflectionResponse(data.reflectionKey, trimmed);
-    setSavedReflection(true);
+  const persistDraft = async (text: string) => {
+    const trimmed = text.trim();
+    if (!data.reflectionKey) return;
+    if (!trimmed && (data.ungraded || !dirtyRef.current)) return;
+    const keyAtStart = data.reflectionKey;
+    const versionAtStart = editVersionRef.current;
+    try {
+      const persisted = await saveReflectionResponse(keyAtStart, trimmed);
+      if (
+        mountedRef.current &&
+        editVersionRef.current === versionAtStart &&
+        data.reflectionKey === keyAtStart
+      ) {
+        setSavedReflection(Boolean(trimmed) && persisted);
+      }
+    } catch {
+      // Storage errors (e.g., restricted/full IndexedDB) or invalid keys must not abort grading.
+    }
+  };
+
+  const handleSaveReflection = () => {
+    void persistDraft(answer);
   };
 
   const runLocalFallback = (trimmed: string, notice?: string) => {
@@ -748,6 +840,9 @@ export function ShortAnswerTileView({
       localFormulaTokens: data.localFormulaTokens,
       localRequiredFormulaTokens: data.localRequiredFormulaTokens,
       modelAnswer: data.modelAnswer,
+      localExactMode: data.localExactMode,
+      minWordCount: data.minWordCount,
+      preserveOrder: data.preserveOrder,
     });
     setGradeResult(localResult);
     setFallbackNotice(notice ?? null);
@@ -762,15 +857,18 @@ export function ShortAnswerTileView({
     setAttempts(nextAttempt);
     setFallbackNotice(null);
 
+    const isStrictLocal =
+      data.localExactMode === 'arabicSpelling' ||
+      data.localExactMode === 'arabicHarakat';
     const isOffline =
       typeof window !== 'undefined' &&
       window.navigator &&
       window.navigator.onLine === false;
 
-    if (isOffline || !data.questionId) {
+    if (isStrictLocal || isOffline || !data.questionId) {
       const localRes = runLocalFallback(
         trimmed,
-        isOffline
+        !isStrictLocal && isOffline
           ? 'تقييم محلي فوري بدون إنترنت — يمكنك عرض الإجابة النموذجية ومقارنتها فورًا.'
           : undefined,
       );
@@ -781,9 +879,11 @@ export function ShortAnswerTileView({
         nextAttempt,
         localRes.status === 'incorrect' ? 'short_answer_mismatch' : undefined,
       );
+      void persistDraft(trimmed);
       return;
     }
 
+    void persistDraft(trimmed);
     setIsGrading(true);
     try {
       const response = await fetch('/api/grade', {
@@ -847,29 +947,46 @@ export function ShortAnswerTileView({
       gradeResult?.status === 'correct' ||
       gradeResult?.status === 'partial' ||
       attempts >= 2);
+  const contentDir = resolveTileDir(
+    data.dir,
+    data.prompt || data.placeholder || data.modelAnswer,
+  );
+  const contentAlign = getTextAlignClass(contentDir);
+  const formulaTextDir = data.dir === 'auto' ? 'auto' : contentDir;
+  const feedbackDir = gradeResult
+    ? resolveTextDir('auto', gradeResult.feedback)
+    : 'rtl';
+  const hintDir = data.hint ? resolveTileDir(data.dir, data.hint) : 'rtl';
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir="rtl"
+      className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4"
+    >
       <div className="space-y-1.5">
         <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[#E5F1EE] text-[#006E5A]">
           {data.ungraded ? 'وقفة تأمل شخصية (بدون درجات)' : 'إجابة علمية / معادلة'}
         </span>
-        <h3 className="text-lg font-bold text-[#163A3A] pt-1 leading-snug">
+        <h3
+          dir={contentDir}
+          className={`text-lg font-bold text-[#163A3A] pt-1 leading-snug ${contentAlign}`}
+        >
           <InlineFormulaText text={data.prompt} />
         </h3>
       </div>
 
-      {/* Quick Chemical Chips */}
+      {/* Quick Chips */}
       {data.quickChips && data.quickChips.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-[#3B5A58]">
             أزرار إدراج سريعة للمعادلات والمصطلحات:
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div dir={contentDir} className="flex flex-wrap gap-1.5">
             {data.quickChips.map((chip) => (
               <button
                 key={chip}
                 type="button"
+                dir={contentDir}
                 onClick={() => insertChipAtCursor(chip)}
                 className="min-h-[36px] px-2.5 py-1 rounded-md border border-[#E2ECE9] bg-[#F6FAF9] text-sm font-semibold text-[#163A3A] hover:bg-[#E5F1EE] hover:border-[#009179] transition-colors"
               >
@@ -885,17 +1002,26 @@ export function ShortAnswerTileView({
         name={`shortAnswer-${tileId}`}
         ref={textareaRef}
         rows={3}
+        dir={contentDir}
         value={answer}
         onChange={(e) => {
+          dirtyRef.current = true;
+          editVersionRef.current += 1;
           setAnswer(e.target.value);
           setSavedReflection(false);
         }}
-        placeholder={data.placeholder ?? 'اكتب إجابتك هنا...'}
+        onBlur={() => {
+          void persistDraft(answer);
+        }}
+        placeholder={
+          data.placeholder ??
+          (contentDir === 'ltr' ? 'Write your answer here...' : 'اكتب إجابتك هنا...')
+        }
         aria-label={data.prompt}
-        className="w-full rounded-[12px] border border-[#E2ECE9] bg-white px-4 py-3 text-[16px] text-[#163A3A] placeholder:text-[#3B5A58]/60 focus:border-[#006E5A]"
+        className={`w-full rounded-[12px] border border-[#E2ECE9] bg-white px-4 py-3 text-[16px] text-[#163A3A] placeholder:text-[#3B5A58]/60 focus:border-[#006E5A] ${contentAlign}`}
       />
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div dir="rtl" className="flex flex-wrap items-center gap-3">
         {data.ungraded ? (
           <button
             type="button"
@@ -907,24 +1033,38 @@ export function ShortAnswerTileView({
             <span>حفظ موقفي محليًا</span>
           </button>
         ) : (
-          <button
-            type="button"
-            disabled={!answer.trim() || isGrading}
-            onClick={handleGradeSubmit}
-            className="orchid-btn-primary text-sm"
-          >
-            {isGrading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                <span>جارٍ تقييم الإجابة...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" aria-hidden="true" />
-                <span>تحقق من الإجابة</span>
-              </>
+          <>
+            <button
+              type="button"
+              disabled={!answer.trim() || isGrading}
+              onClick={handleGradeSubmit}
+              className="orchid-btn-primary text-sm"
+            >
+              {isGrading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>جارٍ تقييم الإجابة...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  <span>تحقق من الإجابة</span>
+                </>
+              )}
+            </button>
+
+            {data.reflectionKey && (
+              <button
+                type="button"
+                disabled={!answer.trim()}
+                onClick={handleSaveReflection}
+                className="orchid-btn-secondary text-sm"
+              >
+                <Save className="w-4 h-4 text-[#006E5A]" aria-hidden="true" />
+                <span>حفظ المسودة</span>
+              </button>
             )}
-          </button>
+          </>
         )}
 
         {data.hint && (
@@ -953,7 +1093,10 @@ export function ShortAnswerTileView({
       {showHint && data.hint && (
         <div className="rounded-lg border border-[#E2ECE9] bg-[#F6FAF9] p-3.5 text-sm text-[#3B5A58]">
           <span className="font-bold text-[#163A3A]">تلميح: </span>
-          <InlineFormulaText text={data.hint} />
+          <InlineFormulaText
+            text={data.hint}
+            dir={hintDir === 'ltr' ? 'ltr' : undefined}
+          />
         </div>
       )}
 
@@ -965,6 +1108,17 @@ export function ShortAnswerTileView({
           <CheckCircle2 className="w-4 h-4 text-[#006E5A] shrink-0" aria-hidden="true" />
           <span>تم حفظ موقفك محليًا بنجاح — سنرجع إليه في نهاية الدرس الثالث للمقارنة.</span>
         </div>
+      )}
+
+      {!data.ungraded && data.reflectionKey && savedReflection && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-xs font-semibold text-[#006E5A] flex items-center gap-1.5"
+        >
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>تم حفظ المسودة محليًا.</span>
+        </p>
       )}
 
       {fallbackNotice && (
@@ -980,6 +1134,7 @@ export function ShortAnswerTileView({
       {gradeResult && (
         <div
           role="status"
+          dir="rtl"
           className={`rounded-lg border p-4 space-y-2.5 text-sm ${
             gradeResult.status === 'correct'
               ? 'bg-[#E5F1EE] border-[#009179] text-[#163A3A]'
@@ -1001,18 +1156,43 @@ export function ShortAnswerTileView({
             </span>
           </div>
 
-          <p className="leading-relaxed">
+          <p
+            dir={feedbackDir}
+            className={`leading-relaxed ${getTextAlignClass(feedbackDir)}`}
+          >
             <InlineFormulaText text={gradeResult.feedback} />
           </p>
 
           {gradeResult.matchedConcepts.length > 0 && (
             <p className="text-xs text-[#006E5A] font-semibold">
-              عناصر ذكرتها: {gradeResult.matchedConcepts.join(' · ')}
+              عناصر ذكرتها:{' '}
+              {gradeResult.matchedConcepts.map((concept, idx) => (
+                <React.Fragment key={`${concept}-${idx}`}>
+                  {idx > 0 ? ' · ' : null}
+                  <span
+                    dir={resolveTextDir('auto', concept)}
+                    style={{ unicodeBidi: 'isolate' }}
+                  >
+                    {concept}
+                  </span>
+                </React.Fragment>
+              ))}
             </p>
           )}
           {gradeResult.missingConcepts.length > 0 && (
             <p className="text-xs text-[#B91C3C] font-semibold">
-              عناصر مقترحة للإضافة: {gradeResult.missingConcepts.join(' · ')}
+              عناصر مقترحة للإضافة:{' '}
+              {gradeResult.missingConcepts.map((concept, idx) => (
+                <React.Fragment key={`${concept}-${idx}`}>
+                  {idx > 0 ? ' · ' : null}
+                  <span
+                    dir={resolveTextDir('auto', concept)}
+                    style={{ unicodeBidi: 'isolate' }}
+                  >
+                    {concept}
+                  </span>
+                </React.Fragment>
+              ))}
             </p>
           )}
         </div>
@@ -1021,7 +1201,10 @@ export function ShortAnswerTileView({
       {modelRevealed && (gradeResult?.modelAnswer || data.modelAnswer) && (
         <div className="rounded-lg border border-[#009179]/40 bg-[#F6FAF9] p-4 text-sm sm:text-[15px] text-[#163A3A]">
           <p className="font-bold text-[#006E5A] mb-1">الإجابة النموذجية:</p>
-          <FormulaText text={data.modelAnswer ?? gradeResult?.modelAnswer ?? ''} />
+          <FormulaText
+            text={data.modelAnswer ?? gradeResult?.modelAnswer ?? ''}
+            dir={formulaTextDir}
+          />
         </div>
       )}
     </section>
@@ -1060,9 +1243,15 @@ export function ReflectionRecallTileView({
   const handleSave = async () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
-    await saveReflectionResponse(data.reflectionKey, trimmed);
-    setSavedText(trimmed);
-    setJustSaved(true);
+    try {
+      const persisted = await saveReflectionResponse(data.reflectionKey, trimmed);
+      if (persisted) {
+        setSavedText(trimmed);
+        setJustSaved(true);
+      }
+    } catch {
+      // Storage errors must not leave the button claiming persistence.
+    }
   };
 
   return (

@@ -33,6 +33,28 @@ export const ACTIVE_PHASE1_COURSE_ID = 'prep3-term1-science';
 export const TERM2_COURSE_ID = 'prep3-term2-ict';
 export const SCIENCE_PHASE1_COURSE_ID = 'prep3-term1-science';
 export const ICT_TERM1_COURSE_ID = 'prep3-term1-ict';
+export const MATH_TERM1_COURSE_ID = 'prep3-term1-math';
+export const SOCIAL_TERM1_COURSE_ID = 'prep3-term1-social';
+export const ARABIC_TERM1_COURSE_ID = 'prep3-term1-arabic';
+export const ENGLISH_TERM1_COURSE_ID = 'prep3-term1-english';
+
+const COURSE_ID_PREFIX_TABLE: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^sci-(?:p3t1|fc)-/i, SCIENCE_PHASE1_COURSE_ID],
+  [/^ict-(?:p3t1|fc)-/i, ICT_TERM1_COURSE_ID],
+  [/^math-(?:p3t1|fc)-/i, MATH_TERM1_COURSE_ID],
+  [/^soc-(?:p3t1|fc)-/i, SOCIAL_TERM1_COURSE_ID],
+  [/^ar-(?:p3t1|fc)-/i, ARABIC_TERM1_COURSE_ID],
+  [/^en-(?:p3t1|fc)-/i, ENGLISH_TERM1_COURSE_ID],
+];
+
+function matchCourseIdPrefix(value?: string | null): string | null {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed) return null;
+  for (const [pattern, courseId] of COURSE_ID_PREFIX_TABLE) {
+    if (pattern.test(trimmed)) return courseId;
+  }
+  return null;
+}
 
 const BACKUP_PREFIX = 'SL1:';
 const REFLECTION_PREF_PREFIX = 'reflection:';
@@ -112,8 +134,8 @@ export const normalizeCourseId = canonicalCourseId;
 
 export function resolveCourseIdForStation(stationId?: string | null): string {
   const trimmed = typeof stationId === 'string' ? stationId.trim() : '';
-  if (/^sci-p3t1-/i.test(trimmed)) return SCIENCE_PHASE1_COURSE_ID;
-  if (/^ict-p3t1-/i.test(trimmed)) return ICT_TERM1_COURSE_ID;
+  const matched = matchCourseIdPrefix(trimmed);
+  if (matched) return matched;
   const match = /^station-(\d+)$/i.exec(trimmed);
   if (match) {
     const num = Number.parseInt(match[1], 10);
@@ -125,8 +147,8 @@ export function resolveCourseIdForStation(stationId?: string | null): string {
 
 export function resolveCourseIdForLesson(lessonId?: string | null): string {
   const trimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
-  if (/^sci-p3t1-/i.test(trimmed)) return SCIENCE_PHASE1_COURSE_ID;
-  if (/^ict-p3t1-/i.test(trimmed)) return ICT_TERM1_COURSE_ID;
+  const matched = matchCourseIdPrefix(trimmed);
+  if (matched) return matched;
   const lessonMatch = /^(\d+)\./.exec(trimmed);
   if (lessonMatch) {
     const stationNum = Number.parseInt(lessonMatch[1], 10);
@@ -142,14 +164,18 @@ export function resolveCourseIdForLesson(lessonId?: string | null): string {
 export function inferCourseIdFromIds(
   stationId?: string | null,
   lessonId?: string | null,
+  cardId?: string | null,
 ): string | null {
   const lsTrimmed = typeof lessonId === 'string' ? lessonId.trim() : '';
-  if (/^sci-p3t1-/i.test(lsTrimmed)) return SCIENCE_PHASE1_COURSE_ID;
-  if (/^ict-p3t1-/i.test(lsTrimmed)) return ICT_TERM1_COURSE_ID;
+  const lsMatched = matchCourseIdPrefix(lsTrimmed);
+  if (lsMatched) return lsMatched;
 
   const stTrimmed = typeof stationId === 'string' ? stationId.trim() : '';
-  if (/^sci-p3t1-/i.test(stTrimmed)) return SCIENCE_PHASE1_COURSE_ID;
-  if (/^ict-p3t1-/i.test(stTrimmed)) return ICT_TERM1_COURSE_ID;
+  const stMatched = matchCourseIdPrefix(stTrimmed);
+  if (stMatched) return stMatched;
+
+  const cardMatched = matchCourseIdPrefix(cardId);
+  if (cardMatched) return cardMatched;
 
   const stMatch = /^station-(\d+)$/i.exec(stTrimmed);
   if (stMatch) {
@@ -400,8 +426,12 @@ const KNOWN_BACKUP_COURSE_IDS = new Set([
   'prep3-term2-ict',
   'term-1',
   'term-2',
-  'prep3-term1-science',
-  'prep3-term1-ict',
+  SCIENCE_PHASE1_COURSE_ID,
+  ICT_TERM1_COURSE_ID,
+  MATH_TERM1_COURSE_ID,
+  SOCIAL_TERM1_COURSE_ID,
+  ARABIC_TERM1_COURSE_ID,
+  ENGLISH_TERM1_COURSE_ID,
 ]);
 
 const MAX_BACKUP_CODE_LENGTH = 2_000_000;
@@ -469,16 +499,17 @@ export function resolveBackupCourseId(
   rawCourseId: unknown,
   stationId?: string,
   lessonId?: string,
+  cardId?: string,
 ): string | null {
   if (rawCourseId === undefined || rawCourseId === null) {
-    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
+    return inferCourseIdFromIds(stationId, lessonId, cardId) ?? DEFAULT_COURSE_ID;
   }
   if (typeof rawCourseId !== 'string') {
     return null;
   }
   const trimmed = rawCourseId.trim();
   if (!trimmed) {
-    return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
+    return inferCourseIdFromIds(stationId, lessonId, cardId) ?? DEFAULT_COURSE_ID;
   }
   if (FORBIDDEN_PROTOTYPE_KEYS.has(trimmed) || !KNOWN_BACKUP_COURSE_IDS.has(trimmed)) {
     return null;
@@ -1480,12 +1511,14 @@ export async function saveReflectionResponse(
   key: string,
   text: string,
   dbOverride?: IctDatabase,
-): Promise<void> {
+): Promise<boolean> {
   if (!isSafeBlockId(key)) {
     throw new Error('معرّف التأمل غير صالح.');
   }
   const normalizedText = String(text ?? '').trim().slice(0, MAX_REFLECTION_LENGTH);
   const now = Date.now();
+  let localStoragePersisted = false;
+  let indexedDbPersisted = false;
 
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -1494,13 +1527,14 @@ export async function saveReflectionResponse(
       } else {
         window.localStorage.removeItem(`${REFLECTION_LS_PREFIX}${key}`);
       }
+      localStoragePersisted = true;
     } catch {
       // Ignore storage quota or private mode failures
     }
   }
 
   if (!dbOverride && !isIndexedDbAvailable()) {
-    return;
+    return localStoragePersisted;
   }
 
   const db = resolveDb(dbOverride);
@@ -1515,7 +1549,10 @@ export async function saveReflectionResponse(
     } else {
       await db.preferences.delete(prefKey);
     }
+    indexedDbPersisted = true;
   }
+
+  return localStoragePersisted || indexedDbPersisted;
 }
 
 export async function getReflectionResponse(

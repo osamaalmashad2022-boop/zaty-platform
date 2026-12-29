@@ -6,8 +6,12 @@ import type { LessonPack } from '@/types/curriculum';
 import { IctDatabase } from '../db';
 import {
   ACTIVE_PHASE1_COURSE_ID,
-  SCIENCE_PHASE1_COURSE_ID,
+  ARABIC_TERM1_COURSE_ID,
+  ENGLISH_TERM1_COURSE_ID,
   ICT_TERM1_COURSE_ID,
+  MATH_TERM1_COURSE_ID,
+  SCIENCE_PHASE1_COURSE_ID,
+  SOCIAL_TERM1_COURSE_ID,
   TERM2_COURSE_ID,
   NON_TRACKABLE_DISPLAY_BLOCK_TYPES,
   TRACKABLE_BLOCK_TYPES,
@@ -618,10 +622,27 @@ describe('storage/progress Phase 1 CoursePack progress, reflection, SL1: backup 
 
     expect(resolveCourseIdForLesson('sci-p3t1-u1-l1')).toBe(SCIENCE_PHASE1_COURSE_ID);
     expect(resolveCourseIdForLesson('ict-p3t1-u1-l1')).toBe(ICT_TERM1_COURSE_ID);
+    expect(resolveCourseIdForLesson('math-p3t1-u1-l1')).toBe(MATH_TERM1_COURSE_ID);
+    expect(resolveCourseIdForLesson('soc-p3t1-u1-l1')).toBe(SOCIAL_TERM1_COURSE_ID);
+    expect(resolveCourseIdForLesson('ar-p3t1-u1-l1')).toBe(ARABIC_TERM1_COURSE_ID);
+    expect(resolveCourseIdForLesson('en-p3t1-start-l1')).toBe(ENGLISH_TERM1_COURSE_ID);
+    expect(resolveCourseIdForLesson('en-p3t1-u1-l1')).toBe(ENGLISH_TERM1_COURSE_ID);
     expect(resolveCourseIdForLesson('1.1')).toBe('prep3-term1');
     expect(resolveCourseIdForLesson('10.1')).toBe(TERM2_COURSE_ID);
     expect(resolveCourseIdForStation('sci-p3t1-u1')).toBe(SCIENCE_PHASE1_COURSE_ID);
+    expect(resolveCourseIdForStation('math-p3t1-u2')).toBe(MATH_TERM1_COURSE_ID);
+    expect(resolveCourseIdForStation('soc-p3t1-u3')).toBe(SOCIAL_TERM1_COURSE_ID);
+    expect(resolveCourseIdForStation('ar-p3t1-u1')).toBe(ARABIC_TERM1_COURSE_ID);
+    expect(resolveCourseIdForStation('en-p3t1-u4')).toBe(ENGLISH_TERM1_COURSE_ID);
     expect(inferCourseIdFromIds(undefined, 'sci-p3t1-u1-l2')).toBe(SCIENCE_PHASE1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, 'math-p3t1-u2-l1')).toBe(MATH_TERM1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, 'soc-p3t1-u1-l3')).toBe(SOCIAL_TERM1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, 'ar-p3t1-u3-l4')).toBe(ARABIC_TERM1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, 'en-p3t1-rev1-l1')).toBe(ENGLISH_TERM1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, undefined, 'ar-fc-u1-l2-01')).toBe(ARABIC_TERM1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, undefined, 'en-fc-start-01')).toBe(ENGLISH_TERM1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, undefined, 'math-fc-u1-l1-01')).toBe(MATH_TERM1_COURSE_ID);
+    expect(inferCourseIdFromIds(undefined, undefined, 'soc-fc-u1-l1-01')).toBe(SOCIAL_TERM1_COURSE_ID);
 
     // 2026-11-16T22:30:00Z is 2026-11-17T00:30:00+02:00 in Africa/Cairo
     expect(getCairoDateString(new Date('2026-11-16T22:30:00Z'))).toBe('2026-11-17');
@@ -679,5 +700,63 @@ describe('storage/progress Phase 1 CoursePack progress, reflection, SL1: backup 
       },
     });
     expect(await requestPersistentStorage()).toEqual({ supported: true, persisted: true });
+  });
+
+  it('round-trips SL1: backup export/import across all 6 active Prep 3 Term 1 courses without dropping records', async () => {
+    const courses = [
+      { courseId: SCIENCE_PHASE1_COURSE_ID, lessonId: 'sci-p3t1-u1-l1', stationId: 'sci-p3t1-u1-l1-s2', blockId: 'sci-blk-1' },
+      { courseId: ICT_TERM1_COURSE_ID, lessonId: 'ict-p3t1-u1-l1', stationId: 'ict-p3t1-u1-l1-s2', blockId: 'ict-blk-1' },
+      { courseId: MATH_TERM1_COURSE_ID, lessonId: 'math-p3t1-u1-l1', stationId: 'math-p3t1-u1-l1-s2', blockId: 'math-blk-1' },
+      { courseId: SOCIAL_TERM1_COURSE_ID, lessonId: 'soc-p3t1-u1-l1', stationId: 'soc-p3t1-u1-l1-s2', blockId: 'soc-blk-1' },
+      { courseId: ARABIC_TERM1_COURSE_ID, lessonId: 'ar-p3t1-u1-l1', stationId: 'ar-p3t1-u1-l1-s2', blockId: 'ar-blk-1' },
+      { courseId: ENGLISH_TERM1_COURSE_ID, lessonId: 'en-p3t1-start-l1', stationId: 'en-p3t1-start-l1-s2', blockId: 'en-blk-1' },
+    ];
+
+    const baseTs = Date.UTC(2026, 11, 10, 12, 0, 0);
+    for (let i = 0; i < courses.length; i += 1) {
+      const c = courses[i]!;
+      await recordTileAttempt(
+        c.courseId,
+        c.lessonId,
+        c.stationId,
+        c.blockId,
+        'mcqQuestion',
+        i % 2 === 0,
+        1,
+        i % 2 === 0 ? undefined : 'mcq_wrong',
+        db,
+        baseTs + i * 1000,
+      );
+      await recordSectionViewed(
+        c.courseId,
+        c.lessonId,
+        c.stationId,
+        0,
+        4,
+        db,
+        baseTs + i * 1000 + 500,
+      );
+    }
+
+    const exported = await exportProgressBackup(db);
+    expect(exported.startsWith('SL1:')).toBe(true);
+
+    const targetDb = new IctDatabase(`zaty_all6_import_${Math.random().toString(36).slice(2)}`);
+    try {
+      const res = await importProgressBackup(exported, targetDb);
+      expect(res.importedEvents).toBe(12);
+      expect(res.importedFriction).toBe(6);
+
+      const importedEvents = await targetDb.learningEvents.toArray();
+      const importedFriction = await targetDb.frictionEvents.toArray();
+      expect(new Set(importedEvents.map((e) => e.courseId))).toEqual(
+        new Set(courses.map((c) => c.courseId)),
+      );
+      expect(new Set(importedFriction.map((f) => f.courseId))).toEqual(
+        new Set(courses.map((c) => c.courseId)),
+      );
+    } finally {
+      await targetDb.delete();
+    }
   });
 });

@@ -6,6 +6,7 @@ import {
   COURSE_RUBRICS,
   getAllCoursePacks,
   getAllLessons,
+  getAllUnits,
   getCourseMediaAssets,
   getExamBankForCourse,
   getFlashcardsForCourse,
@@ -13,7 +14,22 @@ import {
 } from '@/content';
 import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 
-const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+const DIACRITICS_TATWEEL_RE = /[\u064B-\u065F\u0670\u0640]/g;
+const BANNED_PROCLITIC_SRC =
+  '(?:[\u0648\u0641]?(?:[\u0628\u0643\u0644]\u0627\u0644|\u0644\u0644|\u0627\u0644|[\u0628\u0643\u0644])?)';
+const BANNED_PRON_SRC =
+  '(?:\u0647\u0645\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645\u0627|\u0643\u0645|\u0643\u0646|\u0646\u0627|\u0647\u0627|\u0647|\u0643|\u064a)';
+const BANNED_TA_PRON_SRC = `\u062a${BANNED_PRON_SRC}`;
+const BANNED_END_SRC = `(?:\u062a\u0627\u0646|\u062a\u064a\u0646|\u0627\u062a|\u0627\u0646|\u064a\u0646|\u0648\u0646|\u0648|\u0629|\u0627)?${BANNED_PRON_SRC}?`;
+const BANNED_TERM_RE = new RegExp(
+  `(?:^|[^\u0621-\u064A])${BANNED_PROCLITIC_SRC}(?:\u0637\u0627\u0644\u0628(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u0637\u0644\u0627\u0628${BANNED_PRON_SRC}?|\u062a\u0644\u0645\u064a\u0630(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u062a\u0644\u0627\u0645\u064a\u0630${BANNED_PRON_SRC}?|\u062a\u0644\u0627\u0645\u0630(?:\u0629|${BANNED_TA_PRON_SRC}))(?:$|[^\u0621-\u064A])`,
+);
+const BANNED_TERM_EXEMPT_PATRONYMIC_RE =
+  /\u0639\u0644\u064a\s+\u0628\u0646\s+(?:\u0623|\u0627)\u0628\u064a\s+\u0637\u0627\u0644\u0628/g;
+
+function normalizeForBannedTermCheck(text: string): string {
+  return text.replace(DIACRITICS_TATWEEL_RE, '').replace(BANNED_TERM_EXEMPT_PATRONYMIC_RE, '');
+}
 
 function parseVttSeconds(ts: string): number {
   const parts = ts.trim().split(':');
@@ -31,7 +47,7 @@ function assertVttFilesClean(
     const raw = fs.readFileSync(path.resolve(process.cwd(), 'public/media', rel), 'utf8');
     if (options.strictBomAndText) {
       expect(raw.charCodeAt(0)).not.toBe(0xfeff);
-      expect(BANNED_TERM_RE.test(raw), `Banned term in ${rel}`).toBe(false);
+      expect(BANNED_TERM_RE.test(normalizeForBannedTermCheck(raw)), `Banned term in ${rel}`).toBe(false);
       expect(raw, `Unrendered TeX delimiter in ${rel}`).not.toContain('$');
     }
     if (options.forbidFrac) {
@@ -129,7 +145,10 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
 
     for (const file of files) {
       const content = fs.readFileSync(file, 'utf8');
-      expect(content, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
+      expect(
+        normalizeForBannedTermCheck(content),
+        `Banned term found in ${file}`,
+      ).not.toMatch(BANNED_TERM_RE);
     }
   });
 
@@ -253,5 +272,82 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
       expectedVttCount: 15,
       strictBomAndText: true,
     });
+  });
+
+  it('T1.8.9: Arabic Units 1–3 (12 lessons, 90 exam items, 98 flashcards, 42 assets, 12 VTTs) pass Known-to-Unknown, poetry ∴, and strictSpelling/strictHarakat/essay checks', () => {
+    const arManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-arabic')!;
+    expect(arManifest).toMatchObject({
+      status: 'available',
+      unitsCount: 3,
+      lessonsCount: 12,
+      quizCount: 90,
+      packId: 'prep3-term1-arabic',
+    });
+    expect(getAllUnits('prep3-term1-arabic')).toHaveLength(3);
+    const lessons = getAllLessons('prep3-term1-arabic');
+    expect(lessons).toHaveLength(12);
+    expect(getExamBankForCourse('prep3-term1-arabic')).toHaveLength(90);
+    expect(getFlashcardsForCourse('prep3-term1-arabic')).toHaveLength(98);
+
+    assertCourseAssetsAndVtt({
+      courseId: 'prep3-term1-arabic',
+      subjectDir: 'arabic',
+      unitDirs: ['u1', 'u2', 'u3'],
+      expectedTotalAssets: 42,
+      expectedVttCount: 12,
+      strictBomAndText: true,
+    });
+
+    // Known-to-Unknown: U1L1 establishes verb/voice foundations and opening reflection before U1L2/U1L3 derivatives & U1L4 recall
+    const u1l1 = getLessonPack('prep3-term1-arabic', 'ar-p3t1-u1-l1')!;
+    const u1l4 = getLessonPack('prep3-term1-arabic', 'ar-p3t1-u1-l4')!;
+    expect(
+      u1l1.sections[0]!.tiles.some(
+        (t) => t.type === 'shortAnswer' && t.data.ungraded && t.data.reflectionKey === 'ar-ref-u1-values-stance',
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(u1l1)).toContain('المبني للمجهول');
+    expect(
+      u1l4.sections.flatMap((s) => s.tiles).some(
+        (t) => t.type === 'reflectionRecall' && t.data.reflectionKey === 'ar-ref-u1-values-stance',
+      ),
+    ).toBe(true);
+
+    // Poetry hemistich separator (∴), strictSpelling, strictHarakat, and essay rubrics
+    let poetryTileCount = 0;
+    let strictSpellingCount = 0;
+    let strictHarakatCount = 0;
+    let essayCount = 0;
+    for (const lesson of lessons) {
+      expect(JSON.stringify(lesson)).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
+      for (const sec of lesson.sections) {
+        for (const tile of sec.tiles) {
+          if (tile.type === 'richText' && tile.data.variant === 'poetry') {
+            expect(tile.data.body).toContain('∴');
+            poetryTileCount += 1;
+          } else if (tile.type === 'shortAnswer' && !tile.data.ungraded && tile.data.questionId) {
+            const rubric = COURSE_RUBRICS[tile.data.questionId];
+            expect(rubric).toBeDefined();
+            if (tile.data.localExactMode === 'arabicSpelling') {
+              expect(rubric!.gradingPolicy).toBe('strictSpelling');
+              strictSpellingCount += 1;
+            } else if (tile.data.localExactMode === 'arabicHarakat') {
+              expect(rubric!.gradingPolicy).toBe('strictHarakat');
+              strictHarakatCount += 1;
+            } else if (tile.data.localExactMode === 'essayStructure') {
+              expect(rubric!.gradingPolicy).toBe('essay');
+              expect([110, 150]).toContain(tile.data.minWordCount);
+              essayCount += 1;
+            }
+          }
+        }
+      }
+    }
+    expect(poetryTileCount).toBeGreaterThanOrEqual(4);
+    expect(strictSpellingCount).toBeGreaterThanOrEqual(6);
+    expect(strictHarakatCount).toBeGreaterThanOrEqual(4);
+    expect(essayCount).toBeGreaterThanOrEqual(6);
+    expect(BANNED_TERM_RE.test(normalizeForBannedTermCheck('طالبو العلم'))).toBe(true);
+    expect(BANNED_TERM_RE.test(normalizeForBannedTermCheck('طالبون في المدرسة'))).toBe(true);
   });
 });

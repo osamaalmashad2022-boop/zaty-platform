@@ -2281,4 +2281,161 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     );
     expect(telHh.status).toBe(200);
   });
+
+  it('persists and round-trips /api/sync, flashcards (including omitted courseId), and anonymous friction across all 6 active courses', async () => {
+    const regRes = await registerRoute(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'multi6-sync@example.com',
+          password: 'password123',
+          guardianConsent: true,
+        }),
+      }),
+    );
+    expect(regRes.status).toBe(201);
+    const sessionCookie = extractCookieValue(
+      regRes.headers.get('set-cookie'),
+      'sl_session',
+    );
+    expect(sessionCookie).toBeTruthy();
+
+    const courses = [
+      { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l1', stationId: 'sci-p3t1-u1-l1-s2', cardId: 'sci-fc-l1-01' },
+      { courseId: 'prep3-term1-ict', lessonId: 'ict-p3t1-u1-l1', stationId: 'ict-p3t1-u1-l1-s2', cardId: 'ict-fc-l1-01' },
+      { courseId: 'prep3-term1-math', lessonId: 'math-p3t1-u1-l1', stationId: 'math-p3t1-u1-l1-s2', cardId: 'math-fc-u1-l1-01' },
+      { courseId: 'prep3-term1-social', lessonId: 'soc-p3t1-u1-l1', stationId: 'soc-p3t1-u1-l1-s2', cardId: 'soc-fc-u1-l1-01' },
+      { courseId: 'prep3-term1-arabic', lessonId: 'ar-p3t1-u1-l2', stationId: 'ar-p3t1-u1-l2-s2', cardId: 'ar-fc-u1-l2-01' },
+      { courseId: 'prep3-term1-english', lessonId: 'en-p3t1-u1-l1', stationId: 'en-p3t1-u1-l1-s2', cardId: 'en-fc-u1-l1-01' },
+    ];
+    const baseTs = Date.UTC(2026, 11, 15, 10, 0, 0);
+
+    const syncRes = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${sessionCookie}`,
+        },
+        body: JSON.stringify({
+          learningEvents: courses.map((c, idx) => ({
+            eventId: `m6-evt-${idx}`,
+            courseId: c.courseId,
+            type: 'lesson_completed',
+            lessonId: c.lessonId,
+            stationId: c.stationId,
+            payloadJson: JSON.stringify({ durationSec: 120 }),
+            cairoDate: '2026-12-15',
+            createdAt: baseTs + idx * 1000,
+          })),
+          frictionEvents: courses.map((c, idx) => ({
+            eventId: `m6-fric-${idx}`,
+            courseId: c.courseId,
+            lessonId: c.lessonId,
+            stationId: c.stationId,
+            blockId: `blk-${idx}`,
+            blockType: 'mcqQuestion',
+            attemptCount: 2,
+            isCorrect: false,
+            errorKind: 'mcq_wrong',
+            cairoDate: '2026-12-15',
+            createdAt: baseTs + idx * 1000 + 100,
+          })),
+          flashcardStates: courses.map((c, idx) => ({
+            cardId: c.cardId,
+            status: 'known',
+            box: 2,
+            reviewCount: 1,
+            updatedAt: baseTs + idx * 1000 + 200,
+          })),
+        }),
+      }),
+    );
+
+    expect(syncRes.status).toBe(200);
+    const syncJson = await syncRes.json();
+    expect(syncJson.ok).toBe(true);
+    expect(syncJson.rejectedLearningIds).toBeUndefined();
+    expect(syncJson.rejectedFrictionIds).toBeUndefined();
+    expect(syncJson.rejectedFlashcardKeys).toBeUndefined();
+    expect(new Set(syncJson.learningEvents.map((e: { courseId: string }) => e.courseId))).toEqual(
+      new Set(courses.map((c) => c.courseId)),
+    );
+    expect(new Set(syncJson.frictionEvents.map((f: { courseId: string }) => f.courseId))).toEqual(
+      new Set(courses.map((c) => c.courseId)),
+    );
+    expect(new Set(syncJson.flashcardStates.map((fc: { courseId: string }) => fc.courseId))).toEqual(
+      new Set(courses.map((c) => c.courseId)),
+    );
+
+    // Anonymous friction batch for all 6 courses (explicit + omitted courseId inferred from lessonId)
+    const telemetryRes = await frictionRoute(
+      new Request('http://localhost/api/telemetry/friction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: courses.map((c, idx) => ({
+            courseId: idx % 2 === 0 ? c.courseId : undefined,
+            lessonId: c.lessonId,
+            blockId: `anon-blk-${idx}`,
+            blockType: 'shortAnswer',
+            isCorrect: false,
+            attempts: 1,
+          })),
+        }),
+      }),
+    );
+    expect(telemetryRes.status).toBe(200);
+    const telBody = await telemetryRes.json();
+    expect(telBody.recorded).toBe(6);
+
+    const rows = await client.execute(
+      `SELECT course_id, lesson_id FROM anonymous_friction_stats ORDER BY course_id ASC`,
+    );
+    expect(new Set(rows.rows.map((r) => String(r.course_id)))).toEqual(
+      new Set(courses.map((c) => c.courseId)),
+    );
+
+    // #17: flashcard_reviewed events & flashcardStates omitting courseId must resolve identically via cardId
+    const omittedCourseSync = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${sessionCookie}`,
+        },
+        body: JSON.stringify({
+          learningEvents: [
+            {
+              eventId: 'omitted-fc-evt-ar',
+              type: 'flashcard_reviewed',
+              lessonId: 'ar-p3t1-u1-l2',
+              stationId: 'ar-p3t1-u1-l2-s2',
+              payloadJson: JSON.stringify({ cardId: 'ar-fc-u1-l2-01', result: 'known' }),
+              cairoDate: '2026-12-15',
+              createdAt: baseTs + 90_000,
+            },
+          ],
+          flashcardStates: [
+            {
+              cardId: 'ar-fc-u1-l2-01',
+              stationId: 'ar-p3t1-u1-l2-s2',
+              status: 'known',
+              box: 2,
+              reviewCount: 2,
+              updatedAt: baseTs + 95_000,
+            },
+          ],
+        }),
+      }),
+    );
+    expect(omittedCourseSync.status).toBe(200);
+    const omittedJson = await omittedCourseSync.json();
+    const matchedCardRows = (
+      omittedJson.flashcardStates as Array<{ cardId: string; courseId: string }>
+    ).filter((r) => r.cardId === 'ar-fc-u1-l2-01');
+    expect(matchedCardRows).toHaveLength(1);
+    expect(matchedCardRows[0]?.courseId).toBe('prep3-term1-arabic');
+  });
 });

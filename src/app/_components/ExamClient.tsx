@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTileDir } from '@/lib/bidi';
 import { MindsmithLibrarySidebar } from '@/components/mindsmith/MindsmithLibrarySidebar';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import { recordQuizSubmitted } from '@/lib/storage/progress';
@@ -20,7 +21,12 @@ import type {
   CoursePack,
   ExamQuestion,
 } from '@/types/curriculum';
-import { buildUnitLessonMap, getArabicUnitOrdinal, toArabicDigits } from './unitUtils';
+import {
+  buildUnitLessonMap,
+  getArabicUnitOrdinal,
+  getArabicUnitsCountPhrase,
+  toArabicDigits,
+} from './unitUtils';
 import { useResolvedCourseBundle } from './useResolvedCourseBundle';
 
 export interface ExamClientProps {
@@ -319,11 +325,7 @@ function ExamClientContent({
 
   const headingDescription = activeUnit
     ? `يغطي دروس الوحدة ${getArabicUnitOrdinal(activeUnit.number)} (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
-    : units.length === 2
-      ? `يغطي جميع دروس الوحدتين الأولى والثانية (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
-      : units.length === 4
-        ? `يغطي جميع دروس الوحدات الأربع (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`
-        : `يغطي جميع دروس الوحدات (${toArabicDigits(units.length)}) (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`;
+    : `يغطي جميع دروس ${getArabicUnitsCountPhrase(units.length, 'genitive')} (${scopedQuestions.length} سؤالًا موضوعيًا متنوعًا: اختيار من متعدد، مطابقة، وتصنيف) مع تصحيح فوري وروابط مباشرة لأقسام المراجعة.`;
 
   return (
     <MindsmithLibrarySidebar
@@ -386,9 +388,7 @@ function ExamClientContent({
                 {results.wrongIds.length === 0
                   ? activeUnit
                     ? `أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدة ${getArabicUnitOrdinal(activeUnit.number)} ومعادلاتها.`
-                    : units.length === 2
-                      ? 'أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدتين ومعادلاتهما.'
-                      : 'أداء متميز يا متعلم! أتقنت جميع مفاهيم الوحدات الأربع بنجاح.'
+                    : `أداء متميز يا متعلم! أتقنت جميع مفاهيم ${getArabicUnitsCountPhrase(units.length, 'genitive')} بنجاح.`
                   : `لديك ${results.wrongIds.length} سؤالًا يحتاج إلى مراجعة؛ اضغط على «راجع القسم في الدرس» أسفل كل سؤال للتثبيت.`}
               </p>
             </div>
@@ -414,10 +414,16 @@ function ExamClientContent({
             {preparedBank.map((q, qIdx) => {
               const isCorrect = results?.byId[q.id];
               const sectionHref = `/lesson/${encodeURIComponent(coursePack.courseId)}/${encodeURIComponent(q.lessonId)}?section=${encodeURIComponent(q.sectionId)}`;
+              const qDir = resolveTileDir(
+                q.dir,
+                q.kind === 'mcq' ? q.question : q.prompt,
+              );
+              const qAlign = getTextAlignClass(qDir);
 
               return (
                 <article
                   key={q.id}
+                  dir="rtl"
                   className={`bg-white rounded-[12px] border p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4 ${
                     submitted
                       ? isCorrect
@@ -437,7 +443,10 @@ function ExamClientContent({
 
                   {q.kind === 'mcq' && (
                     <>
-                      <h2 className="text-lg font-bold text-[#163A3A] leading-snug">
+                      <h2
+                        dir={qDir}
+                        className={`text-lg font-bold text-[#163A3A] leading-snug ${qAlign}`}
+                      >
                         <InlineFormulaText text={q.question} />
                       </h2>
                       <div className="space-y-2">
@@ -447,6 +456,7 @@ function ExamClientContent({
                             <button
                               key={opt.id}
                               type="button"
+                              dir={qDir}
                               disabled={submitted}
                               onClick={() => {
                                 setMcqAnswers((prev) => {
@@ -463,7 +473,7 @@ function ExamClientContent({
                                 });
                               }}
                               aria-pressed={selected}
-                              className={`w-full min-h-[46px] text-right rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
+                              className={`w-full min-h-[46px] rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-colors ${qAlign} ${
                                 submitted && opt.isCorrect
                                   ? 'bg-[#E5F1EE] border-[#009179] text-[#163A3A]'
                                   : submitted && selected && !opt.isCorrect
@@ -491,7 +501,10 @@ function ExamClientContent({
 
                   {q.kind === 'matching' && (
                     <>
-                      <h2 className="text-lg font-bold text-[#163A3A] leading-snug">
+                      <h2
+                        dir={qDir}
+                        className={`text-lg font-bold text-[#163A3A] leading-snug ${qAlign}`}
+                      >
                         <InlineFormulaText text={q.prompt} />
                       </h2>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -509,6 +522,7 @@ function ExamClientContent({
                               <button
                                 key={pair.id}
                                 type="button"
+                                dir={qDir}
                                 disabled={submitted}
                                 onClick={() =>
                                   setActiveMatchLeft((prev) => ({
@@ -516,7 +530,7 @@ function ExamClientContent({
                                     [q.id]: pair.id,
                                   }))
                                 }
-                                className={`w-full text-right rounded-lg border p-3 transition-colors space-y-1 ${
+                                className={`w-full rounded-lg border p-3 transition-colors space-y-1 ${qAlign} ${
                                   submitted && chosenRightId === pair.id
                                     ? 'bg-[#E5F1EE] border-[#009179]'
                                     : submitted && chosenRightId !== pair.id
@@ -531,7 +545,8 @@ function ExamClientContent({
                                 </p>
                                 {chosenRightText && (
                                   <p className="text-xs font-semibold text-[#006E5A] bg-white rounded px-2 py-1 border border-[#E2ECE9]">
-                                    ← <InlineFormulaText text={chosenRightText} />
+                                    {qDir === 'ltr' ? '→ ' : '← '}
+                                    <InlineFormulaText text={chosenRightText} />
                                   </p>
                                 )}
                               </button>
@@ -553,6 +568,7 @@ function ExamClientContent({
                               <button
                                 key={choice.id}
                                 type="button"
+                                dir={qDir}
                                 disabled={submitted}
                                 onClick={() => {
                                   const currentLeft =
@@ -582,7 +598,7 @@ function ExamClientContent({
                                     }));
                                   }
                                 }}
-                                className={`w-full min-h-[46px] text-right rounded-lg border p-3 flex items-center justify-between gap-2 transition-colors ${
+                                className={`w-full min-h-[46px] rounded-lg border p-3 flex items-center justify-between gap-2 transition-colors ${qAlign} ${
                                   ownerIdx
                                     ? 'bg-[#E5F1EE] border-[#009179] text-[#163A3A]'
                                     : 'bg-white border-[#E2ECE9] text-[#3B5A58] hover:bg-[#F6FAF9]'
@@ -606,7 +622,10 @@ function ExamClientContent({
 
                   {q.kind === 'sorting' && (
                     <>
-                      <h2 className="text-lg font-bold text-[#163A3A] leading-snug">
+                      <h2
+                        dir={qDir}
+                        className={`text-lg font-bold text-[#163A3A] leading-snug ${qAlign}`}
+                      >
                         <InlineFormulaText text={q.prompt} />
                       </h2>
                       <div className="space-y-2">
@@ -623,7 +642,10 @@ function ExamClientContent({
                                     : 'bg-[#F6FAF9]/50 border-[#E2ECE9]'
                               }`}
                             >
-                              <span className="text-sm font-semibold text-[#163A3A]">
+                              <span
+                                dir={qDir}
+                                className={`text-sm font-semibold text-[#163A3A] ${qAlign}`}
+                              >
                                 <InlineFormulaText text={item.text} />
                               </span>
                               <div className="flex flex-wrap gap-1.5">
@@ -633,6 +655,7 @@ function ExamClientContent({
                                     <button
                                       key={`${item.id}-${bucket.id}`}
                                       type="button"
+                                      dir={qDir}
                                       disabled={submitted}
                                       onClick={() =>
                                         setSortingAnswers((prev) => ({

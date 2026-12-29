@@ -36,6 +36,7 @@ import {
   isValidTrapDetectorData,
 } from '@/content/validation';
 import { InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTileDir } from '@/lib/bidi';
 import { toArabicDigits } from '@/app/_components/unitUtils';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
 import type { TileAttemptHandler } from './InteractiveTiles';
@@ -247,6 +248,11 @@ export function OrderFlowBuilderTileView({
   }
 
   const isAllCorrect = checked && isOrderMatching(orderedItems, data.correctOrder);
+  const contentDir = resolveTileDir(
+    data.dir,
+    [data.prompt, ...data.items.map((item) => item.label)].join(' '),
+  );
+  const contentAlign = getTextAlignClass(contentDir);
 
   return (
     <section
@@ -268,7 +274,10 @@ export function OrderFlowBuilderTileView({
           )}
         </span>
 
-        <h3 className="text-lg sm:text-xl font-bold text-[#163A3A] leading-relaxed">
+        <h3
+          dir={contentDir}
+          className={`text-lg sm:text-xl font-bold text-[#163A3A] leading-relaxed ${contentAlign}`}
+        >
           <InlineFormulaText text={data.prompt} />
         </h3>
 
@@ -313,9 +322,10 @@ export function OrderFlowBuilderTileView({
 
                 <button
                   type="button"
+                  dir={contentDir}
                   onClick={() => handleRowTap(idx)}
                   aria-pressed={isSelected}
-                  className="flex-1 rounded-lg text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A]"
+                  className={`flex-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006E5A] ${contentAlign}`}
                 >
                   {data.mode === 'flowchart' ? (
                     <div className="space-y-1">
@@ -324,7 +334,7 @@ export function OrderFlowBuilderTileView({
                         label={item.label}
                         status={status}
                       />
-                      <span className="block text-center text-[11px] font-medium text-[#3B5A58]">
+                      <span dir="rtl" className="block text-center text-[11px] font-medium text-[#3B5A58]">
                         {SHAPE_LABELS[shape]}
                       </span>
                     </div>

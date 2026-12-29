@@ -101,7 +101,7 @@ describe('POST /api/grade & grading subsystem', () => {
     expect(header413.status).toBe(413);
   });
 
-  it('returns 400 for malformed JSON, non-object JSON, invalid IDs, and empty or >1500 char answers', async () => {
+  it('returns 400 for malformed JSON, non-object JSON, invalid IDs, and empty or >2500 char answers', async () => {
     for (const invalidRaw of ['{broken', 'null', '[]', '"hello"', '   ']) {
       const res = await gradeRoute(makeGradeRequest(invalidRaw));
       expect(res.status).toBe(400);
@@ -811,6 +811,259 @@ describe('POST /api/grade & grading subsystem', () => {
     } finally {
       vi.doUnmock('cloudflare:workers');
       vi.resetModules();
+    }
+  });
+
+  it('accepts a 2100-char diacritized Arabic essay without clipping, rejects 2501-char answers with 400, and short-circuits strictSpelling locally without calling fetch', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+    const capturedInputs: string[] = [];
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { input?: string };
+      capturedInputs.push(body.input ?? '');
+      return new Response(
+        JSON.stringify({
+          steps: [
+            {
+              type: 'model_output',
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({
+                    status: 'correct',
+                    score: 1,
+                    feedback: 'مقال متماسك يا متعلم!',
+                    matchedConcepts: ['مقدمة', 'خاتمة'],
+                    missingConcepts: [],
+                  }),
+                },
+              ],
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const essayUnit = 'كَتَبَ الْمُتَعَلِّمُ مَقَالًا عَنْ الْقِيَمِ. ';
+    const essay2100 = essayUnit.repeat(Math.ceil(2100 / essayUnit.length)).slice(0, 2100).trimEnd();
+    expect(essay2100.length).toBeGreaterThanOrEqual(2090);
+    expect(essay2100.length).toBeLessThanOrEqual(2500);
+
+    const essayRubricKey = 'ar-test-essay-2100';
+    const strictRubricKey = 'ar-test-strict-spelling';
+    const strictHarakatKey = 'ar-test-strict-harakat';
+    COURSE_RUBRICS[essayRubricKey] = {
+      questionId: essayRubricKey,
+      courseId: 'prep3-term1-arabic',
+      lessonId: 'ar-p3t1-u1-l1',
+      sectionId: 's1',
+      prompt: 'اكتب مقالًا متكامل العناصر.',
+      modelAnswer: 'نموذج مقال.',
+      requiredConcepts: ['مقدمة', 'خاتمة'],
+      gradeLevel: 'prep3',
+      gradingPolicy: 'essay',
+    };
+    COURSE_RUBRICS[strictRubricKey] = {
+      questionId: strictRubricKey,
+      courseId: 'prep3-term1-arabic',
+      lessonId: 'ar-p3t1-u1-l1',
+      sectionId: 's2',
+      prompt: 'اكتب كلمة (هدى) صحيحة إملائيًا.',
+      modelAnswer: 'هدى',
+      requiredConcepts: ['هدى'],
+      gradeLevel: 'prep3',
+      gradingPolicy: 'strictSpelling',
+    };
+    COURSE_RUBRICS[strictHarakatKey] = {
+      questionId: strictHarakatKey,
+      courseId: 'prep3-term1-arabic',
+      lessonId: 'ar-p3t1-u1-l1',
+      sectionId: 's3',
+      prompt: 'اضبط كلمة (مُحْسِن) بالشكل.',
+      modelAnswer: 'مُحْسِن',
+      requiredConcepts: ['مُحْسِن'],
+      acceptedFormulas: ['مُحْسِنٌ'],
+      gradeLevel: 'prep3',
+      gradingPolicy: 'strictHarakat',
+    };
+
+    try {
+      const okRes = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: essayRubricKey,
+            answer: essay2100,
+          },
+          { 'cf-connecting-ip': '198.51.100.200' },
+        ),
+      );
+      expect(okRes.status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(capturedInputs[0]).toContain(essay2100);
+
+      const tooLongRes = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: essayRubricKey,
+            answer: 'ا'.repeat(2501),
+          },
+          { 'cf-connecting-ip': '198.51.100.201' },
+        ),
+      );
+      expect(tooLongRes.status).toBe(400);
+
+      fetchMock.mockClear();
+      const strictWrongRes = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: strictRubricKey,
+            answer: 'هدا',
+          },
+          { 'cf-connecting-ip': '198.51.100.202' },
+        ),
+      );
+      expect(strictWrongRes.status).toBe(200);
+      expect(fetchMock).not.toHaveBeenCalled();
+      const strictWrongJson = await strictWrongRes.json();
+      expect(strictWrongJson.provider).toBe('local-offline');
+      expect(strictWrongJson.status).toBe('incorrect');
+      expect(strictWrongJson.score).toBe(0);
+
+      const strictCorrectRes = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: strictRubricKey,
+            answer: 'هدى',
+          },
+          { 'cf-connecting-ip': '198.51.100.202' },
+        ),
+      );
+      expect(strictCorrectRes.status).toBe(200);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await strictCorrectRes.json()).toMatchObject({
+        provider: 'local-offline',
+        status: 'correct',
+        score: 1,
+      });
+
+      const harakatAltRes = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: strictHarakatKey,
+            answer: 'مُحْسِنٌ',
+          },
+          { 'cf-connecting-ip': '198.51.100.202' },
+        ),
+      );
+      expect(harakatAltRes.status).toBe(200);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await harakatAltRes.json()).toMatchObject({
+        provider: 'local-offline',
+        status: 'correct',
+        score: 1,
+      });
+
+      const harakatWrongRes = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: strictHarakatKey,
+            answer: 'مُحْسَن',
+          },
+          { 'cf-connecting-ip': '198.51.100.202' },
+        ),
+      );
+      expect(harakatWrongRes.status).toBe(200);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await harakatWrongRes.json()).toMatchObject({
+        provider: 'local-offline',
+        status: 'incorrect',
+        score: 0,
+      });
+
+      // Strict rubrics bypass rate limiting (neither 429 burst nor 503 DB outage blocks them)
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-06T15:00:00Z'));
+      const exhaustedIp = '198.51.100.210';
+      for (let i = 0; i < GRADE_LIMIT_PER_MIN; i += 1) {
+        const res = await gradeRoute(
+          makeGradeRequest(
+            {
+              courseId: 'prep3-term1-arabic',
+              lessonId: 'ar-p3t1-u1-l1',
+              questionId: essayRubricKey,
+              answer: 'مقال قصير عن المقدمة والخاتمة',
+            },
+            { 'cf-connecting-ip': exhaustedIp },
+          ),
+        );
+        expect(res.status).toBe(200);
+      }
+      const blockedAiRes = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: essayRubricKey,
+            answer: 'مقال قصير عن المقدمة والخاتمة',
+          },
+          { 'cf-connecting-ip': exhaustedIp },
+        ),
+      );
+      expect(blockedAiRes.status).toBe(429);
+
+      fetchMock.mockClear();
+      const strictPast429 = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: strictRubricKey,
+            answer: 'هدى',
+          },
+          { 'cf-connecting-ip': exhaustedIp },
+        ),
+      );
+      expect(strictPast429.status).toBe(200);
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      vi.spyOn(client, 'transaction').mockRejectedValueOnce(
+        new Error('Turso unreachable'),
+      );
+      const strictPast503 = await gradeRoute(
+        makeGradeRequest(
+          {
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l1',
+            questionId: strictRubricKey,
+            answer: 'هدا',
+          },
+          { 'cf-connecting-ip': exhaustedIp },
+        ),
+      );
+      expect(strictPast503.status).toBe(200);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await strictPast503.json()).toMatchObject({
+        provider: 'local-offline',
+        status: 'incorrect',
+        score: 0,
+      });
+    } finally {
+      delete COURSE_RUBRICS[essayRubricKey];
+      delete COURSE_RUBRICS[strictRubricKey];
+      delete COURSE_RUBRICS[strictHarakatKey];
     }
   });
 

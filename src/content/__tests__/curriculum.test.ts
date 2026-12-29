@@ -34,7 +34,22 @@ import {
 import type { LessonTile } from '@/types/curriculum';
 import { isSafeBlockId, isSafeCurriculumId } from '@/lib/storage/progress';
 
-const BANNED_TERM_RE = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
+const DIACRITICS_TATWEEL_RE = /[\u064B-\u065F\u0670\u0640]/g;
+const BANNED_PROCLITIC_SRC =
+  '(?:[\u0648\u0641]?(?:[\u0628\u0643\u0644]\u0627\u0644|\u0644\u0644|\u0627\u0644|[\u0628\u0643\u0644])?)';
+const BANNED_PRON_SRC =
+  '(?:\u0647\u0645\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645\u0627|\u0643\u0645|\u0643\u0646|\u0646\u0627|\u0647\u0627|\u0647|\u0643|\u064a)';
+const BANNED_TA_PRON_SRC = `\u062a${BANNED_PRON_SRC}`;
+const BANNED_END_SRC = `(?:\u062a\u0627\u0646|\u062a\u064a\u0646|\u0627\u062a|\u0627\u0646|\u064a\u0646|\u0648\u0646|\u0648|\u0629|\u0627)?${BANNED_PRON_SRC}?`;
+const BANNED_TERM_RE = new RegExp(
+  `(?:^|[^\u0621-\u064A])${BANNED_PROCLITIC_SRC}(?:\u0637\u0627\u0644\u0628(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u0637\u0644\u0627\u0628${BANNED_PRON_SRC}?|\u062a\u0644\u0645\u064a\u0630(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u062a\u0644\u0627\u0645\u064a\u0630${BANNED_PRON_SRC}?|\u062a\u0644\u0627\u0645\u0630(?:\u0629|${BANNED_TA_PRON_SRC}))(?:$|[^\u0621-\u064A])`,
+);
+const BANNED_TERM_EXEMPT_PATRONYMIC_RE =
+  /\u0639\u0644\u064a\s+\u0628\u0646\s+(?:\u0623|\u0627)\u0628\u064a\s+\u0637\u0627\u0644\u0628/g;
+
+function normalizeForBannedTermCheck(text: string): string {
+  return text.replace(DIACRITICS_TATWEEL_RE, '').replace(BANNED_TERM_EXEMPT_PATRONYMIC_RE, '');
+}
 const LOOKBEHIND_POSITIVE = '(' + '?<=';
 const LOOKBEHIND_NEGATIVE = '(' + '?<!';
 
@@ -180,6 +195,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
       'prep3-term1-ict',
       'prep3-term1-social',
       'prep3-term1-math',
+      'prep3-term1-arabic',
     ]);
     expect(getCoursePackById('prep3-term1-science')?.id).toBe('prep3-term1-science');
     expect(getCoursePackById('prep3-term1-ict')?.id).toBe('prep3-term1-ict');
@@ -568,7 +584,8 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
           expect(rubric.courseId).toBe(lesson.courseId);
           expect(rubric.lessonId).toBe(lesson.id);
           expect(rubric.sectionId).toBe(section.id);
-          expect(rubric.modelAnswer.trim().length).toBeGreaterThan(10);
+          const minModelLen = rubric.gradingPolicy === 'englishGrammar' ? 1 : 10;
+          expect(rubric.modelAnswer.trim().length).toBeGreaterThan(minModelLen);
           expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
           referencedRubricIds.add(qId!);
         }
@@ -585,7 +602,8 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     let learnerTermCount = 0;
     for (const file of contentFiles) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(text, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
+      const checked = normalizeForBannedTermCheck(text);
+      expect(checked, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
       const matches = text.match(/متعلم/g);
       if (matches) learnerTermCount += matches.length;
     }
@@ -600,7 +618,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     expect(vttFiles).toHaveLength(20);
     for (const file of vttFiles) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(text, `Banned term found in VTT ${file}`).not.toMatch(BANNED_TERM_RE);
+      expect(normalizeForBannedTermCheck(text), `Banned term found in VTT ${file}`).not.toMatch(BANNED_TERM_RE);
       expect(text, `Unrendered TeX delimiter found in native VTT ${file}`).not.toContain('$');
     }
 
@@ -610,7 +628,28 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     ].filter((f) => !f.includes('__tests__'));
     for (const file of srcAndPublicFiles) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(text, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
+      const checked = normalizeForBannedTermCheck(text);
+      expect(checked, `Banned term found in ${file}`).not.toMatch(BANNED_TERM_RE);
+    }
+
+    // Explicit positive & negative word-boundary checks (tanwin, suffixes, stacked proclitics, vowelized forms)
+    const bannedCases: ReadonlyArray<readonly [string, boolean]> = [
+      ['\u0627\u0644\u0645\u0637\u0627\u0644\u0628', false],
+      ['\u0637\u0644\u0628\u062a', false],
+      ['\u0645\u062a\u0637\u0644\u0628\u0627\u062a', false],
+      ['\u0637\u0627\u0644\u0628\u064b\u0627', true],
+      ['\u062a\u0644\u0645\u064a\u0630\u064b\u0627', true],
+      ['\u0637\u0644\u0627\u0628\u0646\u0627', true],
+      ['\u0648\u0628\u0627\u0644\u0637\u0627\u0644\u0628', true],
+      ['\u0627\u0644\u0637\u064e\u0651\u0627\u0644\u0650\u0628', true],
+      ['\u062a\u0644\u0645\u064a\u0630\u0647', true],
+      ['\u0648\u062a\u0644\u0627\u0645\u0630\u062a\u0646\u0627', true],
+    ];
+    for (const [sample, expected] of bannedCases) {
+      expect(
+        BANNED_TERM_RE.test(normalizeForBannedTermCheck(sample)),
+        `Unexpected banned-term regex result for "${sample}"`,
+      ).toBe(expected);
     }
   });
 
@@ -697,6 +736,102 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
       const stat = fs.statSync(fullPath);
       expect(stat.size).toBeGreaterThan(0);
       expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+    }
+  });
+
+  it('maintains 1:1 parity across Arabic (42) mediaAssets, disk files, caption metadata, and clean VTTs', () => {
+    const courseChecks = [
+      {
+        courseId: 'prep3-term1-arabic',
+        dir: 'arabic',
+        expectedCount: 42,
+        captionLang: 'ar' as const,
+        captionLabel: 'النص العربي',
+        units: [1, 2, 3],
+      },
+    ];
+
+    for (const cfg of courseChecks) {
+      const pack = getCoursePackById(cfg.courseId)!;
+      const declared = getCourseMediaAssets(cfg.courseId);
+      const diskFiles = cfg.units.flatMap((u) =>
+        fs
+          .readdirSync(path.resolve(process.cwd(), `public/media/${cfg.dir}/u${u}`))
+          .map((name) => `${cfg.dir}/u${u}/${name}`),
+      );
+
+      expect(declared).toHaveLength(cfg.expectedCount);
+      expect(new Set(declared)).toEqual(new Set(diskFiles));
+      expect(new Set(pack.mediaAssets ?? [])).toEqual(new Set(diskFiles));
+
+      function parseVttSeconds(ts: string): number {
+        const parts = ts.trim().split(':');
+        if (parts.length === 3) {
+          return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
+        }
+        return Number(parts[0]) * 60 + Number(parts[1]);
+      }
+
+      for (const rel of diskFiles) {
+        const full = path.resolve(process.cwd(), 'public/media', rel);
+        expect(fs.existsSync(full)).toBe(true);
+        const stat = fs.statSync(full);
+        expect(stat.size).toBeGreaterThan(0);
+        expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+
+        if (rel.endsWith('.vtt')) {
+          const text = fs.readFileSync(full, 'utf8');
+          expect(text.charCodeAt(0), `UTF-8 BOM in VTT ${rel}`).not.toBe(0xfeff);
+          expect(text.trimStart().startsWith('WEBVTT'), `Missing WEBVTT header in ${rel}`).toBe(true);
+          expect(text).not.toContain('$');
+          const checked = normalizeForBannedTermCheck(text);
+          expect(checked, `Banned term found in VTT ${rel}`).not.toMatch(BANNED_TERM_RE);
+          expect(checked, `Banned "الدارسين" found in VTT ${rel}`).not.toMatch(
+            /(?:^|[^\u0621-\u064A])(?:[\u0648\u0641]?(?:[\u0628\u0643\u0644]\u0627\u0644|\u0644\u0644|\u0627\u0644|[\u0628\u0643\u0644])?)(?:\u062f\u0627\u0631\u0633\u064a\u0646|\u062f\u0627\u0631\u0633\u0648\u0646)(?:$|[^\u0621-\u064A])/,
+          );
+          let prevEnd = -1;
+          let cueCount = 0;
+          for (const line of text.trimStart().split(/\r?\n/)) {
+            const trimmed = line.trim();
+            if (!trimmed.includes('-->')) continue;
+            const m = /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:\s|$)/.exec(
+              trimmed,
+            );
+            expect(m, `Malformed VTT cue in ${rel}: ${line}`).not.toBeNull();
+            const start = parseVttSeconds(m![1]!);
+            const end = parseVttSeconds(m![2]!);
+            expect(end, `Non-positive cue duration in ${rel}: ${line}`).toBeGreaterThan(start);
+            expect(start, `Overlapping cue in ${rel}: ${line}`).toBeGreaterThanOrEqual(prevEnd);
+            expect(end - start, `Cue exceeds 15s limit in ${rel}: ${line}`).toBeLessThanOrEqual(15);
+            prevEnd = end;
+            cueCount += 1;
+          }
+          expect(cueCount, `Empty cue list in ${rel}`).toBeGreaterThan(0);
+        }
+      }
+
+      for (const lesson of getAllLessons(cfg.courseId)) {
+        expect(lesson.coverImage).toBeTruthy();
+        expect(declared).toContain(lesson.coverImage);
+        const refs = new Set<string>([lesson.coverImage]);
+        for (const section of lesson.sections) {
+          for (const tile of section.tiles) {
+            if (tile.type === 'imageTile') {
+              refs.add(tile.data.src);
+            } else if (tile.type === 'mediaPlayer') {
+              refs.add(tile.data.src);
+              expect(tile.data.vttSrc).toBeTruthy();
+              refs.add(tile.data.vttSrc!);
+              if (tile.data.poster) refs.add(tile.data.poster);
+              expect(tile.data.captionLang).toBe(cfg.captionLang);
+              expect(tile.data.captionLabel).toBe(cfg.captionLabel);
+              expect(tile.data.transcript.trim().length).toBeGreaterThan(20);
+              expect(tile.data.durationSec).toBeGreaterThan(0);
+            }
+          }
+        }
+        expect(new Set(lesson.mediaAssets ?? [])).toEqual(refs);
+      }
     }
   });
 

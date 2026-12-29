@@ -227,11 +227,12 @@ function resolveSyncCourseId(
   rawCourseId: unknown,
   stationId?: string | null,
   lessonId?: string | null,
+  cardId?: string | null,
 ): string {
   if (isNonEmptyString(rawCourseId)) {
     return canonicalCourseId(rawCourseId);
   }
-  return inferCourseIdFromIds(stationId, lessonId) ?? DEFAULT_COURSE_ID;
+  return inferCourseIdFromIds(stationId, lessonId, cardId) ?? DEFAULT_COURSE_ID;
 }
 
 function safeRowTimestamp(val: unknown): number {
@@ -272,15 +273,35 @@ function normalizeLearningEvent(raw: unknown): NormalizedLearningEvent | null {
     return null;
   }
 
-  const courseId = resolveBackupCourseId(evt.courseId, stationId, lessonId);
-  if (!courseId) return null;
-
   const createdAt = Math.trunc(evt.createdAt);
   const cairoDate = normalizeOptionalCairoDate(evt.cairoDate, createdAt);
   if (!cairoDate) return null;
 
   const payloadJson = sanitizeLearningPayloadJson(type, evt.payloadJson);
   if (payloadJson === null) return null;
+
+  let cardIdForCourse: string | undefined;
+  if (type === 'flashcard_reviewed') {
+    try {
+      const parsedPayload = JSON.parse(payloadJson) as Record<string, unknown>;
+      if (typeof parsedPayload.cardId === 'string') {
+        const trimmedCardId = parsedPayload.cardId.trim();
+        if (isSafeBlockId(trimmedCardId)) {
+          cardIdForCourse = trimmedCardId;
+        }
+      }
+    } catch {
+      cardIdForCourse = undefined;
+    }
+  }
+
+  const courseId = resolveBackupCourseId(
+    evt.courseId,
+    stationId,
+    lessonId,
+    cardIdForCourse,
+  );
+  if (!courseId) return null;
 
   return {
     eventId,
@@ -400,7 +421,7 @@ function normalizeFlashcardState(raw: unknown): ServerFlashcardStateDTO | null {
     return null;
   }
 
-  const courseId = resolveBackupCourseId(fc.courseId, stationId, undefined);
+  const courseId = resolveBackupCourseId(fc.courseId, stationId, undefined, cardId);
   if (!courseId) return null;
 
   const status: 'known' | 'review_again' =
@@ -648,7 +669,7 @@ export async function syncUserProgress(
           const resolvedCourse =
             typeof fcObj.courseId === 'string' && fcObj.courseId.trim()
               ? canonicalCourseId(fcObj.courseId)
-              : inferCourseIdFromIds(rawStation, undefined) ?? DEFAULT_COURSE_ID;
+              : inferCourseIdFromIds(rawStation, undefined, rawCardId) ?? DEFAULT_COURSE_ID;
           if (rawCardId) {
             rejectedFlashcardKeys.push(`${resolvedCourse}::${rawCardId}`);
           }
@@ -817,9 +838,10 @@ export async function syncUserProgress(
 
   const flashcardStates: ServerFlashcardStateDTO[] = flashcardsRes.rows.map((row) => {
     const stationId = row.station_id ? String(row.station_id) : undefined;
+    const cardId = String(row.card_id);
     return {
-      cardId: String(row.card_id),
-      courseId: resolveSyncCourseId(row.course_id, stationId, undefined),
+      cardId,
+      courseId: resolveSyncCourseId(row.course_id, stationId, undefined, cardId),
       box: Number(row.box ?? 1),
       status: row.status === 'known' ? 'known' : 'review_again',
       reviewCount: Number(row.review_count ?? 0),

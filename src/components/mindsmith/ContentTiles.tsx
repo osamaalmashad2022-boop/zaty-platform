@@ -19,6 +19,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { FormulaText, InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTextDir, resolveTileDir } from '@/lib/bidi';
 import { resolveMediaUrl } from '@/lib/storage/media';
 import type {
   AccordionTileData,
@@ -39,8 +40,68 @@ import { TranscriptModal } from './TranscriptModal';
 // 2. richText Tile
 // ---------------------------------------------------------------------------
 
+function renderPoetryBody(body: string, dir: 'rtl' | 'ltr') {
+  const lines = body.split('\n');
+  const align = getTextAlignClass(dir);
+
+  return (
+    <div dir={dir} className="space-y-2.5">
+      {lines.map((rawLine, lineIdx) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          return <div key={`sp-${lineIdx}`} className="h-2" aria-hidden="true" />;
+        }
+
+        const sepIdx = trimmed.indexOf('∴');
+        if (sepIdx !== -1) {
+          const sadr = trimmed.slice(0, sepIdx).trim();
+          const ajz = trimmed.slice(sepIdx + 1).trim();
+          return (
+            <div
+              key={`verse-${lineIdx}`}
+              data-poetry-verse="true"
+              className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-baseline gap-x-4 gap-y-1 py-2 border-b border-[#E2ECE9]/70 last:border-b-0"
+            >
+              <span
+                data-hemistich="sadr"
+                className="text-right text-[18px] sm:text-[19px] font-medium text-[#163A3A] leading-[2]"
+              >
+                <InlineFormulaText text={sadr} />
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-center text-[#006E5A] font-bold text-sm sm:text-base select-none px-1"
+              >
+                ∴
+              </span>
+              <span
+                data-hemistich="ajz"
+                className="text-right sm:text-left text-[18px] sm:text-[19px] font-medium text-[#163A3A] leading-[2]"
+              >
+                <InlineFormulaText text={ajz} />
+              </span>
+            </div>
+          );
+        }
+
+        return (
+          <p
+            key={`poet-line-${lineIdx}`}
+            className={`text-sm sm:text-[15px] text-[#3B5A58] leading-[1.85] pt-1 ${align}`}
+          >
+            <InlineFormulaText text={trimmed} />
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function RichTextTileView({ data }: { data: RichTextTileData }) {
   const variant = data.variant ?? 'default';
+  const contentDir = resolveTileDir(data.dir, data.body || data.heading);
+  const contentAlign = getTextAlignClass(contentDir);
+  const accentSideBorder = contentDir === 'ltr' ? 'border-l-4' : 'border-r-4';
 
   const variantStyles: Record<
     NonNullable<RichTextTileData['variant']>,
@@ -58,27 +119,43 @@ export function RichTextTileView({ data }: { data: RichTextTileData }) {
       iconColor: 'text-[#006E5A]',
     },
     callout: {
-      container: 'bg-[#FFFFFF] border-[#009179]/35 border-r-4 border-r-[#009179]',
+      container: `bg-[#FFFFFF] border-[#009179]/35 ${accentSideBorder} ${
+        contentDir === 'ltr' ? 'border-l-[#009179]' : 'border-r-[#009179]'
+      }`,
       badgeBg: 'bg-[#E5F1EE]',
       icon: Info,
       iconColor: 'text-[#006E5A]',
     },
     quote: {
-      container: 'bg-[#F6FAF9] border-[#E2ECE9] border-r-4 border-r-[#163A3A]',
+      container: `bg-[#F6FAF9] border-[#E2ECE9] ${accentSideBorder} ${
+        contentDir === 'ltr' ? 'border-l-[#163A3A]' : 'border-r-[#163A3A]'
+      }`,
       badgeBg: 'bg-white',
       icon: Quote,
       iconColor: 'text-[#163A3A]',
     },
     warning: {
-      container: 'bg-[#FBEAEC]/55 border-[#B91C3C]/30 border-r-4 border-r-[#B91C3C]',
+      container: `bg-[#FBEAEC]/55 border-[#B91C3C]/30 ${accentSideBorder} ${
+        contentDir === 'ltr' ? 'border-l-[#B91C3C]' : 'border-r-[#B91C3C]'
+      }`,
       badgeBg: 'bg-[#FBEAEC]',
       icon: AlertTriangle,
       iconColor: 'text-[#B91C3C]',
     },
     tip: {
-      container: 'bg-[#E5F1EE]/55 border-[#009179]/30 border-r-4 border-r-[#006E5A]',
+      container: `bg-[#E5F1EE]/55 border-[#009179]/30 ${accentSideBorder} ${
+        contentDir === 'ltr' ? 'border-l-[#006E5A]' : 'border-r-[#006E5A]'
+      }`,
       badgeBg: 'bg-white',
       icon: Lightbulb,
+      iconColor: 'text-[#006E5A]',
+    },
+    poetry: {
+      container: `bg-[#F6FAF9] border-[#009179]/35 ${accentSideBorder} ${
+        contentDir === 'ltr' ? 'border-l-[#006E5A]' : 'border-r-[#006E5A]'
+      }`,
+      badgeBg: 'bg-[#E5F1EE]',
+      icon: Quote,
       iconColor: 'text-[#006E5A]',
     },
   };
@@ -88,7 +165,8 @@ export function RichTextTileView({ data }: { data: RichTextTileData }) {
 
   return (
     <article
-      className={`rounded-[12px] border p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] ${style.container}`}
+      dir={contentDir}
+      className={`rounded-[12px] border p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] ${contentAlign} ${style.container}`}
     >
       {data.heading && (
         <div className="flex items-start gap-3 mb-3">
@@ -104,8 +182,16 @@ export function RichTextTileView({ data }: { data: RichTextTileData }) {
           </h2>
         </div>
       )}
-      <div className="text-[17px] text-[#3B5A58] leading-[1.75]">
-        <FormulaText text={data.body} />
+      <div
+        data-testid="richtext-prose"
+        dir={contentDir}
+        className={`text-[17px] text-[#3B5A58] leading-[1.75] ${contentAlign}`}
+      >
+        {variant === 'poetry' ? (
+          renderPoetryBody(data.body, contentDir)
+        ) : (
+          <FormulaText text={data.body} dir={data.dir === 'auto' ? 'auto' : contentDir} />
+        )}
       </div>
     </article>
   );
@@ -400,6 +486,13 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
   const resolvedVtt = data.vttSrc ? resolveMediaUrl(data.vttSrc) : '';
   const resolvedPoster = data.poster ? resolveMediaUrl(data.poster) : undefined;
   const title = data.title ?? 'الملخص الصوتي للدرس';
+  const captionLang = data.captionLang ?? 'ar';
+  const videoCaptionLabel =
+    data.captionLabel ?? (captionLang === 'en' ? 'English Captions' : 'الترجمة العربية');
+  const audioCaptionLabel =
+    data.captionLabel ?? (captionLang === 'en' ? 'English Captions' : 'النص العربي');
+  const contentDir = resolveTileDir(data.dir, data.transcript || data.title);
+  const contentAlign = getTextAlignClass(contentDir);
 
   const mins = Math.floor((data.durationSec || 0) / 60);
   const secs = Math.round((data.durationSec || 0) % 60);
@@ -411,14 +504,20 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
   };
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir="rtl"
+      className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <span className="w-10 h-10 rounded-lg bg-[#E5F1EE] text-[#006E5A] flex items-center justify-center shrink-0">
             <Volume2 className="w-5 h-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-base sm:text-lg font-bold text-[#163A3A] truncate">
+            <h3
+              dir={contentDir}
+              className={`text-base sm:text-lg font-bold text-[#163A3A] truncate ${contentAlign}`}
+            >
               <InlineFormulaText text={title} />
             </h3>
             <p className="text-xs text-[#3B5A58]">المدة التقريبية: {durationLabel}</p>
@@ -451,8 +550,8 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
               <track
                 kind="captions"
                 src={resolvedVtt}
-                srcLang="ar"
-                label="الترجمة العربية"
+                srcLang={captionLang}
+                label={videoCaptionLabel}
                 default
               />
             )}
@@ -471,8 +570,8 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
               <track
                 kind="captions"
                 src={resolvedVtt}
-                srcLang="ar"
-                label="النص العربي"
+                srcLang={captionLang}
+                label={audioCaptionLabel}
                 default
               />
             )}
@@ -496,8 +595,14 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
               <span>إعادة المحاولة</span>
             </button>
           </div>
-          <div className="text-sm text-[#3B5A58] bg-white rounded-lg p-3.5 border border-[#E2ECE9]">
-            <FormulaText text={data.transcript} />
+          <div
+            dir={contentDir}
+            className={`text-sm text-[#3B5A58] bg-white rounded-lg p-3.5 border border-[#E2ECE9] ${contentAlign}`}
+          >
+            <FormulaText
+              text={data.transcript}
+              dir={data.dir === 'auto' ? 'auto' : contentDir}
+            />
           </div>
         </div>
       )}
@@ -506,6 +611,7 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
         isOpen={transcriptOpen}
         title={title}
         transcript={data.transcript}
+        dir={data.dir === 'auto' ? 'auto' : contentDir}
         onClose={() => setTranscriptOpen(false)}
       />
     </section>
@@ -517,10 +623,19 @@ export function MediaPlayerTileView({ data }: { data: MediaPlayerTileData }) {
 // ---------------------------------------------------------------------------
 
 export function DataTableTileView({ data }: { data: DataTableTileData }) {
+  const sample = [data.heading, ...data.headers, ...(data.rows[0] ?? [])]
+    .filter(Boolean)
+    .join(' ');
+  const contentDir = resolveTileDir(data.dir, sample);
+  const contentAlign = getTextAlignClass(contentDir);
+
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <section
+      dir={contentDir}
+      className="bg-white rounded-[12px] border border-[#E2ECE9] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+    >
       {data.heading && (
-        <div className="px-5 py-4 border-b border-[#E2ECE9] bg-[#F6FAF9]">
+        <div className={`px-5 py-4 border-b border-[#E2ECE9] bg-[#F6FAF9] ${contentAlign}`}>
           <h3 className="text-lg font-bold text-[#163A3A]">
             <InlineFormulaText text={data.heading} />
           </h3>
@@ -533,7 +648,7 @@ export function DataTableTileView({ data }: { data: DataTableTileData }) {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-right text-sm sm:text-[15px]">
+        <table dir={contentDir} className={`w-full border-collapse text-sm sm:text-[15px] ${contentAlign}`}>
           <thead>
             <tr className="bg-[#E5F1EE]/70 border-b border-[#E2ECE9]">
               {data.headers.map((header, idx) => (
@@ -582,6 +697,17 @@ export function AccordionTileView({ data }: { data: AccordionTileData }) {
   const [openIds, setOpenIds] = useState<string[]>(() =>
     data.items[0] ? [data.items[0].id] : [],
   );
+  const isAuto = data.dir === 'auto';
+  const contentDir = resolveTileDir(
+    data.dir,
+    data.items.map((item) => `${item.title} ${item.body}`).join(' '),
+  );
+  const headingDir = isAuto
+    ? resolveTextDir('auto', data.heading ?? '')
+    : contentDir;
+  const sectionDir = isAuto && data.heading ? headingDir : contentDir;
+  const sectionAlign = getTextAlignClass(sectionDir);
+  const formulaTextDir = isAuto ? 'auto' : contentDir;
 
   const toggleItem = (id: string) => {
     setOpenIds((prev) => {
@@ -594,9 +720,15 @@ export function AccordionTileView({ data }: { data: AccordionTileData }) {
   };
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir={sectionDir}
+      className={`bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4 ${sectionAlign}`}
+    >
       {data.heading && (
-        <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
+        <h3
+          dir={headingDir}
+          className={`text-lg sm:text-xl font-bold text-[#163A3A] ${getTextAlignClass(headingDir)}`}
+        >
           <InlineFormulaText text={data.heading} />
         </h3>
       )}
@@ -604,6 +736,12 @@ export function AccordionTileView({ data }: { data: AccordionTileData }) {
       <div className="space-y-2.5">
         {data.items.map((item) => {
           const isOpen = openIds.includes(item.id);
+          const itemTitleDir = isAuto
+            ? resolveTextDir('auto', item.title)
+            : contentDir;
+          const itemBodyDir = isAuto
+            ? resolveTextDir('auto', item.body)
+            : contentDir;
           return (
             <div
               key={item.id}
@@ -611,9 +749,10 @@ export function AccordionTileView({ data }: { data: AccordionTileData }) {
             >
               <button
                 type="button"
+                dir={itemTitleDir}
                 aria-expanded={isOpen}
                 onClick={() => toggleItem(item.id)}
-                className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-right font-bold text-[#163A3A] hover:bg-[#E5F1EE]/55 transition-colors"
+                className={`w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 font-bold text-[#163A3A] hover:bg-[#E5F1EE]/55 transition-colors ${getTextAlignClass(itemTitleDir)}`}
               >
                 <span className="text-[16px]">
                   <InlineFormulaText text={item.title} />
@@ -627,8 +766,11 @@ export function AccordionTileView({ data }: { data: AccordionTileData }) {
               </button>
 
               {isOpen && (
-                <div className="px-4 py-4 bg-white border-t border-[#E2ECE9] text-[16px] text-[#3B5A58]">
-                  <FormulaText text={item.body} />
+                <div
+                  dir={itemBodyDir}
+                  className={`px-4 py-4 bg-white border-t border-[#E2ECE9] text-[16px] text-[#3B5A58] ${getTextAlignClass(itemBodyDir)}`}
+                >
+                  <FormulaText text={item.body} dir={formulaTextDir} />
                 </div>
               )}
             </div>
@@ -649,6 +791,13 @@ export function TabsTileView({ data }: { data: TabsTileData }) {
 
   if (!activeTab) return null;
 
+  const contentDir = resolveTileDir(
+    data.dir,
+    [data.heading, activeTab.label, activeTab.body].filter(Boolean).join(' '),
+  );
+  const contentAlign = getTextAlignClass(contentDir);
+  const formulaTextDir = data.dir === 'auto' ? 'auto' : contentDir;
+
   const toneAccent =
     activeTab.tone === 'coral'
       ? 'border-t-4 border-t-[#E14B63]'
@@ -658,7 +807,8 @@ export function TabsTileView({ data }: { data: TabsTileData }) {
 
   return (
     <section
-      className={`bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4 ${toneAccent}`}
+      dir={contentDir}
+      className={`bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4 ${contentAlign} ${toneAccent}`}
     >
       {data.heading && (
         <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
@@ -694,10 +844,18 @@ export function TabsTileView({ data }: { data: TabsTileData }) {
         })}
       </div>
 
-      <div role="tabpanel" className="text-[16px] text-[#3B5A58] space-y-3">
-        <FormulaText text={activeTab.body} />
+      <div
+        role="tabpanel"
+        dir={contentDir}
+        className={`text-[16px] text-[#3B5A58] space-y-3 ${contentAlign}`}
+      >
+        <FormulaText text={activeTab.body} dir={formulaTextDir} />
         {activeTab.bullets && activeTab.bullets.length > 0 && (
-          <ul className="space-y-1.5 pr-5 list-disc marker:text-[#009179] bg-[#F6FAF9] rounded-lg p-4 border border-[#E2ECE9]">
+          <ul
+            className={`space-y-1.5 list-disc marker:text-[#009179] bg-[#F6FAF9] rounded-lg p-4 border border-[#E2ECE9] ${
+              contentDir === 'ltr' ? 'pl-8 text-left' : 'pr-8 text-right'
+            }`}
+          >
             {activeTab.bullets.map((bullet, idx) => (
               <li key={`tb-${idx}`} className="text-[15px] text-[#163A3A]">
                 <InlineFormulaText text={bullet} />
@@ -799,6 +957,11 @@ export function StaircaseListTileView({ data }: { data: StaircaseListTileData })
 
 export function ChecklistTileView({ data }: { data: ChecklistTileData }) {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const contentDir = resolveTileDir(
+    data.dir,
+    [data.heading, data.intro, ...data.items.map((i) => i.text)].filter(Boolean).join(' '),
+  );
+  const contentAlign = getTextAlignClass(contentDir);
 
   const toggle = (id: string) => {
     setCheckedIds((prev) =>
@@ -807,7 +970,10 @@ export function ChecklistTileView({ data }: { data: ChecklistTileData }) {
   };
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir={contentDir}
+      className={`bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4 ${contentAlign}`}
+    >
       {data.heading && (
         <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
           <InlineFormulaText text={data.heading} />
@@ -829,7 +995,7 @@ export function ChecklistTileView({ data }: { data: ChecklistTileData }) {
                 role="checkbox"
                 aria-checked={checked}
                 onClick={() => toggle(item.id)}
-                className={`w-full min-h-[44px] text-right rounded-lg border px-4 py-3 flex items-start gap-3 transition-colors ${
+                className={`w-full min-h-[44px] rounded-lg border px-4 py-3 flex items-start gap-3 transition-colors ${contentAlign} ${
                   checked
                     ? 'bg-[#E5F1EE]/65 border-[#009179]/40 text-[#163A3A]'
                     : 'bg-[#F6FAF9]/60 border-[#E2ECE9] text-[#3B5A58] hover:bg-[#E5F1EE]/30'
@@ -872,13 +1038,21 @@ export function FlashcardsTileView({ data }: { data: FlashcardsTileData }) {
   const current = cards[index];
   if (!current) return null;
 
+  const frontDir = resolveTileDir(data.dir, current.front);
+  const backDir = resolveTileDir(data.dir, current.back);
+  const exampleDir = resolveTileDir(data.dir, current.example);
+  const backAlign = getTextAlignClass(backDir);
+
   const goTo = (nextIdx: number) => {
     setFlipped(false);
     setIndex(nextIdx);
   };
 
   return (
-    <section className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4">
+    <section
+      dir="rtl"
+      className="bg-white rounded-[12px] border border-[#E2ECE9] p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.08)] space-y-4"
+    >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">
           <InlineFormulaText text={data.heading ?? 'بطاقات المراجعة السريعة'} />
@@ -906,20 +1080,26 @@ export function FlashcardsTileView({ data }: { data: FlashcardsTileData }) {
               <span className="text-xs font-bold text-[#006E5A] bg-[#E5F1EE] px-3 py-1 rounded-full">
                 المصطلح العلمي — اضغط لقلب البطاقة
               </span>
-              <p className="text-xl sm:text-2xl font-bold text-[#163A3A]">
+              <p dir={frontDir} className="text-xl sm:text-2xl font-bold text-[#163A3A]">
                 <InlineFormulaText text={current.front} />
               </p>
             </div>
 
             {/* Back */}
-            <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-[12px] border-2 border-[#006E5A] bg-white p-5 sm:p-6 flex flex-col items-center justify-center gap-3 text-right overflow-y-auto">
-              <div className="w-full text-[15px] sm:text-[16px] text-[#163A3A] leading-relaxed">
+            <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-[12px] border-2 border-[#006E5A] bg-white p-5 sm:p-6 flex flex-col items-center justify-center gap-3 overflow-y-auto">
+              <div
+                dir={backDir}
+                className={`w-full text-[15px] sm:text-[16px] text-[#163A3A] leading-relaxed ${backAlign}`}
+              >
                 <InlineFormulaText text={current.back} />
               </div>
               {current.example && (
-                <div className="w-full text-xs sm:text-sm text-[#3B5A58] bg-[#F6FAF9] rounded-lg p-3 border border-[#E2ECE9]">
+                <div
+                  dir="rtl"
+                  className="w-full text-xs sm:text-sm text-[#3B5A58] bg-[#F6FAF9] rounded-lg p-3 border border-[#E2ECE9] text-right"
+                >
                   <span className="font-bold text-[#006E5A]">مثال: </span>
-                  <InlineFormulaText text={current.example} />
+                  <InlineFormulaText text={current.example} dir={exampleDir} />
                 </div>
               )}
             </div>

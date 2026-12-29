@@ -475,7 +475,7 @@ function ProgressClientContent({
             المذاكرة بدون إنترنت (الوسائط والملخصات الصوتية)
           </h2>
           <p className="text-sm text-[#3B5A58]">
-            اضغط لتحميل جميع صور الدروس والخرائط الذهنية والملخصات الصوتية والفيديوهات ({allMediaUrls.length} ملفًا) في ذاكرة المتصفح للعمل دون اتصال، أو حمّل كل وحدة على حدة لتوفير الباقة. تتسع الذاكرة المشتركة للوسائط حتى ٤٥٠ ميجابايت (نحو ٢٤٠ ملفًا) عبر جميع المواد، وتُخلى الملفات الأقدم تلقائيًا عند الامتلاء.
+            اضغط لتحميل جميع صور الدروس والخرائط الذهنية والملخصات الصوتية والفيديوهات ({allMediaUrls.length} ملفًا) في ذاكرة المتصفح للعمل دون اتصال، أو حمّل كل وحدة على حدة لتوفير الباقة. تتسع الذاكرة المشتركة للوسائط حتى ٩٠٠ ميجابايت (نحو ٥٠٠ ملف) عبر جميع المواد، وتُخلى الملفات الأقدم تلقائيًا عند الامتلاء.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -557,7 +557,7 @@ function ProgressClientContent({
                   {toArabicDigits(cachingResult.cachedCount ?? 0)} من{' '}
                   {toArabicDigits(cachingResult.total ?? 0)} ملفًا للمذاكرة بدون إنترنت.
                   {(cachingResult.evictedCount ?? 0) > 0
-                    ? ` (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا أقدم تلقائيًا ضمن سعة ٤٥٠ ميجابايت المشتركة).`
+                    ? ` (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا أقدم تلقائيًا ضمن سعة ٩٠٠ ميجابايت المشتركة).`
                     : ''}
                 </span>
               </p>
@@ -569,7 +569,7 @@ function ProgressClientContent({
                   يتوفر الآن {toArabicDigits(cachingResult.cachedCount ?? 0)} من{' '}
                   {toArabicDigits(cachingResult.total ?? 0)} ملفًا فقط،{' '}
                   {(cachingResult.evictedCount ?? 0) > 0
-                    ? `وتعذّر بقاء أو تحميل ${toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا ضمن سعة ٤٥٠ ميجابايت المشتركة؛ جرّب تحميل وحدة واحدة على حدة).`
+                    ? `وتعذّر بقاء أو تحميل ${toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا (تم إخلاء ${toArabicDigits(cachingResult.evictedCount ?? 0)} ملفًا ضمن سعة ٩٠٠ ميجابايت المشتركة؛ جرّب تحميل وحدة واحدة على حدة).`
                     : `وتعذّر تحميل ${toArabicDigits(cachingResult.failedCount ?? 0)} ملفًا. يمكنك إعادة المحاولة عند تحسّن الاتصال.`}
                 </span>
               </p>

@@ -22,6 +22,7 @@ import type {
 import { getSpotBugCodeLines, isValidSpotBugData } from '@/content/validation';
 import type { PythonRunResult } from '@/lib/python/skulptRunner';
 import { InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTileDir } from '@/lib/bidi';
 import { toArabicDigits } from '@/app/_components/unitUtils';
 import type { TileAttemptHandler } from './InteractiveTiles';
 import { PythonCodeLines, TOKEN_CLASSES, tokenizePythonLine } from './pythonHighlight';
@@ -529,6 +530,11 @@ export function SpotBugTileView({
 
   const lines = data.mode === 'code' ? getSpotBugCodeLines(data) : [];
   const items = data.mode === 'steps' ? data.items : [];
+  const contentDir = resolveTileDir(
+    data.dir,
+    data.prompt || (data.mode === 'steps' ? items.map((i) => i.text).join(' ') : ''),
+  );
+  const contentAlign = getTextAlignClass(contentDir);
 
   const handleInspectTarget = (targetKey: string, isBug: boolean, customFeedback?: string) => {
     if (foundBug || !isValidSpotBugData(data)) return;
@@ -577,10 +583,18 @@ export function SpotBugTileView({
       </div>
 
       {data.title && (
-        <h3 className="text-lg sm:text-xl font-bold text-[#163A3A]">{data.title}</h3>
+        <h3
+          dir={contentDir}
+          className={`text-lg sm:text-xl font-bold text-[#163A3A] ${contentAlign}`}
+        >
+          {data.title}
+        </h3>
       )}
 
-      <p className="text-base sm:text-lg font-bold leading-relaxed text-[#163A3A]">
+      <p
+        dir={contentDir}
+        className={`text-base sm:text-lg font-bold leading-relaxed text-[#163A3A] ${contentAlign}`}
+      >
         <InlineFormulaText text={data.prompt} />
       </p>
 
@@ -681,9 +695,10 @@ export function SpotBugTileView({
               <li key={item.id}>
                 <button
                   type="button"
+                  dir={contentDir}
                   disabled={foundBug}
                   onClick={() => handleInspectTarget(item.id, isBugItem, item.wrongFeedback)}
-                  className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-right transition-colors ${
+                  className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 transition-colors ${contentAlign} ${
                     isFoundHere
                       ? 'border-[#B91C3C] bg-[#FBEAEC] text-[#163A3A]'
                       : isCheckedClean
@@ -759,7 +774,10 @@ export function SpotBugTileView({
                 <PythonCodeLines code={data.fixedLine} showLineNumbers={false} />
               </div>
             ) : (
-              <div className="rounded-lg border border-[#006E5A]/30 bg-white px-3.5 py-2.5 text-sm sm:text-base font-bold text-[#163A3A]">
+              <div
+                dir={contentDir}
+                className={`rounded-lg border border-[#006E5A]/30 bg-white px-3.5 py-2.5 text-sm sm:text-base font-bold text-[#163A3A] ${contentAlign}`}
+              >
                 <InlineFormulaText text={data.fixedLine} />
               </div>
             )}
