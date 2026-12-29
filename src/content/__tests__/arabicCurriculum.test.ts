@@ -51,7 +51,7 @@ const BANNED_PROCLITIC_SRC =
 const BANNED_PRON_SRC =
   '(?:\u0647\u0645\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645\u0627|\u0643\u0645|\u0643\u0646|\u0646\u0627|\u0647\u0627|\u0647|\u0643|\u064a)';
 const BANNED_TA_PRON_SRC = `\u062a${BANNED_PRON_SRC}`;
-const BANNED_END_SRC = `(?:\u062a\u0627\u0646|\u062a\u064a\u0646|\u0627\u062a|\u0627\u0646|\u064a\u0646|\u0648\u0646|\u0629|\u0627)?${BANNED_PRON_SRC}?`;
+const BANNED_END_SRC = `(?:\u062a\u0627\u0646|\u062a\u064a\u0646|\u0627\u062a|\u0627\u0646|\u064a\u0646|\u0648\u0646|\u0648|\u0629|\u0627)?${BANNED_PRON_SRC}?`;
 const BANNED_TERM_STRIPPED_RE = new RegExp(
   `(?:^|[^\u0621-\u064A])${BANNED_PROCLITIC_SRC}(?:\u0637\u0627\u0644\u0628(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u0637\u0644\u0627\u0628${BANNED_PRON_SRC}?|\u062a\u0644\u0645\u064a\u0630(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u062a\u0644\u0627\u0645\u064a\u0630${BANNED_PRON_SRC}?|\u062a\u0644\u0627\u0645\u0630(?:\u0629|${BANNED_TA_PRON_SRC}))(?:$|[^\u0621-\u064A])`,
 );
@@ -409,11 +409,15 @@ describe('Arabic Prep 3 Term 1 — Unit 1 (قِيَمٌ تَحْمِي شَبَ�
               ...(tile.data.localKeywords ?? []),
               ...(tile.data.localRequiredKeywords ?? []),
             ]) {
-              spellingWordsSeen.add(kw);
+              for (const part of kw.split('|')) {
+                const trimmed = part.trim();
+                if (trimmed) spellingWordsSeen.add(trimmed);
+              }
             }
 
             if (tile.data.quickChips && tile.data.quickChips.length > 0) {
               const targetWords = (tile.data.localRequiredKeywords ?? tile.data.localKeywords ?? [])
+                .flatMap((w) => w.split('|'))
                 .map((w) => w.trim())
                 .filter(Boolean);
               const chipSet = new Set(tile.data.quickChips.map((c) => c.trim()));
@@ -504,6 +508,24 @@ describe('Arabic Prep 3 Term 1 — Unit 1 (قِيَمٌ تَحْمِي شَبَ�
       evaluateStrictRubricLocally(ALL_ARABIC_U1_RUBRICS['ar-q-u1-l2-fael-harakat'], 'مُحْسَن مُسْتَجَاب')?.status,
     ).toBe('incorrect');
     expect(
+      evaluateStrictRubricLocally(
+        ALL_ARABIC_U1_RUBRICS['ar-q-u1-l2-fael-harakat'],
+        'مُحْسِن مُحْسَن مُسْتَجِيب مُسْتَجَاب',
+      )?.status,
+    ).toBe('partial');
+    expect(
+      evaluateStrictRubricLocally(
+        ALL_ARABIC_U1_RUBRICS['ar-q-u1-l2-alif-layina-1'],
+        'دعا هدى سجايا عيسى',
+      )?.status,
+    ).toBe('correct');
+    expect(
+      evaluateStrictRubricLocally(
+        ALL_ARABIC_U1_RUBRICS['ar-q-u1-l2-alif-layina-2'],
+        'يحيى يحيا على إلى',
+      )?.status,
+    ).toBe('incorrect');
+    expect(
       evaluateStrictRubricLocally(ALL_ARABIC_U1_RUBRICS['ar-q-u1-l3-mafoul-harakat'], 'مَصُونٌ مَدْعُوٌّ مُكْرَمٌ')?.status,
     ).toBe('correct');
     expect(
@@ -560,6 +582,8 @@ describe('Arabic Prep 3 Term 1 — Unit 1 (قِيَمٌ تَحْمِي شَبَ�
       ['\u0648\u062a\u0644\u0627\u0645\u0630\u062a\u0646\u0627', true],
       ['\u0648\u0628\u0627\u0644\u0637\u0627\u0644\u0628', true],
       ['\u0627\u0644\u0637\u064e\u0651\u0627\u0644\u0650\u0628', true],
+      ['\u0637\u0627\u0644\u0628\u0648 \u0627\u0644\u0639\u0644\u0645', true],
+      ['\u0637\u0627\u0644\u0628\u0648\u0646 \u0641\u064a \u0627\u0644\u0645\u062f\u0631\u0633\u0629', true],
     ];
     for (const [sample, expected] of bannedCases) {
       expect(
@@ -1022,6 +1046,21 @@ describe('Arabic Prep 3 Term 1 — Unit 2 (نَحْوَ تَفْكِيرٍ سَ�
     expect(
       evaluateStrictRubricLocally(ALL_ARABIC_U2_RUBRICS['ar-q-u2-l3-makan-harakat'], 'مَوْرَد مَنْبِع مُسْتَخْرِج')?.status,
     ).toBe('incorrect');
+
+    const u2l2MindTile = lessons[1].sections
+      .flatMap((s) => s.tiles)
+      .find((t) => t.type === 'shortAnswer' && t.data.questionId === 'ar-q-u2-l2-mind-beacon');
+    expect(u2l2MindTile?.type).toBe('shortAnswer');
+    if (u2l2MindTile?.type === 'shortAnswer') {
+      const mindRes = evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-arabic',
+        answer: ALL_ARABIC_U2_RUBRICS['ar-q-u2-l2-mind-beacon'].modelAnswer,
+        localKeywords: u2l2MindTile.data.localKeywords,
+        modelAnswer: ALL_ARABIC_U2_RUBRICS['ar-q-u2-l2-mind-beacon'].modelAnswer,
+      });
+      expect(mindRes.status).toBe('correct');
+      expect(mindRes.score).toBe(1);
+    }
   });
 });
 
@@ -1635,11 +1674,18 @@ describe('Arabic Prep 3 Term 1 — Unit 3 (أَنَا وَالْمُسْتَقْ
       courseId: 'prep3-term1-arabic',
       answer: 'مَغْرِسُ مَوْسِمٌ مَعْبَرٌ مُسْتَعَادُ',
       localExactMode: 'arabicHarakat',
+      preserveOrder: true,
       localRequiredKeywords: ALL_ARABIC_U3_RUBRICS['ar-q-u3-l2-zaman-harakat'].requiredConcepts,
       modelAnswer: ALL_ARABIC_U3_RUBRICS['ar-q-u3-l2-zaman-harakat'].modelAnswer,
     });
     expect(zamanIdafaLocal.status).toBe('correct');
     expect(zamanIdafaLocal.score).toBe(1.0);
+    expect(
+      evaluateStrictRubricLocally(
+        ALL_ARABIC_U3_RUBRICS['ar-q-u3-l2-zaman-harakat'],
+        'مَوْسِم مَغْرِس مُسْتَعَاد مَعْبَر',
+      )?.status,
+    ).toBe('incorrect');
     expect(
       evaluateStrictRubricLocally(ALL_ARABIC_U3_RUBRICS['ar-q-u3-l2-mutatarrifa-fix'], 'نقرء شاطيء تلكئ جزأ الدفأ')?.status,
     ).toBe('incorrect');

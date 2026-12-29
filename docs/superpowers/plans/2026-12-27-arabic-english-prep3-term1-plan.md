@@ -8,8 +8,8 @@
 
 **Tech Stack:** Next.js 16 + TypeScript, React 19, Tailwind CSS, Vitest + React Testing Library, Turso/LibSQL + Drizzle, Gemini/OpenRouter/Groq/Mistral LLM grading providers, Cloudflare Workers & R2 (`npx wrangler`), Python (`edge-tts`, `PyMuPDF`), `ffmpeg`/`ffprobe`, NotebookLM (`nlm` CLI).
 
-**Spec:** [docs/superpowers/specs/2026-12-27-arabic-english-prep3-term1-design.md](file:///c:/Users/Osama/Desktop/SL/docs/superpowers/specs/2026-12-27-arabic-english-prep3-term1-design.md)
-**Curriculum Maps:** [arabic-prep3-t1-map.md](file:///c:/Users/Osama/Desktop/SL/docs/sources/arabic-prep3-t1-map.md) · [english-prep3-t1-map.md](file:///c:/Users/Osama/Desktop/SL/docs/sources/english-prep3-t1-map.md)
+**Spec:** [docs/superpowers/specs/2026-12-27-arabic-english-prep3-term1-design.md](../specs/2026-12-27-arabic-english-prep3-term1-design.md)
+**Curriculum Maps:** [arabic-prep3-t1-map.md](../../sources/arabic-prep3-t1-map.md) · [english-prep3-t1-map.md](../../sources/english-prep3-t1-map.md) (staged in follow-up English PR `feat/english-prep3-t1`)
 
 ## Global Constraints
 
@@ -229,7 +229,7 @@ git commit -m "chore(m0): upgrade service worker cache limits to zaty-pages-v24 
 
 ## Milestones M1–M3: Arabic Language (`prep3-term1-arabic`)
 
-> **Content Rules for Tasks 5–7:** Verify every poem verse, diacritic, `كلماتي الجديدة` entry, grammar weight, spelling rule, listening comprehension item, and writing model directly against [arabic-prep3-t1-map.md](file:///c:/Users/Osama/Desktop/SL/docs/sources/arabic-prep3-t1-map.md) + rendered PNGs. Each `u{k}-examBank.ts` contains **30** unique questions covering Reading/Listening comprehension, Vocabulary, Grammar, Spelling, Poetry/Rhetoric, and Writing structure. Adapt `طالب/طلاب/تلميذ` in prose drills to `متعلم/متعلمين`. Media placeholders point cleanly to R2/public `/media/arabic/u{k}/...` paths verified in M10 (`text` fallback until M10 uploads MP3/MP4/PNG, or add `mediaAssets` accurately in M10 / `UnitPack` as done in Social Studies).
+> **Content Rules for Tasks 5–7:** Verify every poem verse, diacritic, `كلماتي الجديدة` entry, grammar weight, spelling rule, listening comprehension item, and writing model directly against [arabic-prep3-t1-map.md](../../sources/arabic-prep3-t1-map.md) + rendered PNGs. Each `u{k}-examBank.ts` contains **30** unique questions covering Reading/Listening comprehension, Vocabulary, Grammar, Spelling, Poetry/Rhetoric, and Writing structure. Adapt `طالب/طلاب/تلميذ` in prose drills to `متعلم/متعلمين`. Media placeholders point cleanly to R2/public `/media/arabic/u{k}/...` paths verified in M10 (`text` fallback until M10 uploads MP3/MP4/PNG, or add `mediaAssets` accurately in M10 / `UnitPack` as done in Social Studies).
 
 ### Task 5: Build Arabic Unit 1 (`قِيَمٌ تَحْمِي شَبَابَنَا` — Pre-Unit Foundation + Lessons 1–4 + Flashcards + 30 Exam Items)
 
@@ -315,7 +315,7 @@ git commit -m "feat(arabic-u1): add Unit 1 (Qiyam Tahmi Shababana) lessons, flas
 
 ## Milestones M4–M9: English Language (`prep3-term1-english`)
 
-> **Content Rules for Tasks 8–13:** Verify every reading text, dialog, Tip box, Story Ch. 1–6, Role-Play (`Learner A / Learner B`), Writing rubric, `Audioscript`, `Review 1–2`, and `Glossary` definition directly against [english-prep3-t1-map.md](file:///c:/Users/Osama/Desktop/SL/docs/sources/english-prep3-t1-map.md). Apply `dir: 'ltr'` cleanly to English reading passages, dialogues, grammar boxes, vocabulary MCQs, matching exercises, and writing textareas while keeping Arabic scaffold headings/rubrics RTL! Pair each grammar item with `'englishGrammar'` and each `90–110`-word writing task with `localExactMode: 'essayStructure'`, `gradingPolicy: 'essay'`, `reflectionKey`, `minWordCount: 85`, and a self-check `checklist`. Split large lessons cleanly if helpful; export every unit cleanly.
+> **Content Rules for Tasks 8–13:** Verify every reading text, dialog, Tip box, Story Ch. 1–6, Role-Play (`Learner A / Learner B`), Writing rubric, `Audioscript`, `Review 1–2`, and `Glossary` definition directly against [english-prep3-t1-map.md](../../sources/english-prep3-t1-map.md) (staged in follow-up English PR `feat/english-prep3-t1`). Apply `dir: 'ltr'` cleanly to English reading passages, dialogues, grammar boxes, vocabulary MCQs, matching exercises, and writing textareas while keeping Arabic scaffold headings/rubrics RTL! Pair each grammar item with `'englishGrammar'` and each `90–110`-word writing task with `localExactMode: 'essayStructure'`, `gradingPolicy: 'essay'`, `reflectionKey`, `minWordCount: 85`, and a self-check `checklist`. Split large lessons cleanly if helpful; export every unit cleanly.
 
 ### Task 8: Build English Unit 1 (`Start Smart` + Unit 1 `Personal Identity` — 7 Lessons + Vocabulary + 30 Exam Items)
 
@@ -428,7 +428,7 @@ git commit -m "feat(arabic-u1): add Unit 1 (Qiyam Tahmi Shababana) lessons, flas
 - Create/Update: `e2e/tier1/fg7-arabic-english-grading.e2e.test.ts` (or extend `fg7` if present — inspect `e2e/tier1/` before naming exact file!)
 
 - [ ] **Step 1: Update E2E tests covering Arabic (`12` lessons) & English (`39` lessons), LTR/BiDi, poetry verses, strict spelling/harakat, essay `/api/grade`, and `v24` SW caching**
-- [ ] **Step 2: Run full project gate (`npx tsc --noEmit`, `npx vitest run`, full E2E suite, `npm run build` / build script)**
+- [ ] **Step 2: Commit final E2E updates and run full project gate (`npx tsc --noEmit`, `npx vitest run`, full E2E suite, `npm run build` / build script)**
 - [ ] **Step 3: Push stacked PR -> wait/verify GitHub CI & reviews -> merge cleanly to `main` -> deploy live (`npm run deploy:vinext`)**
 - [ ] **Step 4: Run live Browser QA via `browser` subagent on `https://zaty.zaty-learn.workers.dev/` checking course switcher, Arabic Poetry & Spelling drill, English BiDi reading/dialogue & Listening audio/MP4 video playback (`0` console errors)**
-- [ ] **Step 5: Ask user permission before cleaning up any temporary NLM notebooks (preserving ICT Term 2 `0fb6c524-0f90-4e87-a8f1-878edfa17c5f` per `nlm-skill` Rule #4) & commit final E2E updates.**
+- [ ] **Step 5: Ask user permission before cleaning up any temporary NLM notebooks (preserving ICT Term 2 `0fb6c524-0f90-4e87-a8f1-878edfa17c5f` per `nlm-skill` Rule #4).**

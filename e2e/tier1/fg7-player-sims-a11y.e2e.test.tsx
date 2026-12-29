@@ -324,11 +324,16 @@ describe('Tier 1 — FG7: Mindsmith Player, Interactive Tiles, RTL/KaTeX & A11y'
       const events = await db.learningEvents.where('type').equals('activity_attempt').toArray();
       expect(
         events.some((e) => {
-          const payload = JSON.parse(e.payloadJson) as { blockId?: string; isCorrect?: boolean };
+          const payload = JSON.parse(e.payloadJson) as {
+            blockId?: string;
+            isCorrect?: boolean;
+            attemptNumber?: number;
+          };
           return (
             e.courseId === 'prep3-term1-arabic' &&
             payload.blockId === 'ar-t-u1-l4-s5-spell' &&
-            payload.isCorrect === true
+            payload.isCorrect === true &&
+            payload.attemptNumber === 3
           );
         }),
       ).toBe(true);

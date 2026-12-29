@@ -56,10 +56,10 @@ function sanitizeLearnerAnswerForPrompt(answer: string): string {
   } while (sanitized !== previous);
 
   return sanitized
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
     .trim()
-    .slice(0, GRADE_MAX_ANSWER_LENGTH);
+    .slice(0, GRADE_MAX_ANSWER_LENGTH)
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 const SUBJECT_LABEL_BY_COURSE_ID: Record<string, string> = {

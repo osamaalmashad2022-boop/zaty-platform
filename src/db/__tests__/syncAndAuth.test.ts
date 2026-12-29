@@ -2396,5 +2396,46 @@ describe('v2/v3 libSQL schema, auth, sync, activation, telemetry & deletion', ()
     expect(new Set(rows.rows.map((r) => String(r.course_id)))).toEqual(
       new Set(courses.map((c) => c.courseId)),
     );
+
+    // #17: flashcard_reviewed events & flashcardStates omitting courseId must resolve identically via cardId
+    const omittedCourseSync = await syncRoute(
+      new Request('http://localhost/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `sl_session=${sessionCookie}`,
+        },
+        body: JSON.stringify({
+          learningEvents: [
+            {
+              eventId: 'omitted-fc-evt-ar',
+              type: 'flashcard_reviewed',
+              lessonId: 'ar-p3t1-u1-l2',
+              stationId: 'ar-p3t1-u1-l2-s2',
+              payloadJson: JSON.stringify({ cardId: 'ar-fc-u1-l2-01', result: 'known' }),
+              cairoDate: '2026-12-15',
+              createdAt: baseTs + 90_000,
+            },
+          ],
+          flashcardStates: [
+            {
+              cardId: 'ar-fc-u1-l2-01',
+              stationId: 'ar-p3t1-u1-l2-s2',
+              status: 'known',
+              box: 2,
+              reviewCount: 2,
+              updatedAt: baseTs + 95_000,
+            },
+          ],
+        }),
+      }),
+    );
+    expect(omittedCourseSync.status).toBe(200);
+    const omittedJson = await omittedCourseSync.json();
+    const matchedCardRows = (
+      omittedJson.flashcardStates as Array<{ cardId: string; courseId: string }>
+    ).filter((r) => r.cardId === 'ar-fc-u1-l2-01');
+    expect(matchedCardRows).toHaveLength(1);
+    expect(matchedCardRows[0]?.courseId).toBe('prep3-term1-arabic');
   });
 });

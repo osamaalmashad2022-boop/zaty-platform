@@ -38,6 +38,7 @@ export const AR_U3_L3_RUBRIC_ALA: QuestionRubric = {
   ],
   gradeLevel: 'prep3',
   gradingPolicy: 'strictHarakat',
+  preserveOrder: true,
 };
 
 export const AR_U3_L3_RUBRIC_HAMZA: QuestionRubric = {
@@ -319,6 +320,7 @@ export const ARABIC_U3_LESSON_3: LessonPack = {
             hint: 'اضبط الوزن بدقة بالترتيب: مِفْعَال (كسر الميم وسكون الثاني)، مِفْعَل (كسر الميم وفتح العين)، فَاعُول (ألف مد بعد الأول وواو مد بعد الثاني)، فَعَّالَة (تشديد الثاني وتاء مربوطة).',
             quickChips: ['مَبْرَد', 'حَاسُوب', 'ثَلاجَة', 'مِنْشَار', 'مَنْشَار', 'ثَلَّاجَة', 'حَسُوب', 'مِبْرَد'],
             modelAnswer: AR_U3_L3_RUBRIC_ALA.modelAnswer,
+            preserveOrder: true,
             localRequiredKeywords: AR_U3_L3_RUBRIC_ALA.requiredConcepts,
           },
         },

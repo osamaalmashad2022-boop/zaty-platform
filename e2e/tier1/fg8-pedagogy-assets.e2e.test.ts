@@ -20,7 +20,7 @@ const BANNED_PROCLITIC_SRC =
 const BANNED_PRON_SRC =
   '(?:\u0647\u0645\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645\u0627|\u0643\u0645|\u0643\u0646|\u0646\u0627|\u0647\u0627|\u0647|\u0643|\u064a)';
 const BANNED_TA_PRON_SRC = `\u062a${BANNED_PRON_SRC}`;
-const BANNED_END_SRC = `(?:\u062a\u0627\u0646|\u062a\u064a\u0646|\u0627\u062a|\u0627\u0646|\u064a\u0646|\u0648\u0646|\u0629|\u0627)?${BANNED_PRON_SRC}?`;
+const BANNED_END_SRC = `(?:\u062a\u0627\u0646|\u062a\u064a\u0646|\u0627\u062a|\u0627\u0646|\u064a\u0646|\u0648\u0646|\u0648|\u0629|\u0627)?${BANNED_PRON_SRC}?`;
 const BANNED_TERM_RE = new RegExp(
   `(?:^|[^\u0621-\u064A])${BANNED_PROCLITIC_SRC}(?:\u0637\u0627\u0644\u0628(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u0637\u0644\u0627\u0628${BANNED_PRON_SRC}?|\u062a\u0644\u0645\u064a\u0630(?:${BANNED_TA_PRON_SRC}|${BANNED_END_SRC})|\u062a\u0644\u0627\u0645\u064a\u0630${BANNED_PRON_SRC}?|\u062a\u0644\u0627\u0645\u0630(?:\u0629|${BANNED_TA_PRON_SRC}))(?:$|[^\u0621-\u064A])`,
 );
@@ -347,5 +347,7 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     expect(strictSpellingCount).toBeGreaterThanOrEqual(6);
     expect(strictHarakatCount).toBeGreaterThanOrEqual(4);
     expect(essayCount).toBeGreaterThanOrEqual(6);
+    expect(BANNED_TERM_RE.test(normalizeForBannedTermCheck('طالبو العلم'))).toBe(true);
+    expect(BANNED_TERM_RE.test(normalizeForBannedTermCheck('طالبون في المدرسة'))).toBe(true);
   });
 });

@@ -809,17 +809,18 @@ export function ShortAnswerTileView({
 
   const persistDraft = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || !data.reflectionKey) return;
+    if (!data.reflectionKey) return;
+    if (!trimmed && (data.ungraded || !dirtyRef.current)) return;
     const keyAtStart = data.reflectionKey;
     const versionAtStart = editVersionRef.current;
     try {
-      await saveReflectionResponse(keyAtStart, trimmed);
+      const persisted = await saveReflectionResponse(keyAtStart, trimmed);
       if (
         mountedRef.current &&
         editVersionRef.current === versionAtStart &&
         data.reflectionKey === keyAtStart
       ) {
-        setSavedReflection(true);
+        setSavedReflection(Boolean(trimmed) && persisted);
       }
     } catch {
       // Storage errors (e.g., restricted/full IndexedDB) or invalid keys must not abort grading.
@@ -841,6 +842,7 @@ export function ShortAnswerTileView({
       modelAnswer: data.modelAnswer,
       localExactMode: data.localExactMode,
       minWordCount: data.minWordCount,
+      preserveOrder: data.preserveOrder,
     });
     setGradeResult(localResult);
     setFallbackNotice(notice ?? null);
@@ -1241,9 +1243,15 @@ export function ReflectionRecallTileView({
   const handleSave = async () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
-    await saveReflectionResponse(data.reflectionKey, trimmed);
-    setSavedText(trimmed);
-    setJustSaved(true);
+    try {
+      const persisted = await saveReflectionResponse(data.reflectionKey, trimmed);
+      if (persisted) {
+        setSavedText(trimmed);
+        setJustSaved(true);
+      }
+    } catch {
+      // Storage errors must not leave the button claiming persistence.
+    }
   };
 
   return (

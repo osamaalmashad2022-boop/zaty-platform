@@ -47,7 +47,7 @@ export const AR_U1_L2_RUBRIC_ALIF_1: QuestionRubric = {
   prompt:
     'اكتب الكلمات الأربع التالية **بالرسم الإملائي الصحيح للألف اللينة** (ا أو ى): (١) فعل ثلاثي من «يدعو»، (٢) اسم ثلاثي من «يهدي»، (٣) اسم غير ثلاثي مسبوق بياء بمعنى طبائع، (٤) اسم أعجمي مستثنى لنبيّ الله.',
   modelAnswer: 'دعا هدى سجايا موسى',
-  requiredConcepts: ['دعا', 'هدى', 'سجايا', 'موسى'],
+  requiredConcepts: ['دعا', 'هدى', 'سجايا', 'موسى|عيسى'],
   commonMisconceptions: [
     'كتابة «دعى» بالياء رغم أن أصلها واو، أو «هدا» بالألف رغم أن أصلها ياء',
     'كتابة «سجايى» رغم سبق الألف بياء، أو «موسا» بالألف رغم أنه من الأسماء الأعجمية الخمسة المستثناة',
@@ -71,6 +71,7 @@ export const AR_U1_L2_RUBRIC_ALIF_2: QuestionRubric = {
   ],
   gradeLevel: 'prep3',
   gradingPolicy: 'strictSpelling',
+  preserveOrder: true,
 };
 
 export const AR_U1_L2_RUBRIC_ESSAY: QuestionRubric = {
@@ -476,7 +477,7 @@ export const ARABIC_U1_LESSON_2: LessonPack = {
             hint: 'تذكّر: واوي = ا · يائي = ى · مسبوق بياء = ا · الأسماء الأعجمية الخمسة المستثناة = ى.',
             quickChips: ['دعا', 'دعى', 'هدى', 'هدا', 'سجايا', 'سجايى', 'موسى', 'موسا'],
             modelAnswer: AR_U1_L2_RUBRIC_ALIF_1.modelAnswer,
-            localRequiredKeywords: ['دعا', 'هدى', 'سجايا', 'موسى'],
+            localRequiredKeywords: ['دعا', 'هدى', 'سجايا', 'موسى|عيسى'],
           },
         },
         {
@@ -491,6 +492,7 @@ export const ARABIC_U1_LESSON_2: LessonPack = {
             hint: 'الفعل يُرسم بالألف الممدودة (يحيا)، والاسم العَلَم بالياء غير المنقوطة (يحيى)، والحرفان من المستثنيات الأربعة.',
             quickChips: ['يحيا', 'يحيى', 'إلى', 'على', 'إلا', 'علا'],
             modelAnswer: AR_U1_L2_RUBRIC_ALIF_2.modelAnswer,
+            preserveOrder: true,
             localRequiredKeywords: ['يحيا', 'يحيى', 'إلى', 'على'],
           },
         },

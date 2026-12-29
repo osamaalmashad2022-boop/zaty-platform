@@ -273,15 +273,35 @@ function normalizeLearningEvent(raw: unknown): NormalizedLearningEvent | null {
     return null;
   }
 
-  const courseId = resolveBackupCourseId(evt.courseId, stationId, lessonId);
-  if (!courseId) return null;
-
   const createdAt = Math.trunc(evt.createdAt);
   const cairoDate = normalizeOptionalCairoDate(evt.cairoDate, createdAt);
   if (!cairoDate) return null;
 
   const payloadJson = sanitizeLearningPayloadJson(type, evt.payloadJson);
   if (payloadJson === null) return null;
+
+  let cardIdForCourse: string | undefined;
+  if (type === 'flashcard_reviewed') {
+    try {
+      const parsedPayload = JSON.parse(payloadJson) as Record<string, unknown>;
+      if (typeof parsedPayload.cardId === 'string') {
+        const trimmedCardId = parsedPayload.cardId.trim();
+        if (isSafeBlockId(trimmedCardId)) {
+          cardIdForCourse = trimmedCardId;
+        }
+      }
+    } catch {
+      cardIdForCourse = undefined;
+    }
+  }
+
+  const courseId = resolveBackupCourseId(
+    evt.courseId,
+    stationId,
+    lessonId,
+    cardIdForCourse,
+  );
+  if (!courseId) return null;
 
   return {
     eventId,

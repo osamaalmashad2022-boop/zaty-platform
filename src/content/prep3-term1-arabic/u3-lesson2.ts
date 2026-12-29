@@ -46,6 +46,7 @@ export const AR_U3_L2_RUBRIC_ZAMAN: QuestionRubric = {
   ],
   gradeLevel: 'prep3',
   gradingPolicy: 'strictHarakat',
+  preserveOrder: true,
 };
 
 export const AR_U3_L2_RUBRIC_HAMZA: QuestionRubric = {
@@ -315,6 +316,7 @@ export const ARABIC_U3_LESSON_2: LessonPack = {
             hint: 'تذكّر القاعدة بالترتيب: الأول مضارعه مكسور العين (مَفْعِل)، الثاني معتل الأول صحيح الآخر (مَفْعِل)، الثالث مضارعه مضموم العين (مَفْعَل)، الرابع غير ثلاثي بميم مضمومة وفتح ما قبل الآخر.',
             quickChips: ['مَغْرَس', 'مُعْبَر', 'مَوْسِم', 'مُسْتَعِيد', 'مَعْبَر', 'مَوْسَم', 'مُسْتَعَاد', 'مَغْرِس'],
             modelAnswer: AR_U3_L2_RUBRIC_ZAMAN.modelAnswer,
+            preserveOrder: true,
             localRequiredKeywords: AR_U3_L2_RUBRIC_ZAMAN.requiredConcepts,
           },
         },

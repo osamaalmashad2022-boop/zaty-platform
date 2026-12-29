@@ -67,7 +67,7 @@ export function normalizeArabicSpelling(raw: string): string {
  */
 export function normalizeArabicHarakat(raw: string): string {
   if (typeof raw !== 'string') return '';
-  const normalized = raw.normalize('NFC').replace(/\u0640/g, '');
+  const normalized = raw.replace(/\u0640/g, '').normalize('NFC');
   return cleanDigitsPunctuationAndSpace(normalized);
 }
 
@@ -291,11 +291,13 @@ function countEssayWords(raw: string): number {
   if (typeof raw !== 'string') return 0;
   const cleaned = raw
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[،؛؟.,!:"'()[\]{}«»—–/\\|]/g, ' ')
+    .replace(/[\u2018\u2019\u02BC`]/g, "'")
+    .replace(/[،؛؟.,!:"\u201C\u201D()[\]{}«»—–/\\|]/g, ' ')
     .trim();
   if (!cleaned) return 0;
   return cleaned
     .split(/\s+/)
+    .map((token) => token.replace(/^'+|'+$/g, ''))
     .filter((token) => WORD_TOKEN_HAS_ALNUM_RE.test(token)).length;
 }
 
@@ -361,6 +363,7 @@ export interface LocalEvaluationInput {
   modelAnswer?: string;
   localExactMode?: LocalExactMode;
   minWordCount?: number;
+  preserveOrder?: boolean;
 }
 
 const MATH_TOKEN_LEFT_CHAR_RE = /[a-z0-9_^]/;
@@ -410,23 +413,81 @@ function parseTokenAlternatives(
   return { display: rawAlts[0].replace(/^\^/, ''), norms };
 }
 
+function matchOrderedSpecIndices(
+  specs: ReadonlyArray<{ display: string; norms: string[] }>,
+  tokens: readonly string[],
+): Set<number> {
+  const n = specs.length;
+  const m = tokens.length;
+  const matched = new Set<number>();
+  if (n === 0 || m === 0) return matched;
+  if (m === n) {
+    for (let i = 0; i < n; i += 1) {
+      if (specs[i]!.norms.includes(tokens[i]!)) {
+        matched.add(i);
+      }
+    }
+    return matched;
+  }
+
+  const dp: number[][] = Array.from({ length: n + 1 }, () =>
+    Array<number>(m + 1).fill(0),
+  );
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      if (specs[i]!.norms.includes(tokens[j]!)) {
+        dp[i]![j] = 1 + dp[i + 1]![j + 1]!;
+      } else {
+        dp[i]![j] = Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+      }
+    }
+  }
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (
+      specs[i]!.norms.includes(tokens[j]!) &&
+      dp[i]![j] === 1 + dp[i + 1]![j + 1]!
+    ) {
+      matched.add(i);
+      i += 1;
+      j += 1;
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
+      i += 1;
+    } else {
+      j += 1;
+    }
+  }
+  return matched;
+}
+
 function buildModeFeedback(params: {
   mode: LocalExactMode;
   status: GradeStatus;
   missingRequired: boolean;
+  hasUnexpectedStrictToken?: boolean;
   wordCount: number;
   minWords: number;
   missingConcepts: string[];
 }): string {
-  const { mode, status, missingRequired, wordCount, minWords, missingConcepts } =
-    params;
+  const {
+    mode,
+    status,
+    missingRequired,
+    hasUnexpectedStrictToken,
+    wordCount,
+    minWords,
+    missingConcepts,
+  } = params;
 
   if (mode === 'arabicSpelling') {
     if (status === 'correct') {
       return 'ممتاز يا متعلم! كتبت الكلمات بصورة إملائية صحيحة مطابقة للقواعد المطلوبة.';
     }
     if (status === 'partial') {
-      return 'إجابة جزئية يا متعلم؛ بعض الكلمات صحيحة إملائيًا، لكن راجع مواضع الهمزات أو الألف اللينة أو التاء المربوطة في الإجابة النموذجية.';
+      return hasUnexpectedStrictToken && !missingRequired
+        ? 'إجابة جزئية يا متعلم؛ تضمّنت إجابتك كلمات إضافية أو رسومًا إملائية خاطئة إلى جانب الصواب — احذف المشتّتات وأبقِ الكلمات الصحيحة فقط.'
+        : 'إجابة جزئية يا متعلم؛ بعض الكلمات صحيحة إملائيًا، لكن راجع مواضع الهمزات أو الألف اللينة أو التاء المربوطة في الإجابة النموذجية.';
     }
     return 'انتبه يا متعلم إلى الرسم الإملائي الدقيق (الهمزات، الألف اللينة، التاء المربوطة) وقارن إجابتك بالإجابة النموذجية.';
   }
@@ -436,7 +497,9 @@ function buildModeFeedback(params: {
       return 'أحسنت يا متعلم! الضبط بالشكل صحيح ومطابق للقاعدة الصرفية أو النحوية المطلوبة.';
     }
     if (status === 'partial') {
-      return 'إجابة جزئية يا متعلم؛ جزء من الضبط صحيح، لكن راجع التشكيل المطلوب في الإجابة النموذجية.';
+      return hasUnexpectedStrictToken && !missingRequired
+        ? 'إجابة جزئية يا متعلم؛ تضمّنت إجابتك كلمات أو تشكيلات غير صحيحة إلى جانب الصواب — احذف المشتّتات وأبقِ الصيغ الصحيحة فقط.'
+        : 'إجابة جزئية يا متعلم؛ جزء من الضبط صحيح، لكن راجع التشكيل المطلوب في الإجابة النموذجية.';
     }
     return 'انتبه يا متعلم إلى الضبط الدقيق بالشكل (الحركات والشدّة)، وقارن تشكيل إجابتك بالإجابة النموذجية.';
   }
@@ -553,58 +616,124 @@ export function evaluateShortAnswerLocally(
   const matchedConcepts: string[] = [];
   const missingConcepts: string[] = [];
   let missingRequired = false;
+  let hasUnexpectedStrictToken = false;
 
-  const evaluateSpecs = (
-    primarySpecs: Array<{ display: string; norms: string[] }>,
-    requiredSpecs: Array<{ display: string; norms: string[] }>,
-    matcher: (norms: string[]) => boolean,
-  ) => {
+  const uniqueKeywordSpecs: Array<{
+    spec: { display: string; norms: string[] };
+    forceRequired: boolean;
+  }> = [];
+  {
     const requiredKeys = new Set(
-      requiredSpecs.map((spec) => spec.norms.join('|')),
+      requiredKeywordSpecs.map((spec) => spec.norms.join('|')),
     );
     const seenKeys = new Set<string>();
-    const entries = [
-      ...primarySpecs.map((spec) => ({ spec, forceRequired: false })),
-      ...requiredSpecs.map((spec) => ({ spec, forceRequired: true })),
-    ];
-
-    for (const { spec, forceRequired } of entries) {
-      const key = spec.norms.join('|');
+    for (const entry of [
+      ...keywordSpecs.map((spec) => ({ spec, forceRequired: false })),
+      ...requiredKeywordSpecs.map((spec) => ({ spec, forceRequired: true })),
+    ]) {
+      const key = entry.spec.norms.join('|');
       if (seenKeys.has(key)) continue;
       seenKeys.add(key);
-      if (matcher(spec.norms)) {
+      uniqueKeywordSpecs.push({
+        spec: entry.spec,
+        forceRequired: entry.forceRequired || requiredKeys.has(key),
+      });
+    }
+  }
+
+  if (useSpaceBoundedMatch && uniqueKeywordSpecs.length > 0) {
+    const strictAnswerTokens = normalizedAnswer
+      .split(' ')
+      .filter((tok) => tok && !/^\d+$/.test(tok));
+    const allowedStrictTokens = new Set<string>();
+    let maxAllowedStrictTokens = 0;
+    for (const { spec } of uniqueKeywordSpecs) {
+      let maxSpecLen = 1;
+      for (const norm of spec.norms) {
+        const parts = norm.split(' ').filter(Boolean);
+        for (const p of parts) allowedStrictTokens.add(p);
+        if (parts.length > maxSpecLen) maxSpecLen = parts.length;
+      }
+      maxAllowedStrictTokens += maxSpecLen;
+    }
+
+    hasUnexpectedStrictToken =
+      strictAnswerTokens.some((tok) => !allowedStrictTokens.has(tok)) ||
+      strictAnswerTokens.length > maxAllowedStrictTokens;
+
+    if (input.preserveOrder) {
+      const matchedIndices = matchOrderedSpecIndices(
+        uniqueKeywordSpecs.map((entry) => entry.spec),
+        strictAnswerTokens,
+      );
+      uniqueKeywordSpecs.forEach(({ spec, forceRequired }, idx) => {
+        if (matchedIndices.has(idx)) {
+          matchedConcepts.push(spec.display);
+        } else {
+          missingConcepts.push(spec.display);
+          if (forceRequired) missingRequired = true;
+        }
+      });
+    } else {
+      for (const { spec, forceRequired } of uniqueKeywordSpecs) {
+        if (spec.norms.some((normKw) => includesSpaceBounded(normalizedAnswer, normKw))) {
+          matchedConcepts.push(spec.display);
+        } else {
+          missingConcepts.push(spec.display);
+          if (forceRequired) missingRequired = true;
+        }
+      }
+    }
+  } else {
+    for (const { spec, forceRequired } of uniqueKeywordSpecs) {
+      const matched = spec.norms.some((normKw) => {
+        if (mode === 'essayStructure') {
+          return ARABIC_CHAR_RE.test(normKw)
+            ? normalizedArabicEssayAnswer.includes(normKw)
+            : matchesEnglishTokenSlots(englishAnswerSlots, normKw);
+        }
+        if (mode === 'english') {
+          return matchesEnglishTokenSlots(englishAnswerSlots, normKw);
+        }
+        return normalizedAnswer.includes(normKw);
+      });
+      if (matched) {
         matchedConcepts.push(spec.display);
       } else {
         missingConcepts.push(spec.display);
-        if (forceRequired || requiredKeys.has(key)) {
+        if (forceRequired) missingRequired = true;
+      }
+    }
+  }
+
+  {
+    const requiredFormulaKeys = new Set(
+      requiredFormulaSpecs.map((spec) => spec.norms.join('|')),
+    );
+    const seenFormulaKeys = new Set<string>();
+    for (const { spec, forceRequired } of [
+      ...formulaSpecs.map((spec) => ({ spec, forceRequired: false })),
+      ...requiredFormulaSpecs.map((spec) => ({ spec, forceRequired: true })),
+    ]) {
+      const key = spec.norms.join('|');
+      if (seenFormulaKeys.has(key)) continue;
+      seenFormulaKeys.add(key);
+      if (
+        spec.norms.some((normToken) =>
+          isMathCourse
+            ? includesMathFormulaToken(normalizedFormulaAnswer, normToken)
+            : normalizedFormulaAnswer.includes(normToken),
+        )
+      ) {
+        matchedConcepts.push(spec.display);
+      } else {
+        missingConcepts.push(spec.display);
+        if (forceRequired || requiredFormulaKeys.has(key)) {
           missingRequired = true;
         }
       }
     }
-  };
-
-  evaluateSpecs(keywordSpecs, requiredKeywordSpecs, (norms) =>
-    norms.some((normKw) => {
-      if (mode === 'essayStructure') {
-        return ARABIC_CHAR_RE.test(normKw)
-          ? normalizedArabicEssayAnswer.includes(normKw)
-          : matchesEnglishTokenSlots(englishAnswerSlots, normKw);
-      }
-      if (mode === 'english') {
-        return matchesEnglishTokenSlots(englishAnswerSlots, normKw);
-      }
-      return useSpaceBoundedMatch
-        ? includesSpaceBounded(normalizedAnswer, normKw)
-        : normalizedAnswer.includes(normKw);
-    }),
-  );
-  evaluateSpecs(formulaSpecs, requiredFormulaSpecs, (norms) =>
-    norms.some((normToken) =>
-      isMathCourse
-        ? includesMathFormulaToken(normalizedFormulaAnswer, normToken)
-        : normalizedFormulaAnswer.includes(normToken),
-    ),
-  );
+  }
 
   const totalTargets = matchedConcepts.length + missingConcepts.length;
   const wordCount = mode === 'essayStructure' ? countEssayWords(input.answer) : 0;
@@ -652,10 +781,13 @@ export function evaluateShortAnswerLocally(
           ? 0.5
           : 0;
 
-    if (ratio >= 0.65 && !missingRequired) {
+    if (ratio >= 0.65 && !missingRequired && !hasUnexpectedStrictToken) {
       status = 'correct';
       score = 1;
-    } else if (ratio >= 0.3) {
+    } else if (
+      ratio >= 0.3 ||
+      (hasUnexpectedStrictToken && matchedConcepts.length > 0)
+    ) {
       status = 'partial';
       score = 0.5;
     } else {
@@ -668,6 +800,7 @@ export function evaluateShortAnswerLocally(
     mode,
     status,
     missingRequired,
+    hasUnexpectedStrictToken,
     wordCount,
     minWords,
     missingConcepts,
@@ -724,6 +857,7 @@ export function evaluateStrictRubricLocally(
       courseId: rubric.courseId,
       answer,
       localExactMode,
+      preserveOrder: rubric.preserveOrder,
       localRequiredKeywords:
         combinedAlternatives.length > 0
           ? [combinedAlternatives.join('|')]
@@ -751,6 +885,7 @@ export function evaluateStrictRubricLocally(
     courseId: rubric.courseId,
     answer,
     localExactMode,
+    preserveOrder: rubric.preserveOrder,
     localRequiredKeywords: requiredConcepts,
     modelAnswer: rubric.modelAnswer,
   });

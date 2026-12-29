@@ -1095,4 +1095,78 @@ describe('Language BiDi, Poetry Verse & Multi-Language Media Captions', () => {
     expect(arabicConceptEl).toHaveAttribute('dir', 'rtl');
     unmount();
   });
+
+  it('ShortAnswerTileView clears graded draft when edited empty and withholds saved badge if storage rejects write', async () => {
+    await saveReflectionResponse('en-clear-graded-key', 'initial persisted draft');
+
+    // 1. Editing a graded draft and clearing to empty deletes the stored draft on blur
+    const { unmount: unmountClear } = render(
+      <ShortAnswerTileView
+        tileId="en-clear-graded"
+        courseId="prep3-term1-english"
+        lessonId="en-p3t1-u1-l6"
+        data={{
+          dir: 'ltr',
+          prompt: 'Write your graded paragraph:',
+          questionId: 'en-q-clear-graded',
+          reflectionKey: 'en-clear-graded-key',
+          modelAnswer: 'Model paragraph.',
+        }}
+      />,
+    );
+
+    const clearTextarea = screen.getByLabelText(/Write your graded paragraph/) as HTMLTextAreaElement;
+    await waitFor(() => {
+      expect(clearTextarea.value).toBe('initial persisted draft');
+    });
+    fireEvent.change(clearTextarea, { target: { value: '' } });
+    fireEvent.blur(clearTextarea);
+    await waitFor(async () => {
+      expect(await getReflectionResponse('en-clear-graded-key')).toBeNull();
+    });
+    expect(screen.queryByText('تم حفظ المسودة محليًا.')).not.toBeInTheDocument();
+    unmountClear();
+
+    // 2. When IndexedDB is unavailable and localStorage.setItem throws, saveReflectionResponse returns false & badge stays hidden
+    vi.spyOn(window.Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    const prevIdb = window.indexedDB;
+    Object.defineProperty(window, 'indexedDB', {
+      configurable: true,
+      value: undefined,
+    });
+    try {
+      const ok = await saveReflectionResponse('en-readonly-key', 'should not persist');
+      expect(ok).toBe(false);
+
+      const { unmount: unmountReadonly } = render(
+        <ShortAnswerTileView
+          tileId="en-readonly-draft"
+          courseId="prep3-term1-arabic"
+          lessonId="ar-p3t1-u1-l2"
+          data={{
+            prompt: 'اكتب مسودة لن تحفظ:',
+            reflectionKey: 'en-readonly-key',
+            localExactMode: 'arabicSpelling',
+            localRequiredKeywords: ['هدى'],
+            modelAnswer: 'هدى',
+          }}
+        />,
+      );
+      const roInput = screen.getByLabelText(/اكتب مسودة لن تحفظ/);
+      fireEvent.change(roInput, { target: { value: 'هدى' } });
+      fireEvent.click(screen.getByRole('button', { name: /تحقق من الإجابة/ }));
+      await waitFor(() => {
+        expect(screen.getByText('إجابة دقيقة ومكتملة')).toBeInTheDocument();
+      });
+      expect(screen.queryByText('تم حفظ المسودة محليًا.')).not.toBeInTheDocument();
+      unmountReadonly();
+    } finally {
+      Object.defineProperty(window, 'indexedDB', {
+        configurable: true,
+        value: prevIdb,
+      });
+    }
+  });
 });

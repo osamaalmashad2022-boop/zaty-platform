@@ -627,4 +627,126 @@ describe('Language grading modes & strict parity helpers', () => {
       expect(graded.result.feedback).toContain('المتعلمين');
     }
   });
+
+  it('handles CodeRabbit PR #59 regressions: tatweel before NFC, essay apostrophes, ordered slots, distractor rejection, and pre-escape slicing', async () => {
+    // #12: tatweel between shadda and fatha normalizes identically to direct harakat
+    expect(normalizeArabicHarakat('بَنّـَاء')).toBe(normalizeArabicHarakat('بَنَّاء'));
+    const tatweelShadda = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-arabic',
+      localExactMode: 'arabicHarakat',
+      answer: 'بَنّـَاء مِعْوَان حَذِر',
+      localRequiredKeywords: ['بَنَّاء|بَنَّاءٌ', 'مِعْوَان|مِعْوَانٌ', 'حَذِر|حَذِرٌ'],
+      modelAnswer: 'بَنَّاء مِعْوَان حَذِر',
+    });
+    expect(tatweelShadda.status).toBe('correct');
+
+    // #13: straight & curly apostrophes count contractions as 1 word identically
+    const straightRes = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'essayStructure',
+      minWordCount: 45,
+      answer: "I'm ".repeat(45).trim(),
+      localKeywords: ['I am'],
+      modelAnswer: 'I am here.',
+    });
+    const curlyRes = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'essayStructure',
+      minWordCount: 45,
+      answer: 'I’m '.repeat(45).trim(),
+      localKeywords: ['I am'],
+      modelAnswer: 'I am here.',
+    });
+    const straightShort = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'essayStructure',
+      minWordCount: 46,
+      answer: "I'm ".repeat(45).trim(),
+      localKeywords: ['I am'],
+      modelAnswer: 'I am here.',
+    });
+    expect(straightRes.status).toBe('correct');
+    expect(curlyRes.status).toBe('correct');
+    expect(straightShort.status).not.toBe('correct');
+
+    // #14: preserveOrder validates blank sequence without rejecting incomplete ordered subsets
+    const orderedRubric: QuestionRubric = {
+      questionId: 'ar-q-ordered',
+      courseId: 'prep3-term1-arabic',
+      lessonId: 'ar-p3t1-u1-l2',
+      sectionId: 's4',
+      prompt: 'Fill blanks in order.',
+      modelAnswer: 'يحيا يحيى إلى على',
+      requiredConcepts: ['يحيا', 'يحيى', 'إلى', 'على'],
+      gradeLevel: 'prep3',
+      gradingPolicy: 'strictSpelling',
+      preserveOrder: true,
+    };
+    expect(evaluateStrictRubricLocally(orderedRubric, 'يحيا يحيى إلى على')?.status).toBe('correct');
+    expect(evaluateStrictRubricLocally(orderedRubric, 'يحيى يحيا على إلى')?.status).toBe('incorrect');
+    expect(evaluateStrictRubricLocally(orderedRubric, 'يحيا يحيى إلى')?.status).toBe('partial');
+
+    // #15: distractor chips stuffed alongside valid strict tokens cannot score 'correct'
+    const stuffed = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-arabic',
+      localExactMode: 'arabicHarakat',
+      answer: 'مُحْسِن مُحْسَن مُسْتَجِيب مُسْتَجَاب',
+      localRequiredKeywords: ['مُحْسِن|مُحْسِنٌ', 'مُسْتَجِيب|مُسْتَجِيبٌ'],
+      modelAnswer: 'مُحْسِن مُسْتَجِيب',
+    });
+    expect(stuffed.status).toBe('partial');
+    expect(stuffed.score).toBe(0.5);
+
+    // #16: sanitizeLearnerAnswerForPrompt bounds BEFORE escaping angle brackets so conclusions stay intact
+    let capturedPrompt = '';
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { input?: string };
+        capturedPrompt = body.input ?? '';
+        return new Response(
+          JSON.stringify({
+            steps: [
+              {
+                type: 'model_output',
+                content: [
+                  {
+                    type: 'text',
+                    text: JSON.stringify({
+                      status: 'correct',
+                      score: 1,
+                      feedback: 'ممتاز يا متعلم!',
+                      matchedConcepts: ['answer'],
+                      missingConcepts: [],
+                    }),
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+
+    const angleAnswer = `${'x < 10; '.repeat(300)} FINAL CONCLUSION`;
+    expect(angleAnswer.length).toBeLessThanOrEqual(GRADE_MAX_ANSWER_LENGTH);
+    await gradeWithProviders(
+      {
+        questionId: 'sci-angle-test',
+        courseId: 'prep3-term1-science',
+        lessonId: 'sci-p3t1-u1-l1',
+        sectionId: 's1',
+        prompt: 'Explain inequality.',
+        modelAnswer: 'Explain.',
+        requiredConcepts: ['x'],
+        gradeLevel: 'prep3',
+        gradingPolicy: 'semantic',
+      },
+      angleAnswer,
+    );
+    expect(capturedPrompt).toContain('FINAL CONCLUSION');
+    expect(capturedPrompt).toContain('&lt;');
+  });
 });

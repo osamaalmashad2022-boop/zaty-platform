@@ -1511,12 +1511,14 @@ export async function saveReflectionResponse(
   key: string,
   text: string,
   dbOverride?: IctDatabase,
-): Promise<void> {
+): Promise<boolean> {
   if (!isSafeBlockId(key)) {
     throw new Error('معرّف التأمل غير صالح.');
   }
   const normalizedText = String(text ?? '').trim().slice(0, MAX_REFLECTION_LENGTH);
   const now = Date.now();
+  let localStoragePersisted = false;
+  let indexedDbPersisted = false;
 
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -1525,13 +1527,14 @@ export async function saveReflectionResponse(
       } else {
         window.localStorage.removeItem(`${REFLECTION_LS_PREFIX}${key}`);
       }
+      localStoragePersisted = true;
     } catch {
       // Ignore storage quota or private mode failures
     }
   }
 
   if (!dbOverride && !isIndexedDbAvailable()) {
-    return;
+    return localStoragePersisted;
   }
 
   const db = resolveDb(dbOverride);
@@ -1546,7 +1549,10 @@ export async function saveReflectionResponse(
     } else {
       await db.preferences.delete(prefKey);
     }
+    indexedDbPersisted = true;
   }
+
+  return localStoragePersisted || indexedDbPersisted;
 }
 
 export async function getReflectionResponse(

@@ -335,6 +335,7 @@ export interface ShortAnswerTileData {
   dir?: TextDirection;
   localExactMode?: LocalExactMode;
   minWordCount?: number;
+  preserveOrder?: boolean;
 }
 
 export interface ReflectionRecallTileData {
@@ -790,6 +791,7 @@ export interface QuestionRubric {
   commonMisconceptions?: string[];
   gradeLevel: 'prep3';
   gradingPolicy?: GradingPolicy;
+  preserveOrder?: boolean;
 }
 
 // ---------------------------------------------------------------------------
