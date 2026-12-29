@@ -808,7 +808,9 @@ export async function syncProgressWithCloud(
       try {
         const parsed = JSON.parse(evt.payloadJson) as Partial<FlashcardReviewedPayload>;
         if (!parsed.cardId) continue;
-        const resolvedCourseId = evt.courseId ?? DEFAULT_COURSE_ID;
+        const resolvedCourseId = evt.courseId?.trim()
+          ? canonicalCourseId(evt.courseId)
+          : inferCourseIdFromIds(evt.stationId, evt.lessonId, parsed.cardId) ?? DEFAULT_COURSE_ID;
         const scopeKey = `${resolvedCourseId}::${parsed.cardId}`;
         const status: 'known' | 'review_again' =
           parsed.result === 'known' ? 'known' : 'review_again';
@@ -1149,7 +1151,7 @@ export async function syncProgressWithCloud(
           for (const fc of serverFlashcards) {
             const fcCourseId = fc.courseId?.trim()
               ? canonicalCourseId(fc.courseId)
-              : inferCourseIdFromIds(fc.stationId, fc.stationId) ?? DEFAULT_COURSE_ID;
+              : inferCourseIdFromIds(fc.stationId, fc.stationId, fc.cardId) ?? DEFAULT_COURSE_ID;
             const scopeKey = `${fcCourseId}::${fc.cardId}`;
             const localUpdatedAt = latestFlashcardReviewByScope.get(scopeKey);
             if (localUpdatedAt === undefined || fc.updatedAt > localUpdatedAt) {

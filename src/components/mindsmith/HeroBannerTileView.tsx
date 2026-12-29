@@ -3,6 +3,7 @@
 import React from 'react';
 import { Clock, Sparkles } from 'lucide-react';
 import { FormulaText, InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTileDir } from '@/lib/bidi';
 import { resolveMediaUrl } from '@/lib/storage/media';
 import type { HeroBannerTileData } from '@/types/curriculum';
 
@@ -15,6 +16,8 @@ export interface HeroBannerTileViewProps {
  */
 export function HeroBannerTileView({ data }: HeroBannerTileViewProps) {
   const imageUrl = data.image ? resolveMediaUrl(data.image) : '';
+  const contentDir = resolveTileDir(data.dir, data.title || data.subtitle || data.body);
+  const contentAlign = getTextAlignClass(contentDir);
 
   return (
     <section
@@ -57,19 +60,28 @@ export function HeroBannerTileView({ data }: HeroBannerTileViewProps) {
           )}
         </div>
 
-        <h1 className="text-2xl sm:text-[32px] font-bold text-white leading-[1.3] mb-2">
+        <h1
+          dir={contentDir}
+          className={`text-2xl sm:text-[32px] font-bold text-white leading-[1.3] mb-2 ${contentAlign}`}
+        >
           <InlineFormulaText text={data.title} />
         </h1>
 
         {data.subtitle && (
-          <p className="text-sm sm:text-base text-[#E5F1EE] font-medium mb-4">
+          <p
+            dir={contentDir}
+            className={`text-sm sm:text-base text-[#E5F1EE] font-medium mb-4 ${contentAlign}`}
+          >
             <InlineFormulaText text={data.subtitle} />
           </p>
         )}
 
         {data.body && (
-          <div className="text-[16px] sm:text-[17px] text-white/95 leading-[1.7] border-t border-white/15 pt-4 [&_strong]:text-white">
-            <FormulaText text={data.body} />
+          <div
+            dir={contentDir}
+            className={`text-[16px] sm:text-[17px] text-white/95 leading-[1.7] border-t border-white/15 pt-4 [&_strong]:text-white ${contentAlign}`}
+          >
+            <FormulaText text={data.body} dir={data.dir === 'auto' ? 'auto' : contentDir} />
           </div>
         )}
       </div>

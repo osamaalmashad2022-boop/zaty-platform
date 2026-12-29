@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MindsmithLessonPlayer } from '@/app/_components/MindsmithLessonPlayer';
 import { FormulaText } from '@/components/math/FormulaText';
@@ -16,8 +16,15 @@ import {
 import { ZatyEmblem } from '@/components/brand/ZatyEmblem';
 import { getCoursePackById, getExamBankForCourse, getLessonPack } from '@/content';
 import { db } from '@/lib/storage/db';
+import { getReflectionResponse } from '@/lib/storage/progress';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
-import { cleanupBrowserState, resetBrowserState } from '../helpers/domHarness';
+import {
+  createTempSqliteDb,
+  installApiFetchBridge,
+  type ApiFetchBridge,
+  type TempDbContext,
+} from '../helpers/dbHarness';
+import { cleanupBrowserState, resetBrowserState, setNavigatorOnline } from '../helpers/domHarness';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/lesson/prep3-term1-science/sci-p3t1-u1-l1',
@@ -252,5 +259,149 @@ describe('Tier 1 — FG7: Mindsmith Player, Interactive Tiles, RTL/KaTeX & A11y'
     expect(document.body.textContent ?? '').not.toMatch(/NaN|Infinity/);
     expect(document.body.textContent ?? '').not.toMatch(BANNED_RE);
     p4.unmount();
+  });
+
+  it('T1.7.7: Arabic player renders ∴ poetry hemistichs, poem/eval audio & video transcript dialogs, strictSpelling/strictHarakat offline & /api/grade rejection/acceptance, and Dexie activity_attempt', async () => {
+    const arPack = getCoursePackById('prep3-term1-arabic')!;
+    const u1l4 = getLessonPack('prep3-term1-arabic', 'ar-p3t1-u1-l4')!;
+    const arView = render(<MindsmithLessonPlayer coursePack={arPack} lesson={u1l4} />);
+    const nav = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    const btns = nav.querySelectorAll('button');
+
+    // 1. Section 2: 7-verse ∴ poetry hemistich DOM rendering + poem audio & transcript dialog
+    fireEvent.click(btns[1]!);
+    await waitFor(() => expect(screen.getByText(`القسم 2 من ${u1l4.sections.length}`)).toBeInTheDocument());
+    expect(arView.container.querySelectorAll('[data-poetry-verse="true"]')).toHaveLength(7);
+    expect(arView.container.querySelectorAll('[data-hemistich="sadr"]')).toHaveLength(7);
+    expect(arView.container.querySelectorAll('[data-hemistich="ajz"]')).toHaveLength(7);
+    expect(arView.container.querySelector('audio[src="/media/arabic/u1/poem-u1-l4.mp3"]')).not.toBeNull();
+    expect(arView.container.querySelector('track[src="/media/arabic/u1/poem-u1-l4.vtt"]')).toHaveAttribute('srclang', 'ar');
+
+    fireEvent.click(screen.getByRole('button', { name: /النص المكتوب/ }));
+    expect(screen.getByRole('dialog').textContent).toContain('أَتَنْظِمُ لِلشَّبَابِ تَحِيَّةً');
+    fireEvent.click(screen.getByRole('button', { name: /إغلاق النص المكتوب/ }));
+
+    // 2. Section 4: Evaluation listening audio & transcript dialog
+    fireEvent.click(btns[3]!);
+    await waitFor(() => expect(screen.getByText(`القسم 4 من ${u1l4.sections.length}`)).toBeInTheDocument());
+    expect(arView.container.querySelector('audio[src="/media/arabic/u1/eval-u1-l4.mp3"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /النص المكتوب/ }));
+    expect(screen.getByRole('dialog').textContent).toContain('الْحِوَارُ الْهَادِئُ');
+    fireEvent.click(screen.getByRole('button', { name: /إغلاق النص المكتوب/ }));
+
+    // 3. Section 5: Unit explainer video + transcript dialog + offline strictSpelling shortAnswer -> Dexie attempt
+    fireEvent.click(btns[4]!);
+    await waitFor(() => expect(screen.getByText(`القسم 5 من ${u1l4.sections.length}`)).toBeInTheDocument());
+    expect(arView.container.querySelector('video[src="/media/arabic/u1/video-u1.mp4"]')).not.toBeNull();
+    expect(arView.container.querySelector('track[src="/media/arabic/u1/video-u1.vtt"]')).toHaveAttribute('srclang', 'ar');
+    fireEvent.click(screen.getByRole('button', { name: /النص المكتوب/ }));
+    expect(screen.getByRole('dialog').textContent).toContain('محمد رشوان');
+    fireEvent.click(screen.getByRole('button', { name: /إغلاق النص المكتوب/ }));
+
+    setNavigatorOnline(false);
+    const spellBox = screen.getByLabelText(/مراجعة إملائية شاملة/) as HTMLTextAreaElement;
+    const spellSection = within(spellBox.closest('section')!);
+    // Wrong alif layina spellings (هدي/هدا instead of هدى) must NOT pass strictSpelling
+    fireEvent.change(spellBox, { target: { value: 'هدي دعى فتا كندى مصطفا إلا مهمى موسا' } });
+    fireEvent.click(spellSection.getByRole('button', { name: /تحقق من الإجابة/ }));
+    await waitFor(() => {
+      expect(spellSection.getByText('تحتاج إلى مراجعة بعض العناصر')).toBeInTheDocument();
+    });
+
+    fireEvent.change(spellBox, { target: { value: 'هدا دعا فتى كندا مصطفى إلى مهما موسى' } });
+    fireEvent.click(spellSection.getByRole('button', { name: /تحقق من الإجابة/ }));
+    await waitFor(() => {
+      expect(spellSection.getByText('إجابة جزئية موفقة')).toBeInTheDocument();
+    });
+
+    // Exact textbook spelling passes locally and writes Dexie activity_attempt
+    fireEvent.change(spellBox, { target: { value: 'هدى دعا فتى كندا مصطفى إلى مهما موسى' } });
+    fireEvent.click(spellSection.getByRole('button', { name: /تحقق من الإجابة/ }));
+    await waitFor(() => {
+      expect(spellSection.getByText('إجابة دقيقة ومكتملة')).toBeInTheDocument();
+    });
+    await waitFor(async () => {
+      const events = await db.learningEvents.where('type').equals('activity_attempt').toArray();
+      expect(
+        events.some((e) => {
+          const payload = JSON.parse(e.payloadJson) as { blockId?: string; isCorrect?: boolean };
+          return (
+            e.courseId === 'prep3-term1-arabic' &&
+            payload.blockId === 'ar-t-u1-l4-s5-spell' &&
+            payload.isCorrect === true
+          );
+        }),
+      ).toBe(true);
+    });
+    arView.unmount();
+
+    // 4. Online /api/grade deterministic strictSpelling (rejecting هدي/هدا) & strictHarakat verification
+    setNavigatorOnline(true);
+    const dbCtx: TempDbContext = await createTempSqliteDb();
+    const apiBridge: ApiFetchBridge = installApiFetchBridge();
+    try {
+      for (const badAnswer of ['دعا هدي سجايا موسى', 'دعا هدا سجايا موسى']) {
+        const res = await fetch('/api/grade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            courseId: 'prep3-term1-arabic',
+            lessonId: 'ar-p3t1-u1-l2',
+            questionId: 'ar-q-u1-l2-alif-layina-1',
+            answer: badAnswer,
+          }),
+        });
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { status: string; score: number; missingConcepts: string[] };
+        expect(body.status).not.toBe('correct');
+        expect(body.score).toBeLessThan(1);
+        expect(body.missingConcepts).toContain('هدى');
+      }
+
+      const goodSpellRes = await fetch('/api/grade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: 'prep3-term1-arabic',
+          lessonId: 'ar-p3t1-u1-l2',
+          questionId: 'ar-q-u1-l2-alif-layina-1',
+          answer: 'دعا هدى سجايا موسى',
+        }),
+      });
+      const goodSpellBody = (await goodSpellRes.json()) as { status: string; score: number };
+      expect(goodSpellBody.status).toBe('correct');
+      expect(goodSpellBody.score).toBe(1);
+
+      const badHarakatRes = await fetch('/api/grade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: 'prep3-term1-arabic',
+          lessonId: 'ar-p3t1-u1-l2',
+          questionId: 'ar-q-u1-l2-fael-harakat',
+          answer: 'مُحْسَن مُسْتَجَاب',
+        }),
+      });
+      const badHarakatBody = (await badHarakatRes.json()) as { status: string; score: number };
+      expect(badHarakatBody.status).toBe('incorrect');
+      expect(badHarakatBody.score).toBe(0);
+
+      const goodHarakatRes = await fetch('/api/grade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: 'prep3-term1-arabic',
+          lessonId: 'ar-p3t1-u1-l2',
+          questionId: 'ar-q-u1-l2-fael-harakat',
+          answer: 'مُحْسِن مُسْتَجِيب',
+        }),
+      });
+      const goodHarakatBody = (await goodHarakatRes.json()) as { status: string; score: number };
+      expect(goodHarakatBody.status).toBe('correct');
+      expect(goodHarakatBody.score).toBe(1);
+    } finally {
+      apiBridge.restore();
+      dbCtx.cleanup();
+    }
   });
 });

@@ -5,6 +5,7 @@ import {
   GRADE_MAX_BODY_BYTES,
   RateLimitUnavailableError,
   checkGradeRateLimit,
+  evaluateStrictRubricLocally,
   gradeWithProviders,
   resolveQuestionRubric,
 } from '@/lib/grading';
@@ -58,6 +59,15 @@ export async function POST(request: Request) {
         { ok: false, error: rubricResult.error },
         { status: rubricResult.status },
       );
+    }
+
+    // 3b. Deterministic strict Arabic spelling/harakat grading (no AI provider or quota consumed)
+    const strictLocalResult = evaluateStrictRubricLocally(
+      rubricResult.rubric,
+      rawAnswer,
+    );
+    if (strictLocalResult) {
+      return NextResponse.json(strictLocalResult, { status: 200 });
     }
 
     // 4. Distributed Turso/SQLite dual-window rate limiting

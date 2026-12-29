@@ -3,12 +3,14 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, X } from 'lucide-react';
-import { FormulaText } from '@/components/math/FormulaText';
+import { FormulaText, InlineFormulaText } from '@/components/math/FormulaText';
+import { getTextAlignClass, resolveTileDir, type TextDirection } from '@/lib/bidi';
 
 export interface TranscriptModalProps {
   isOpen: boolean;
   title: string;
   transcript: string;
+  dir?: TextDirection;
   onClose: () => void;
 }
 
@@ -19,6 +21,7 @@ export function TranscriptModal({
   isOpen,
   title,
   transcript,
+  dir,
   onClose,
 }: TranscriptModalProps) {
   useEffect(() => {
@@ -32,9 +35,14 @@ export function TranscriptModal({
 
   if (!isOpen) return null;
 
+  const contentDir = resolveTileDir(dir, transcript || title);
+  const titleDir = resolveTileDir(dir, title);
+  const formulaDir = dir === 'auto' ? 'auto' : contentDir;
+
   const modal = (
     <div
       role="dialog"
+      dir="rtl"
       aria-modal="true"
       aria-label={`النص المكتوب: ${title}`}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#163A3A]/75 backdrop-blur-xs"
@@ -48,7 +56,8 @@ export function TranscriptModal({
           <div className="flex items-center gap-2 min-w-0">
             <FileText className="w-5 h-5 text-[#009179] shrink-0" aria-hidden="true" />
             <h3 className="text-base font-bold text-[#163A3A] truncate">
-              النص المكتوب — {title}
+              <span>النص المكتوب — </span>
+              <InlineFormulaText text={title} dir={titleDir} />
             </h3>
           </div>
           <button
@@ -61,8 +70,11 @@ export function TranscriptModal({
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto text-[16px] text-[#3B5A58]">
-          <FormulaText text={transcript} />
+        <div
+          dir={contentDir}
+          className={`p-5 overflow-y-auto text-[16px] text-[#3B5A58] ${getTextAlignClass(contentDir)}`}
+        >
+          <FormulaText text={transcript} dir={formulaDir} />
         </div>
       </div>
     </div>

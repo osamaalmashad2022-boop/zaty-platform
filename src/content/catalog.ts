@@ -147,6 +147,25 @@ export const COURSE_CATALOG: CourseManifest[] = [
     quizCount: 120,
     packId: 'prep3-term1-social',
   },
+  {
+    id: 'prep3-term1-arabic',
+    gradeId: 'prep-3',
+    gradeLabel: 'الصف الثالث الإعدادي',
+    termId: 'term-1',
+    termLabel: 'الفصل الدراسي الأول',
+    subjectId: 'arabic',
+    subjectName: 'اللغة العربية',
+    title: 'اللغة العربية — ٣ إعدادي (الترم الأول ٢٠٢٦/٢٠٢٧م)',
+    description:
+      'منهج اللغة العربية ٢٠٢٦/٢٠٢٧م الكامل للصف الثالث الإعدادي: الوحدات الثلاث (قيم تحمي شبابنا، نحو تفكير سليم، وأنا والمستقبل) في ١٢ درسًا تفاعليًا مع ٩٠ سؤال اختبار وتصحيح إملائي وصرفي دقيق يعمل بدون إنترنت.',
+    status: 'available',
+    badgeText: 'المنهج كامل',
+    access: 'free',
+    unitsCount: 3,
+    lessonsCount: 12,
+    quizCount: 90,
+    packId: 'prep3-term1-arabic',
+  },
 ];
 
 export function getCourseCatalog(): CourseManifest[] {

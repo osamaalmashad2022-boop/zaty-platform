@@ -315,4 +315,33 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
       ).toBeInTheDocument();
     });
   });
+
+  it('renders accurate Arabic unit-count wording for 3-unit Arabic (الوحدات الثلاث) in LibraryClient and ExamClient', async () => {
+    const arabicBundle = getCourseBundleById('prep3-term1-arabic')!;
+    const allBundles = getAllCourseBundles();
+
+    // 1. Arabic (3 units) -> الوحدات الثلاث
+    mockPathname = '/';
+    mockSearchParams = new URLSearchParams('course=prep3-term1-arabic');
+    const { unmount: unmountArLib } = render(
+      <LibraryClient
+        coursePack={arabicBundle.coursePack}
+        courseBundles={allBundles}
+        catalogCourses={COURSE_CATALOG}
+      />,
+    );
+    expect(screen.getByText(/الوحدات الثلاث جاهزة بدون إنترنت/)).toBeInTheDocument();
+    unmountArLib();
+
+    mockPathname = '/exam';
+    render(
+      <ExamClient
+        coursePack={arabicBundle.coursePack}
+        examBank={arabicBundle.examBank}
+        courseBundles={allBundles}
+        catalogCourses={COURSE_CATALOG}
+      />,
+    );
+    expect(screen.getByText(/يغطي جميع دروس الوحدات الثلاث/)).toBeInTheDocument();
+  });
 });

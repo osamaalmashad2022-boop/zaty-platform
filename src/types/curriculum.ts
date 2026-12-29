@@ -19,6 +19,19 @@ export type CourseSubjectId =
 export type CourseCatalogStatus = 'available' | 'coming_soon';
 export type ContentAccess = 'free' | 'premium';
 export type ContentStatus = 'ready' | 'draft' | 'awaiting_pack';
+export type TextDirection = 'rtl' | 'ltr' | 'auto';
+export type LocalExactMode =
+  | 'default'
+  | 'arabicSpelling'
+  | 'arabicHarakat'
+  | 'english'
+  | 'essayStructure';
+export type GradingPolicy =
+  | 'semantic'
+  | 'strictSpelling'
+  | 'strictHarakat'
+  | 'englishGrammar'
+  | 'essay';
 
 export interface GradeCatalogItem {
   id: CourseGradeId;
@@ -127,12 +140,14 @@ export interface HeroBannerTileData {
   image?: string;
   accentColor?: string;
   body?: string;
+  dir?: TextDirection;
 }
 
 export interface RichTextTileData {
   heading?: string;
   body: string;
-  variant?: 'default' | 'callout' | 'quote' | 'warning' | 'tip';
+  variant?: 'default' | 'callout' | 'quote' | 'warning' | 'tip' | 'poetry';
+  dir?: TextDirection;
 }
 
 export interface MindMapBranchItem {
@@ -164,6 +179,9 @@ export interface MediaPlayerTileData {
   transcript: string;
   durationSec: number;
   aspect?: 'landscape' | 'portrait';
+  captionLang?: 'ar' | 'en';
+  captionLabel?: string;
+  dir?: TextDirection;
 }
 
 export interface DataTableTileData {
@@ -172,6 +190,7 @@ export interface DataTableTileData {
   headers: string[];
   rows: string[][];
   highlightColumn?: number;
+  dir?: TextDirection;
 }
 
 export interface AccordionItem {
@@ -184,6 +203,7 @@ export interface AccordionTileData {
   heading?: string;
   openMode: 'single' | 'multiple';
   items: AccordionItem[];
+  dir?: TextDirection;
 }
 
 export interface TabTileItem {
@@ -197,6 +217,7 @@ export interface TabTileItem {
 export interface TabsTileData {
   heading?: string;
   tabs: TabTileItem[];
+  dir?: TextDirection;
 }
 
 export interface StaircaseItem {
@@ -226,6 +247,7 @@ export interface ChecklistTileData {
   heading?: string;
   intro?: string;
   items: ChecklistItem[];
+  dir?: TextDirection;
 }
 
 export interface TileFlashcardItem {
@@ -238,6 +260,7 @@ export interface TileFlashcardItem {
 export interface FlashcardsTileData {
   heading?: string;
   cards: TileFlashcardItem[];
+  dir?: TextDirection;
 }
 
 export interface SortingBucket {
@@ -260,6 +283,7 @@ export interface SortingBucketsTileData {
     correct: string;
     incorrect: string;
   };
+  dir?: TextDirection;
 }
 
 export interface MatchingPair {
@@ -275,6 +299,7 @@ export interface MatchingPairsTileData {
     correct: string;
     incorrect: string;
   };
+  dir?: TextDirection;
 }
 
 export interface QuizOption {
@@ -291,6 +316,7 @@ export interface McqQuestionTileData {
   explanation: string;
   sourceTag?: string;
   randomizeOptions?: boolean;
+  dir?: TextDirection;
 }
 
 export interface ShortAnswerTileData {
@@ -306,6 +332,9 @@ export interface ShortAnswerTileData {
   localRequiredKeywords?: string[];
   localFormulaTokens?: string[];
   localRequiredFormulaTokens?: string[];
+  dir?: TextDirection;
+  localExactMode?: LocalExactMode;
+  minWordCount?: number;
 }
 
 export interface ReflectionRecallTileData {
@@ -342,6 +371,8 @@ export interface WorkedExampleTileData {
   steps: [WorkedExampleStep, ...WorkedExampleStep[]];
   finalAnswer: string;
   checkNote?: string;
+  dir?: TextDirection;
+  formulaMode?: 'math' | 'prose';
 }
 
 export type FlowchartShape = 'oval' | 'parallelogram' | 'rectangle' | 'diamond';
@@ -361,6 +392,7 @@ export interface OrderFlowBuilderTileData {
     correct: string;
     incorrect: string;
   };
+  dir?: TextDirection;
 }
 
 export interface CodeLabTileData {
@@ -417,6 +449,7 @@ interface SpotBugBaseTileData {
   fixedLine: string;
   fixExplanation: string;
   cleanLineFeedback?: string;
+  dir?: TextDirection;
 }
 
 export interface SpotBugCodeTileData extends SpotBugBaseTileData {
@@ -712,6 +745,7 @@ export interface McqExamQuestion {
   multiple?: boolean;
   explanation: string;
   sourceTag?: string;
+  dir?: TextDirection;
 }
 
 export interface MatchingExamQuestion {
@@ -723,6 +757,7 @@ export interface MatchingExamQuestion {
   pairs: MatchingPair[];
   explanation: string;
   sourceTag?: string;
+  dir?: TextDirection;
 }
 
 export interface SortingExamQuestion {
@@ -735,6 +770,7 @@ export interface SortingExamQuestion {
   items: SortingItem[];
   explanation: string;
   sourceTag?: string;
+  dir?: TextDirection;
 }
 
 export type ExamQuestion =
@@ -753,6 +789,7 @@ export interface QuestionRubric {
   acceptedFormulas?: string[];
   commonMisconceptions?: string[];
   gradeLevel: 'prep3';
+  gradingPolicy?: GradingPolicy;
 }
 
 // ---------------------------------------------------------------------------

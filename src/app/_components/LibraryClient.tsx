@@ -22,7 +22,7 @@ import { MindsmithLibrarySidebar } from '@/components/mindsmith/MindsmithLibrary
 import { resolveMediaUrl } from '@/lib/storage/media';
 import { getCourseProgressSummary } from '@/lib/storage/progress';
 import type { CoursePack, CourseProgressSummary, LessonPack } from '@/types/curriculum';
-import { computeUnitPercent, toArabicDigits } from './unitUtils';
+import { computeUnitPercent, getArabicUnitsCountPhrase, toArabicDigits } from './unitUtils';
 
 type StatusFilter = 'all' | 'not_started' | 'in_progress' | 'completed';
 type ViewMode = 'grid' | 'list';
@@ -175,11 +175,9 @@ function LibraryClientContent({
               <p className="text-sm sm:text-[15px] text-[#163A3A] leading-relaxed sm:truncate">
                 <span className="font-bold">مرحبًا بك يا متعلم: </span>
                 <span className="text-[#3B5A58]">
-                  {units.length > 2
-                    ? 'الوحدات الأربع جاهزة بدون إنترنت وبدون قيود.'
-                    : units.length === 2
-                      ? 'الوحدتان الأولى والثانية جاهزتان بدون إنترنت وبدون قيود.'
-                      : 'الوحدة الأولى جاهزة بدون إنترنت وبدون قيود.'}
+                  {units.length === 2
+                    ? `${getArabicUnitsCountPhrase(2, 'nominative')} جاهزتان بدون إنترنت وبدون قيود.`
+                    : `${getArabicUnitsCountPhrase(units.length)} جاهزة بدون إنترنت وبدون قيود.`}
                 </span>
               </p>
             )}

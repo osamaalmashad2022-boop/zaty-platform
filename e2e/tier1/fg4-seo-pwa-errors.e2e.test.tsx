@@ -55,13 +55,15 @@ describe('Tier 1 — FG4: Phase 1 SEO, OG, PWA Manifest, Robots/Sitemap & Error 
     expect(OG_IMAGE_PATH).toBe('/opengraph-image.png');
   });
 
-  it('T1.4.2: lesson/[courseId]/[lessonId] generateMetadata exports /opengraph-image.png & canonical URL for Science and ICT lessons', async () => {
+  it('T1.4.2: lesson/[courseId]/[lessonId] generateMetadata exports /opengraph-image.png & canonical URL across Science, ICT, and Arabic lessons', async () => {
     const sampleLessons = [
       { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l1' },
       { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l2' },
       { courseId: 'prep3-term1-science', lessonId: 'sci-p3t1-u1-l3' },
       { courseId: 'prep3-term1-ict', lessonId: 'ict-p3t1-u1-l1' },
       { courseId: 'prep3-term1-ict', lessonId: 'ict-p3t1-u1-l5' },
+      { courseId: 'prep3-term1-arabic', lessonId: 'ar-p3t1-u1-l1' },
+      { courseId: 'prep3-term1-arabic', lessonId: 'ar-p3t1-u3-l4' },
     ];
     for (const { courseId, lessonId } of sampleLessons) {
       const meta = await generateLessonMetadata({
@@ -77,7 +79,7 @@ describe('Tier 1 — FG4: Phase 1 SEO, OG, PWA Manifest, Robots/Sitemap & Error 
     }
   });
 
-  it('T1.4.3: robots() and sitemap() emit valid public directives and dynamic CoursePack URLs across Science & ICT with zero /station/ routes', () => {
+  it('T1.4.3: robots() and sitemap() emit valid public directives and dynamic CoursePack URLs across all 5 active courses (57 lessons) with zero /station/ routes', () => {
     const r = robots();
     const rules = Array.isArray(r.rules) ? r.rules : [r.rules];
     expect(rules[0]).toMatchObject({
@@ -96,7 +98,7 @@ describe('Tier 1 — FG4: Phase 1 SEO, OG, PWA Manifest, Robots/Sitemap & Error 
         lessonId: lesson.id,
       })),
     );
-    expect(allLessonRoutes).toHaveLength(45);
+    expect(allLessonRoutes).toHaveLength(57);
     expect(entries).toHaveLength(4 + allLessonRoutes.length);
     expect(urls).toContain(SITE_URL);
     expect(urls).toContain(`${SITE_URL}/review`);
