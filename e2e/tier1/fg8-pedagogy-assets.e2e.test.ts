@@ -350,4 +350,71 @@ describe('Tier 1 — FG8: Science Units 1–4 Pedagogy, AGENTS.md Invariants, Me
     expect(BANNED_TERM_RE.test(normalizeForBannedTermCheck('طالبو العلم'))).toBe(true);
     expect(BANNED_TERM_RE.test(normalizeForBannedTermCheck('طالبون في المدرسة'))).toBe(true);
   });
+
+  it('T1.8.10: English Units 1–6 (39 lessons incl. Start Smart & Review 1–2, 180 exam items, 175 flashcards, 46 assets, 17 VTTs) pass captionLang/dir="ltr" & Glossary coverage checks', () => {
+    const enManifest = COURSE_CATALOG.find((c) => c.id === 'prep3-term1-english')!;
+    expect(enManifest).toMatchObject({
+      status: 'available',
+      unitsCount: 6,
+      lessonsCount: 39,
+      quizCount: 180,
+      packId: 'prep3-term1-english',
+    });
+    expect(getAllUnits('prep3-term1-english')).toHaveLength(6);
+    const lessons = getAllLessons('prep3-term1-english');
+    expect(lessons).toHaveLength(39);
+    const lessonIds = new Set(lessons.map((l) => l.id));
+    expect(lessonIds.has('en-p3t1-start-l1')).toBe(true);
+    expect(lessonIds.has('en-p3t1-rev1-l1')).toBe(true);
+    expect(lessonIds.has('en-p3t1-rev2-l1')).toBe(true);
+
+    const examBank = getExamBankForCourse('prep3-term1-english');
+    expect(examBank).toHaveLength(180);
+    for (const q of examBank) {
+      expect(q.dir).toBe('ltr');
+    }
+
+    const flashcards = getFlashcardsForCourse('prep3-term1-english');
+    expect(flashcards).toHaveLength(175);
+    const uniqueTerms = new Set(flashcards.map((fc) => fc.termEn.toLowerCase().trim()));
+    expect(uniqueTerms.size).toBeGreaterThanOrEqual(125);
+
+    assertCourseAssetsAndVtt({
+      courseId: 'prep3-term1-english',
+      subjectDir: 'english',
+      unitDirs: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6'],
+      expectedTotalAssets: 46,
+      expectedVttCount: 17,
+      strictBomAndText: true,
+    });
+
+    let mediaPlayerCount = 0;
+    let ltrInteractiveCount = 0;
+    for (const lesson of lessons) {
+      expect(JSON.stringify(lesson)).not.toMatch(/Export\s+[ABC]\b|Mindsmith/i);
+      for (const sec of lesson.sections) {
+        for (const tile of sec.tiles) {
+          if (tile.type === 'mediaPlayer') {
+            mediaPlayerCount += 1;
+            expect(tile.data.captionLang).toBe('en');
+            expect(tile.data.captionLabel).toBe('English Captions');
+            expect(tile.data.dir).toBe('ltr');
+          } else if (
+            tile.type === 'mcqQuestion' ||
+            tile.type === 'dataTable' ||
+            tile.type === 'sortingBuckets' ||
+            tile.type === 'matchingPairs' ||
+            tile.type === 'orderFlowBuilder' ||
+            tile.type === 'spotBug' ||
+            (tile.type === 'shortAnswer' && !tile.data.ungraded)
+          ) {
+            expect(tile.data.dir).toBe('ltr');
+            ltrInteractiveCount += 1;
+          }
+        }
+      }
+    }
+    expect(mediaPlayerCount).toBe(17);
+    expect(ltrInteractiveCount).toBeGreaterThanOrEqual(250);
+  });
 });

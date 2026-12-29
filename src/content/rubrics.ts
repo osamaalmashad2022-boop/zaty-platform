@@ -116,6 +116,7 @@ import {
   MATH_U4_L1_RUBRIC_Q16,
 } from './prep3-term1-math/u4-lesson1';
 import { ALL_ARABIC_RUBRICS } from './prep3-term1-arabic';
+import { ALL_ENGLISH_RUBRICS } from './prep3-term1-english';
 
 export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   'sci-q-l1-s2-hgo': {
@@ -757,4 +758,5 @@ export const COURSE_RUBRICS: Record<string, QuestionRubric> = {
   [MATH_U4_L1_RUBRIC_Q12.questionId]: MATH_U4_L1_RUBRIC_Q12,
   [MATH_U4_L1_RUBRIC_Q16.questionId]: MATH_U4_L1_RUBRIC_Q16,
   ...ALL_ARABIC_RUBRICS,
+  ...ALL_ENGLISH_RUBRICS,
 };

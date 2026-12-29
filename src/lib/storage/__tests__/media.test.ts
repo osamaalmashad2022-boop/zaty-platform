@@ -129,9 +129,9 @@ describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () 
       expect(size).toBeLessThan(25 * 1024 * 1024);
     }
 
-    // Only structured subject directories (arabic, ict, math, science, social) should live under public/media/
+    // Only structured subject directories (arabic, english, ict, math, science, social) should live under public/media/
     const mediaRootEntries = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
-    expect([...mediaRootEntries].sort()).toEqual(['arabic', 'ict', 'math', 'science', 'social']);
+    expect([...mediaRootEntries].sort()).toEqual(['arabic', 'english', 'ict', 'math', 'science', 'social']);
 
     // Arabic Units 1–3 contain all 42 production media files (< 25 MB each)
     const arabicFiles = [1, 2, 3].flatMap((u) => {
@@ -145,6 +145,19 @@ describe('storage/media resolveMediaUrl and Phase 1 Science offline assets', () 
       return files;
     });
     expect(arabicFiles).toHaveLength(42);
+
+    // English Units 1–6 contain all 46 production media files (< 25 MB each)
+    const englishFiles = [1, 2, 3, 4, 5, 6].flatMap((u) => {
+      const dir = path.resolve(process.cwd(), `public/media/english/u${u}`);
+      const files = fs.readdirSync(dir);
+      for (const file of files) {
+        const size = fs.statSync(path.join(dir, file)).size;
+        expect(size).toBeGreaterThan(0);
+        expect(size).toBeLessThan(25 * 1024 * 1024);
+      }
+      return files;
+    });
+    expect(englishFiles).toHaveLength(46);
 
     // ICT Unit 1 contains all 45 production media files (< 25 MB each)
     const ictU1Dir = path.resolve(process.cwd(), 'public/media/ict/u1');

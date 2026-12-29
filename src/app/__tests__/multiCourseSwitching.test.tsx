@@ -316,8 +316,9 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
     });
   });
 
-  it('renders accurate Arabic unit-count wording for 3-unit Arabic (الوحدات الثلاث) in LibraryClient and ExamClient', async () => {
+  it('renders accurate Arabic unit-count wording for 3-unit Arabic (الوحدات الثلاث) and 6-unit English (الوحدات الست) in LibraryClient and ExamClient', async () => {
     const arabicBundle = getCourseBundleById('prep3-term1-arabic')!;
+    const englishBundle = getCourseBundleById('prep3-term1-english')!;
     const allBundles = getAllCourseBundles();
 
     // 1. Arabic (3 units) -> الوحدات الثلاث
@@ -334,7 +335,7 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
     unmountArLib();
 
     mockPathname = '/exam';
-    render(
+    const { unmount: unmountArExam } = render(
       <ExamClient
         coursePack={arabicBundle.coursePack}
         examBank={arabicBundle.examBank}
@@ -343,5 +344,30 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
       />,
     );
     expect(screen.getByText(/يغطي جميع دروس الوحدات الثلاث/)).toBeInTheDocument();
+    unmountArExam();
+
+    // 2. English (6 units) -> الوحدات الست
+    mockPathname = '/';
+    mockSearchParams = new URLSearchParams('course=prep3-term1-english');
+    const { unmount: unmountEnLib } = render(
+      <LibraryClient
+        coursePack={englishBundle.coursePack}
+        courseBundles={allBundles}
+        catalogCourses={COURSE_CATALOG}
+      />,
+    );
+    expect(screen.getByText(/الوحدات الست جاهزة بدون إنترنت/)).toBeInTheDocument();
+    unmountEnLib();
+
+    mockPathname = '/exam';
+    render(
+      <ExamClient
+        coursePack={englishBundle.coursePack}
+        examBank={englishBundle.examBank}
+        courseBundles={allBundles}
+        catalogCourses={COURSE_CATALOG}
+      />,
+    );
+    expect(screen.getByText(/يغطي جميع دروس الوحدات الست/)).toBeInTheDocument();
   });
 });

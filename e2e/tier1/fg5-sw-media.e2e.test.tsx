@@ -25,7 +25,7 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     await cleanupBrowserState();
   });
 
-  it('T1.5.1: sw.js install precaches core routes across all 5 courses & Skulpt without heavy audio, and activate cleans legacy caches (incl. zaty-pages-v23) while keeping zaty-pages-v24', async () => {
+  it('T1.5.1: sw.js install precaches core routes across all 6 courses & Skulpt without heavy audio, and activate cleans legacy caches (incl. zaty-pages-v23) while keeping zaty-pages-v24', async () => {
     const harness = createSwHarness({
       initialCaches: {
         'ict-prep3-media-v1': { '/media/legacy.mp4': new Response('legacy') },
@@ -36,7 +36,7 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
         'zaty-pages-v5': { '/review': new Response('old-v5-page') },
         'zaty-pages-v6': { '/lesson/prep3-term1-ict/ict-p3t1-u1-l5': new Response('old-v6-page') },
         'zaty-pages-v23': { '/lesson/prep3-term1-social/soc-p3t1-u4-l2': new Response('old-v23-page') },
-        'zaty-pages-v24': { '/lesson/prep3-term1-arabic/ar-p3t1-u1-l1': new Response('current-v24-page') },
+        'zaty-pages-v24': { '/lesson/prep3-term1-english/en-p3t1-u1-l1': new Response('current-v24-page') },
         'zaty-media-v3': { '/media/science/u1/summary-l1.mp3': new Response('old-v3-media') },
         'zaty-media-v4': { '/media/science/u1/summary-l1.mp3': new Response('current') },
       },
@@ -106,6 +106,16 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
         ).toBe(true);
       }
     }
+    const coreEnglishRoutes = [
+      '/lesson/prep3-term1-english/en-p3t1-start-l1',
+      ...Array.from({ length: 6 }, (_, idx) => `/lesson/prep3-term1-english/en-p3t1-u${idx + 1}-l1`),
+      ...Array.from({ length: 6 }, (_, idx) => `/lesson/prep3-term1-english/en-p3t1-u${idx + 1}-l2`),
+      '/lesson/prep3-term1-english/en-p3t1-rev1-l1',
+      '/lesson/prep3-term1-english/en-p3t1-rev2-l1',
+    ];
+    for (const enRoute of coreEnglishRoutes) {
+      expect(shellKeys.some((u) => u.endsWith(enRoute)), `Missing precached route ${enRoute}`).toBe(true);
+    }
     expect(shellKeys.some((u) => /\.(?:mp3|mp4)$/i.test(u))).toBe(false);
   });
 
@@ -140,9 +150,10 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     expect(mediaStore?.entries.has(localUrl)).toBe(true);
   });
 
-  it('T1.5.3: offline Range request (bytes=0-4) on cached Science and Arabic MP3 media returns 206 Partial Content', async () => {
+  it('T1.5.3: offline Range request (bytes=0-4) on cached Science, Arabic MP3, and English MP4 media returns 206 Partial Content', async () => {
     const sciUrl = 'https://cdn-r2.zaty.example/science/u1/summary-l2.mp3';
     const arUrl = 'https://cdn-r2.zaty.example/arabic/u1/listen-u1-l1.mp3';
+    const enUrl = 'https://cdn-r2.zaty.example/english/u1/video-u1.mp4';
     const harness = createSwHarness({
       origin: 'http://localhost',
       onLine: false,
@@ -156,6 +167,10 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
             status: 200,
             headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': '16' },
           }),
+          [enUrl]: new Response('EN_MP4_VIDEO_DATA', {
+            status: 200,
+            headers: { 'Content-Type': 'video/mp4', 'Content-Length': '17' },
+          }),
         },
       },
     });
@@ -163,6 +178,7 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     for (const [mediaUrl, totalLen, expectedSlice] of [
       [sciUrl, 15, '01234'],
       [arUrl, 16, 'AR_MP'],
+      [enUrl, 17, 'EN_MP'],
     ] as const) {
       const res = await harness.dispatchFetch(mediaUrl, {
         headers: { range: 'bytes=0-4' },
@@ -255,10 +271,11 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     }
   });
 
-  it('T1.5.5: resolveMediaUrl handles local Science and Arabic paths, NEXT_PUBLIC_MEDIA_BASE_URL R2 origins, and safe data URLs', () => {
+  it('T1.5.5: resolveMediaUrl handles local Science/Arabic/English paths, NEXT_PUBLIC_MEDIA_BASE_URL R2 origins, and safe data URLs', () => {
     vi.stubEnv('NEXT_PUBLIC_MEDIA_BASE_URL', '');
     expect(resolveMediaUrl('science/u1/cover-l1.png')).toBe('/media/science/u1/cover-l1.png');
     expect(resolveMediaUrl('arabic/u1/poem-u1-l4.mp3')).toBe('/media/arabic/u1/poem-u1-l4.mp3');
+    expect(resolveMediaUrl('english/u1/video-u1.mp4')).toBe('/media/english/u1/video-u1.mp4');
 
     vi.stubEnv('NEXT_PUBLIC_MEDIA_BASE_URL', 'https://cdn.zaty.example/assets/');
     expect(resolveMediaUrl('science/u1/summary-l1.mp3')).toBe(
@@ -266,6 +283,9 @@ describe('Tier 1 — FG5: PWA Service Worker v4 (zaty-media-v4), Cache-on-Demand
     );
     expect(resolveMediaUrl('arabic/u1/poem-u1-l4.mp3')).toBe(
       'https://cdn.zaty.example/assets/arabic/u1/poem-u1-l4.mp3',
+    );
+    expect(resolveMediaUrl('english/u1/video-u1.mp4')).toBe(
+      'https://cdn.zaty.example/assets/english/u1/video-u1.mp4',
     );
   });
 });

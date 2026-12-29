@@ -110,7 +110,7 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     }
   });
 
-  it('T2.8.5: PNG/JPG/SVG/MP4/MP3 assets across science, ict, social, math, and arabic have valid headers and clean media root', () => {
+  it('T2.8.5: PNG/JPG/SVG/MP4/MP3 assets across science, ict, social, math, arabic, and english have valid headers and clean media root', () => {
     const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const bannedRe = /(?:\u0627\u0644)?\u0637\u0627\u0644\u0628(?:\u0629|\u0627\u062a)?|(?:\u0627\u0644)?\u0637\u0644\u0627\u0628/;
 
@@ -173,12 +173,20 @@ describe('Tier 2 — FG8 Edge: Known-to-Unknown, Anti-Spoiler Rubrics, Safari Re
     };
 
     const mediaRoot = fs.readdirSync(path.resolve(process.cwd(), 'public/media'));
-    expect([...mediaRoot].sort()).toEqual(['arabic', 'ict', 'math', 'science', 'social']);
+    expect([...mediaRoot].sort()).toEqual(['arabic', 'english', 'ict', 'math', 'science', 'social']);
 
     assertUnitMediaHeaders('arabic', [
       { unit: 'u1', jpg: 4, png: 2, mp3: 3, mp4: 1 },
       { unit: 'u2', jpg: 4, png: 2, mp3: 3, mp4: 1 },
       { unit: 'u3', jpg: 4, png: 2, mp3: 3, mp4: 1 },
+    ]);
+    assertUnitMediaHeaders('english', [
+      { unit: 'u1', jpg: 1, png: 1, mp3: 2, mp4: 1 },
+      { unit: 'u2', jpg: 1, png: 1, mp3: 1, mp4: 1 },
+      { unit: 'u3', jpg: 1, png: 1, mp3: 3, mp4: 1 },
+      { unit: 'u4', jpg: 1, png: 1, mp3: 1, mp4: 1 },
+      { unit: 'u5', jpg: 1, png: 1, mp3: 1, mp4: 1 },
+      { unit: 'u6', jpg: 1, png: 1, mp3: 3, mp4: 1 },
     ]);
 
     assertUnitMediaHeaders('science', [

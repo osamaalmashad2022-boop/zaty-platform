@@ -166,6 +166,25 @@ export const COURSE_CATALOG: CourseManifest[] = [
     quizCount: 90,
     packId: 'prep3-term1-arabic',
   },
+  {
+    id: 'prep3-term1-english',
+    gradeId: 'prep-3',
+    gradeLabel: 'الصف الثالث الإعدادي',
+    termId: 'term-1',
+    termLabel: 'الفصل الدراسي الأول',
+    subjectId: 'english',
+    subjectName: 'اللغة الإنجليزية',
+    title: 'اللغة الإنجليزية — ٣ إعدادي (الترم الأول ٢٠٢٦/٢٠٢٧م)',
+    description:
+      'منهج اللغة الإنجليزية ٢٠٢٦/٢٠٢٧م الكامل للصف الثالث الإعدادي: التمهيد Start Smart والوحدات الست والمراجعتين وفصول قصة حديقة المدرسة الستة في ٣٩ درسًا تفاعليًا مع ١٨٠ سؤال اختبار وتغطية ١٠٠٪ للقاموس الرسمي (١٢٥ مفردة) دون إنترنت.',
+    status: 'available',
+    badgeText: 'المنهج كامل',
+    access: 'free',
+    unitsCount: 6,
+    lessonsCount: 39,
+    quizCount: 180,
+    packId: 'prep3-term1-english',
+  },
 ];
 
 export function getCourseCatalog(): CourseManifest[] {
