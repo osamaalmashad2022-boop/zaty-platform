@@ -111,4 +111,28 @@ describe('FormulaText & InlineFormulaText (Offline KaTeX + RTL Isolation + Safar
     expect(italics[2]?.querySelector('code')?.textContent).toBe('could have + p.p.');
     expect(container.textContent).toContain('3 * 4 * 5 = 60');
   });
+
+  it('preserves **one****two**, renders *outer **bold *inner*** end*, and scales linearly on unmatched asterisks', () => {
+    const { container } = render(
+      <div dir="ltr">
+        <FormulaText text="**one****two** and *outer **bold *inner*** end*" />
+      </div>,
+    );
+
+    const strongs = Array.from(container.querySelectorAll('strong')).map((el) => el.textContent);
+    expect(strongs).toEqual(['one', 'two', 'bold inner']);
+    expect(container.textContent).toContain('one');
+    expect(container.textContent).toContain('two');
+    expect(container.textContent).not.toContain('*');
+
+    const outerItalic = container.querySelector('div > p > em') ?? container.querySelector('em');
+    expect(outerItalic?.textContent).toBe('outer bold inner end');
+    expect(outerItalic?.querySelector('em')?.textContent).toBe('inner');
+
+    const t0 = performance.now();
+    const unmatched = tokenizeFormulaText('*a '.repeat(6000));
+    const elapsedMs = performance.now() - t0;
+    expect(unmatched).toEqual([{ kind: 'text', value: '*a '.repeat(6000) }]);
+    expect(elapsedMs).toBeLessThan(25);
+  });
 });

@@ -41,7 +41,7 @@ export const EN_U4_L1_RUBRIC_Q2: QuestionRubric = {
     'tired eyes|headache|headaches|trouble sleeping|poor sleep|sleep better|stressed|stress|harder to focus|affect your health|affects your health|affects our health|protects physical',
   ],
   forbiddenConcepts: [
-    'no effect|not affect|waste electricity only|only waste electricity',
+    'have no effect|has no effect|waste electricity only|only waste electricity',
   ],
   commonMisconceptions: [
     'Claiming screens only waste electricity and have no effect on health or sleep.',
@@ -383,7 +383,7 @@ export const EN_U4_L3_RUBRIC_Q5: QuestionRubric = {
   requiredConcepts: [
     'sleep better|better sleep|less stressed|less stress|in control|fun activities',
   ],
-  forbiddenConcepts: ['play more games|playing games|faster phone'],
+  forbiddenConcepts: ['play more games|spend more time playing games|wants to play games|want to play games|faster phone'],
   commonMisconceptions: [
     'Saying the writer wanted to buy a faster phone or play more games.',
   ],

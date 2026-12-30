@@ -32,6 +32,7 @@ export const EN_U2_L1_RUBRIC_Q2: QuestionRubric = {
   prompt: 'Ex 3 (4): What can cause conflict or distance between people?',
   modelAnswer: 'Miscommunication or misunderstood messages can lead to conflict or distance.',
   requiredConcepts: ['miscommunication|misunderstood|misunderstanding|misunderstandings'],
+  forbiddenConcepts: ['do not cause conflict|does not cause conflict|not cause conflict|not lead to conflict|never cause conflict|not cause distance|never cause distance|nothing causes conflict'],
   commonMisconceptions: [
     'Naming calm discussion or active listening as the cause of conflict.',
   ],
@@ -315,6 +316,7 @@ export const ENGLISH_U2_LESSON_1: LessonPack = {
             hint: 'Check paragraph 2 for the noun describing messages interpreted incorrectly.',
             modelAnswer: 'Miscommunication or misunderstood messages can lead to conflict or distance.',
             localRequiredKeywords: ['miscommunication|misunderstood|misunderstanding|misunderstandings'],
+            localForbiddenKeywords: ['do not cause conflict|does not cause conflict|not cause conflict|not lead to conflict|never cause conflict|not cause distance|never cause distance|nothing causes conflict'],
           },
         },
         {

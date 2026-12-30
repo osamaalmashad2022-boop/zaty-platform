@@ -103,7 +103,7 @@ export const EN_REV2_RUBRIC_L1_READ4: QuestionRubric = {
     'mental health|sleep|real-life|activities|screen time|negatively',
   ],
   forbiddenConcepts: [
-    'healthier|more energetic|energetic|improve mental health|improves mental health',
+    'feel healthier|feels healthier|healthier|more energetic|feel energetic|feels energetic|improve mental health|improves mental health',
   ],
   acceptedFormulas: [
     'They may feel tired or stressed because too much screen time harms sleep routines and mental health.',

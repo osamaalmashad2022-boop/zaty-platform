@@ -246,12 +246,161 @@ const NEGATABLE_MODAL_TOKENS = new Set([
   'might',
 ]);
 
+const CLAUSE_BREAK_OR_SUBJECT_TOKENS = new Set([
+  'and',
+  'but',
+  'or',
+  'so',
+  'because',
+  'while',
+  'although',
+  'though',
+  'since',
+  'if',
+  'unless',
+  'until',
+  'when',
+  'where',
+  'that',
+  'which',
+  'who',
+  'then',
+  'they',
+  'he',
+  'she',
+  'we',
+  'you',
+  'it',
+  'i',
+  'students',
+  'people',
+  'teachers',
+  'robots',
+  'screens',
+  'zeina',
+  'ahmed',
+]);
+
+const LOCAL_NEGATORS_OR_CONTRASTS = new Set([
+  'not',
+  'never',
+  'no',
+  'neither',
+  'nor',
+  'without',
+  'avoid',
+  'avoids',
+  'avoided',
+  'avoiding',
+  'prevent',
+  'prevents',
+  'prevented',
+  'preventing',
+  'stop',
+  'stops',
+  'stopped',
+  'less',
+  'rarely',
+  'seldom',
+]);
+
+const INTRINSIC_NEGATIVE_STARTERS = new Set([
+  'not',
+  'no',
+  'never',
+  'none',
+  'nothing',
+  'neither',
+  'nor',
+  'cannot',
+  'without',
+]);
+
+const EXCLUSIVITY_QUALIFIERS = new Set(['alone', 'only', 'just']);
+
+function isLocallyNegatedOrContrasted(
+  answerSlots: ReadonlyArray<readonly string[]>,
+  start: number,
+): boolean {
+  if (start >= 2) {
+    const prev2 = answerSlots[start - 2];
+    const prev1 = answerSlots[start - 1];
+    if (
+      (prev2.includes('instead') && prev1.includes('of')) ||
+      (prev2.includes('rather') && prev1.includes('than')) ||
+      (prev2.includes('other') && prev1.includes('than')) ||
+      (prev2.includes('apart') && prev1.includes('from'))
+    ) {
+      return true;
+    }
+  }
+
+  for (let k = start - 1; k >= Math.max(0, start - 3); k -= 1) {
+    const slot = answerSlots[k];
+    if (slot.some((t) => CLAUSE_BREAK_OR_SUBJECT_TOKENS.has(t))) {
+      break;
+    }
+    if (slot.some((t) => LOCAL_NEGATORS_OR_CONTRASTS.has(t))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasOuterFalsityWrapper(
+  answerSlots: ReadonlyArray<readonly string[]>,
+  start: number,
+): boolean {
+  const windowStart = Math.max(0, start - 8);
+  for (let k = start - 1; k >= windowStart; k -= 1) {
+    const cur = answerSlots[k];
+    if (cur.includes('but') || cur.includes('and')) {
+      break;
+    }
+    if (cur.includes('untrue') || cur.includes('false') || cur.includes('disagree')) {
+      return true;
+    }
+    if (k > windowStart) {
+      const prev = answerSlots[k - 1];
+      if (
+        (prev.includes('not') || prev.includes('never')) &&
+        (cur.includes('true') || cur.includes('correct') || cur.includes('think') || cur.includes('say'))
+      ) {
+        return true;
+      }
+      if (prev.includes('wrong') && (cur.includes('to') || cur.includes('that'))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isForbiddenMatchNegatedOrQualified(
+  answerSlots: ReadonlyArray<readonly string[]>,
+  start: number,
+  targetTokens: readonly string[],
+): boolean {
+  const firstToken = targetTokens[0] ?? '';
+  if (INTRINSIC_NEGATIVE_STARTERS.has(firstToken)) {
+    const afterSlot = answerSlots[start + targetTokens.length];
+    if (afterSlot?.some((t) => EXCLUSIVITY_QUALIFIERS.has(t))) {
+      return true;
+    }
+    return hasOuterFalsityWrapper(answerSlots, start);
+  }
+  return isLocallyNegatedOrContrasted(answerSlots, start);
+}
+
 function matchesEnglishTokenSlots(
   answerSlots: ReadonlyArray<readonly string[]>,
   phrase: string,
+  options?: { isForbidden?: boolean },
 ): boolean {
   const anchoredStart = phrase.startsWith('^');
-  const cleanPhrase = anchoredStart ? phrase.slice(1) : phrase;
+  const requireUnnegated = phrase.startsWith('+');
+  const cleanPhrase =
+    anchoredStart || requireUnnegated ? phrase.slice(1) : phrase;
   if (!cleanPhrase) return false;
   const targetTokens = cleanPhrase.split(' ');
   if (answerSlots.length < targetTokens.length) return false;
@@ -270,6 +419,15 @@ function matchesEnglishTokenSlots(
       if (
         NEGATABLE_MODAL_TOKENS.has(lastTargetToken) &&
         nextSlot?.includes('not')
+      ) {
+        continue;
+      }
+      if (requireUnnegated && isLocallyNegatedOrContrasted(answerSlots, start)) {
+        continue;
+      }
+      if (
+        options?.isForbidden &&
+        isForbiddenMatchNegatedOrQualified(answerSlots, start, targetTokens)
       ) {
         continue;
       }
@@ -411,7 +569,7 @@ function parseTokenAlternatives(
     new Set(rawAlts.map((alt) => normalizeFn(alt)).filter(Boolean)),
   );
   if (norms.length === 0) return null;
-  return { display: rawAlts[0].replace(/^\^/, ''), norms };
+  return { display: rawAlts[0].replace(/^[+^]/, ''), norms };
 }
 
 function matchOrderedSpecIndices(
@@ -574,9 +732,9 @@ export function evaluateShortAnswerLocally(
 
   const normalizeEnglishKeyword = (val: string): string => {
     const trimmed = val.trim();
-    if (trimmed.startsWith('^')) {
+    if (trimmed.startsWith('^') || trimmed.startsWith('+')) {
       const normalized = normalizeEnglishText(trimmed.slice(1));
-      return normalized ? `^${normalized}` : '';
+      return normalized ? `${trimmed[0]}${normalized}` : '';
     }
     return normalizeEnglishText(trimmed);
   };
@@ -656,10 +814,13 @@ export function evaluateShortAnswerLocally(
     }
   }
 
-  const matchesKeywordSpec = (spec: {
-    display: string;
-    norms: string[];
-  }): boolean =>
+  const matchesKeywordSpec = (
+    spec: {
+      display: string;
+      norms: string[];
+    },
+    isForbidden = false,
+  ): boolean =>
     spec.norms.some((normKw) => {
       if (useSpaceBoundedMatch) {
         return includesSpaceBounded(normalizedAnswer, normKw);
@@ -667,10 +828,10 @@ export function evaluateShortAnswerLocally(
       if (mode === 'essayStructure') {
         return ARABIC_CHAR_RE.test(normKw)
           ? normalizedArabicEssayAnswer.includes(normKw)
-          : matchesEnglishTokenSlots(englishAnswerSlots, normKw);
+          : matchesEnglishTokenSlots(englishAnswerSlots, normKw, { isForbidden });
       }
       if (mode === 'english') {
-        return matchesEnglishTokenSlots(englishAnswerSlots, normKw);
+        return matchesEnglishTokenSlots(englishAnswerSlots, normKw, { isForbidden });
       }
       return normalizedAnswer.includes(normKw);
     });
@@ -730,7 +891,7 @@ export function evaluateShortAnswerLocally(
   }
 
   const hitForbidden = forbiddenKeywordSpecs.some((spec) =>
-    matchesKeywordSpec(spec),
+    matchesKeywordSpec(spec, true),
   );
 
   {

@@ -743,15 +743,20 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
     ).toBe('incorrect');
 
     const u1Read2 = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l1-read-2'];
-    expect(
-      evaluateShortAnswerLocally({
-        courseId: 'prep3-term1-english',
-        answer: 'Self-discovery and being real.',
-        localExactMode: 'english',
-        localRequiredKeywords: u1Read2.requiredConcepts,
-        localForbiddenKeywords: u1Read2.forbiddenConcepts,
-      }).status,
-    ).toBe('correct');
+    for (const goodRead2 of [
+      'Self-discovery and being real.',
+      'He reminds himself that being real is more important than being popular.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: goodRead2,
+          localExactMode: 'english',
+          localRequiredKeywords: u1Read2.requiredConcepts,
+          localForbiddenKeywords: u1Read2.forbiddenConcepts,
+        }).status,
+      ).toBe('correct');
+    }
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
@@ -763,15 +768,20 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
     ).toBe('incorrect');
 
     const u1Leila = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l2-leila-id'];
-    expect(
-      evaluateShortAnswerLocally({
-        courseId: 'prep3-term1-english',
-        answer: 'Your personality, values, and dreams.',
-        localExactMode: 'english',
-        localRequiredKeywords: u1Leila.requiredConcepts,
-        localForbiddenKeywords: u1Leila.forbiddenConcepts,
-      }).status,
-    ).toBe('correct');
+    for (const goodLeila of [
+      'Your personality, values, and dreams.',
+      'Identity is not your personality alone, but also your values and dreams.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: goodLeila,
+          localExactMode: 'english',
+          localRequiredKeywords: u1Leila.requiredConcepts,
+          localForbiddenKeywords: u1Leila.forbiddenConcepts,
+        }).status,
+      ).toBe('correct');
+    }
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
@@ -795,15 +805,20 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
     }
 
     const u1L4Q1 = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l4-read-1'];
-    expect(
-      evaluateShortAnswerLocally({
-        courseId: 'prep3-term1-english',
-        answer: 'She wanted to plant a school garden.',
-        localExactMode: 'english',
-        localRequiredKeywords: u1L4Q1.requiredConcepts,
-        localForbiddenKeywords: u1L4Q1.forbiddenConcepts,
-      }).status,
-    ).toBe('correct');
+    for (const goodGarden of [
+      'She wanted to plant a school garden.',
+      'She wanted to plant a garden, not paint the benches.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: goodGarden,
+          localExactMode: 'english',
+          localRequiredKeywords: u1L4Q1.requiredConcepts,
+          localForbiddenKeywords: u1L4Q1.forbiddenConcepts,
+        }).status,
+      ).toBe('correct');
+    }
     for (const bad of [
       'She did not want a garden.',
       'She did not want to plant a garden.',
@@ -1481,8 +1496,18 @@ describe('English Prep 3 Term 1 — Unit 2 (Communication with Family and Friend
         answer: 'Misunderstandings can cause conflict.',
         localExactMode: 'english',
         localRequiredKeywords: u2Read2.requiredConcepts,
+        localForbiddenKeywords: u2Read2.forbiddenConcepts,
       }).status,
     ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Misunderstandings do not cause conflict; calm discussion does.',
+        localExactMode: 'english',
+        localRequiredKeywords: u2Read2.requiredConcepts,
+        localForbiddenKeywords: u2Read2.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
   });
 });
 
@@ -2184,10 +2209,20 @@ describe('English Prep 3 Term 1 — Unit 3 (Artificial Intelligence) + Review 1'
     });
     expect(singleLimitRes.status).not.toBe('correct');
 
+    const deniedSecondLimitRes = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      answer: 'They do not need human help and have no emotions.',
+      localExactMode: 'english',
+      localRequiredKeywords: u3l1q2.requiredConcepts,
+    });
+    expect(deniedSecondLimitRes.status).toBe('partial');
+    expect(deniedSecondLimitRes.score).toBe(0.5);
+
     for (const twoLimits of [
       "They can't understand feelings and they are very expensive.",
       'They need humans to program them, and they can be very expensive.',
       'They cannot understand emotions and they need human help.',
+      'They need human help and have no emotions.',
     ]) {
       expect(
         evaluateShortAnswerLocally({
@@ -3088,6 +3123,15 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
+        answer: 'We should limit screens so they do not affect our health or cause headaches.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L1Q2.requiredConcepts,
+        localForbiddenKeywords: u4L1Q2.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
         answer: 'Screens only waste electricity and have no effect on health or sleep.',
         localExactMode: 'english',
         localRequiredKeywords: u4L1Q2.requiredConcepts,
@@ -3099,6 +3143,15 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
+        answer: 'The writer wants to sleep better instead of playing games.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L3Q5.requiredConcepts,
+        localForbiddenKeywords: u4L3Q5.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
         answer: 'To spend more time playing games.',
         localExactMode: 'english',
         localRequiredKeywords: u4L3Q5.requiredConcepts,
@@ -3107,6 +3160,15 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
     ).toBe('incorrect');
 
     const u4L4Q1 = ALL_ENGLISH_U4_RUBRICS['en-q-u4-l4-read-1'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Students ate lunch in the garden and did not use it as a rubbish dump.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L4Q1.requiredConcepts,
+        localForbiddenKeywords: u4L4Q1.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
@@ -3128,6 +3190,21 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
     ).toBe('correct');
 
     const u4L4Q3 = ALL_ENGLISH_U4_RUBRICS['en-q-u4-l4-read-3'];
+    for (const goodEco of [
+      'They used natural fertilizers and never used harmful chemicals.',
+      'They used natural fertilizers instead of using harmful chemicals.',
+      'They used natural fertilizers and no chemical fertilizers.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: goodEco,
+          localExactMode: 'english',
+          localRequiredKeywords: u4L4Q3.requiredConcepts,
+          localForbiddenKeywords: u4L4Q3.forbiddenConcepts,
+        }).status,
+      ).toBe('correct');
+    }
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
@@ -4053,15 +4130,20 @@ describe('English Prep 3 Term 1 — Unit 5 (Design Thinking)', () => {
     ).toBe('incorrect');
 
     const u5L4Q1 = ALL_ENGLISH_U5_RUBRICS['en-q-u5-l4-read-1'];
-    expect(
-      evaluateShortAnswerLocally({
-        courseId: 'prep3-term1-english',
-        answer: 'Students threw less trash.',
-        localExactMode: 'english',
-        localRequiredKeywords: u5L4Q1.requiredConcepts,
-        localForbiddenKeywords: u5L4Q1.forbiddenConcepts,
-      }).status,
-    ).toBe('correct');
+    for (const goodU5Q1 of [
+      'Students threw less trash.',
+      'Students showed more respect and did not throw more trash.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: goodU5Q1,
+          localExactMode: 'english',
+          localRequiredKeywords: u5L4Q1.requiredConcepts,
+          localForbiddenKeywords: u5L4Q1.forbiddenConcepts,
+        }).status,
+      ).toBe('correct');
+    }
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
@@ -4073,6 +4155,15 @@ describe('English Prep 3 Term 1 — Unit 5 (Design Thinking)', () => {
     ).toBe('incorrect');
 
     const u5L4Q4 = ALL_ENGLISH_U5_RUBRICS['en-q-u5-l4-read-4'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'She was honest about her limits and did not give up on her team.',
+        localExactMode: 'english',
+        localRequiredKeywords: u5L4Q4.requiredConcepts,
+        localForbiddenKeywords: u5L4Q4.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
@@ -5084,6 +5175,8 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
     for (const r4Good of [
       'They might feel tired because it harms their mental health.',
       'They might feel tired and stressed because they do not sleep well.',
+      'They might feel tired and less energetic because too much screen time harms sleep routines.',
+      'They feel unfocused because screen time does not improve mental health.',
     ]) {
       expect(
         evaluateShortAnswerLocally({
@@ -5097,7 +5190,12 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
     }
 
     const rev2Read5 = ALL_ENGLISH_U6_RUBRICS['en-q-rev2-l1-read-5'];
-    for (const r5Good of ['They will get bad grades.', 'They will get low grades and bad health.']) {
+    for (const r5Good of [
+      'They will get bad grades.',
+      'They will get low grades and bad health.',
+      'They will waste time, hurt their grades, and lose focus on real-life activities.',
+      'It is not true that uncontrolled technology does no harm: it causes poor grades and health problems.',
+    ]) {
       expect(
         evaluateShortAnswerLocally({
           courseId: 'prep3-term1-english',
@@ -5108,15 +5206,6 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
         }).status,
       ).toBe('correct');
     }
-    expect(
-      evaluateShortAnswerLocally({
-        courseId: 'prep3-term1-english',
-        answer: 'They will waste time, hurt their grades, and lose focus on real-life activities.',
-        localExactMode: 'english',
-        localRequiredKeywords: rev2Read5.requiredConcepts,
-        localForbiddenKeywords: rev2Read5.forbiddenConcepts,
-      }).status,
-    ).toBe('correct');
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',

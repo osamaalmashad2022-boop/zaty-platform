@@ -16,11 +16,73 @@ export type InlineToken =
  * Safari-safe character scanner for $$...$$, $...$, **...**, *...*, and `...`.
  * Contains ZERO regex lookbehinds.
  */
-function findClosingBoldIdx(input: string, contentStart: number): number {
-  let idx = input.indexOf('**', contentStart);
+function hasUnclosedSingleItalic(
+  input: string,
+  start: number,
+  end: number,
+): boolean {
+  let open = false;
+  let k = start;
+  while (k < end) {
+    const c = input[k];
+    if (c === '\\' && k + 1 < end) {
+      k += 2;
+      continue;
+    }
+    if (c === '$') {
+      if (k + 1 < end && input[k + 1] === '$') {
+        const dEnd = input.indexOf('$$', k + 2);
+        if (dEnd !== -1 && dEnd < end) {
+          k = dEnd + 2;
+          continue;
+        }
+      } else {
+        const mEnd = input.indexOf('$', k + 1);
+        if (mEnd > k + 1 && mEnd < end && !input.slice(k + 1, mEnd).includes('\n')) {
+          k = mEnd + 1;
+          continue;
+        }
+      }
+    }
+    if (c === '`') {
+      const cEnd = input.indexOf('`', k + 1);
+      if (cEnd > k + 1 && cEnd < end && !input.slice(k + 1, cEnd).includes('\n')) {
+        k = cEnd + 1;
+        continue;
+      }
+    }
+    if (c === '*') {
+      if (!open) {
+        if (k + 1 < end && input[k + 1] !== '*' && !/\s/.test(input[k + 1])) {
+          open = true;
+        }
+      } else if (k > start && !/\s/.test(input[k - 1])) {
+        open = false;
+      }
+    }
+    k += 1;
+  }
+  return open;
+}
+
+function findClosingBoldIdx(
+  input: string,
+  contentStart: number,
+  sameLineOnly = false,
+): number {
+  const idx = input.indexOf('**', contentStart);
   if (idx <= contentStart) return -1;
-  while (idx + 2 < input.length && input[idx + 2] === '*') {
-    idx += 1;
+  if (sameLineOnly && input.slice(contentStart, idx).includes('\n')) return -1;
+  let starRunEnd = idx + 2;
+  while (starRunEnd < input.length && input[starRunEnd] === '*') {
+    starRunEnd += 1;
+  }
+  if (
+    starRunEnd - idx === 3 &&
+    !/\s/.test(input[idx - 1]) &&
+    hasUnclosedSingleItalic(input, contentStart, idx)
+  ) {
+    return idx + 1;
   }
   return idx;
 }
@@ -42,6 +104,7 @@ function findClosingItalicIdx(input: string, openStarIdx: number): number {
     return -1;
   }
 
+  let noSameLineBold = false;
   let j = openStarIdx + 1;
   while (j < len) {
     const cur = input[j];
@@ -86,14 +149,15 @@ function findClosingItalicIdx(input: string, openStarIdx: number): number {
     }
     if (cur === '*') {
       if (j + 1 < len && input[j + 1] === '*') {
-        const boldEnd = input.indexOf('**', j + 2);
-        if (
-          boldEnd > j + 2 &&
-          !input.slice(j + 2, boldEnd).includes('\n') &&
-          !/\s/.test(input[j + 2])
-        ) {
-          j = boldEnd + 2;
-          continue;
+        if (!noSameLineBold) {
+          const boldEnd = findClosingBoldIdx(input, j + 2, true);
+          if (boldEnd > j + 2 && !/\s/.test(input[j + 2])) {
+            j = boldEnd + 2;
+            continue;
+          }
+          if (boldEnd === -1) {
+            noSameLineBold = true;
+          }
         }
         while (j < len && input[j] === '*') {
           j += 1;
@@ -122,6 +186,8 @@ export function tokenizeFormulaText(input: string): InlineToken[] {
   };
 
   const len = input.length;
+  let noItalicBeforeLineEnd = -1;
+  let noBoldRemaining = false;
 
   while (i < len) {
     const ch = input[i];
@@ -177,7 +243,7 @@ export function tokenizeFormulaText(input: string): InlineToken[] {
     }
 
     // Italic: * ... * (including triple-star wrappers like ***First**, ...* and nested **bold**)
-    if (ch === '*') {
+    if (ch === '*' && i >= noItalicBeforeLineEnd) {
       const italicEnd = findClosingItalicIdx(input, i);
       if (italicEnd > i + 1) {
         const inner = input.slice(i + 1, italicEnd);
@@ -186,10 +252,17 @@ export function tokenizeFormulaText(input: string): InlineToken[] {
         i = italicEnd + 1;
         continue;
       }
+      if (
+        (i + 2 < len && input[i + 1] === '*' && input[i + 2] === '*' && !/\s/.test(input[i + 3] ?? ' ')) ||
+        (i + 1 < len && input[i + 1] !== '*' && !/\s/.test(input[i + 1]))
+      ) {
+        const nextNl = input.indexOf('\n', i + 1);
+        noItalicBeforeLineEnd = nextNl === -1 ? len : nextNl;
+      }
     }
 
     // Bold: ** ... **
-    if (ch === '*' && i + 1 < len && input[i + 1] === '*') {
+    if (ch === '*' && i + 1 < len && input[i + 1] === '*' && !noBoldRemaining) {
       const endIdx = findClosingBoldIdx(input, i + 2);
       if (endIdx > i + 2) {
         const inner = input.slice(i + 2, endIdx);
@@ -197,6 +270,9 @@ export function tokenizeFormulaText(input: string): InlineToken[] {
         tokens.push({ kind: 'bold', value: inner });
         i = endIdx + 2;
         continue;
+      }
+      if (endIdx === -1) {
+        noBoldRemaining = true;
       }
     }
 

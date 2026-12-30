@@ -772,5 +772,39 @@ describe('Language grading modes & strict parity helpers', () => {
     });
     expect(affirmative.status).toBe('correct');
     expect(affirmative.score).toBe(1);
+
+    // #18: forbidden matcher skips locally negated/contrasted claims while still catching unrelated "not" clauses
+    const negatedForbidden = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'english',
+      answer: 'They used natural fertilizers and never used harmful chemicals.',
+      localRequiredKeywords: ['natural fertilizers'],
+      localForbiddenKeywords: ['used harmful chemicals'],
+      modelAnswer: 'They used natural fertilizers with no harmful chemicals.',
+    });
+    expect(negatedForbidden.status).toBe('correct');
+    expect(negatedForbidden.score).toBe(1);
+
+    const contrastedForbidden = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'english',
+      answer: 'Students showed more respect and did not throw more trash.',
+      localRequiredKeywords: ['more respect'],
+      localForbiddenKeywords: ['more trash'],
+      modelAnswer: 'Students threw less trash and showed more respect.',
+    });
+    expect(contrastedForbidden.status).toBe('correct');
+    expect(contrastedForbidden.score).toBe(1);
+
+    const unrelatedNotStillRejected = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'english',
+      answer: 'Students did not complain, they threw more trash.',
+      localRequiredKeywords: ['students'],
+      localForbiddenKeywords: ['more trash'],
+      modelAnswer: 'Students threw less trash.',
+    });
+    expect(unrelatedNotStillRejected.status).toBe('incorrect');
+    expect(unrelatedNotStillRejected.score).toBe(0);
   });
 });

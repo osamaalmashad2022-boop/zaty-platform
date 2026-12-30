@@ -17,7 +17,7 @@ export const EN_U1_L4_RUBRIC_Q1: QuestionRubric = {
   prompt: 'Ex 4 (2): What idea did Zeina have for the school playground?',
   modelAnswer: 'She had the idea to plant a school garden with flowers, plants, and maybe vegetables.',
   requiredConcepts: ['plant|planted|planting|create|created|creating|make|made|start|started|grow|build', 'garden'],
-  forbiddenConcepts: ['not want|not plant|no garden|never plant|paint|benches'],
+  forbiddenConcepts: ['not want|not plant|no garden|never plant|paint the benches|paint the garden benches|paint benches|football pitch'],
   commonMisconceptions: [
     'Saying Zeina wanted to paint the benches or build a football pitch instead of planting a garden.',
   ],
@@ -274,7 +274,7 @@ export const ENGLISH_U1_LESSON_4: LessonPack = {
             hint: 'Check the first scene: what idea did Zeina ask Nancy about for the empty school space?',
             modelAnswer: 'She had the idea to plant a school garden with flowers, plants, and maybe vegetables.',
             localRequiredKeywords: ['plant|planted|planting|create|created|creating|make|made|start|started|grow|build', 'garden'],
-            localForbiddenKeywords: ['not want|not plant|no garden|never plant|paint|benches'],
+            localForbiddenKeywords: ['not want|not plant|no garden|never plant|paint the benches|paint the garden benches|paint benches|football pitch'],
           },
         },
         {

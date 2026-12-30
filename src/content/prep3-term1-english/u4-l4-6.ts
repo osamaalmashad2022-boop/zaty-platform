@@ -19,7 +19,7 @@ export const EN_U4_L4_RUBRIC_Q1: QuestionRubric = {
   requiredConcepts: [
     'looked amazing|eat lunch|ate lunch|had lunch|lunch outside|fresh tomatoes|fresh flowers|fresh vegetables|using its vegetables|used its vegetables|used fresh vegetables|grew vegetables|growing vegetables|spend time',
   ],
-  forbiddenConcepts: ['stayed empty|remained empty|did not use|not use|no vegetables'],
+  forbiddenConcepts: ['stayed empty|remained empty|cafeteria did not use|cafeteria could not use|did not use its vegetables|not use its vegetables|did not use vegetables|not use vegetables|no vegetables'],
   commonMisconceptions: [
     'Saying the garden stayed empty or closed after three months.',
   ],

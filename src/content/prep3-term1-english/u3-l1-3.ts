@@ -33,9 +33,9 @@ export const EN_U3_L1_RUBRIC_Q2: QuestionRubric = {
   modelAnswer: 'They cannot truly understand emotions, and they often need humans to help or program them.',
   requiredConcepts: [
     // Any two of: no true emotions (A), needs humans (B), expensive (C).
-    'can not truly understand emotions|can not understand emotions|can not truly understand feelings|can not understand feelings|do not have emotions|do not have feelings|lack emotions|no emotions|no real emotions|not truly understand emotions|unable to understand emotions|need humans|need human|program them|programmed by humans|depend on humans|human help',
+    'can not truly understand emotions|can not understand emotions|can not truly understand feelings|can not understand feelings|do not have emotions|do not have feelings|lack emotions|no emotions|no real emotions|not truly understand emotions|unable to understand emotions|+need humans|+need human|+program them|+programmed by humans|+depend on humans|+need human help',
     'can not truly understand emotions|can not understand emotions|can not truly understand feelings|can not understand feelings|do not have emotions|do not have feelings|lack emotions|no emotions|no real emotions|not truly understand emotions|unable to understand emotions|expensive|high cost',
-    'need humans|need human|program them|programmed by humans|depend on humans|human help|expensive|high cost',
+    '+need humans|+need human|+program them|+programmed by humans|+depend on humans|+need human help|expensive|high cost',
   ],
   commonMisconceptions: [
     'Claiming AI feels deep emotions or never needs any human guidance.',

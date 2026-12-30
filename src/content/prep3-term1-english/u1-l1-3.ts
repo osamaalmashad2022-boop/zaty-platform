@@ -33,7 +33,7 @@ export const EN_U1_L1_RUBRIC_Q2: QuestionRubric = {
   prompt: '2. What helps Ahmed stay confident?',
   modelAnswer: 'Self-discovery, reminding himself to be real, and having strength and self-respect.',
   requiredConcepts: ['self-discovery|be real|being real|stay real|staying real|self-respect|strength'],
-  forbiddenConcepts: ['being popular|popular|loudest|not confident|no confidence|lack confidence'],
+  forbiddenConcepts: ['not confident|no confidence|lack confidence|popular builds|popularity builds|popular makes'],
   commonMisconceptions: [
     'Saying being popular or the loudest person in class builds his confidence.',
   ],
@@ -360,7 +360,7 @@ export const ENGLISH_U1_LESSON_1: LessonPack = {
             hint: 'Check the last paragraph for the phrase describing how he learned about himself.',
             modelAnswer: 'Self-discovery, reminding himself to be real, and having strength and self-respect.',
             localRequiredKeywords: ['self-discovery|be real|being real|stay real|staying real|self-respect|strength'],
-            localForbiddenKeywords: ['being popular|popular|loudest|not confident|no confidence|lack confidence'],
+            localForbiddenKeywords: ['not confident|no confidence|lack confidence|popular builds|popularity builds|popular makes'],
           },
         },
         {
