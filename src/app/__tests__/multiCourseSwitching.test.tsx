@@ -13,7 +13,19 @@ import {
   ICT_PREP3_TERM1_PACK,
   SCIENCE_PREP3_TERM1_PACK,
 } from '@/content';
-import { getAllCourseBundles, getCourseBundleById } from '@/content/bundles';
+import {
+  getAllCourseBundles,
+  getCourseBundleById,
+  getExamCourseBundles,
+  getLessonShellCoursePack,
+  getReviewCourseBundles,
+  getShellCourseBundles,
+} from '@/content/bundles';
+import {
+  getCourseProgressSummary,
+  recordSectionViewed,
+  recordTileAttempt,
+} from '@/lib/storage/progress';
 import {
   ACTIVE_COURSE_STORAGE_KEY,
   COURSE_CATALOG,
@@ -369,5 +381,63 @@ describe('Multi-Course Switching Architecture (Science <-> live ICT CourseBundle
       />,
     );
     expect(screen.getByText(/يغطي جميع دروس الوحدات الست/)).toBeInTheDocument();
+  });
+
+  it('produces identical progress summaries from slimmed SSR bundle projections without serializing lesson tiles', async () => {
+    const fullEnglish = getCourseBundleById('prep3-term1-english')!;
+    const shellBundles = getShellCourseBundles();
+    const reviewBundles = getReviewCourseBundles();
+    const examBundles = getExamCourseBundles();
+    const lessonShell = getLessonShellCoursePack('prep3-term1-english')!;
+
+    expect(shellBundles.map((b) => b.coursePack.courseId)).toEqual(
+      getAllCourseBundles().map((b) => b.coursePack.courseId),
+    );
+    expect(reviewBundles.find((b) => b.coursePack.courseId === 'prep3-term1-english')?.flashcards).toEqual(
+      fullEnglish.flashcards,
+    );
+    expect(examBundles.find((b) => b.coursePack.courseId === 'prep3-term1-english')?.examBank).toEqual(
+      fullEnglish.examBank,
+    );
+
+    const shellEnglish = shellBundles.find(
+      (b) => b.coursePack.courseId === 'prep3-term1-english',
+    )!.coursePack;
+    for (const unit of shellEnglish.units) {
+      expect(unit.examBank).toEqual([]);
+      for (const lesson of unit.lessons) {
+        expect(lesson.flashcards).toEqual([]);
+        for (const section of lesson.sections) {
+          expect(section.tiles).toEqual([]);
+          expect(Array.isArray(section.trackedTileIds)).toBe(true);
+        }
+      }
+    }
+
+    const sampleLesson = fullEnglish.coursePack.units[1]!.lessons[0]!;
+    const sampleSection = sampleLesson.sections[0]!;
+    await recordSectionViewed(
+      'prep3-term1-english',
+      sampleLesson.id,
+      sampleSection.id,
+      0,
+      sampleLesson.sections.length,
+    );
+    await recordTileAttempt(
+      'prep3-term1-english',
+      sampleLesson.id,
+      sampleSection.id,
+      `${sampleLesson.id}-test-tile`,
+      'shortAnswer',
+      true,
+      1,
+    );
+
+    const fullSummary = await getCourseProgressSummary(fullEnglish.coursePack);
+    const shellSummary = await getCourseProgressSummary(shellEnglish);
+    const lessonShellSummary = await getCourseProgressSummary(lessonShell);
+
+    expect(shellSummary).toEqual(fullSummary);
+    expect(lessonShellSummary).toEqual(fullSummary);
   });
 });

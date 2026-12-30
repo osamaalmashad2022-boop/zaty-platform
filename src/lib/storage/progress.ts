@@ -709,10 +709,12 @@ export function deriveCourseProgressSummary(
     let lessonTotalTracked = 0;
 
     for (const section of lesson.sections) {
-      const trackedTiles = section.tiles.filter(isTrackedTile);
-      const totalTracked = trackedTiles.length;
-      const completedTracked = trackedTiles.filter((t) =>
-        completedTileSet.has(t.id),
+      const trackedIds = Array.isArray(section.trackedTileIds)
+        ? section.trackedTileIds
+        : section.tiles.filter(isTrackedTile).map((t) => t.id);
+      const totalTracked = trackedIds.length;
+      const completedTracked = trackedIds.filter((id) =>
+        completedTileSet.has(id),
       ).length;
       const visited = visitedSet.has(section.id);
 

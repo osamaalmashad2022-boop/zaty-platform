@@ -1,6 +1,9 @@
 import type { LocalExactMode, QuestionRubric } from '@/types/curriculum';
-import { isStrictDeterministicGradingPolicy } from './rubrics';
-import type { GradeResponse, GradeStatus } from './types';
+import {
+  isStrictDeterministicGradingPolicy,
+  type GradeResponse,
+  type GradeStatus,
+} from './types';
 
 const SUBSCRIPT_MAP: Record<string, string> = {
   '₀': '0',

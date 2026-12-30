@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getActivePhase1CoursePack } from '@/content';
-import { getAllCourseBundles } from '@/content/bundles';
+import { getShellCourseBundles } from '@/content/bundles';
+import { ACTIVE_PHASE1_COURSE_ID } from '@/content/catalog';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -53,8 +53,10 @@ export const metadata: Metadata = {
 };
 
 export default function ProgressPage() {
-  const coursePack = getActivePhase1CoursePack();
-  const courseBundles = getAllCourseBundles();
+  const courseBundles = getShellCourseBundles();
+  const defaultBundle =
+    courseBundles.find((b) => b.coursePack.courseId === ACTIVE_PHASE1_COURSE_ID) ??
+    courseBundles[0];
 
   return (
     <Suspense
@@ -67,7 +69,10 @@ export default function ProgressPage() {
         </div>
       }
     >
-      <ProgressClient coursePack={coursePack} courseBundles={courseBundles} />
+      <ProgressClient
+        coursePack={defaultBundle.coursePack}
+        courseBundles={courseBundles}
+      />
     </Suspense>
   );
 }

@@ -393,12 +393,17 @@ async function putInMediaCache(mediaCache, cacheKey, response) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then(async (cache) => {
-      // Add each URL individually so one missing optional asset never fails SW install
-      await Promise.allSettled(
-        PRECACHE_URLS.map((url) =>
-          cache.add(new Request(url, { cache: 'reload' })).catch(() => undefined)
-        )
-      );
+      // Bound precache concurrency so SW install never bursts 100+ parallel requests at Workers
+      let nextIdx = 0;
+      const concurrency = Math.min(2, PRECACHE_URLS.length);
+      const worker = async () => {
+        while (nextIdx < PRECACHE_URLS.length) {
+          const url = PRECACHE_URLS[nextIdx];
+          nextIdx += 1;
+          await cache.add(new Request(url, { cache: 'reload' })).catch(() => undefined);
+        }
+      };
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
     }).then(() => self.skipWaiting())
   );
 });

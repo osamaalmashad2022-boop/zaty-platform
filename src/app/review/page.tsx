@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getActivePhase1CoursePack, getFlashcardsForCourse } from '@/content';
-import { getAllCourseBundles } from '@/content/bundles';
+import { getReviewCourseBundles } from '@/content/bundles';
+import { ACTIVE_PHASE1_COURSE_ID } from '@/content/catalog';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -53,9 +53,10 @@ export const metadata: Metadata = {
 };
 
 export default function ReviewPage() {
-  const coursePack = getActivePhase1CoursePack();
-  const flashcards = getFlashcardsForCourse(coursePack.courseId);
-  const courseBundles = getAllCourseBundles();
+  const courseBundles = getReviewCourseBundles();
+  const defaultBundle =
+    courseBundles.find((b) => b.coursePack.courseId === ACTIVE_PHASE1_COURSE_ID) ??
+    courseBundles[0];
 
   return (
     <Suspense
@@ -69,8 +70,8 @@ export default function ReviewPage() {
       }
     >
       <ReviewClient
-        coursePack={coursePack}
-        flashcards={flashcards}
+        coursePack={defaultBundle.coursePack}
+        flashcards={defaultBundle.flashcards}
         courseBundles={courseBundles}
       />
     </Suspense>

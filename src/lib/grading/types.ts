@@ -1,5 +1,13 @@
+import type { GradingPolicy } from '@/types/curriculum';
+
 export const GRADE_MAX_BODY_BYTES = 8 * 1024;
 export const GRADE_MAX_ANSWER_LENGTH = 2500;
+
+export function isStrictDeterministicGradingPolicy(
+  policy?: GradingPolicy,
+): policy is 'strictSpelling' | 'strictHarakat' {
+  return policy === 'strictSpelling' || policy === 'strictHarakat';
+}
 
 export type GradeStatus = 'correct' | 'partial' | 'incorrect';
 

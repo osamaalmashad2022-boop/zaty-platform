@@ -1,11 +1,13 @@
 import React, { Suspense } from 'react';
-import { getActivePhase1CoursePack } from '@/content';
-import { getAllCourseBundles } from '@/content/bundles';
+import { getShellCourseBundles } from '@/content/bundles';
+import { ACTIVE_PHASE1_COURSE_ID } from '@/content/catalog';
 import { LibraryClient } from './_components/LibraryClient';
 
 export default function HomePage() {
-  const coursePack = getActivePhase1CoursePack();
-  const courseBundles = getAllCourseBundles();
+  const courseBundles = getShellCourseBundles();
+  const defaultBundle =
+    courseBundles.find((b) => b.coursePack.courseId === ACTIVE_PHASE1_COURSE_ID) ??
+    courseBundles[0];
 
   return (
     <Suspense
@@ -18,7 +20,10 @@ export default function HomePage() {
         </div>
       }
     >
-      <LibraryClient coursePack={coursePack} courseBundles={courseBundles} />
+      <LibraryClient
+        coursePack={defaultBundle.coursePack}
+        courseBundles={courseBundles}
+      />
     </Suspense>
   );
 }

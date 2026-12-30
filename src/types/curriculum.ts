@@ -126,6 +126,11 @@ export interface LessonSection {
   title: string;
   kind: LessonSectionKind;
   tiles: LessonTile[];
+  /**
+   * Optional precomputed tracked tile IDs for lightweight course-shell progress calculations
+   * when full `tiles` payloads are stripped during SSR.
+   */
+  trackedTileIds?: string[];
 }
 
 // ---------------------------------------------------------------------------

@@ -422,6 +422,7 @@ function LibraryClientContent({
                             href={buildCourseScopedHref('/review', coursePack.courseId, {
                               unit: unit.id,
                             })}
+                            prefetch={false}
                             className="orchid-btn-secondary text-xs min-h-[38px] px-3 py-1.5"
                           >
                             <Layers className="w-3.5 h-3.5 text-[#006E5A]" aria-hidden="true" />
@@ -431,6 +432,7 @@ function LibraryClientContent({
                             href={buildCourseScopedHref('/exam', coursePack.courseId, {
                               unit: unit.id,
                             })}
+                            prefetch={false}
                             className="orchid-btn-secondary text-xs min-h-[38px] px-3 py-1.5"
                           >
                             <ClipboardCheck className="w-3.5 h-3.5 text-[#006E5A]" aria-hidden="true" />
@@ -461,6 +463,7 @@ function LibraryClientContent({
                         <Link
                           key={lesson.id}
                           href={lessonHref}
+                          prefetch={false}
                           className={`group bg-white rounded-[12px] border border-[#E2ECE9] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:border-[#009179] hover:shadow-md transition-all flex ${
                             viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col'
                           }`}

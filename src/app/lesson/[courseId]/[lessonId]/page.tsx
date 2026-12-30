@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   getAllCoursePacks,
-  getCoursePackById,
   getLessonPack,
 } from '@/content';
+import { getLessonShellCoursePack } from '@/content/bundles';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -79,7 +79,7 @@ export async function generateMetadata({
 
 export default async function LessonPage({ params }: LessonPageProps) {
   const { courseId, lessonId } = await params;
-  const coursePack = getCoursePackById(courseId);
+  const coursePack = getLessonShellCoursePack(courseId);
   const lesson = getLessonPack(courseId, lessonId);
 
   if (!coursePack || !lesson) {

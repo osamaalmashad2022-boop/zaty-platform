@@ -1,11 +1,8 @@
 import { COURSE_RUBRICS } from '@/content/rubrics';
-import type { GradingPolicy, QuestionRubric } from '@/types/curriculum';
+import type { QuestionRubric } from '@/types/curriculum';
+import { isStrictDeterministicGradingPolicy } from './types';
 
-export function isStrictDeterministicGradingPolicy(
-  policy?: GradingPolicy,
-): policy is 'strictSpelling' | 'strictHarakat' {
-  return policy === 'strictSpelling' || policy === 'strictHarakat';
-}
+export { isStrictDeterministicGradingPolicy };
 
 export function isStrictDeterministicRubric(rubric: QuestionRubric): boolean {
   return isStrictDeterministicGradingPolicy(rubric.gradingPolicy);

@@ -19,8 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { ZatyEmblem } from '@/components/brand/ZatyEmblem';
-import { getAllCourseManifests } from '@/content';
-import { setStoredActiveCourseId } from '@/content/catalog';
+import { getAllCourseManifests, setStoredActiveCourseId } from '@/content/catalog';
 import { buildCourseScopedHref } from '@/app/_components/unitUtils';
 import type { CourseManifest, CourseSubjectId } from '@/types/curriculum';
 
@@ -176,6 +175,7 @@ export function MindsmithLibrarySidebar({
                 <li key={course.id}>
                   <Link
                     href={buildCourseScopedHref('/', course.id)}
+                    prefetch={false}
                     onClick={() => {
                       setStoredActiveCourseId(course.id, courses);
                       onSelectCourse?.(course.id);
@@ -212,6 +212,7 @@ export function MindsmithLibrarySidebar({
                   <li key={item.href}>
                     <Link
                       href={buildCourseScopedHref(item.href, activeCourseId)}
+                      prefetch={false}
                       aria-current={active ? 'page' : undefined}
                       className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors min-h-[44px] ${
                         active

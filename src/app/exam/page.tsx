@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getActivePhase1CoursePack, getExamBankForCourse } from '@/content';
-import { getAllCourseBundles } from '@/content/bundles';
+import { getExamCourseBundles } from '@/content/bundles';
+import { ACTIVE_PHASE1_COURSE_ID } from '@/content/catalog';
 import {
   canonicalUrl,
   OG_IMAGE_ALT,
@@ -53,9 +53,10 @@ export const metadata: Metadata = {
 };
 
 export default function ExamPage() {
-  const coursePack = getActivePhase1CoursePack();
-  const examBank = getExamBankForCourse(coursePack.courseId);
-  const courseBundles = getAllCourseBundles();
+  const courseBundles = getExamCourseBundles();
+  const defaultBundle =
+    courseBundles.find((b) => b.coursePack.courseId === ACTIVE_PHASE1_COURSE_ID) ??
+    courseBundles[0];
 
   return (
     <Suspense
@@ -69,8 +70,8 @@ export default function ExamPage() {
       }
     >
       <ExamClient
-        coursePack={coursePack}
-        examBank={examBank}
+        coursePack={defaultBundle.coursePack}
+        examBank={defaultBundle.examBank}
         courseBundles={courseBundles}
       />
     </Suspense>
