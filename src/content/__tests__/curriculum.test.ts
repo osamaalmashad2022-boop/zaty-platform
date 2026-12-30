@@ -196,6 +196,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
       'prep3-term1-social',
       'prep3-term1-math',
       'prep3-term1-arabic',
+      'prep3-term1-english',
     ]);
     expect(getCoursePackById('prep3-term1-science')?.id).toBe('prep3-term1-science');
     expect(getCoursePackById('prep3-term1-ict')?.id).toBe('prep3-term1-ict');
@@ -739,7 +740,7 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
     }
   });
 
-  it('maintains 1:1 parity across Arabic (42) mediaAssets, disk files, caption metadata, and clean VTTs', () => {
+  it('maintains 1:1 parity across Arabic (42) and English (46) mediaAssets, disk files, caption metadata, and clean VTTs', () => {
     const courseChecks = [
       {
         courseId: 'prep3-term1-arabic',
@@ -748,6 +749,14 @@ describe('Zaty Multi-Subject Catalog, Science Unit 1 & Unit 2 Curriculum & AGENT
         captionLang: 'ar' as const,
         captionLabel: 'النص العربي',
         units: [1, 2, 3],
+      },
+      {
+        courseId: 'prep3-term1-english',
+        dir: 'english',
+        expectedCount: 46,
+        captionLang: 'en' as const,
+        captionLabel: 'English Captions',
+        units: [1, 2, 3, 4, 5, 6],
       },
     ];
 

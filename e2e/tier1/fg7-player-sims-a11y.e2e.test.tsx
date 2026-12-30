@@ -15,6 +15,7 @@ import {
 } from '@/components/mindsmith/InteractiveTiles';
 import { ZatyEmblem } from '@/components/brand/ZatyEmblem';
 import { getCoursePackById, getExamBankForCourse, getLessonPack } from '@/content';
+import { EN_U1_L6_RUBRIC_ESSAY } from '@/content/prep3-term1-english/u1-l4-6';
 import { db } from '@/lib/storage/db';
 import { getReflectionResponse } from '@/lib/storage/progress';
 import { shuffleOptionsDeterministically } from '@/lib/quiz/shuffle';
@@ -407,6 +408,160 @@ describe('Tier 1 — FG7: Mindsmith Player, Interactive Tiles, RTL/KaTeX & A11y'
     } finally {
       apiBridge.restore();
       dbCtx.cleanup();
+    }
+  });
+
+  it('T1.7.8: English player isolates dir="ltr" text-left inside dir="rtl" wrapper, binds English Captions <track>, and verifies offline minWordCount + online essay /api/grade', async () => {
+    const enPack = getCoursePackById('prep3-term1-english')!;
+
+    // 1. en-p3t1-u1-l2: BiDi isolation in dir="rtl" wrapper + listening audio + English Captions <track>
+    const u1l2 = getLessonPack('prep3-term1-english', 'en-p3t1-u1-l2')!;
+    const p1 = render(
+      <div dir="rtl">
+        <MindsmithLessonPlayer coursePack={enPack} lesson={u1l2} />
+      </div>,
+    );
+    const nav1 = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    fireEvent.click(nav1.querySelectorAll('button')[1]!);
+    await waitFor(() => expect(screen.getByText(`القسم 2 من ${u1l2.sections.length}`)).toBeInTheDocument());
+
+    expect(p1.container.querySelector('audio[src="/media/english/u1/audio-u1-l2-ex2.mp3"]')).not.toBeNull();
+    const trackU1Ex2 = p1.container.querySelector('track[src="/media/english/u1/audio-u1-l2-ex2.vtt"]');
+    expect(trackU1Ex2).toHaveAttribute('srclang', 'en');
+    expect(trackU1Ex2).toHaveAttribute('label', 'English Captions');
+    expect(p1.container.querySelector('audio[src="/media/english/u1/audio-u1-l2-ex5.mp3"]')).not.toBeNull();
+
+    const mcqHeading1 = screen.getByRole('heading', { level: 3, name: /Leila’s main message/ });
+    expect(mcqHeading1).toHaveAttribute('dir', 'ltr');
+    expect(mcqHeading1.className).toContain('text-left');
+    const radio1 = screen.getByRole('radio', { name: /Individuality and growth are important/ });
+    expect(radio1).toHaveAttribute('dir', 'ltr');
+    expect(radio1.className).toContain('text-left');
+    p1.unmount();
+
+    // 2. en-p3t1-u2-l2: BiDi isolation on Unit 2 listening & Third Conditional MCQs
+    const u2l2 = getLessonPack('prep3-term1-english', 'en-p3t1-u2-l2')!;
+    const p2 = render(
+      <div dir="rtl">
+        <MindsmithLessonPlayer coursePack={enPack} lesson={u2l2} />
+      </div>,
+    );
+    const nav2 = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+    const btns2 = nav2.querySelectorAll('button');
+    fireEvent.click(btns2[1]!);
+    await waitFor(() => expect(screen.getByText(`القسم 2 من ${u2l2.sections.length}`)).toBeInTheDocument());
+    expect(p2.container.querySelector('audio[src="/media/english/u2/audio-u2-l2-ex2.mp3"]')).not.toBeNull();
+    const trackU2 = p2.container.querySelector('track[src="/media/english/u2/audio-u2-l2-ex2.vtt"]');
+    expect(trackU2).toHaveAttribute('srclang', 'en');
+    expect(trackU2).toHaveAttribute('label', 'English Captions');
+
+    const mcqHeading2 = screen.getByRole('heading', { level: 3, name: /What caused the misunderstanding/ });
+    expect(mcqHeading2).toHaveAttribute('dir', 'ltr');
+    expect(mcqHeading2.className).toContain('text-left');
+    p2.unmount();
+
+    // 3. en-p3t1-u1-l6: explainer video + <track> English Captions + essayStructure offline minWordCount & online /api/grade
+    const u1l6 = getLessonPack('prep3-term1-english', 'en-p3t1-u1-l6')!;
+    const p3 = render(
+      <div dir="rtl">
+        <MindsmithLessonPlayer coursePack={enPack} lesson={u1l6} />
+      </div>,
+    );
+    let dbCtx: TempDbContext | undefined;
+    let apiBridge: ApiFetchBridge | undefined;
+
+    try {
+      const nav3 = await screen.findByRole('navigation', { name: 'أقسام الدرس' });
+      const btns3 = nav3.querySelectorAll('button');
+
+      fireEvent.click(btns3[3]!);
+      await waitFor(() => expect(screen.getByText(`القسم 4 من ${u1l6.sections.length}`)).toBeInTheDocument());
+      expect(p3.container.querySelector('img[src="/media/english/u1/infographic-u1.png"]')).not.toBeNull();
+      expect(p3.container.querySelector('video[src="/media/english/u1/video-u1.mp4"]')).not.toBeNull();
+      const videoTrack = p3.container.querySelector('track[src="/media/english/u1/video-u1.vtt"]');
+      expect(videoTrack).toHaveAttribute('srclang', 'en');
+      expect(videoTrack).toHaveAttribute('label', 'English Captions');
+
+      fireEvent.click(btns3[2]!);
+      await waitFor(() => expect(screen.getByText(`القسم 3 من ${u1l6.sections.length}`)).toBeInTheDocument());
+
+      const essayBox = screen.getByLabelText(/C\. Writing: Write a descriptive paragraph/) as HTMLTextAreaElement;
+      expect(essayBox).toHaveAttribute('dir', 'ltr');
+      const essaySection = within(essayBox.closest('section')!);
+
+      // Offline minWordCount (< 85 words) fails completion with word-count feedback
+      setNavigatorOnline(false);
+      fireEvent.change(essayBox, {
+        target: { value: 'I stand for kindness and honesty because these values have helped me.' },
+      });
+      fireEvent.click(essaySection.getByRole('button', { name: /تحقق من الإجابة/ }));
+      await waitFor(() => {
+        expect(essaySection.getByText('تقييم محلي فوري')).toBeInTheDocument();
+      });
+      expect(essaySection.getByText(/من أصل 85 كلمة مطلوبة/)).toBeInTheDocument();
+      expect(essaySection.queryByText('إجابة دقيقة ومكتملة')).not.toBeInTheDocument();
+
+      // Online essay /api/grade + IndexedDB draft & Dexie activity_attempt persistence
+      setNavigatorOnline(true);
+      vi.stubEnv('GEMINI_API_KEY', 'test-en-key');
+      dbCtx = await createTempSqliteDb();
+      apiBridge = installApiFetchBridge({
+        fallbackFetch: async () =>
+          new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  content: {
+                    parts: [
+                      {
+                        text: JSON.stringify({
+                          status: 'correct',
+                          score: 1,
+                          feedback: 'Well-structured descriptive paragraph with clear evidence!',
+                          matchedConcepts: ['Topic Sentence', 'Present Perfect Active and Passive'],
+                          missingConcepts: [],
+                        }),
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+      });
+
+      fireEvent.change(essayBox, { target: { value: EN_U1_L6_RUBRIC_ESSAY.modelAnswer } });
+      fireEvent.click(essaySection.getByRole('button', { name: /تحقق من الإجابة/ }));
+
+      await waitFor(() => {
+        expect(essaySection.getByText('مصحح ذكي')).toBeInTheDocument();
+      });
+      expect(
+        essaySection.getByText('Well-structured descriptive paragraph with clear evidence!'),
+      ).toBeInTheDocument();
+      expect(apiBridge.getRequestLog().some((r) => r.pathname === '/api/grade')).toBe(true);
+      expect(await getReflectionResponse('en-ref-u1-l6-essay-values')).toBe(
+        EN_U1_L6_RUBRIC_ESSAY.modelAnswer,
+      );
+      await waitFor(async () => {
+        const events = await db.learningEvents.where('type').equals('activity_attempt').toArray();
+        expect(
+          events.some((e) => {
+            const payload = JSON.parse(e.payloadJson) as { blockId?: string; isCorrect?: boolean };
+            return (
+              e.courseId === 'prep3-term1-english' &&
+              payload.blockId === 'en-t-u1-l6-s3-essay' &&
+              payload.isCorrect === true
+            );
+          }),
+        ).toBe(true);
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      apiBridge?.restore();
+      dbCtx?.cleanup();
+      p3.unmount();
     }
   });
 });

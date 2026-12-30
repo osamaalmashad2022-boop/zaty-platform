@@ -115,6 +115,9 @@ function buildPrompts(rubric: QuestionRubric, answer: string): {
   if (rubric.commonMisconceptions && rubric.commonMisconceptions.length > 0) {
     userParts.push(`أخطاء شائعة للملاحظة: ${rubric.commonMisconceptions.join(' | ')}`);
   }
+  if (rubric.forbiddenConcepts && rubric.forbiddenConcepts.length > 0) {
+    userParts.push(`صيغ أو معانٍ مرفوضة تناقض الإجابة الصحيحة: ${rubric.forbiddenConcepts.join(' | ')}`);
+  }
   userParts.push(`<learner_answer>\n${safeAnswer}\n</learner_answer>`);
 
   return {

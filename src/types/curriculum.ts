@@ -330,6 +330,7 @@ export interface ShortAnswerTileData {
   modelAnswer?: string;
   localKeywords?: string[];
   localRequiredKeywords?: string[];
+  localForbiddenKeywords?: string[];
   localFormulaTokens?: string[];
   localRequiredFormulaTokens?: string[];
   dir?: TextDirection;
@@ -787,6 +788,7 @@ export interface QuestionRubric {
   prompt: string;
   modelAnswer: string;
   requiredConcepts: string[];
+  forbiddenConcepts?: string[];
   acceptedFormulas?: string[];
   commonMisconceptions?: string[];
   gradeLevel: 'prep3';

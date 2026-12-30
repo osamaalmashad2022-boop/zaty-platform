@@ -9,12 +9,169 @@ export type InlineToken =
   | { kind: 'inlineMath'; value: string }
   | { kind: 'displayMath'; value: string }
   | { kind: 'bold'; value: string }
+  | { kind: 'italic'; value: string }
   | { kind: 'code'; value: string };
 
 /**
- * Safari-safe character scanner for $$...$$, $...$, **...**, and `...`.
+ * Safari-safe character scanner for $$...$$, $...$, **...**, *...*, and `...`.
  * Contains ZERO regex lookbehinds.
  */
+function hasUnclosedSingleItalic(
+  input: string,
+  start: number,
+  end: number,
+): boolean {
+  let open = false;
+  let k = start;
+  while (k < end) {
+    const c = input[k];
+    if (c === '\\' && k + 1 < end) {
+      k += 2;
+      continue;
+    }
+    if (c === '$') {
+      if (k + 1 < end && input[k + 1] === '$') {
+        const dEnd = input.indexOf('$$', k + 2);
+        if (dEnd !== -1 && dEnd < end) {
+          k = dEnd + 2;
+          continue;
+        }
+      } else {
+        const mEnd = input.indexOf('$', k + 1);
+        if (mEnd > k + 1 && mEnd < end && !input.slice(k + 1, mEnd).includes('\n')) {
+          k = mEnd + 1;
+          continue;
+        }
+      }
+    }
+    if (c === '`') {
+      const cEnd = input.indexOf('`', k + 1);
+      if (cEnd > k + 1 && cEnd < end && !input.slice(k + 1, cEnd).includes('\n')) {
+        k = cEnd + 1;
+        continue;
+      }
+    }
+    if (c === '*') {
+      if (!open) {
+        if (k + 1 < end && input[k + 1] !== '*' && !/\s/.test(input[k + 1])) {
+          open = true;
+        }
+      } else if (k > start && !/\s/.test(input[k - 1])) {
+        open = false;
+      }
+    }
+    k += 1;
+  }
+  return open;
+}
+
+function findClosingBoldIdx(
+  input: string,
+  contentStart: number,
+  sameLineOnly = false,
+): number {
+  const idx = input.indexOf('**', contentStart);
+  if (idx <= contentStart) return -1;
+  if (sameLineOnly && input.slice(contentStart, idx).includes('\n')) return -1;
+  let starRunEnd = idx + 2;
+  while (starRunEnd < input.length && input[starRunEnd] === '*') {
+    starRunEnd += 1;
+  }
+  if (
+    starRunEnd - idx === 3 &&
+    !/\s/.test(input[idx - 1]) &&
+    hasUnclosedSingleItalic(input, contentStart, idx)
+  ) {
+    return idx + 1;
+  }
+  return idx;
+}
+
+function findClosingItalicIdx(input: string, openStarIdx: number): number {
+  const len = input.length;
+  const isTripleOpen =
+    openStarIdx + 2 < len &&
+    input[openStarIdx + 1] === '*' &&
+    input[openStarIdx + 2] === '*';
+
+  if (isTripleOpen) {
+    if (openStarIdx + 3 >= len || /\s/.test(input[openStarIdx + 3])) return -1;
+  } else if (
+    openStarIdx + 1 >= len ||
+    input[openStarIdx + 1] === '*' ||
+    /\s/.test(input[openStarIdx + 1])
+  ) {
+    return -1;
+  }
+
+  let noSameLineBold = false;
+  let j = openStarIdx + 1;
+  while (j < len) {
+    const cur = input[j];
+    if (cur === '\n') return -1;
+    if (cur === '\\' && j + 1 < len) {
+      j += 2;
+      continue;
+    }
+    if (cur === '$') {
+      if (j + 1 < len && input[j + 1] === '$') {
+        const endDisplay = input.indexOf('$$', j + 2);
+        if (endDisplay !== -1 && !input.slice(j + 2, endDisplay).includes('\n')) {
+          j = endDisplay + 2;
+          continue;
+        }
+      } else {
+        let k = j + 1;
+        let mathEnd = -1;
+        while (k < len && input[k] !== '\n') {
+          if (input[k] === '\\' && k + 1 < len) {
+            k += 2;
+            continue;
+          }
+          if (input[k] === '$') {
+            mathEnd = k;
+            break;
+          }
+          k += 1;
+        }
+        if (mathEnd > j + 1) {
+          j = mathEnd + 1;
+          continue;
+        }
+      }
+    }
+    if (cur === '`') {
+      const codeEnd = input.indexOf('`', j + 1);
+      if (codeEnd > j + 1 && !input.slice(j + 1, codeEnd).includes('\n')) {
+        j = codeEnd + 1;
+        continue;
+      }
+    }
+    if (cur === '*') {
+      if (j + 1 < len && input[j + 1] === '*') {
+        if (!noSameLineBold) {
+          const boldEnd = findClosingBoldIdx(input, j + 2, true);
+          if (boldEnd > j + 2 && !/\s/.test(input[j + 2])) {
+            j = boldEnd + 2;
+            continue;
+          }
+          if (boldEnd === -1) {
+            noSameLineBold = true;
+          }
+        }
+        while (j < len && input[j] === '*') {
+          j += 1;
+        }
+        continue;
+      }
+      if (j > openStarIdx + 1 && !/\s/.test(input[j - 1])) {
+        return j;
+      }
+    }
+    j += 1;
+  }
+  return -1;
+}
 export function tokenizeFormulaText(input: string): InlineToken[] {
   if (!input) return [];
   const tokens: InlineToken[] = [];
@@ -29,6 +186,8 @@ export function tokenizeFormulaText(input: string): InlineToken[] {
   };
 
   const len = input.length;
+  let noItalicBeforeLineEnd = -1;
+  let noBoldRemaining = false;
 
   while (i < len) {
     const ch = input[i];
@@ -83,15 +242,37 @@ export function tokenizeFormulaText(input: string): InlineToken[] {
       }
     }
 
+    // Italic: * ... * (including triple-star wrappers like ***First**, ...* and nested **bold**)
+    if (ch === '*' && i >= noItalicBeforeLineEnd) {
+      const italicEnd = findClosingItalicIdx(input, i);
+      if (italicEnd > i + 1) {
+        const inner = input.slice(i + 1, italicEnd);
+        flushText();
+        tokens.push({ kind: 'italic', value: inner });
+        i = italicEnd + 1;
+        continue;
+      }
+      if (
+        (i + 2 < len && input[i + 1] === '*' && input[i + 2] === '*' && !/\s/.test(input[i + 3] ?? ' ')) ||
+        (i + 1 < len && input[i + 1] !== '*' && !/\s/.test(input[i + 1]))
+      ) {
+        const nextNl = input.indexOf('\n', i + 1);
+        noItalicBeforeLineEnd = nextNl === -1 ? len : nextNl;
+      }
+    }
+
     // Bold: ** ... **
-    if (ch === '*' && i + 1 < len && input[i + 1] === '*') {
-      const endIdx = input.indexOf('**', i + 2);
+    if (ch === '*' && i + 1 < len && input[i + 1] === '*' && !noBoldRemaining) {
+      const endIdx = findClosingBoldIdx(input, i + 2);
       if (endIdx > i + 2) {
         const inner = input.slice(i + 2, endIdx);
         flushText();
         tokens.push({ kind: 'bold', value: inner });
         i = endIdx + 2;
         continue;
+      }
+      if (endIdx === -1) {
+        noBoldRemaining = true;
       }
     }
 
@@ -164,6 +345,14 @@ function renderInlineTokens(tokens: InlineToken[], keyPrefix: string): React.Rea
           <strong key={key} className="font-bold text-[#163A3A]">
             {renderInlineTokens(innerTokens, `${key}-b`)}
           </strong>
+        );
+      }
+      case 'italic': {
+        const innerTokens = tokenizeFormulaText(tok.value);
+        return (
+          <em key={key} className="italic">
+            {renderInlineTokens(innerTokens, `${key}-i`)}
+          </em>
         );
       }
       case 'code':

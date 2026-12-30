@@ -88,4 +88,51 @@ describe('FormulaText & InlineFormulaText (Offline KaTeX + RTL Isolation + Safar
     expect(src.includes('(' + '?<=')).toBe(false);
     expect(src.includes('(' + '?<!')).toBe(false);
   });
+
+  it('renders *italic* markdown cleanly (including nested **bold** and ***wrapper** forms) without breaking multiplication spaces', () => {
+    const { container } = render(
+      <div dir="ltr">
+        <FormulaText
+          text={
+            '- *If they **had scored** one more goal, they **wouldn’t have lost** the match.*\n- ***First**, I tried to solve it.*\n- *(Note: `could have + p.p.` helps here.)*\n- Keep multiplication literal: 3 * 4 * 5 = 60'
+          }
+        />
+      </div>,
+    );
+
+    const italics = container.querySelectorAll('em');
+    expect(italics).toHaveLength(3);
+    expect(italics[0]?.textContent).toBe(
+      'If they had scored one more goal, they wouldn’t have lost the match.',
+    );
+    expect(italics[0]?.querySelectorAll('strong')).toHaveLength(2);
+    expect(italics[1]?.textContent).toBe('First, I tried to solve it.');
+    expect(italics[1]?.querySelector('strong')?.textContent).toBe('First');
+    expect(italics[2]?.querySelector('code')?.textContent).toBe('could have + p.p.');
+    expect(container.textContent).toContain('3 * 4 * 5 = 60');
+  });
+
+  it('preserves **one****two**, renders *outer **bold *inner*** end*, and scales linearly on unmatched asterisks', () => {
+    const { container } = render(
+      <div dir="ltr">
+        <FormulaText text="**one****two** and *outer **bold *inner*** end*" />
+      </div>,
+    );
+
+    const strongs = Array.from(container.querySelectorAll('strong')).map((el) => el.textContent);
+    expect(strongs).toEqual(['one', 'two', 'bold inner']);
+    expect(container.textContent).toContain('one');
+    expect(container.textContent).toContain('two');
+    expect(container.textContent).not.toContain('*');
+
+    const outerItalic = container.querySelector('div > p > em') ?? container.querySelector('em');
+    expect(outerItalic?.textContent).toBe('outer bold inner end');
+    expect(outerItalic?.querySelector('em')?.textContent).toBe('inner');
+
+    const t0 = performance.now();
+    const unmatched = tokenizeFormulaText('*a '.repeat(6000));
+    const elapsedMs = performance.now() - t0;
+    expect(unmatched).toEqual([{ kind: 'text', value: '*a '.repeat(6000) }]);
+    expect(elapsedMs).toBeLessThan(25);
+  });
 });

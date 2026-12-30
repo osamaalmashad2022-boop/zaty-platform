@@ -80,8 +80,9 @@ interface CourseRouteE2eSpec {
   courseId:
     | 'prep3-term1-math'
     | 'prep3-term1-social'
-    | 'prep3-term1-arabic';
-  mediaPrefix: 'math' | 'social' | 'arabic';
+    | 'prep3-term1-arabic'
+    | 'prep3-term1-english';
+  mediaPrefix: 'math' | 'social' | 'arabic' | 'english';
   expectedLessonCount: number;
   expectedExamCount: number;
   expectedFlashcardCount: number;
@@ -362,7 +363,7 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
     });
 
     // Dynamic course manifest checks
-    expect(COURSE_CATALOG).toHaveLength(5);
+    expect(COURSE_CATALOG).toHaveLength(6);
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-science')?.status).toBe('available');
     expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-ict')).toMatchObject({
       status: 'available',
@@ -415,6 +416,18 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
       lessonsCount: 12,
       quizCount: 90,
       packId: 'prep3-term1-arabic',
+    });
+    expect(screen.getByRole('link', { name: /اللغة الإنجليزية/ })).toHaveAttribute(
+      'href',
+      '/?course=prep3-term1-english',
+    );
+    expect(COURSE_CATALOG.find((c) => c.id === 'prep3-term1-english')).toMatchObject({
+      status: 'available',
+      badgeText: 'المنهج كامل',
+      unitsCount: 6,
+      lessonsCount: 39,
+      quizCount: 180,
+      packId: 'prep3-term1-english',
     });
     expect(screen.getByRole('heading', { name: /التفاعلات الكيميائية وآثارها البيئية/ })).toBeInTheDocument();
 
@@ -636,4 +649,29 @@ describe('Tier 1 — FG1: Dynamic Multi-Subject Catalog, Science & ICT Unit 1 Ro
       expectedVideoCount: 3,
     });
   }, 30000);
+
+  it('T1.1.8: English Units 1–6 (39 lessons incl. Start Smart & Review 1–2 with unit covers, listening audio+VTT, L6 infographics & explainer videos), HomePage, ExamPage, ReviewPage, and ProgressPage render cleanly via ?course=prep3-term1-english', async () => {
+    await verifyCourseRoutesEndToEnd({
+      courseId: 'prep3-term1-english',
+      mediaPrefix: 'english',
+      expectedLessonCount: 39,
+      expectedExamCount: 180,
+      expectedFlashcardCount: 175,
+      expectedMediaCount: 46,
+      unitHeadings: [
+        'Personal Identity (مع Start Smart)',
+        'Communication with Family and Friends',
+        'Artificial Intelligence + Review 1',
+        'Screen Time',
+        'Design Thinking',
+        'Why Do We Like Stories? + Review 2',
+      ],
+      forbidDollarSign: true,
+      requireMediaOnEveryLesson: false,
+      expectedCaptionLang: 'en',
+      expectedInfographicCount: 6,
+      expectedAudioCount: 11,
+      expectedVideoCount: 6,
+    });
+  }, 60000);
 });
