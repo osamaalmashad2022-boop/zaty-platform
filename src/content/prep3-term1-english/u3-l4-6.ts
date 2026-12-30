@@ -15,7 +15,7 @@ export const EN_U3_L4_RUBRIC_Q1: QuestionRubric = {
   sectionId: 'en-p3t1-u3-l4-s2',
   prompt: 'Ex 5 (2): How did Zeina try to get money for the project?',
   modelAnswer: 'She showed initiative by asking the local community for donations and was honest about how the money would be used.',
-  requiredConcepts: ['donations|donation', 'community|honest'],
+  requiredConcepts: ['donations|donation'],
   commonMisconceptions: [
     'Saying Zeina borrowed money from a bank or sold garden vegetables first.',
   ],
@@ -203,7 +203,7 @@ export const EN_U3_L6_RUBRIC_B2: QuestionRubric = {
   sectionId: 'en-p3t1-u3-l6-s3',
   prompt: 'Assessment Corner B2 (2): Nader will ..... (traveled) to London next week.',
   modelAnswer: 'travel',
-  requiredConcepts: ['travel'],
+  requiredConcepts: ['^travel|will travel'],
   acceptedFormulas: [
     'travel',
     'Nader will travel to London next week.',
@@ -433,7 +433,7 @@ export const ENGLISH_U3_LESSON_4: LessonPack = {
               { id: 'c', text: 'initiative', isCorrect: true, feedback: 'ممتاز! بادرت زينة بالعمل وحل المشكلات دون انتظار الآخرين.' },
               { id: 'd', text: 'sadness', isCorrect: false, feedback: 'غير صحيح؛ رغم خيبة أملها، لم تكتفِ بالحزن بل واصلت بإصرار.' },
             ],
-            explanation: 'النص ص ٤٨ ينص حرفيًا: "Zeina showed initiative by asking local community for donations."',
+            explanation: 'النص ص ٤٨ ينص حرفيًا: "Zeina showed initiative by asking the local community for donations."',
           },
         },
         {
@@ -916,7 +916,7 @@ export const ENGLISH_U3_LESSON_6: LessonPack = {
               { id: 'c', text: 'imagine', isCorrect: false, feedback: 'غير صحيح؛ الخيار المطابق لتعريف تأليف الموسيقى في القاموس هو compose.' },
               { id: 'd', text: 'feel', isCorrect: false, feedback: 'غير صحيح؛ الذكاء الاصطناعي لا يمتلك مشاعر داخلية.' },
             ],
-            explanation: 'هذا هو السؤال الثالث من Assessment Corner A (ص ٥٣) بعد المراجعة البصرية للصفحة.',
+            explanation: 'تعريف compose الرسمي (ص ١٠٨): "To create or produce, such as music or poetry"، لذا يناسب تأليف الموسيقى.',
           },
         },
         {
@@ -1053,7 +1053,7 @@ export const ENGLISH_U3_LESSON_6: LessonPack = {
               "Section 1: AI & Human Emotions. A robot is a physical machine following orders, while AI is the brain inside that learns using step-by-step algorithms. AI acts like a virtual artist or composer by spotting patterns, yet lacks real human feelings and care.\n\n" +
               "Section 2: Grammar — Future Simple Passive: object + will be / will not be + past participle (+ by agent), keeping the focus on the action and outcome.\n\n" +
               "Section 3: Story Chapter 3 — Facing Problems Together. When heavy rain destroyed new seedlings, Zeina modeled determination, securing local donations and building a better watering system.\n\n" +
-              "Section 4: Writing a 90–110 word email to a friend in 4 steps using future simple passive alongside human rules for safe AI.\n\n" +
+              "Section 4: Writing a 90–110-word email to a friend in 4 steps using future simple passive alongside human rules for safe AI.\n\n" +
               "Section 5: Review 1 — Egypt Meets Tomorrow (New Administrative Capital, solar farms, and young innovators) plus the prefix 'dis-' (disappointed, disagree, dislike).",
           },
         },

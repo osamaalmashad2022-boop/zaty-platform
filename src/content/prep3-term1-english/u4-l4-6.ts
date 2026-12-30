@@ -17,8 +17,9 @@ export const EN_U4_L4_RUBRIC_Q1: QuestionRubric = {
   modelAnswer:
     'The garden looked amazing, students ate lunch outside near fresh tomatoes and flowers, and the cafeteria began using its vegetables.',
   requiredConcepts: [
-    'lunch|outside|tomatoes|lettuce|flowers|cafeteria|vegetables|amazing',
+    'looked amazing|eat lunch|ate lunch|had lunch|lunch outside|fresh tomatoes|fresh flowers|fresh vegetables|using its vegetables|used its vegetables|used fresh vegetables|grew vegetables|growing vegetables|spend time',
   ],
+  forbiddenConcepts: ['stayed empty|remained empty|did not use|not use|no vegetables'],
   commonMisconceptions: [
     'Saying the garden stayed empty or closed after three months.',
   ],
@@ -35,7 +36,7 @@ export const EN_U4_L4_RUBRIC_Q2: QuestionRubric = {
   modelAnswer:
     'She learned that being a leader does not mean having all answers, but being responsible for both successes and mistakes without blaming anyone.',
   requiredConcepts: [
-    'responsible',
+    'responsible|responsibility',
     'successes|mistakes|answers|blame|solutions',
   ],
   commonMisconceptions: [
@@ -54,7 +55,10 @@ export const EN_U4_L4_RUBRIC_Q3: QuestionRubric = {
   modelAnswer:
     'They used eco-friendly methods with no harmful chemicals and only natural fertilizers to help the soil and reduce trash.',
   requiredConcepts: [
-    'eco-friendly|eco friendly|no harmful chemicals|natural fertilizers|soil|trash',
+    'eco-friendly|eco friendly|no harmful chemicals|without harmful chemicals|not use harmful chemicals|natural fertilizers|natural fertilizer|help the soil|protect the soil|reduce trash|less trash',
+  ],
+  forbiddenConcepts: [
+    'used harmful chemicals|using harmful chemicals|with harmful chemicals|chemical fertilizers|sprayed chemicals',
   ],
   commonMisconceptions: [
     'Saying the team sprayed chemical fertilizers to make plants grow faster.',
@@ -472,6 +476,7 @@ export const ENGLISH_U4_LESSON_4: LessonPack = {
             hint: 'Check paragraph 1 of Chapter Four for how classmates and the dining hall began using the space.',
             modelAnswer: EN_U4_L4_RUBRIC_Q1.modelAnswer,
             localRequiredKeywords: EN_U4_L4_RUBRIC_Q1.requiredConcepts,
+            localForbiddenKeywords: EN_U4_L4_RUBRIC_Q1.forbiddenConcepts,
           },
         },
         {
@@ -502,6 +507,7 @@ export const ENGLISH_U4_LESSON_4: LessonPack = {
             hint: 'Read paragraph 3 for how the team cared for the earth and kept pollutants away.',
             modelAnswer: EN_U4_L4_RUBRIC_Q3.modelAnswer,
             localRequiredKeywords: EN_U4_L4_RUBRIC_Q3.requiredConcepts,
+            localForbiddenKeywords: EN_U4_L4_RUBRIC_Q3.forbiddenConcepts,
           },
         },
       ],

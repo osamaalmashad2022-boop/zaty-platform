@@ -152,7 +152,7 @@ export const UNIT6_ENGLISH_EXAM_BANK: ExamQuestion[] = [
     options: [
       { id: 'a', text: 'She flew over a windy wooden bridge', isCorrect: false, feedback: 'غير صحيح؛ الجسر الخشبي يخص فابلة الكلب وظله في الدرس السادس لا الثعلب والغراب.' },
       { id: 'b', text: 'She dropped it to share half politely', isCorrect: false, feedback: 'غير صحيح؛ لم تقصد الغراب مشاركة الجبنة بل خدعها الثعلب بالمديح.' },
-      { id: 'c', text: 'She fell asleep on the forest branch', isCorrect: false, feedback: 'غير صحيح؛ كانت مستيقظة ومسروة بكلام الثعلب حين غنّت.' },
+      { id: 'c', text: 'She fell asleep on the forest branch', isCorrect: false, feedback: 'غير صحيح؛ كانت مستيقظة ومسرورة بكلام الثعلب حين غنّت.' },
       { id: 'd', text: 'She felt happy from praise and opened her beak to sing', isCorrect: true, feedback: 'أحسنت! فور أن فتحت منقارها للغناء سقطت الجبنة فالتقطها الثعلب وهرب.' },
     ],
     explanation: 'النص ص ٩٠: "The crow was happy and sang a song. As soon as she opened her beak, the cheese fell down."',

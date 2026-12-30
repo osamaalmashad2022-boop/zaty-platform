@@ -420,7 +420,7 @@ export const UNIT1_ENGLISH_EXAM_BANK: ExamQuestion[] = [
       { id: 'exm1-3', left: 'Individuality', right: 'The quality that makes a person different from others' },
       { id: 'exm1-4', left: 'Self-discovery', right: 'Learning more about who you are' },
     ],
-    explanation: 'تجمع هذه المطابقة أهم مصطلحات الهوية من قاموس الوزارة (ص ١١٠–١١١) لتمكينك من توظيفها بدقة.',
+    explanation: 'تجمع هذه المطابقة أهم مصطلحات الهوية من قاموس الوزارة (ص ١٠٨ و١١٠–١١١) لتمكينك من توظيفها بدقة.',
   },
   {
     id: 'en-ex-u1-m2',

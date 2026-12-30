@@ -211,7 +211,7 @@ export const EN_U5_L2_RUBRIC_EX7_2: QuestionRubric = {
   sectionId: 'en-p3t1-u5-l2-s3',
   prompt: 'Ex 7 (2): Never ..... smoking. It is harmful.',
   modelAnswer: 'try',
-  requiredConcepts: ['try'],
+  requiredConcepts: ['^try|never try'],
   acceptedFormulas: ['try', 'Never try smoking.'],
   commonMisconceptions: [
     'Using "tries", "trying", or "tried" instead of the base verb after "Never".',
@@ -227,7 +227,7 @@ export const EN_U5_L2_RUBRIC_EX7_3: QuestionRubric = {
   sectionId: 'en-p3t1-u5-l2-s3',
   prompt: 'Ex 7 (3): Do not ..... afraid of cats. They are cute.',
   modelAnswer: 'be',
-  requiredConcepts: ['be'],
+  requiredConcepts: ['^be|do not be'],
   acceptedFormulas: ['be', 'Do not be afraid of cats.', "Don't be afraid of cats."],
   commonMisconceptions: [
     'Using "is", "being", or "been" instead of the base verb "be" in a negative imperative.',
@@ -740,7 +740,7 @@ export const ENGLISH_U5_LESSON_2: LessonPack = {
     },
     {
       id: 'en-p3t1-u5-l2-s2',
-      title: "Listening Script: Sara's 5-Day Design Sprint Blog (ص ٧٥، ١٠٦)",
+      title: "Listening Script: Sarah's 5-Day Design Sprint Blog (ص ٧٥، ١٠٦)",
       kind: 'concept',
       tiles: [
         {
@@ -748,7 +748,7 @@ export const ENGLISH_U5_LESSON_2: LessonPack = {
           type: 'mediaPlayer',
           data: {
             kind: 'audio',
-            title: "Ex 2 — Sara's 5-Day Design Sprint Blog (1:02)",
+            title: "Ex 2 — Sarah's 5-Day Design Sprint Blog (1:02)",
             src: 'english/u5/audio-u5-l2-ex2.mp3',
             vttSrc: 'english/u5/audio-u5-l2-ex2.vtt',
             poster: 'english/u5/cover-u5.jpg',
@@ -774,7 +774,7 @@ export const ENGLISH_U5_LESSON_2: LessonPack = {
             items: [
               {
                 id: 'u5l2-aud-1',
-                title: "Ex 2 — Sara's 5-Day Design Sprint Blog (p. 106)",
+                title: "Ex 2 — Sarah's 5-Day Design Sprint Blog (p. 106)",
                 body: '“Hi, everyone! I’m Sarah, and I just finished an amazing design sprint. A design sprint is when a team solves a big problem in just five days. It sounds impossible, right? But it works!\n\nOn **Sunday**, we defined our problem and our challenge was: How might we help students eat healthier lunches at school? We interviewed 20 students and found that healthy food takes too long to get.\n\n**Monday** was ideation day. We brainstormed over 50 ideas! Some were crazy, like a robot chef, but others were practical, like a healthy food express line.\n\nOn **Tuesday and Wednesday**, we built prototypes. We created a simple app design and a new cafeteria layout. Nothing fancy, just enough to test our ideas.\n\nFinally, on **Thursday**, we tested with real students. They loved the express line idea but weren’t interested in the app. Now we know what to build next!\n\nThe best part about design thinking was when we solved a real problem in just five days by putting students first.”',
               },
             ],
@@ -1346,7 +1346,7 @@ export const ENGLISH_U5_LESSON_3: LessonPack = {
               { id: 'c', text: 'Excited', isCorrect: false, feedback: 'غير صحيح؛ لم يشعر بالحماس بل بالارتباك والقلق لأنه لم يعرف أين يجلس.' },
               { id: 'd', text: 'Angry and curious', isCorrect: false, feedback: 'غير صحيح؛ لم يذكر النص أنه غاضب بل مرتبك ومتوتر.' },
             ],
-            explanation: 'تصف الفقرة الأولى مشاعر كريم بوضوح: "He looked confused and nervous."',
+            explanation: 'تصف الفقرة الثانية مشاعر كريم بوضوح: "He looked confused and nervous."',
           },
         },
         {
@@ -1376,7 +1376,7 @@ export const ENGLISH_U5_LESSON_3: LessonPack = {
             localExactMode: 'english',
             prompt: 'Ex (b) 5: What did Omar do to understand Karim better?',
             placeholder: 'Describe what Omar did...',
-            hint: 'Check paragraph 1 for how Omar observed the newcomer closely all day.',
+            hint: 'Check paragraph 2 for how Omar observed the newcomer closely all day.',
             modelAnswer: EN_U5_L3_RUBRIC_Q5.modelAnswer,
             localRequiredKeywords: EN_U5_L3_RUBRIC_Q5.requiredConcepts,
           },
@@ -1391,7 +1391,7 @@ export const ENGLISH_U5_LESSON_3: LessonPack = {
             localExactMode: 'english',
             prompt: 'Ex (b) 6: What ideas did Omar and his group create to help new students feel welcomed?',
             placeholder: 'Mention at least one welcoming idea...',
-            hint: 'Look at paragraph 2 for the three practical newcomer supports designed by the group.',
+            hint: 'Look at paragraph 3 for the three practical newcomer supports designed by the group.',
             modelAnswer: EN_U5_L3_RUBRIC_Q6.modelAnswer,
             localRequiredKeywords: EN_U5_L3_RUBRIC_Q6.requiredConcepts,
           },

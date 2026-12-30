@@ -16,7 +16,7 @@ export const EN_U3_L1_RUBRIC_Q1: QuestionRubric = {
   sectionId: 'en-p3t1-u3-l1-s2',
   prompt: 'Ex 3 (1): What is the difference between a robot and AI?',
   modelAnswer: 'A robot is a machine that can move and do tasks, while AI is the brain inside it that learns and makes decisions.',
-  requiredConcepts: ['machine', 'brain|learn|decisions'],
+  requiredConcepts: ['machine', 'brain|learn|learns|decision|decisions'],
   commonMisconceptions: [
     'Saying that robots and Artificial Intelligence are exactly the same thing.',
   ],
@@ -32,9 +32,10 @@ export const EN_U3_L1_RUBRIC_Q2: QuestionRubric = {
   prompt: 'Ex 3 (3): What are two limits of robots and AI mentioned in the text?',
   modelAnswer: 'They cannot truly understand emotions, and they often need humans to help or program them.',
   requiredConcepts: [
-    'emotions|feelings',
-    'can not|do not|never|lack|not truly|no real|unable',
-    'need humans|help or program|program them|programmed|depend on humans|expensive',
+    // Any two of: no true emotions (A), needs humans (B), expensive (C).
+    'can not truly understand emotions|can not understand emotions|can not truly understand feelings|can not understand feelings|do not have emotions|do not have feelings|lack emotions|no emotions|no real emotions|not truly understand emotions|unable to understand emotions|need humans|need human|program them|programmed by humans|depend on humans|human help',
+    'can not truly understand emotions|can not understand emotions|can not truly understand feelings|can not understand feelings|do not have emotions|do not have feelings|lack emotions|no emotions|no real emotions|not truly understand emotions|unable to understand emotions|expensive|high cost',
+    'need humans|need human|program them|programmed by humans|depend on humans|human help|expensive|high cost',
   ],
   commonMisconceptions: [
     'Claiming AI feels deep emotions or never needs any human guidance.',
@@ -88,7 +89,7 @@ export const EN_U3_L2_RUBRIC_EX6_3: QuestionRubric = {
   sectionId: 'en-p3t1-u3-l2-s3',
   prompt: 'Ex 6 (3): We will ..... (used) driverless cars.',
   modelAnswer: 'use',
-  requiredConcepts: ['use'],
+  requiredConcepts: ['^use|will use'],
   acceptedFormulas: [
     'use',
     'We will use driverless cars.',
@@ -181,7 +182,7 @@ export const EN_U3_L2_RUBRIC_EX7_4: QuestionRubric = {
   sectionId: 'en-p3t1-u3-l2-s3',
   prompt: 'Ex 7 (4): Form a Future Simple Passive sentence: lunch / serve / at 1 p.m',
   modelAnswer: 'Lunch will be served at 1 p.m.',
-  requiredConcepts: ['lunch', 'will be served', '1'],
+  requiredConcepts: ['lunch', 'will be served', '1|1pm|one'],
   acceptedFormulas: [
     'Lunch will be served at 1 p.m.',
     'Lunch will be served at 1 pm.',

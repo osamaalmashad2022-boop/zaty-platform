@@ -121,7 +121,7 @@ export const EN_U6_L2_RUBRIC_EX5_3: QuestionRubric = {
   sectionId: 'en-p3t1-u6-l2-s3',
   prompt: 'Ex 5 (3): Omar said he ..... (guess) he ..... (need) to read more.',
   modelAnswer: 'guessed / needed',
-  requiredConcepts: ['guessed', 'needed'],
+  requiredConcepts: ['guessed needed|guessed he needed|guessed that he needed|guessed and needed'],
   acceptedFormulas: [
     'guessed needed',
     'guessed / needed',
@@ -208,8 +208,8 @@ export const EN_U6_L2_RUBRIC_EX6_4: QuestionRubric = {
   prompt: 'Ex 6 (4): Change into reported speech: Malak said, "I can help you with your project."',
   modelAnswer: 'Malak said that she could help me with my project.',
   requiredConcepts: [
-    'malak said',
-    'she could help',
+    'malak said|malak told me|malak told him|malak told her|malak told us',
+    'she could help me|she could help him|she could help her|she could help us',
     'my project|his project|her project|our project|the project',
   ],
   acceptedFormulas: [
@@ -336,8 +336,8 @@ export const EN_U6_L3_RUBRIC_READ: QuestionRubric = {
   requiredConcepts: [
     'cheese fell|dropped|lost',
     'opened her beak|beak|sang|sing',
-    'fox caught|ran away|tricked',
   ],
+  forbiddenConcepts: ['shared'],
   acceptedFormulas: [
     'When she opened her beak to sing, the cheese fell down and the fox caught it and ran away.',
   ],
@@ -899,10 +899,10 @@ export const ENGLISH_U6_LESSON_2: LessonPack = {
             mode: 'steps',
             prompt: 'Put the four steps for changing a direct statement into reported speech in logical order.',
             items: [
-              { id: 'u6o-1', label: '1. Choose "said (that)" or "told + listener (that)" and remove quotation marks.' },
-              { id: 'u6o-2', label: '2. Shift personal pronouns (I -> he/she, we -> they, my -> his/her).' },
-              { id: 'u6o-3', label: '3. Shift the tense or modal one step back into the past (will -> would, am -> was).' },
-              { id: 'u6o-4', label: '4. Update time and place words (today -> that day, tomorrow -> the following day).' },
+              { id: 'u6o-1', label: 'Choose "said (that)" or "told + listener (that)" and remove quotation marks.' },
+              { id: 'u6o-2', label: 'Shift personal pronouns (I -> he/she, we -> they, my -> his/her).' },
+              { id: 'u6o-3', label: 'Shift the tense or modal one step back into the past (will -> would, am -> was).' },
+              { id: 'u6o-4', label: 'Update time and place words (today -> that day, tomorrow -> the following day).' },
             ],
             correctOrder: ['u6o-1', 'u6o-2', 'u6o-3', 'u6o-4'],
             feedback: {
@@ -1309,6 +1309,7 @@ export const ENGLISH_U6_LESSON_3: LessonPack = {
             hint: 'Look at the final two sentences to explain what slipped during the bird’s performance.',
             modelAnswer: EN_U6_L3_RUBRIC_READ.modelAnswer,
             localRequiredKeywords: EN_U6_L3_RUBRIC_READ.requiredConcepts,
+            localForbiddenKeywords: EN_U6_L3_RUBRIC_READ.forbiddenConcepts,
           },
         },
         {

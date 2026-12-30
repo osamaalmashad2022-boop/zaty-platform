@@ -53,9 +53,10 @@ export const EN_REV2_RUBRIC_L1_DLG3: QuestionRubric = {
   prompt: 'Ex 2 (3) [Sandy & Basma]: Sandy asks: "A schedule? ..... ?" — Basma: "Yes, it is important because it would help me stay more focused."',
   modelAnswer: 'Is setting a schedule important for your project?',
   requiredConcepts: [
-    '^is it|^is that|^is a|^is setting|^is having|^does it|^does a|^would it|^will it|^can it',
+    '^is it|^is that|^is a|^is the|^is your|^is setting|^is having|^is following|^is making|^does it|^does a|^does the|^does setting|^would it|^will it|^can it|^a schedule is it|^a schedule is that|^a schedule is the|^a schedule is your|^a schedule is a|^a schedule does it|^a schedule would it|^a schedule will it|^a schedule can it',
     'important|helpful|help|focused',
   ],
+  forbiddenConcepts: ['^why|^what|^when|^where|^how'],
   acceptedFormulas: [
     'Is that important?',
     'Is it important to follow a schedule?',
@@ -98,8 +99,11 @@ export const EN_REV2_RUBRIC_L1_READ4: QuestionRubric = {
   modelAnswer:
     'They might feel tired, stressed, or unfocused because too much screen time harms mental health and sleep routines and keeps them away from real-life activities.',
   requiredConcepts: [
-    'mental health|sleep|tired|stressed|unfocused|sad|unhealthy',
-    'real-life|activities|screen time|sleep routines|negatively',
+    'tired|stressed|unfocused|sad|unhealthy|anxious|lonely',
+    'mental health|sleep|real-life|activities|screen time|negatively',
+  ],
+  forbiddenConcepts: [
+    'healthier|more energetic|energetic|improve mental health|improves mental health',
   ],
   acceptedFormulas: [
     'They may feel tired or stressed because too much screen time harms sleep routines and mental health.',
@@ -120,8 +124,11 @@ export const EN_REV2_RUBRIC_L1_READ5: QuestionRubric = {
   modelAnswer:
     'Technology will control them, leading to poor school results, weak focus, health problems, and missing real-life activities.',
   requiredConcepts: [
-    'lower|poor|badly|weak|lose|harm|hurt|waste|fail|cause|miss|missing|less|addicted|addiction|negative|negatively|problem|problems|suffer|drop',
+    'low|lower|bad|badly|worse|poor|weak|lose|harm|hurt|waste|fail|cause|miss|missing|less|addicted|addiction|negative|negatively|problem|problems|suffer|drop',
     'school results|grades|health|focus|sleep|mental|real-life|activities|time|studies',
+  ],
+  forbiddenConcepts: [
+    'nothing bad|no harm|automatically improves|nothing will happen|improves grades',
   ],
   acceptedFormulas: [
     'It will lower their school results and cause health problems.',
@@ -415,6 +422,7 @@ export const ENGLISH_REV2_LESSON: LessonPack = {
             hint: 'Turn Basma’s main adjective into a Yes/No question starting with a linking verb...',
             modelAnswer: EN_REV2_RUBRIC_L1_DLG3.modelAnswer,
             localRequiredKeywords: EN_REV2_RUBRIC_L1_DLG3.requiredConcepts,
+            localForbiddenKeywords: EN_REV2_RUBRIC_L1_DLG3.forbiddenConcepts,
           },
         },
         {
@@ -506,6 +514,7 @@ export const ENGLISH_REV2_LESSON: LessonPack = {
             hint: 'Check paragraph 2 for the impact on rest, mood, and offline participation.',
             modelAnswer: EN_REV2_RUBRIC_L1_READ4.modelAnswer,
             localRequiredKeywords: EN_REV2_RUBRIC_L1_READ4.requiredConcepts,
+            localForbiddenKeywords: EN_REV2_RUBRIC_L1_READ4.forbiddenConcepts,
           },
         },
         {
@@ -521,6 +530,7 @@ export const ENGLISH_REV2_LESSON: LessonPack = {
             hint: 'Use ideas from paragraphs 2 and 3 about marks, rest, and daily life.',
             modelAnswer: EN_REV2_RUBRIC_L1_READ5.modelAnswer,
             localRequiredKeywords: EN_REV2_RUBRIC_L1_READ5.requiredConcepts,
+            localForbiddenKeywords: EN_REV2_RUBRIC_L1_READ5.forbiddenConcepts,
           },
         },
       ],

@@ -9,12 +9,105 @@ export type InlineToken =
   | { kind: 'inlineMath'; value: string }
   | { kind: 'displayMath'; value: string }
   | { kind: 'bold'; value: string }
+  | { kind: 'italic'; value: string }
   | { kind: 'code'; value: string };
 
 /**
- * Safari-safe character scanner for $$...$$, $...$, **...**, and `...`.
+ * Safari-safe character scanner for $$...$$, $...$, **...**, *...*, and `...`.
  * Contains ZERO regex lookbehinds.
  */
+function findClosingBoldIdx(input: string, contentStart: number): number {
+  let idx = input.indexOf('**', contentStart);
+  if (idx <= contentStart) return -1;
+  while (idx + 2 < input.length && input[idx + 2] === '*') {
+    idx += 1;
+  }
+  return idx;
+}
+
+function findClosingItalicIdx(input: string, openStarIdx: number): number {
+  const len = input.length;
+  const isTripleOpen =
+    openStarIdx + 2 < len &&
+    input[openStarIdx + 1] === '*' &&
+    input[openStarIdx + 2] === '*';
+
+  if (isTripleOpen) {
+    if (openStarIdx + 3 >= len || /\s/.test(input[openStarIdx + 3])) return -1;
+  } else if (
+    openStarIdx + 1 >= len ||
+    input[openStarIdx + 1] === '*' ||
+    /\s/.test(input[openStarIdx + 1])
+  ) {
+    return -1;
+  }
+
+  let j = openStarIdx + 1;
+  while (j < len) {
+    const cur = input[j];
+    if (cur === '\n') return -1;
+    if (cur === '\\' && j + 1 < len) {
+      j += 2;
+      continue;
+    }
+    if (cur === '$') {
+      if (j + 1 < len && input[j + 1] === '$') {
+        const endDisplay = input.indexOf('$$', j + 2);
+        if (endDisplay !== -1 && !input.slice(j + 2, endDisplay).includes('\n')) {
+          j = endDisplay + 2;
+          continue;
+        }
+      } else {
+        let k = j + 1;
+        let mathEnd = -1;
+        while (k < len && input[k] !== '\n') {
+          if (input[k] === '\\' && k + 1 < len) {
+            k += 2;
+            continue;
+          }
+          if (input[k] === '$') {
+            mathEnd = k;
+            break;
+          }
+          k += 1;
+        }
+        if (mathEnd > j + 1) {
+          j = mathEnd + 1;
+          continue;
+        }
+      }
+    }
+    if (cur === '`') {
+      const codeEnd = input.indexOf('`', j + 1);
+      if (codeEnd > j + 1 && !input.slice(j + 1, codeEnd).includes('\n')) {
+        j = codeEnd + 1;
+        continue;
+      }
+    }
+    if (cur === '*') {
+      if (j + 1 < len && input[j + 1] === '*') {
+        const boldEnd = input.indexOf('**', j + 2);
+        if (
+          boldEnd > j + 2 &&
+          !input.slice(j + 2, boldEnd).includes('\n') &&
+          !/\s/.test(input[j + 2])
+        ) {
+          j = boldEnd + 2;
+          continue;
+        }
+        while (j < len && input[j] === '*') {
+          j += 1;
+        }
+        continue;
+      }
+      if (j > openStarIdx + 1 && !/\s/.test(input[j - 1])) {
+        return j;
+      }
+    }
+    j += 1;
+  }
+  return -1;
+}
 export function tokenizeFormulaText(input: string): InlineToken[] {
   if (!input) return [];
   const tokens: InlineToken[] = [];
@@ -83,9 +176,21 @@ export function tokenizeFormulaText(input: string): InlineToken[] {
       }
     }
 
+    // Italic: * ... * (including triple-star wrappers like ***First**, ...* and nested **bold**)
+    if (ch === '*') {
+      const italicEnd = findClosingItalicIdx(input, i);
+      if (italicEnd > i + 1) {
+        const inner = input.slice(i + 1, italicEnd);
+        flushText();
+        tokens.push({ kind: 'italic', value: inner });
+        i = italicEnd + 1;
+        continue;
+      }
+    }
+
     // Bold: ** ... **
     if (ch === '*' && i + 1 < len && input[i + 1] === '*') {
-      const endIdx = input.indexOf('**', i + 2);
+      const endIdx = findClosingBoldIdx(input, i + 2);
       if (endIdx > i + 2) {
         const inner = input.slice(i + 2, endIdx);
         flushText();
@@ -164,6 +269,14 @@ function renderInlineTokens(tokens: InlineToken[], keyPrefix: string): React.Rea
           <strong key={key} className="font-bold text-[#163A3A]">
             {renderInlineTokens(innerTokens, `${key}-b`)}
           </strong>
+        );
+      }
+      case 'italic': {
+        const innerTokens = tokenizeFormulaText(tok.value);
+        return (
+          <em key={key} className="italic">
+            {renderInlineTokens(innerTokens, `${key}-i`)}
+          </em>
         );
       }
       case 'code':

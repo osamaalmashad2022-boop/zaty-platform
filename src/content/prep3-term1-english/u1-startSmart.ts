@@ -28,7 +28,7 @@ export const EN_START_RUBRIC_DIALOG_5: QuestionRubric = {
   sectionId: 'en-p3t1-start-l1-s2',
   prompt: 'Complete Laila’s Yes/No question (5) to match Hany’s answer: "Yes, we had pizza and cola after the game."',
   modelAnswer: 'Did you have anything after the game?',
-  requiredConcepts: ['did you'],
+  requiredConcepts: ['^did you have|^did you eat|^did you drink|^did you get|^did you buy|^did you order'],
   acceptedFormulas: [
     'Did you have pizza and cola after the game?',
     'Did you eat anything after the game?',
@@ -63,7 +63,7 @@ export const EN_START_RUBRIC_SAHARA_5: QuestionRubric = {
   sectionId: 'en-p3t1-start-l1-s3',
   prompt: '5. Why do tourists visit the Sahara Desert?',
   modelAnswer: 'To see the beautiful sand dunes and experience desert life.',
-  requiredConcepts: ['sand dunes|dunes', 'desert life'],
+  requiredConcepts: ['sand dunes|dunes', 'desert life|life in the desert'],
   commonMisconceptions: [
     'Confusing why tourists visit with why camels survive.',
   ],
@@ -78,7 +78,7 @@ export const EN_START_RUBRIC_SAHARA_6: QuestionRubric = {
   sectionId: 'en-p3t1-start-l1-s3',
   prompt: '6. Who does the underlined word "They" refer to?',
   modelAnswer: 'Some people who live in the desert (Bedouins).',
-  requiredConcepts: ['people who live in the desert|bedouins|desert people'],
+  requiredConcepts: ['people who live in the desert|people living in the desert|bedouins|bedouin|desert people'],
   commonMisconceptions: [
     'Thinking "They" refers to plants or camels instead of the people living in the desert.',
   ],
@@ -374,7 +374,7 @@ export const ENGLISH_START_SMART_LESSON: LessonPack = {
             placeholder: 'Write the Yes/No question here...',
             hint: 'Use the past simple Yes/No question pattern starting with an auxiliary verb for a finished action.',
             modelAnswer: 'Did you have anything after the game?',
-            localRequiredKeywords: ['did you'],
+            localRequiredKeywords: ['^did you have|^did you eat|^did you drink|^did you get|^did you buy|^did you order'],
           },
         },
         {
@@ -502,7 +502,7 @@ export const ENGLISH_START_SMART_LESSON: LessonPack = {
             placeholder: 'Write your answer from the last sentence...',
             hint: 'Check the last sentence of the passage for two natural/cultural reasons starting with "to see..." and "experience...".',
             modelAnswer: 'To see the beautiful sand dunes and experience desert life.',
-            localRequiredKeywords: ['sand dunes|dunes', 'desert life'],
+            localRequiredKeywords: ['sand dunes|dunes', 'desert life|life in the desert'],
           },
         },
         {
@@ -517,7 +517,7 @@ export const ENGLISH_START_SMART_LESSON: LessonPack = {
             placeholder: 'Who does "They" refer to?',
             hint: 'Look at the sentence directly before the bold pronoun "They" — which group does it mention?',
             modelAnswer: 'Some people who live in the desert (Bedouins).',
-            localRequiredKeywords: ['people who live in the desert|bedouins|desert people'],
+            localRequiredKeywords: ['people who live in the desert|people living in the desert|bedouins|bedouin|desert people'],
           },
         },
       ],
@@ -546,7 +546,7 @@ export const ENGLISH_START_SMART_LESSON: LessonPack = {
                 id: 'ss-gw2',
                 label: 'First Conditional (الحالة الشرطية الأولى)',
                 formula: 'If + present simple, will + base verb',
-                justification: 'لا نضع will بعد if، بل نضع المضارع البسيط (is / studies / goes).',
+                justification: 'لا نضع will بعد if، بل نضع المضارع البسيط (rains / plays / goes).',
               },
               {
                 id: 'ss-gw3',

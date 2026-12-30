@@ -766,10 +766,10 @@ export const ENGLISH_U6_LESSON_5: LessonPack = {
             mode: 'steps',
             prompt: 'Pass the Microphone Game: Arrange the four speaking turns to retell the fable with two new animals.',
             items: [
-              { id: 'u6g-1', label: 'Learner A (Turn 1): First, a proud peacock sat on a tree branch holding a shiny berry.' },
-              { id: 'u6g-2', label: 'Learner B (Turn 2): Next, a clever cat praised the peacock and asked to hear his song.' },
-              { id: 'u6g-3', label: 'Learner A (Turn 3): Then, the happy peacock opened his beak to sing, and the berry dropped.' },
-              { id: 'u6g-4', label: 'Learner B (Turn 4): Finally, the cat caught the berry and left the peacock with a wise lesson.' },
+              { id: 'u6g-1', label: 'Learner A: First, a proud peacock sat on a tree branch holding a shiny berry.' },
+              { id: 'u6g-2', label: 'Learner B: Next, a clever cat praised the peacock and asked to hear his song.' },
+              { id: 'u6g-3', label: 'Learner A: Then, the happy peacock opened his beak to sing, and the berry dropped.' },
+              { id: 'u6g-4', label: 'Learner B: Finally, the cat caught the berry and left the peacock with a wise lesson.' },
             ],
             correctOrder: ['u6g-1', 'u6g-2', 'u6g-3', 'u6g-4'],
             feedback: {

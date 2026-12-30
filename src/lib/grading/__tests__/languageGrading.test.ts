@@ -748,5 +748,29 @@ describe('Language grading modes & strict parity helpers', () => {
     );
     expect(capturedPrompt).toContain('FINAL CONCLUSION');
     expect(capturedPrompt).toContain('&lt;');
+
+    // #17: localForbiddenKeywords rejects contradictory negation even when required keyword appears
+    const contradicted = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'english',
+      answer: 'He does not feel stressed.',
+      localRequiredKeywords: ['stressed'],
+      localForbiddenKeywords: ['not stressed|not feel stressed|never stressed|no stress'],
+      modelAnswer: 'Sometimes he feels stressed.',
+    });
+    expect(contradicted.status).toBe('incorrect');
+    expect(contradicted.score).toBe(0);
+    expect(contradicted.feedback).not.toMatch(BANNED_LEARNER_RE);
+
+    const affirmative = evaluateShortAnswerLocally({
+      courseId: 'prep3-term1-english',
+      localExactMode: 'english',
+      answer: 'Sometimes he feels stressed.',
+      localRequiredKeywords: ['stressed'],
+      localForbiddenKeywords: ['not stressed|not feel stressed|never stressed|no stress'],
+      modelAnswer: 'Sometimes he feels stressed.',
+    });
+    expect(affirmative.status).toBe('correct');
+    expect(affirmative.score).toBe(1);
   });
 });

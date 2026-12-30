@@ -17,7 +17,10 @@ export const EN_U5_L4_RUBRIC_Q1: QuestionRubric = {
   prompt: 'Ex 5 (1): What changes happened at the school because of the garden?',
   modelAnswer:
     'Students threw less trash on the ground, showed more respect for the environment, and added art around the school.',
-  requiredConcepts: ['trash|respect|environment|art'],
+  requiredConcepts: [
+    'less trash|more respect|respect for the environment|respect the environment|respected the environment|added art|more art|cleaner',
+  ],
+  forbiddenConcepts: ['more trash|less respect|no respect|no changes|not change'],
   acceptedFormulas: [
     'Students threw less trash on the ground and showed more respect for the environment.',
   ],
@@ -74,7 +77,11 @@ export const EN_U5_L4_RUBRIC_Q4: QuestionRubric = {
   prompt: "Ex 5 (4): How did Zeina's limits help her become a better leader?",
   modelAnswer:
     'By talking honestly about her limits and not pretending to be perfect, she connected with her team and helped others trust her.',
-  requiredConcepts: ['limits', 'perfect|pretend|trust|team|honest'],
+  requiredConcepts: [
+    'limits|weaknesses|boundaries',
+    'honest|honestly|truth|trust|not pretend|not pretending|connected|connect',
+  ],
+  forbiddenConcepts: ['give up|gave up|quit|stopped leading|hide mistakes|hid mistakes'],
   acceptedFormulas: [
     'She talked honestly about her limits and did not pretend to be perfect.',
   ],
@@ -436,6 +443,7 @@ export const ENGLISH_U5_LESSON_4: LessonPack = {
             hint: 'Look at paragraphs 2 and 3 for changes in cleanliness, nature care, and creativity.',
             modelAnswer: EN_U5_L4_RUBRIC_Q1.modelAnswer,
             localRequiredKeywords: EN_U5_L4_RUBRIC_Q1.requiredConcepts,
+            localForbiddenKeywords: EN_U5_L4_RUBRIC_Q1.forbiddenConcepts,
           },
         },
         {
@@ -477,10 +485,11 @@ export const ENGLISH_U5_LESSON_4: LessonPack = {
             questionId: 'en-q-u5-l4-read-4',
             localExactMode: 'english',
             prompt: "Ex 5 (4): How did Zeina's limits help her become a better leader?",
-            placeholder: 'Explain why admitting boundaries helped...',
-            hint: 'Read paragraph 5 for how sharing her boundaries openly strengthened her bond with others.',
+            placeholder: 'Explain why talking openly helped...',
+            hint: 'Read paragraph 5 for how talking openly about imperfections strengthened her bond with others.',
             modelAnswer: EN_U5_L4_RUBRIC_Q4.modelAnswer,
             localRequiredKeywords: EN_U5_L4_RUBRIC_Q4.requiredConcepts,
+            localForbiddenKeywords: EN_U5_L4_RUBRIC_Q4.forbiddenConcepts,
           },
         },
       ],
@@ -1277,7 +1286,7 @@ export const ENGLISH_U5_LESSON_6: LessonPack = {
               "Section 2: Sarah's 5-Day Design Sprint solved slow cafeteria queues in one week by defining on Sunday, ideating Monday, prototyping Tuesday–Wednesday, and testing Thursday.\n\n" +
               "Section 3: Sequence adverbs (First, Next, Then, After that, Finally) work alongside positive imperatives (base verb) and negative warnings (Don't / Never + base verb).\n\n" +
               "Section 4: Empathy & Welcome Buddy — Omar's team observed newcomer Karim and built a Welcome Buddy plan, map, and break-time corner.\n\n" +
-              "Section 5: Story Chapter 5 (The Impact of Growth) and Section 6 (Writing a 4-step design process review signed with sequence adverbs).",
+              "Section 5: Story Chapter 5 (The Impact of Growth) and Section 6 (Writing a 4-step design process review signposted with sequence adverbs).",
           },
         },
         {

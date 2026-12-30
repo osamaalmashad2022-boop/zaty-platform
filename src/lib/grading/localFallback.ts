@@ -358,6 +358,7 @@ export interface LocalEvaluationInput {
   answer: string;
   localKeywords?: string[];
   localRequiredKeywords?: string[];
+  localForbiddenKeywords?: string[];
   localFormulaTokens?: string[];
   localRequiredFormulaTokens?: string[];
   modelAnswer?: string;
@@ -465,6 +466,7 @@ function buildModeFeedback(params: {
   mode: LocalExactMode;
   status: GradeStatus;
   missingRequired: boolean;
+  hitForbidden?: boolean;
   hasUnexpectedStrictToken?: boolean;
   wordCount: number;
   minWords: number;
@@ -474,6 +476,7 @@ function buildModeFeedback(params: {
     mode,
     status,
     missingRequired,
+    hitForbidden,
     hasUnexpectedStrictToken,
     wordCount,
     minWords,
@@ -508,6 +511,9 @@ function buildModeFeedback(params: {
     if (status === 'correct') {
       return 'ممتاز يا متعلم! إجابتك الإنجليزية صحيحة ومطابقة للصيغة المطلوبة. قارنها بالإجابة النموذجية.';
     }
+    if (hitForbidden) {
+      return 'انتبه يا متعلم؛ تضمّنت إجابتك نفيًا أو معنىً معاكسًا للمطلوب — راجع النص والإجابة النموذجية.';
+    }
     if (status === 'partial') {
       return 'محاولة جيدة يا متعلم؛ حققت جزءًا من المطلوب، راجع الزمن أو الصياغة في الإجابة النموذجية.';
     }
@@ -519,6 +525,9 @@ function buildModeFeedback(params: {
       const lengthNote =
         minWords > 0 ? ` (الحد المطلوب: ${minWords} كلمة)` : '';
       return `ممتاز يا متعلم! كتبت ${wordCount} كلمة${lengthNote} وغطيت العناصر الأساسية المطلوبة. قارن صياغتك بالإجابة النموذجية.`;
+    }
+    if (hitForbidden) {
+      return 'انتبه يا متعلم؛ تضمّنت إجابتك نفيًا أو معنىً معاكسًا للمطلوب — راجع النص والإجابة النموذجية.';
     }
     const hints: string[] = [];
     if (minWords > 0 && wordCount < minWords) {
@@ -547,6 +556,9 @@ function buildModeFeedback(params: {
     return missingRequired
       ? 'إجابة جزئية موفقة يا متعلم؛ خطواتك صحيحة لكن تأكّد من الناتج النهائي المطلوب في الإجابة النموذجية.'
       : 'إجابة جزئية موفقة يا متعلم؛ ذكرت بعض الأفكار الصحيحة ويمكنك إكمال الباقي بمراجعة الإجابة النموذجية.';
+  }
+  if (status === 'incorrect' && hitForbidden) {
+    return 'انتبه يا متعلم؛ تضمّنت إجابتك نفيًا أو معنىً معاكسًا للمطلوب — راجع النص والإجابة النموذجية.';
   }
   return 'يمكنك الاطلاع على الإجابة النموذجية ومقارنتها بإجابتك للتأكد من المفاهيم والمعادلات المطلوبة.';
 }
@@ -606,6 +618,9 @@ export function evaluateShortAnswerLocally(
   const requiredKeywordSpecs = (input.localRequiredKeywords ?? [])
     .map((k) => parseTokenAlternatives(k, keywordNormalizer))
     .filter((spec): spec is NonNullable<typeof spec> => spec !== null);
+  const forbiddenKeywordSpecs = (input.localForbiddenKeywords ?? [])
+    .map((k) => parseTokenAlternatives(k, keywordNormalizer))
+    .filter((spec): spec is NonNullable<typeof spec> => spec !== null);
   const formulaSpecs = (input.localFormulaTokens ?? [])
     .map((f) => parseTokenAlternatives(f, normalizeToken))
     .filter((spec): spec is NonNullable<typeof spec> => spec !== null);
@@ -640,6 +655,25 @@ export function evaluateShortAnswerLocally(
       });
     }
   }
+
+  const matchesKeywordSpec = (spec: {
+    display: string;
+    norms: string[];
+  }): boolean =>
+    spec.norms.some((normKw) => {
+      if (useSpaceBoundedMatch) {
+        return includesSpaceBounded(normalizedAnswer, normKw);
+      }
+      if (mode === 'essayStructure') {
+        return ARABIC_CHAR_RE.test(normKw)
+          ? normalizedArabicEssayAnswer.includes(normKw)
+          : matchesEnglishTokenSlots(englishAnswerSlots, normKw);
+      }
+      if (mode === 'english') {
+        return matchesEnglishTokenSlots(englishAnswerSlots, normKw);
+      }
+      return normalizedAnswer.includes(normKw);
+    });
 
   if (useSpaceBoundedMatch && uniqueKeywordSpecs.length > 0) {
     const strictAnswerTokens = normalizedAnswer
@@ -676,7 +710,7 @@ export function evaluateShortAnswerLocally(
       });
     } else {
       for (const { spec, forceRequired } of uniqueKeywordSpecs) {
-        if (spec.norms.some((normKw) => includesSpaceBounded(normalizedAnswer, normKw))) {
+        if (matchesKeywordSpec(spec)) {
           matchedConcepts.push(spec.display);
         } else {
           missingConcepts.push(spec.display);
@@ -686,18 +720,7 @@ export function evaluateShortAnswerLocally(
     }
   } else {
     for (const { spec, forceRequired } of uniqueKeywordSpecs) {
-      const matched = spec.norms.some((normKw) => {
-        if (mode === 'essayStructure') {
-          return ARABIC_CHAR_RE.test(normKw)
-            ? normalizedArabicEssayAnswer.includes(normKw)
-            : matchesEnglishTokenSlots(englishAnswerSlots, normKw);
-        }
-        if (mode === 'english') {
-          return matchesEnglishTokenSlots(englishAnswerSlots, normKw);
-        }
-        return normalizedAnswer.includes(normKw);
-      });
-      if (matched) {
+      if (matchesKeywordSpec(spec)) {
         matchedConcepts.push(spec.display);
       } else {
         missingConcepts.push(spec.display);
@@ -705,6 +728,10 @@ export function evaluateShortAnswerLocally(
       }
     }
   }
+
+  const hitForbidden = forbiddenKeywordSpecs.some((spec) =>
+    matchesKeywordSpec(spec),
+  );
 
   {
     const requiredFormulaKeys = new Set(
@@ -760,7 +787,7 @@ export function evaluateShortAnswerLocally(
     const meetsMinLength = minWords === 0 || wordCount >= minWords;
     const hasAnyConcept = totalTargets === 0 || matchedConcepts.length > 0;
 
-    if (!hasAnyConcept) {
+    if (hitForbidden || !hasAnyConcept) {
       status = 'incorrect';
       score = 0;
     } else if (blended >= 0.65 && !missingRequired && meetsMinLength) {
@@ -781,7 +808,10 @@ export function evaluateShortAnswerLocally(
           ? 0.5
           : 0;
 
-    if (ratio >= 0.65 && !missingRequired && !hasUnexpectedStrictToken) {
+    if (hitForbidden) {
+      status = 'incorrect';
+      score = 0;
+    } else if (ratio >= 0.65 && !missingRequired && !hasUnexpectedStrictToken) {
       status = 'correct';
       score = 1;
     } else if (
@@ -800,6 +830,7 @@ export function evaluateShortAnswerLocally(
     mode,
     status,
     missingRequired,
+    hitForbidden,
     hasUnexpectedStrictToken,
     wordCount,
     minWords,

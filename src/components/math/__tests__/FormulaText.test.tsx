@@ -88,4 +88,27 @@ describe('FormulaText & InlineFormulaText (Offline KaTeX + RTL Isolation + Safar
     expect(src.includes('(' + '?<=')).toBe(false);
     expect(src.includes('(' + '?<!')).toBe(false);
   });
+
+  it('renders *italic* markdown cleanly (including nested **bold** and ***wrapper** forms) without breaking multiplication spaces', () => {
+    const { container } = render(
+      <div dir="ltr">
+        <FormulaText
+          text={
+            '- *If they **had scored** one more goal, they **wouldn’t have lost** the match.*\n- ***First**, I tried to solve it.*\n- *(Note: `could have + p.p.` helps here.)*\n- Keep multiplication literal: 3 * 4 * 5 = 60'
+          }
+        />
+      </div>,
+    );
+
+    const italics = container.querySelectorAll('em');
+    expect(italics).toHaveLength(3);
+    expect(italics[0]?.textContent).toBe(
+      'If they had scored one more goal, they wouldn’t have lost the match.',
+    );
+    expect(italics[0]?.querySelectorAll('strong')).toHaveLength(2);
+    expect(italics[1]?.textContent).toBe('First, I tried to solve it.');
+    expect(italics[1]?.querySelector('strong')?.textContent).toBe('First');
+    expect(italics[2]?.querySelector('code')?.textContent).toBe('could have + p.p.');
+    expect(container.textContent).toContain('3 * 4 * 5 = 60');
+  });
 });

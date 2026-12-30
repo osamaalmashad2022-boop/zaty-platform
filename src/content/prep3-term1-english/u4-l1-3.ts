@@ -38,7 +38,10 @@ export const EN_U4_L1_RUBRIC_Q2: QuestionRubric = {
   modelAnswer:
     'Limiting screen time protects physical and mental health and prevents tired eyes, headaches, trouble sleeping, and stress.',
   requiredConcepts: [
-    'eyes|headaches|sleep|sleeping|stressed|stress|focus|health|mentally|physical',
+    'tired eyes|headache|headaches|trouble sleeping|poor sleep|sleep better|stressed|stress|harder to focus|affect your health|affects your health|affects our health|protects physical',
+  ],
+  forbiddenConcepts: [
+    'no effect|not affect|waste electricity only|only waste electricity',
   ],
   commonMisconceptions: [
     'Claiming screens only waste electricity and have no effect on health or sleep.',
@@ -199,7 +202,7 @@ export const EN_U4_L2_RUBRIC_EX6_1: QuestionRubric = {
   sectionId: 'en-p3t1-u4-l2-s3',
   prompt: 'Ex 6 (1): users / read / the privacy / policy',
   modelAnswer: 'Users must read the privacy policy.',
-  requiredConcepts: ['users', 'must|should', 'read', 'privacy policy'],
+  requiredConcepts: ['users', 'must read|should read', 'privacy policy'],
   acceptedFormulas: [
     'Users must read the privacy policy.',
     'Users should read the privacy policy.',
@@ -218,7 +221,7 @@ export const EN_U4_L2_RUBRIC_EX6_2: QuestionRubric = {
   sectionId: 'en-p3t1-u4-l2-s3',
   prompt: 'Ex 6 (2): you / post photos / without / asking',
   modelAnswer: 'You must not post photos without asking.',
-  requiredConcepts: ['you', 'must not|should not|can not', 'post photos', 'without asking'],
+  requiredConcepts: ['you', 'must not post photos|should not post photos|can not post photos', 'without asking'],
   acceptedFormulas: [
     'You must not post photos without asking.',
     'You should not post photos without asking.',
@@ -238,7 +241,7 @@ export const EN_U4_L2_RUBRIC_EX6_3: QuestionRubric = {
   sectionId: 'en-p3t1-u4-l2-s3',
   prompt: 'Ex 6 (3): students / quiet / in the class',
   modelAnswer: 'Students must be quiet in the class.',
-  requiredConcepts: ['students', 'must|should', 'be quiet', 'class'],
+  requiredConcepts: ['students', 'must be quiet|should be quiet', 'class'],
   acceptedFormulas: [
     'Students must be quiet in the class.',
     'Students should be quiet in the class.',
@@ -257,7 +260,7 @@ export const EN_U4_L2_RUBRIC_EX6_4: QuestionRubric = {
   sectionId: 'en-p3t1-u4-l2-s3',
   prompt: 'Ex 6 (4): you / go / before / 5:00 p.m.',
   modelAnswer: 'You must go before 5:00 p.m.',
-  requiredConcepts: ['you', 'must|should|can|have to', 'go', 'before 5'],
+  requiredConcepts: ['you', 'must go|should go|can go|have to go', 'before 5'],
   acceptedFormulas: [
     'You must go before 5:00 p.m.',
     'You should go before 5:00 p.m.',
@@ -377,7 +380,10 @@ export const EN_U4_L3_RUBRIC_Q5: QuestionRubric = {
   prompt: 'Ex (b) 5: Why does the writer want to change their phone habits?',
   modelAnswer:
     'The writer wants to sleep better, feel less stressed, have more time for fun activities, and feel more in control of their time.',
-  requiredConcepts: ['sleep|stressed|control|time|focus'],
+  requiredConcepts: [
+    'sleep better|better sleep|less stressed|less stress|in control|fun activities',
+  ],
+  forbiddenConcepts: ['play more games|playing games|faster phone'],
   commonMisconceptions: [
     'Saying the writer wanted to buy a faster phone or play more games.',
   ],
@@ -544,6 +550,7 @@ export const ENGLISH_U4_LESSON_1: LessonPack = {
             hint: 'Look at paragraph 3 for the body and mind problems caused by excessive device use.',
             modelAnswer: EN_U4_L1_RUBRIC_Q2.modelAnswer,
             localRequiredKeywords: EN_U4_L1_RUBRIC_Q2.requiredConcepts,
+            localForbiddenKeywords: EN_U4_L1_RUBRIC_Q2.forbiddenConcepts,
           },
         },
       ],
@@ -1326,7 +1333,7 @@ export const ENGLISH_U4_LESSON_3: LessonPack = {
               { id: 'c', text: 'watched a movie for six hours', isCorrect: false, feedback: 'غير صحيح؛ الست ساعات كانت إجمالي استخدام الهاتف يوميًا لا فيلمًا واحدًا.' },
               { id: 'd', text: 'had no internet connection', isCorrect: false, feedback: 'غير صحيح؛ لم يذكر النص انقطاع الاتصال بالإنترنت مطلقًا.' },
             ],
-            explanation: 'جاء في الفقرة الأولى من النص (ص ٦٤): "I was shocked—I used my phone for almost six hours each day!"',
+            explanation: 'جاء في الفقرة الثانية من النص (ص ٦٤): "I was shocked—I used my phone for almost six hours each day!"',
           },
         },
         {
@@ -1341,7 +1348,7 @@ export const ENGLISH_U4_LESSON_3: LessonPack = {
               { id: 'a', text: 'listen to music before bedtime', isCorrect: false, feedback: 'غير صحيح؛ لم يخطط للاستماع إلى الموسيقى بل للقراءة أو الكتابة في يومياته.' },
               { id: 'b', text: 'keep their phone nearby', isCorrect: false, feedback: 'غير صحيح؛ على العكس، قرر الكاتب إبعاد الهاتف تمامًا أثناء المذاكرة.' },
               { id: 'c', text: 'text friends during breaks', isCorrect: false, feedback: 'غير صحيح؛ بل خطط الكاتب للقاء أصدقائه شخصيًا خارج الشاشات.' },
-              { id: 'd', text: 'turn off social media notifications', isCorrect: true, feedback: 'أحسنت! هذا ما ذكرته الفقرة الثانية حرفيًا لتقليل التشتت وقت الدراسة.' },
+              { id: 'd', text: 'turn off social media notifications', isCorrect: true, feedback: 'أحسنت! هذا ما ذكرته الفقرة الثالثة حرفيًا لتقليل التشتت وقت الدراسة.' },
             ],
             explanation: 'ورد في خطة الكاتب (ص ٦٤): "I will turn off social media notifications and keep my phone away when I study."',
           },
@@ -1393,6 +1400,7 @@ export const ENGLISH_U4_LESSON_3: LessonPack = {
             hint: 'Look at the final paragraph for the benefits the author hopes to gain from the new plan.',
             modelAnswer: EN_U4_L3_RUBRIC_Q5.modelAnswer,
             localRequiredKeywords: EN_U4_L3_RUBRIC_Q5.requiredConcepts,
+            localForbiddenKeywords: EN_U4_L3_RUBRIC_Q5.forbiddenConcepts,
           },
         },
         {
@@ -1405,7 +1413,7 @@ export const ENGLISH_U4_LESSON_3: LessonPack = {
             localExactMode: 'english',
             prompt: 'Ex (b) 6: What new screen-time plan did the writer make for this week?',
             placeholder: 'Mention the daily time limit and at least one other step...',
-            hint: 'Summarize at least two concrete steps from paragraph 2 of the weekly reflection.',
+            hint: 'Summarize at least two concrete steps from paragraph 3 of the weekly reflection.',
             modelAnswer: EN_U4_L3_RUBRIC_Q6.modelAnswer,
             localRequiredKeywords: EN_U4_L3_RUBRIC_Q6.requiredConcepts,
           },

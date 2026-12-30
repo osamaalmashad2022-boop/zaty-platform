@@ -17,6 +17,7 @@ export const EN_U1_L1_RUBRIC_Q1: QuestionRubric = {
   prompt: '1. How does Ahmed feel about social media?',
   modelAnswer: 'Sometimes he feels stressed from social media to change how he acts or dresses.',
   requiredConcepts: ['stressed'],
+  forbiddenConcepts: ['not stressed|not feel stressed|not feels stressed|never stressed|never feel stressed|never feels stressed|no stress'],
   commonMisconceptions: [
     'Saying Ahmed loves copying everything on social media instead of noting he feels stressed by it.',
   ],
@@ -31,7 +32,8 @@ export const EN_U1_L1_RUBRIC_Q2: QuestionRubric = {
   sectionId: 'en-p3t1-u1-l1-s2',
   prompt: '2. What helps Ahmed stay confident?',
   modelAnswer: 'Self-discovery, reminding himself to be real, and having strength and self-respect.',
-  requiredConcepts: ['self-discovery|real|self-respect|strength'],
+  requiredConcepts: ['self-discovery|be real|being real|stay real|staying real|self-respect|strength'],
+  forbiddenConcepts: ['being popular|popular|loudest|not confident|no confidence|lack confidence'],
   commonMisconceptions: [
     'Saying being popular or the loudest person in class builds his confidence.',
   ],
@@ -77,6 +79,7 @@ export const EN_U1_L2_RUBRIC_LEILA: QuestionRubric = {
   prompt: 'According to Leila, what does identity mean?',
   modelAnswer: 'Identity is not just your name or where you are from — it is your personality, values, and dreams.',
   requiredConcepts: ['personality|values|dreams'],
+  forbiddenConcepts: ['not your personality|not personality|not about personality|not values|not your values|not dreams|not your dreams|no personality|never personality|neither personality'],
   commonMisconceptions: [
     'Limiting identity to a person’s name or address only.',
   ],
@@ -106,7 +109,7 @@ export const EN_U1_L2_RUBRIC_MAGDI_2: QuestionRubric = {
   sectionId: 'en-p3t1-u1-l2-s2',
   prompt: 'Ex 5 (2): What was Dr. Magdi Yacoub’s true purpose in life?',
   modelAnswer: 'To save lives.',
-  requiredConcepts: ['save lives'],
+  requiredConcepts: ['save|saving|saved', 'lives|life'],
   commonMisconceptions: [
     'Writing only "to read books" instead of his life purpose as a heart surgeon.',
   ],
@@ -341,6 +344,7 @@ export const ENGLISH_U1_LESSON_1: LessonPack = {
             hint: 'Look at the feeling adjective right after "Sometimes, I feel ..." in paragraph 3.',
             modelAnswer: 'Sometimes he feels stressed from social media to change how he acts or dresses.',
             localRequiredKeywords: ['stressed'],
+            localForbiddenKeywords: ['not stressed|not feel stressed|not feels stressed|never stressed|never feel stressed|never feels stressed|no stress'],
           },
         },
         {
@@ -355,7 +359,8 @@ export const ENGLISH_U1_LESSON_1: LessonPack = {
             placeholder: 'Mention what helped him grow more confident...',
             hint: 'Check the last paragraph for the phrase describing how he learned about himself.',
             modelAnswer: 'Self-discovery, reminding himself to be real, and having strength and self-respect.',
-            localRequiredKeywords: ['self-discovery|real|self-respect|strength'],
+            localRequiredKeywords: ['self-discovery|be real|being real|stay real|staying real|self-respect|strength'],
+            localForbiddenKeywords: ['being popular|popular|loudest|not confident|no confidence|lack confidence'],
           },
         },
         {
@@ -370,7 +375,7 @@ export const ENGLISH_U1_LESSON_1: LessonPack = {
               { id: 'a', text: 'Being loud and being famous', isCorrect: false, feedback: 'غير صحيح؛ ذكر أحمد أنه ليس أعلى صوت في الفصل وأن الصدق أهم من الشهرة.' },
               { id: 'b', text: 'Hard work and kindness', isCorrect: true, feedback: 'صحيح تمامًا! قال أحمد: "I come from a family that values hard work and kindness".' },
               { id: 'c', text: 'Fashion and social media trends', isCorrect: false, feedback: 'غير صحيح؛ وسائل التواصل الاجتماعي كانت تسبب له توترًا لا قيمًا أسرية.' },
-              { id: 'd', text: 'Competition and popularity', isCorrect: false, feedback: 'غير صحيح؛ أكّد أحمد أن أن يكون حقيقيًا أهم من أن يكون مشهورًا.' },
+              { id: 'd', text: 'Competition and popularity', isCorrect: false, feedback: 'غير صحيح؛ أكّد أحمد أن كونه حقيقيًا أهم من أن يكون مشهورًا.' },
             ],
             explanation: 'تقدّر أسرة أحمد العمل الجاد واللطف (hard work and kindness)، وهي المبادئ التي تشكّل شخصيته.',
           },
@@ -675,6 +680,7 @@ export const ENGLISH_U1_LESSON_2: LessonPack = {
             hint: 'Look at Leila’s first long reply after "not just your name or where you are from".',
             modelAnswer: 'Identity is not just your name or where you are from — it is your personality, values, and dreams.',
             localRequiredKeywords: ['personality|values|dreams'],
+            localForbiddenKeywords: ['not your personality|not personality|not about personality|not values|not your values|not dreams|not your dreams|no personality|never personality|neither personality'],
           },
         },
         {
@@ -704,7 +710,7 @@ export const ENGLISH_U1_LESSON_2: LessonPack = {
             placeholder: 'Write his two-word goal...',
             hint: 'Check the third paragraph right after the colon ("his true purpose: ...").',
             modelAnswer: 'To save lives.',
-            localRequiredKeywords: ['save lives'],
+            localRequiredKeywords: ['save|saving|saved', 'lives|life'],
           },
         },
       ],

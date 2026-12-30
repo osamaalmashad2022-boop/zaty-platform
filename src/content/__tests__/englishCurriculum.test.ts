@@ -479,17 +479,22 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
           expect(rubric.modelAnswer.trim().length).toBeGreaterThan(0);
           expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
           referencedRubricIds.add(qId!);
+          expect(['english', 'essayStructure']).toContain(tile.data.localExactMode);
+          expect(tile.data.localRequiredKeywords).toEqual(rubric.requiredConcepts);
+          expect(tile.data.localForbiddenKeywords).toEqual(rubric.forbiddenConcepts);
+          expect(tile.data.modelAnswer).toBe(rubric.modelAnswer);
 
           if (tile.data.localExactMode === 'english') {
             expect(rubric.gradingPolicy).toBe('englishGrammar');
             const reqKws = tile.data.localRequiredKeywords ?? [];
             expect(reqKws.length).toBeGreaterThan(0);
 
-            // Exact parity between localRequiredKeywords and rubric.requiredConcepts
-            expect(reqKws).toEqual(rubric.requiredConcepts);
-
             // Canonical uncontracted forms only
-            for (const kw of [...(tile.data.localKeywords ?? []), ...reqKws]) {
+            for (const kw of [
+              ...(tile.data.localKeywords ?? []),
+              ...reqKws,
+              ...(tile.data.localForbiddenKeywords ?? []),
+            ]) {
               expect(
                 CONTRACTION_RE.test(kw),
                 `Keyword "${kw}" on ${qId} must use uncontracted canonical form`,
@@ -531,6 +536,7 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
               localExactMode: 'english',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               modelAnswer: tile.data.modelAnswer,
             });
             expect(
@@ -546,6 +552,7 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
                 localExactMode: 'english',
                 localKeywords: tile.data.localKeywords,
                 localRequiredKeywords: tile.data.localRequiredKeywords,
+                localForbiddenKeywords: tile.data.localForbiddenKeywords,
                 modelAnswer: tile.data.modelAnswer,
               });
               expect(
@@ -571,6 +578,7 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
               localExactMode: 'essayStructure',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               minWordCount: tile.data.minWordCount,
               modelAnswer: tile.data.modelAnswer,
             });
@@ -670,6 +678,162 @@ describe('English Prep 3 Term 1 — Start Smart + Unit 1 (Personal Identity)', (
         localRequiredKeywords: u1Passive.requiredConcepts,
       }).status,
     ).toBe('incorrect');
+
+    // CodeRabbit PR #58 regressions: anchored Yes/No question, paraphrases, and contradiction rejection
+    const ssDlg5 = ALL_ENGLISH_U1_RUBRICS['en-q-start-dlg-5'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Did you have anything after the game?',
+        localExactMode: 'english',
+        localRequiredKeywords: ssDlg5.requiredConcepts,
+      }).status,
+    ).toBe('correct');
+    for (const badDlg5 of ['What did you eat after the game?', 'Did you had pizza?']) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: badDlg5,
+          localExactMode: 'english',
+          localRequiredKeywords: ssDlg5.requiredConcepts,
+        }).status,
+      ).not.toBe('correct');
+    }
+
+    const sahara5 = ALL_ENGLISH_U1_RUBRICS['en-q-start-sahara-5'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'To see the sand dunes and experience life in the desert.',
+        localExactMode: 'english',
+        localRequiredKeywords: sahara5.requiredConcepts,
+      }).status,
+    ).toBe('correct');
+
+    const sahara6 = ALL_ENGLISH_U1_RUBRICS['en-q-start-sahara-6'];
+    for (const ans of ['The people living in the desert.', 'The Bedouin people.']) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: ans,
+          localExactMode: 'english',
+          localRequiredKeywords: sahara6.requiredConcepts,
+        }).status,
+      ).toBe('correct');
+    }
+
+    const u1Read1 = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l1-read-1'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Sometimes he feels stressed.',
+        localExactMode: 'english',
+        localRequiredKeywords: u1Read1.requiredConcepts,
+        localForbiddenKeywords: u1Read1.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'He does not feel stressed.',
+        localExactMode: 'english',
+        localRequiredKeywords: u1Read1.requiredConcepts,
+        localForbiddenKeywords: u1Read1.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u1Read2 = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l1-read-2'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Self-discovery and being real.',
+        localExactMode: 'english',
+        localRequiredKeywords: u1Read2.requiredConcepts,
+        localForbiddenKeywords: u1Read2.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Being popular in real life.',
+        localExactMode: 'english',
+        localRequiredKeywords: u1Read2.requiredConcepts,
+        localForbiddenKeywords: u1Read2.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u1Leila = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l2-leila-id'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Your personality, values, and dreams.',
+        localExactMode: 'english',
+        localRequiredKeywords: u1Leila.requiredConcepts,
+        localForbiddenKeywords: u1Leila.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'It is not your personality or values.',
+        localExactMode: 'english',
+        localRequiredKeywords: u1Leila.requiredConcepts,
+        localForbiddenKeywords: u1Leila.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const magdi2 = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l2-magdi-2'];
+    for (const ans of ["To save people's lives.", 'He wanted to save many lives.', 'Saving lives.']) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: ans,
+          localExactMode: 'english',
+          localRequiredKeywords: magdi2.requiredConcepts,
+        }).status,
+      ).toBe('correct');
+    }
+
+    const u1L4Q1 = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l4-read-1'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'She wanted to plant a school garden.',
+        localExactMode: 'english',
+        localRequiredKeywords: u1L4Q1.requiredConcepts,
+        localForbiddenKeywords: u1L4Q1.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    for (const bad of [
+      'She did not want a garden.',
+      'She did not want to plant a garden.',
+      'She wanted to paint the garden benches.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: bad,
+          localExactMode: 'english',
+          localRequiredKeywords: u1L4Q1.requiredConcepts,
+          localForbiddenKeywords: u1L4Q1.forbiddenConcepts,
+        }).status,
+      ).toBe('incorrect');
+    }
+
+    const u1L4Q2 = ALL_ENGLISH_U1_RUBRICS['en-q-u1-l4-read-2'];
+    for (const ans of [
+      'She said she does not know how, but she wants to learn.',
+      'She told the truth: she had no experience.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: ans,
+          localExactMode: 'english',
+          localRequiredKeywords: u1L4Q2.requiredConcepts,
+        }).status,
+      ).toBe('correct');
+    }
   });
 
   it('contains zero banned Arabic learner terms (diacritic-stripped) and zero Safari-incompatible lookbehinds', () => {
@@ -1093,14 +1257,21 @@ describe('English Prep 3 Term 1 — Unit 2 (Communication with Family and Friend
           expect(rubric.modelAnswer.trim().length).toBeGreaterThan(0);
           expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
           referencedRubricIds.add(qId!);
+          expect(['english', 'essayStructure']).toContain(tile.data.localExactMode);
+          expect(tile.data.localRequiredKeywords).toEqual(rubric.requiredConcepts);
+          expect(tile.data.localForbiddenKeywords).toEqual(rubric.forbiddenConcepts);
+          expect(tile.data.modelAnswer).toBe(rubric.modelAnswer);
 
           if (tile.data.localExactMode === 'english') {
             expect(rubric.gradingPolicy).toBe('englishGrammar');
             const reqKws = tile.data.localRequiredKeywords ?? [];
             expect(reqKws.length).toBeGreaterThan(0);
-            expect(reqKws).toEqual(rubric.requiredConcepts);
 
-            for (const kw of [...(tile.data.localKeywords ?? []), ...reqKws]) {
+            for (const kw of [
+              ...(tile.data.localKeywords ?? []),
+              ...reqKws,
+              ...(tile.data.localForbiddenKeywords ?? []),
+            ]) {
               expect(
                 CONTRACTION_RE.test(kw),
                 `Keyword "${kw}" on ${qId} must use uncontracted canonical form`,
@@ -1141,6 +1312,7 @@ describe('English Prep 3 Term 1 — Unit 2 (Communication with Family and Friend
               localExactMode: 'english',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               modelAnswer: tile.data.modelAnswer,
             });
             expect(
@@ -1155,6 +1327,7 @@ describe('English Prep 3 Term 1 — Unit 2 (Communication with Family and Friend
                 localExactMode: 'english',
                 localKeywords: tile.data.localKeywords,
                 localRequiredKeywords: tile.data.localRequiredKeywords,
+                localForbiddenKeywords: tile.data.localForbiddenKeywords,
                 modelAnswer: tile.data.modelAnswer,
               });
               expect(
@@ -1180,6 +1353,7 @@ describe('English Prep 3 Term 1 — Unit 2 (Communication with Family and Friend
               localExactMode: 'essayStructure',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               minWordCount: tile.data.minWordCount,
               modelAnswer: tile.data.modelAnswer,
             });
@@ -1299,6 +1473,16 @@ describe('English Prep 3 Term 1 — Unit 2 (Communication with Family and Friend
     });
     expect(offTopicRes.status).toBe('incorrect');
     expect(offTopicRes.score).toBe(0);
+
+    const u2Read2 = ALL_ENGLISH_U2_RUBRICS['en-q-u2-l1-read-2'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Misunderstandings can cause conflict.',
+        localExactMode: 'english',
+        localRequiredKeywords: u2Read2.requiredConcepts,
+      }).status,
+    ).toBe('correct');
   });
 });
 
@@ -1760,14 +1944,21 @@ describe('English Prep 3 Term 1 — Unit 3 (Artificial Intelligence) + Review 1'
           expect(rubric.modelAnswer.trim().length).toBeGreaterThan(0);
           expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
           referencedRubricIds.add(qId!);
+          expect(['english', 'essayStructure']).toContain(tile.data.localExactMode);
+          expect(tile.data.localRequiredKeywords).toEqual(rubric.requiredConcepts);
+          expect(tile.data.localForbiddenKeywords).toEqual(rubric.forbiddenConcepts);
+          expect(tile.data.modelAnswer).toBe(rubric.modelAnswer);
 
           if (tile.data.localExactMode === 'english') {
             expect(rubric.gradingPolicy).toBe('englishGrammar');
             const reqKws = tile.data.localRequiredKeywords ?? [];
             expect(reqKws.length).toBeGreaterThan(0);
-            expect(reqKws).toEqual(rubric.requiredConcepts);
 
-            for (const kw of [...(tile.data.localKeywords ?? []), ...reqKws]) {
+            for (const kw of [
+              ...(tile.data.localKeywords ?? []),
+              ...reqKws,
+              ...(tile.data.localForbiddenKeywords ?? []),
+            ]) {
               expect(
                 CONTRACTION_RE.test(kw),
                 `Keyword "${kw}" on ${qId} must use uncontracted canonical form`,
@@ -1808,6 +1999,7 @@ describe('English Prep 3 Term 1 — Unit 3 (Artificial Intelligence) + Review 1'
               localExactMode: 'english',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               modelAnswer: tile.data.modelAnswer,
             });
             expect(
@@ -1822,6 +2014,7 @@ describe('English Prep 3 Term 1 — Unit 3 (Artificial Intelligence) + Review 1'
                 localExactMode: 'english',
                 localKeywords: tile.data.localKeywords,
                 localRequiredKeywords: tile.data.localRequiredKeywords,
+                localForbiddenKeywords: tile.data.localForbiddenKeywords,
                 modelAnswer: tile.data.modelAnswer,
               });
               expect(
@@ -1847,6 +2040,7 @@ describe('English Prep 3 Term 1 — Unit 3 (Artificial Intelligence) + Review 1'
               localExactMode: 'essayStructure',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               minWordCount: tile.data.minWordCount,
               modelAnswer: tile.data.modelAnswer,
             });
@@ -1971,7 +2165,7 @@ describe('English Prep 3 Term 1 — Unit 3 (Artificial Intelligence) + Review 1'
       }).status,
     ).toBe('correct');
 
-    // Fix Round 1: Reject "humans feel emotions" on en-q-u3-l1-read-2 (two limits of robots & AI)
+    // Fix Round 1: Reject "humans feel emotions" and accept any 2 of 3 limits on en-q-u3-l1-read-2
     const u3l1q2 = ALL_ENGLISH_U3_RUBRICS['en-q-u3-l1-read-2'];
     const badLimitRes = evaluateShortAnswerLocally({
       courseId: 'prep3-term1-english',
@@ -1982,13 +2176,89 @@ describe('English Prep 3 Term 1 — Unit 3 (Artificial Intelligence) + Review 1'
     expect(badLimitRes.status).not.toBe('correct');
     expect(badLimitRes.score).toBeLessThan(1);
 
-    const goodLimitContractionRes = evaluateShortAnswerLocally({
+    const singleLimitRes = evaluateShortAnswerLocally({
       courseId: 'prep3-term1-english',
-      answer: "They can't understand feelings and they are very expensive.",
+      answer: 'They are very expensive.',
       localExactMode: 'english',
       localRequiredKeywords: u3l1q2.requiredConcepts,
     });
-    expect(goodLimitContractionRes.status).toBe('correct');
+    expect(singleLimitRes.status).not.toBe('correct');
+
+    for (const twoLimits of [
+      "They can't understand feelings and they are very expensive.",
+      'They need humans to program them, and they can be very expensive.',
+      'They cannot understand emotions and they need human help.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: twoLimits,
+          localExactMode: 'english',
+          localRequiredKeywords: u3l1q2.requiredConcepts,
+        }).status,
+      ).toBe('correct');
+    }
+
+    const u3l1q1 = ALL_ENGLISH_U3_RUBRICS['en-q-u3-l1-read-1'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'A robot is a machine, but AI learns.',
+        localExactMode: 'english',
+        localRequiredKeywords: u3l1q1.requiredConcepts,
+      }).status,
+    ).toBe('correct');
+
+    const u3Ex6_3 = ALL_ENGLISH_U3_RUBRICS['en-q-u3-l2-ex6-3'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'We will be use driverless cars.',
+        localExactMode: 'english',
+        localRequiredKeywords: u3Ex6_3.requiredConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u3B2 = ALL_ENGLISH_U3_RUBRICS['en-q-u3-l6-lang-2'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Nader will be travel to London next week.',
+        localExactMode: 'english',
+        localRequiredKeywords: u3B2.requiredConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u3Ex7_4 = ALL_ENGLISH_U3_RUBRICS['en-q-u3-l2-ex7-4'];
+    for (const timeAns of [
+      'Lunch will be served at 1 pm.',
+      'Lunch will be served at 1pm.',
+      "Lunch will be served at one o'clock.",
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: timeAns,
+          localExactMode: 'english',
+          localRequiredKeywords: u3Ex7_4.requiredConcepts,
+        }).status,
+      ).toBe('correct');
+    }
+
+    const u3L4Q1 = ALL_ENGLISH_U3_RUBRICS['en-q-u3-l4-read-1'];
+    for (const donAns of [
+      'She asked for donations.',
+      'She asked people for donations and spoke honestly.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: donAns,
+          localExactMode: 'english',
+          localRequiredKeywords: u3L4Q1.requiredConcepts,
+        }).status,
+      ).toBe('correct');
+    }
 
     // Fix Round 1: Verify zero verbatim pre-attempt answer leakage in L2 & L6
     const l2Grammar = u3Lessons[1].sections.find((s) => s.id === 'en-p3t1-u3-l2-s3')!;
@@ -2494,14 +2764,21 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
           expect(rubric.modelAnswer.trim().length).toBeGreaterThan(0);
           expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
           referencedRubricIds.add(qId!);
+          expect(['english', 'essayStructure']).toContain(tile.data.localExactMode);
+          expect(tile.data.localRequiredKeywords).toEqual(rubric.requiredConcepts);
+          expect(tile.data.localForbiddenKeywords).toEqual(rubric.forbiddenConcepts);
+          expect(tile.data.modelAnswer).toBe(rubric.modelAnswer);
 
           if (tile.data.localExactMode === 'english') {
             expect(rubric.gradingPolicy).toBe('englishGrammar');
             const reqKws = tile.data.localRequiredKeywords ?? [];
             expect(reqKws.length).toBeGreaterThan(0);
-            expect(reqKws).toEqual(rubric.requiredConcepts);
 
-            for (const kw of [...(tile.data.localKeywords ?? []), ...reqKws]) {
+            for (const kw of [
+              ...(tile.data.localKeywords ?? []),
+              ...reqKws,
+              ...(tile.data.localForbiddenKeywords ?? []),
+            ]) {
               expect(
                 CONTRACTION_RE.test(kw),
                 `Keyword "${kw}" on ${qId} must use uncontracted canonical form`,
@@ -2542,6 +2819,7 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
               localExactMode: 'english',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               modelAnswer: tile.data.modelAnswer,
             });
             expect(
@@ -2556,6 +2834,7 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
                 localExactMode: 'english',
                 localKeywords: tile.data.localKeywords,
                 localRequiredKeywords: tile.data.localRequiredKeywords,
+                localForbiddenKeywords: tile.data.localForbiddenKeywords,
                 modelAnswer: tile.data.modelAnswer,
               });
               expect(
@@ -2585,6 +2864,7 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
               localExactMode: 'essayStructure',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               minWordCount: tile.data.minWordCount,
               modelAnswer: tile.data.modelAnswer,
             });
@@ -2785,6 +3065,78 @@ describe('English Prep 3 Term 1 — Unit 4 (Screen Time)', () => {
     expect(inlineSeq).toHaveLength(20);
     expect(inlineDist).toEqual({ a: 5, b: 5, c: 5, d: 5 });
     expect(inlineSeq.join('')).not.toMatch(/([abcd])\1\1/);
+
+    // CodeRabbit PR #58 regressions: modal + intervening "to" rejection & U4 reading contradictions
+    for (const [id, badModal] of [
+      ['en-q-u4-l2-ex6-1', 'Users must to read the privacy policy.'],
+      ['en-q-u4-l2-ex6-2', 'You must not to post photos without asking.'],
+      ['en-q-u4-l2-ex6-3', 'Students must to be quiet in the class.'],
+      ['en-q-u4-l2-ex6-4', 'You must to go before 5:00 p.m.'],
+    ] as const) {
+      const r = ALL_ENGLISH_U4_RUBRICS[id];
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: badModal,
+          localExactMode: 'english',
+          localRequiredKeywords: r.requiredConcepts,
+        }).status,
+      ).not.toBe('correct');
+    }
+
+    const u4L1Q2 = ALL_ENGLISH_U4_RUBRICS['en-q-u4-l1-read-2'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Screens only waste electricity and have no effect on health or sleep.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L1Q2.requiredConcepts,
+        localForbiddenKeywords: u4L1Q2.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u4L3Q5 = ALL_ENGLISH_U4_RUBRICS['en-q-u4-l3-read-5'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'To spend more time playing games.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L3Q5.requiredConcepts,
+        localForbiddenKeywords: u4L3Q5.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u4L4Q1 = ALL_ENGLISH_U4_RUBRICS['en-q-u4-l4-read-1'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'The garden stayed empty and the cafeteria did not use its vegetables.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L4Q1.requiredConcepts,
+        localForbiddenKeywords: u4L4Q1.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u4L4Q2 = ALL_ENGLISH_U4_RUBRICS['en-q-u4-l4-read-2'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'She learned to take responsibility for successes and mistakes.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L4Q2.requiredConcepts,
+      }).status,
+    ).toBe('correct');
+
+    const u4L4Q3 = ALL_ENGLISH_U4_RUBRICS['en-q-u4-l4-read-3'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'They used harmful chemicals in the soil.',
+        localExactMode: 'english',
+        localRequiredKeywords: u4L4Q3.requiredConcepts,
+        localForbiddenKeywords: u4L4Q3.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
   });
 });
 
@@ -3325,14 +3677,21 @@ describe('English Prep 3 Term 1 — Unit 5 (Design Thinking)', () => {
           expect(rubric.modelAnswer.trim().length).toBeGreaterThan(0);
           expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
           referencedRubricIds.add(qId!);
+          expect(['english', 'essayStructure']).toContain(tile.data.localExactMode);
+          expect(tile.data.localRequiredKeywords).toEqual(rubric.requiredConcepts);
+          expect(tile.data.localForbiddenKeywords).toEqual(rubric.forbiddenConcepts);
+          expect(tile.data.modelAnswer).toBe(rubric.modelAnswer);
 
           if (tile.data.localExactMode === 'english') {
             expect(rubric.gradingPolicy).toBe('englishGrammar');
             const reqKws = tile.data.localRequiredKeywords ?? [];
             expect(reqKws.length).toBeGreaterThan(0);
-            expect(reqKws).toEqual(rubric.requiredConcepts);
 
-            for (const kw of [...(tile.data.localKeywords ?? []), ...reqKws]) {
+            for (const kw of [
+              ...(tile.data.localKeywords ?? []),
+              ...reqKws,
+              ...(tile.data.localForbiddenKeywords ?? []),
+            ]) {
               expect(
                 CONTRACTION_RE.test(kw),
                 `Keyword "${kw}" on ${qId} must use uncontracted canonical form`,
@@ -3373,6 +3732,7 @@ describe('English Prep 3 Term 1 — Unit 5 (Design Thinking)', () => {
               localExactMode: 'english',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               modelAnswer: tile.data.modelAnswer,
             });
             expect(
@@ -3387,6 +3747,7 @@ describe('English Prep 3 Term 1 — Unit 5 (Design Thinking)', () => {
                 localExactMode: 'english',
                 localKeywords: tile.data.localKeywords,
                 localRequiredKeywords: tile.data.localRequiredKeywords,
+                localForbiddenKeywords: tile.data.localForbiddenKeywords,
                 modelAnswer: tile.data.modelAnswer,
               });
               expect(
@@ -3416,6 +3777,7 @@ describe('English Prep 3 Term 1 — Unit 5 (Design Thinking)', () => {
               localExactMode: 'essayStructure',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               minWordCount: tile.data.minWordCount,
               modelAnswer: tile.data.modelAnswer,
             });
@@ -3668,6 +4030,58 @@ describe('English Prep 3 Term 1 — Unit 5 (Design Thinking)', () => {
     expect(inlineSeq).toHaveLength(20);
     expect(inlineDist).toEqual({ a: 5, b: 5, c: 5, d: 5 });
     expect(inlineSeq.join('')).not.toMatch(/([abcd])\1\1/);
+
+    // CodeRabbit PR #58 regressions: reject "to try"/"to be" & Ch. 5 opposite answers
+    const u5Ex7_2 = ALL_ENGLISH_U5_RUBRICS['en-q-u5-l2-ex7-2'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'to try',
+        localExactMode: 'english',
+        localRequiredKeywords: u5Ex7_2.requiredConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u5Ex7_3 = ALL_ENGLISH_U5_RUBRICS['en-q-u5-l2-ex7-3'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'to be',
+        localExactMode: 'english',
+        localRequiredKeywords: u5Ex7_3.requiredConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u5L4Q1 = ALL_ENGLISH_U5_RUBRICS['en-q-u5-l4-read-1'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Students threw less trash.',
+        localExactMode: 'english',
+        localRequiredKeywords: u5L4Q1.requiredConcepts,
+        localForbiddenKeywords: u5L4Q1.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Students threw more trash.',
+        localExactMode: 'english',
+        localRequiredKeywords: u5L4Q1.requiredConcepts,
+        localForbiddenKeywords: u5L4Q1.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u5L4Q4 = ALL_ENGLISH_U5_RUBRICS['en-q-u5-l4-read-4'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Her limits made her give up on the team.',
+        localExactMode: 'english',
+        localRequiredKeywords: u5L4Q4.requiredConcepts,
+        localForbiddenKeywords: u5L4Q4.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
   });
 });
 
@@ -4312,14 +4726,21 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
           expect(rubric.modelAnswer.trim().length).toBeGreaterThan(0);
           expect(rubric.requiredConcepts.length).toBeGreaterThanOrEqual(1);
           referencedRubricIds.add(qId!);
+          expect(['english', 'essayStructure']).toContain(tile.data.localExactMode);
+          expect(tile.data.localRequiredKeywords).toEqual(rubric.requiredConcepts);
+          expect(tile.data.localForbiddenKeywords).toEqual(rubric.forbiddenConcepts);
+          expect(tile.data.modelAnswer).toBe(rubric.modelAnswer);
 
           if (tile.data.localExactMode === 'english') {
             expect(rubric.gradingPolicy).toBe('englishGrammar');
             const reqKws = tile.data.localRequiredKeywords ?? [];
             expect(reqKws.length).toBeGreaterThan(0);
-            expect(reqKws).toEqual(rubric.requiredConcepts);
 
-            for (const kw of [...(tile.data.localKeywords ?? []), ...reqKws]) {
+            for (const kw of [
+              ...(tile.data.localKeywords ?? []),
+              ...reqKws,
+              ...(tile.data.localForbiddenKeywords ?? []),
+            ]) {
               expect(
                 CONTRACTION_RE.test(kw),
                 `Keyword "${kw}" on ${qId} must use uncontracted canonical form`,
@@ -4360,6 +4781,7 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
               localExactMode: 'english',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               modelAnswer: tile.data.modelAnswer,
             });
             expect(
@@ -4374,6 +4796,7 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
                 localExactMode: 'english',
                 localKeywords: tile.data.localKeywords,
                 localRequiredKeywords: tile.data.localRequiredKeywords,
+                localForbiddenKeywords: tile.data.localForbiddenKeywords,
                 modelAnswer: tile.data.modelAnswer,
               });
               expect(
@@ -4403,6 +4826,7 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
               localExactMode: 'essayStructure',
               localKeywords: tile.data.localKeywords,
               localRequiredKeywords: tile.data.localRequiredKeywords,
+              localForbiddenKeywords: tile.data.localForbiddenKeywords,
               minWordCount: tile.data.minWordCount,
               modelAnswer: tile.data.modelAnswer,
             });
@@ -4564,6 +4988,10 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
     for (const validYesNo of [
       rev2Dlg3.modelAnswer,
       'Is a schedule important?',
+      'Is the schedule important?',
+      'Is your schedule important?',
+      'Is following a schedule important?',
+      'A schedule? Is it important?',
       'Would it help you stay focused?',
       'Is it important to follow a schedule?',
     ]) {
@@ -4573,6 +5001,7 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
           answer: validYesNo,
           localExactMode: 'english',
           localRequiredKeywords: rev2Dlg3.requiredConcepts,
+          localForbiddenKeywords: rev2Dlg3.forbiddenConcepts,
         }).status,
         `Valid Yes/No question "${validYesNo}" should grade correct`,
       ).toBe('correct');
@@ -4581,6 +5010,7 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
       'Why is it important?',
       'How does it help?',
       'It is important.',
+      'A schedule is important.',
     ]) {
       expect(
         evaluateShortAnswerLocally({
@@ -4588,18 +5018,103 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
           answer: invalidDlg3,
           localExactMode: 'english',
           localRequiredKeywords: rev2Dlg3.requiredConcepts,
+          localForbiddenKeywords: rev2Dlg3.forbiddenConcepts,
         }).status,
         `Invalid Wh/statement "${invalidDlg3}" must NOT grade correct`,
       ).not.toBe('correct');
     }
 
+    const u6Ex5_3 = ALL_ENGLISH_U6_RUBRICS['en-q-u6-l2-ex5-3'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'guessed / needed',
+        localExactMode: 'english',
+        localRequiredKeywords: u6Ex5_3.requiredConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'needed / guessed',
+        localExactMode: 'english',
+        localRequiredKeywords: u6Ex5_3.requiredConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const u6Ex6_4 = ALL_ENGLISH_U6_RUBRICS['en-q-u6-l2-ex6-4'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Malak told me that she could help me with my project.',
+        localExactMode: 'english',
+        localRequiredKeywords: u6Ex6_4.requiredConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'Malak said that she could help you with my project.',
+        localExactMode: 'english',
+        localRequiredKeywords: u6Ex6_4.requiredConcepts,
+      }).status,
+    ).not.toBe('correct');
+
+    const u6L3Read = ALL_ENGLISH_U6_RUBRICS['en-q-u6-l3-read-q'];
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'She was sad because the cheese fell down when she opened her beak.',
+        localExactMode: 'english',
+        localRequiredKeywords: u6L3Read.requiredConcepts,
+        localForbiddenKeywords: u6L3Read.forbiddenConcepts,
+      }).status,
+    ).toBe('correct');
+    expect(
+      evaluateShortAnswerLocally({
+        courseId: 'prep3-term1-english',
+        answer: 'The fox and the crow shared the cheese happily.',
+        localExactMode: 'english',
+        localRequiredKeywords: u6L3Read.requiredConcepts,
+        localForbiddenKeywords: u6L3Read.forbiddenConcepts,
+      }).status,
+    ).toBe('incorrect');
+
+    const rev2Read4 = ALL_ENGLISH_U6_RUBRICS['en-q-rev2-l1-read-4'];
+    for (const r4Good of [
+      'They might feel tired because it harms their mental health.',
+      'They might feel tired and stressed because they do not sleep well.',
+    ]) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: r4Good,
+          localExactMode: 'english',
+          localRequiredKeywords: rev2Read4.requiredConcepts,
+          localForbiddenKeywords: rev2Read4.forbiddenConcepts,
+        }).status,
+      ).toBe('correct');
+    }
+
     const rev2Read5 = ALL_ENGLISH_U6_RUBRICS['en-q-rev2-l1-read-5'];
+    for (const r5Good of ['They will get bad grades.', 'They will get low grades and bad health.']) {
+      expect(
+        evaluateShortAnswerLocally({
+          courseId: 'prep3-term1-english',
+          answer: r5Good,
+          localExactMode: 'english',
+          localRequiredKeywords: rev2Read5.requiredConcepts,
+          localForbiddenKeywords: rev2Read5.forbiddenConcepts,
+        }).status,
+      ).toBe('correct');
+    }
     expect(
       evaluateShortAnswerLocally({
         courseId: 'prep3-term1-english',
         answer: 'They will waste time, hurt their grades, and lose focus on real-life activities.',
         localExactMode: 'english',
         localRequiredKeywords: rev2Read5.requiredConcepts,
+        localForbiddenKeywords: rev2Read5.forbiddenConcepts,
       }).status,
     ).toBe('correct');
     expect(
@@ -4608,6 +5123,7 @@ describe('English Prep 3 Term 1 — Unit 6 (Why Do We Like Stories?) + Review 2 
         answer: 'Nothing bad will happen if students do not control technology.',
         localExactMode: 'english',
         localRequiredKeywords: rev2Read5.requiredConcepts,
+        localForbiddenKeywords: rev2Read5.forbiddenConcepts,
       }).status,
     ).toBe('incorrect');
 

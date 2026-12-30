@@ -837,6 +837,7 @@ export function ShortAnswerTileView({
       answer: trimmed,
       localKeywords: data.localKeywords,
       localRequiredKeywords: data.localRequiredKeywords,
+      localForbiddenKeywords: data.localForbiddenKeywords,
       localFormulaTokens: data.localFormulaTokens,
       localRequiredFormulaTokens: data.localRequiredFormulaTokens,
       modelAnswer: data.modelAnswer,
